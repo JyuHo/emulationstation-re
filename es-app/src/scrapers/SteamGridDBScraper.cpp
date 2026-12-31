@@ -6,12 +6,10 @@
 #include "LocaleES.h"
 #include "es_rust.h"
 #include "scrapers/SteamScraperCommon.h"
-#include "utils/FileSystemUtil.h"
+#include "scrapers/SteamScraperHost.h"
 #include "utils/RustText.h"
 
 #include <stdexcept>
-
-using SteamGridDB::Kind;
 
 namespace
 {
@@ -37,17 +35,6 @@ namespace
 	}
 }   // namespace
 
-const std::set<Scraper::ScraperMediaSource>& SteamGridDBScraper::getSupportedMedias()
-{
-	static const std::set<ScraperMediaSource> medias = {
-		ScraperMediaSource::Box2d,
-		ScraperMediaSource::Wheel,
-		ScraperMediaSource::FanArt
-	};
-
-	return medias;
-}
-
 bool SteamGridDBScraper::isSupportedPlatform(SystemData* system)
 {
 	return SteamScraperCommon::isSupportedPlatform(system);
@@ -60,7 +47,7 @@ void SteamGridDBScraper::generateRequests(const ScraperSearchParams& params,
 	if (!SteamGridDBArtwork::isAvailable())
 	{
 		// a manual scrape asks every scraper: the ones without a key are only left out
-		if (!params.isManualScrape)
+		if (es_scraper_missing_credentials(params.isManualScrape) == EsScraperMissingCredentials::Refuse)
 			throw std::runtime_error(_("INVALID CREDENTIALS"));
 
 		return;
@@ -92,15 +79,8 @@ SteamGridDBRequest::SteamGridDBRequest(std::vector<ScraperSearchResult>& results
 
 bool SteamGridDBRequest::process(const std::string& response, std::vector<ScraperSearchResult>& /*results*/)
 {
-	if (mAppReference.empty())
-		mGames = SteamGridDB::parseSearch(response, mTitle, mParams.isManualScrape, es_steam_grid_search_count(mParams.isManualScrape));
-	else
-		mGames.push_back({ mAppReference, SteamGridDB::parseGameName(response) });
-
-	for (size_t i = 0; i < mGames.size(); ++i)
-		for (const Kind kind : { Kind::Box, Kind::Logo, Kind::FanArt })
-			if (SteamGridDBArtwork::isWanted(kind))
-				mArtwork.add(i, kind, mGames[i].reference);
+	SteamScraperHost::loadGridGames(response, mAppReference, mTitle, mParams.isManualScrape, mGames);
+	SteamScraperHost::requestWantedLookups(mArtwork, mGames);
 
 	if (!mArtwork.isEmpty())
 		setStatus(ASYNC_IN_PROGRESS);   // update() goes on with the pictures
@@ -127,28 +107,5 @@ void SteamGridDBRequest::update()
 
 void SteamGridDBRequest::addResults()
 {
-	const std::string currentName = mParams.game->getMetadata(MetaDataId::Name);
-	const std::string keptName = Utils::RustText::text(es_steam_grid_kept_name(Utils::RustText::view(currentName), Utils::RustText::view(Utils::FileSystem::getStem(mParams.game->getPath()))));
-	const bool hasName = !keptName.empty();
-
-	for (size_t i = 0; i < mGames.size(); ++i)
-	{
-		SteamScraperCommon::Artwork artwork;
-		mArtwork.apply(i, Kind::Box, artwork.box);
-		mArtwork.apply(i, Kind::Logo, artwork.logo);
-		mArtwork.apply(i, Kind::FanArt, artwork.fanart);
-
-		// starts from the current metadata, so accepting the result keeps every text
-		ScraperSearchResult result("SteamGridDB");
-		result.mdl = mParams.game->getMetadata();
-		if (!mGames[i].name.empty())
-			result.mdl.set(MetaDataId::Name, mGames[i].name);
-
-		if (hasName)
-			result.keptName = currentName;
-
-		SteamScraperCommon::addArtwork(result, artwork);
-		if (result.hasMedia())
-			mResults.push_back(result);
-	}
+	SteamScraperHost::addGridResults(mArtwork, mGames, mParams.game, mResults);
 }

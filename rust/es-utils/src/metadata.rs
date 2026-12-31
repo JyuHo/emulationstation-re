@@ -575,7 +575,7 @@ fn add(tree: &mut Tree, node: u32, name: &[u8], value: &[u8]) {
 }
 
 /// Only trims a text that has spaces at both ends.
-fn without_spaces(value: &[u8]) -> &[u8] {
+pub(crate) fn without_spaces(value: &[u8]) -> &[u8] {
     let is_space = |byte: Option<&u8>| matches!(byte, Some(b' ' | b'\t' | b'\r' | b'\n'));
     if is_space(value.first()) && is_space(value.last()) {
         trim(value)

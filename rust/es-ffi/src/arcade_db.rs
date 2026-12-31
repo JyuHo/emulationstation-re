@@ -1,9 +1,12 @@
 //! What the scraper of `ArcadeDB` reads.
 
+use crate::scraper_result::DateHost;
 use crate::text::{sink, Append, Text};
 use es_utils::arcade_db::{
-    check, games, result_media, search_url, MediaSettings as ScraperMediaSettings, Problem,
+    self, check, games, result_media, search_url, supports_platform,
+    MediaSettings as ScraperMediaSettings, Problem,
 };
+use es_utils::genre::Genres;
 use std::ffi::c_void;
 
 /// 0 for a right answer, 1 when it cannot be read (`append` receives why), 2 when it is too old, 3 without games.
@@ -126,6 +129,101 @@ pub unsafe extern "C" fn es_arcade_db_search_url(
 ) {
     // SAFETY: guaranteed by the caller
     let (name_override, stem, mut out) =
+        // SAFETY: guaranteed by the caller
         unsafe { (name_override.get(), stem.get(), sink(out, append)) };
     out(&search_url(name_override, stem));
+}
+
+/// The place of a media in the medias of a game, or -1 when the source is unknown.
+///
+/// # Safety
+/// The text is valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_arcade_db_media_index(source: Text) -> i32 {
+    // SAFETY: guaranteed by the caller
+    arcade_db::media_index(unsafe { source.get() }).map_or(-1, |index| index as i32)
+}
+
+/// Fills a result from its game. `genres` can be null. `id` is a MetaDataId.
+///
+/// # Safety
+/// The game, settings, date host and output callbacks are valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_arcade_db_result(
+    game: &Game,
+    settings: &MediaSettings,
+    genres: Option<&Genres>,
+    date_host: &DateHost,
+    out: *mut c_void,
+    add_field: unsafe extern "C" fn(*mut c_void, u8, Text),
+    add_media: unsafe extern "C" fn(*mut c_void, u8, Text, Text),
+) {
+    // SAFETY: guaranteed by the caller
+    let medias = game
+        .medias
+        .each_ref()
+        // SAFETY: guaranteed by the caller
+        .map(|text| unsafe { text.get().to_vec() });
+    let game = arcade_db::Game {
+        // SAFETY: guaranteed by the caller
+        name: unsafe { game.name.get().to_vec() },
+        // SAFETY: guaranteed by the caller
+        description: unsafe { game.description.get().to_vec() },
+        // SAFETY: guaranteed by the caller
+        year: unsafe { game.year.get().to_vec() },
+        // SAFETY: guaranteed by the caller
+        manufacturer: unsafe { game.manufacturer.get().to_vec() },
+        // SAFETY: guaranteed by the caller
+        genre: unsafe { game.genre.get().to_vec() },
+        // SAFETY: guaranteed by the caller
+        players: String::from_utf8_lossy(unsafe { game.players.get() }).into_owned(),
+        medias,
+    };
+    // SAFETY: guaranteed by the caller
+    let (image_source, thumb_source, logo_source) = unsafe {
+        (
+            settings.image_source.get(),
+            settings.thumb_source.get(),
+            settings.logo_source.get(),
+        )
+    };
+    let settings = ScraperMediaSettings {
+        image_source,
+        thumb_source,
+        logo_source,
+        scrape_title_shot: settings.scrape_title_shot,
+        scrape_videos: settings.scrape_videos,
+    };
+    let result = arcade_db::result(&game, &settings, genres, date_host);
+    for (id, value) in result.fields {
+        // SAFETY: guaranteed by the caller; `add_field` copies the text
+        unsafe { add_field(out, id as u8, value[..].into()) }
+    }
+    for (id, url, format) in result.medias {
+        // SAFETY: guaranteed by the caller; `add_media` copies the texts
+        unsafe { add_media(out, id as u8, url[..].into(), format[..].into()) }
+    }
+}
+
+/// Whether a system can be scraped: arcade, Neo Geo and LCD games, but not TeknoParrot.
+///
+/// # Safety
+/// The text is valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_arcade_db_supports_platform(
+    has_system: bool,
+    system_name: Text,
+    has_arcade: bool,
+    has_neogeo: bool,
+    has_lcd_games: bool,
+) -> bool {
+    // SAFETY: guaranteed by the caller
+    let system_name = unsafe { system_name.get() };
+    supports_platform(
+        has_system,
+        system_name,
+        has_arcade,
+        has_neogeo,
+        has_lcd_games,
+    )
 }

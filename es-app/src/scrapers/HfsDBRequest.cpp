@@ -46,13 +46,8 @@ bool HfsDBRequest::process(const std::string& response, std::vector<ScraperSearc
 	es_hfs_db_language(Utils::RustText::view(EsLocale::language()), &language, Utils::RustText::append);
 	const bool stopsAfterFirst = es_hfs_db_stops_after_first(Utils::RustText::view(mUrl));
 
-	for (const HfsDB::Game& game : HfsDB::parseGames(response, language))
-	{
+	for (const HfsDB::Game& game : HfsDB::parseGames(response, language, stopsAfterFirst))
 		HfsDBDetail::processGame(game, results, mIsArcade);
-
-		if (stopsAfterFirst)
-			break;
-	}
 
 	return true;
 }

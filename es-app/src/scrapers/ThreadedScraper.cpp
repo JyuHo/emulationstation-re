@@ -106,17 +106,19 @@ int ScraperThread::updateState()
 
 		if (status == ASYNC_DONE)
 		{
-			if (results.size() > 0)
+			const bool hasMedia = !results.empty() && results[0].hasMedia();
+			switch (es_scraper_search_result_step(results.size(), hasMedia))
 			{
-				if (results[0].hasMedia())
-					mMDResolveHandle = results[0].resolveMetaDataAssets(mSearch);
-				else
-					acceptResult(results[0]);
-			}
-			else
-			{
+			case EsScraperSearchResultStep::Resolve:
+				mMDResolveHandle = results[0].resolveMetaDataAssets(mSearch);
+				break;
+			case EsScraperSearchResultStep::Accept:
+				acceptResult(results[0]);
+				break;
+			case EsScraperSearchResultStep::Done:
 				mStatus = ASYNC_DONE;
 				mErrorStatus = 0;
+				break;
 			}
 		}
 		else if (status == ASYNC_ERROR)

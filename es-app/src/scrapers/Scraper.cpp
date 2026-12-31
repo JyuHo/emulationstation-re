@@ -8,6 +8,7 @@
 #include "Log.h"
 #include "Settings.h"
 #include "SystemData.h"
+#include "utils/RustText.h"
 #include <SDL3/SDL_iostream.h>
 #include <SDL3/SDL_surface.h>
 #include <SDL3_image/SDL_image.h>
@@ -35,9 +36,12 @@ std::string Scraper::getScraperName(Scraper* scraper)
 
 Scraper* Scraper::getScraper(const std::string name)   // NOLINT(performance-unnecessary-value-param): public signature
 {
-	auto scraper = name;
-	if (scraper.empty())
-		scraper = Settings::getInstance()->getString("Scraper");
+	std::string configured;
+	if (name.empty())
+		configured = Settings::getInstance()->getString("Scraper");
+
+	std::string scraper;
+	es_scraper_resolve_name(Utils::RustText::view(name), Utils::RustText::view(configured), &scraper, Utils::RustText::append);
 
 	for (const auto& scrap : Scraper::scrapers)
 		if (scrap.first == scraper)

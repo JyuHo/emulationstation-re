@@ -19,39 +19,63 @@
 #include <cstring>
 #include <thread>
 
-// bezel-16-9
-// bezel-4-3
-
 using namespace PlatformIds;
+using Utils::RustText::append;
+using Utils::RustText::text;
+using Utils::RustText::view;
 
 #if defined(SCREENSCRAPER_DEV_LOGIN)
 
-const std::set<Scraper::ScraperMediaSource>& ScreenScraperScraper::getSupportedMedias()
+namespace
 {
-	static std::set<ScraperMediaSource> mdds = {
-		ScraperMediaSource::Screenshot,
-		ScraperMediaSource::Box2d,
-		ScraperMediaSource::Box3d,
-		ScraperMediaSource::Marquee,
-		ScraperMediaSource::TitleShot,
-		ScraperMediaSource::Video,
-		ScraperMediaSource::FanArt,
-		ScraperMediaSource::Map,
-		ScraperMediaSource::BoxBack,
-		ScraperMediaSource::TitleShot,
-		ScraperMediaSource::Wheel,
-		ScraperMediaSource::WheelHD,
-		ScraperMediaSource::Marquee,
-		ScraperMediaSource::Mix,
-		ScraperMediaSource::Manual,
-		ScraperMediaSource::Ratings,
-		ScraperMediaSource::PadToKey,
-		ScraperMediaSource::Bezel_16_9,
-		ScraperMediaSource::Region
+	struct HashHost
+	{
+		FileData* game;
+		SystemData* system;
 	};
 
-	return mdds;
-}
+	uint64_t fileSize(void*, EsText path)
+	{
+		return Utils::FileSystem::getFileSize(text(path));
+	}
+
+	bool hasContentFiles(void* host)
+	{
+		return static_cast<HashHost*>(host)->game->hasContentFiles();
+	}
+
+	bool firstContentFile(void* host, void* out, EsAppend append)
+	{
+		auto content = static_cast<HashHost*>(host)->game->getContentFiles();
+		if (content.empty())
+			return false;
+
+		const std::string& file = *content.begin();
+		append(out, view(file).data, file.size());
+		return true;
+	}
+
+	bool extractArchives(void* host)
+	{
+		return static_cast<HashHost*>(host)->system->shouldExtractHashesFromArchives();
+	}
+
+	void hashFile(void*, EsText path, bool extract, void* out, EsAppend append)
+	{
+		const std::string md5 = ApiSystem::getInstance()->getMD5(text(path), extract);
+		append(out, view(md5).data, md5.size());
+	}
+
+	void addUrl(void* out, EsText url) noexcept
+	{
+		static_cast<std::vector<std::string>*>(out)->push_back(text(url));
+	}
+
+	void addWarning(void* out, size_t index) noexcept
+	{
+		static_cast<std::vector<size_t>*>(out)->push_back(index);
+	}
+}   // namespace
 
 bool ScreenScraperScraper::isSupportedPlatform(SystemData* system)
 {
@@ -63,97 +87,52 @@ void ScreenScraperScraper::generateRequests(const ScraperSearchParams& params,
     std::vector<ScraperSearchResult>& results)
 {
 	std::string path;
-
 	ScreenScraperRequest::ScreenScraperConfig ssConfig;
+	const std::string fileName = params.game->getFileName();
 
 	// FCA Fix for names override not working on Retropie
 	if (params.nameOverride.length() == 0)
 	{
-		if (Utils::FileSystem::isDirectory(params.game->getPath()))
-			path = ssConfig.getGameSearchUrl(params.game->getDisplayName());
-		else
-			path = ssConfig.getGameSearchUrl(params.game->getFileName());
+		path = ssConfig.getGameFileSearchUrl(params.game->getDisplayName(), fileName, Utils::FileSystem::isDirectory(params.game->getPath()));
 
-		path += "&romtype=rom";
-
-		std::string fileNameToHash = params.game->getFullPath();
-		auto length = Utils::FileSystem::getFileSize(fileNameToHash);
-
-		std::string md5 = params.game->getMetadata(MetaDataId::Md5);
-		std::string crc = params.game->getMetadata(MetaDataId::Crc32);
-		if (es_screen_scraper_uses_stored_md5(length) && !md5.empty())   // 1Mb
-		{
-			std::string query;
-			es_screen_scraper_hash_query(Utils::RustText::view(md5), Utils::RustText::view(crc), &query, Utils::RustText::append);
-			path += query;
-		}
-		else
-		{
-			if (params.game->hasContentFiles() && Utils::String::toLower(Utils::FileSystem::getExtension(fileNameToHash)) == ".m3u")
-			{
-				auto content = params.game->getContentFiles();
-				if (content.size())
-				{
-					fileNameToHash = (*content.begin());
-					length = Utils::FileSystem::getFileSize(fileNameToHash);
-				}
-			}
-
-			// Use md5 to search scrapped game
-			if (es_screen_scraper_hashes_file(length))   // 128 Mb max
-			{
-				md5 = ApiSystem::getInstance()->getMD5(fileNameToHash, params.system->shouldExtractHashesFromArchives());
-				if (!md5.empty())
-				{
-					params.game->setMetadata(MetaDataId::Md5, md5);
-					std::string query;
-					es_screen_scraper_hash_query(Utils::RustText::view(md5), Utils::RustText::view(crc), &query, Utils::RustText::append);
-					path += query;
-				}
-			}
-		}
-
-		std::string size;
-		es_screen_scraper_romtaille_suffix(length, &size, Utils::RustText::append);
-		path += size;
+		const std::string fullPath = params.game->getFullPath();
+		const std::string md5 = params.game->getMetadata(MetaDataId::Md5);
+		const std::string crc = params.game->getMetadata(MetaDataId::Crc32);
+		HashHost host{ params.game, params.system };
+		std::string query;
+		std::string newMd5;
+		const bool hasNewMd5 = es_screen_scraper_file_query(view(path), view(fullPath), view(md5), view(crc), &host, fileSize, hasContentFiles, firstContentFile, extractArchives, hashFile, &query, append, &newMd5, append);
+		path = query;
+		if (hasNewMd5)
+			params.game->setMetadata(MetaDataId::Md5, newMd5);
 	}
 	else
-	{
-		std::string name;
-		es_screen_scraper_search_name(Utils::RustText::view(params.nameOverride), &name, Utils::RustText::append);
-		path = ssConfig.getGameSearchUrl(name, true);
-	}
+		path = ssConfig.getGameNameSearchUrl(params.nameOverride);
 
 	auto& platforms = params.system->getPlatformIds();
-	std::vector<unsigned short> p_ids;
-	bool isArcade = params.system->hasPlatformId(PlatformIds::ARCADE) || params.system->hasPlatformId(PlatformIds::NEOGEO);
-
-	// Get the IDs of each platform from the ScreenScraper list
-	for (auto platformIt = platforms.cbegin(); platformIt != platforms.cend(); platformIt++)
+	std::vector<std::string> numbers;
+	std::vector<PlatformId> platformList;
+	numbers.reserve(platforms.size());
+	for (auto platform : platforms)
 	{
-		const std::string number = getPlatformNumbers(PlatformIds::Service::ScreenScraper, *platformIt);
-		if (!number.empty())
-			p_ids.push_back((unsigned short)Utils::String::toInteger(number));
-		else
-		{
-			LOG(LogWarning) << "ScreenScraper: no support for platform " << getPlatformName(*platformIt);
-			// Add the scrape request without a platform/system ID
-			requests.push(std::unique_ptr<ScraperRequest>(new ScreenScraperRequest(requests, results, path, params.game->getFileName(), params.isManualScrape, isArcade)));
-		}
+		numbers.push_back(getPlatformNumbers(PlatformIds::Service::ScreenScraper, platform));
+		platformList.push_back(platform);
 	}
 
-	// Sort the platform IDs and remove duplicates
-	std::sort(p_ids.begin(), p_ids.end());
-	auto last = std::unique(p_ids.begin(), p_ids.end());
-	p_ids.erase(last, p_ids.end());
+	std::vector<EsText> platformNumbers;
+	platformNumbers.reserve(numbers.size());
+	for (const std::string& number : numbers)
+		platformNumbers.push_back(view(number));
 
-	for (auto platform = p_ids.cbegin(); platform != p_ids.cend(); platform++)
-	{
-		std::string suffix;
-		es_screen_scraper_platform_suffix(*platform, &suffix, Utils::RustText::append);
-		path += suffix;
-		requests.push(std::unique_ptr<ScraperRequest>(new ScreenScraperRequest(requests, results, path, params.game->getFileName(), params.isManualScrape, isArcade)));
-	}
+	std::vector<std::string> urls;
+	std::vector<size_t> warnings;
+	es_screen_scraper_platform_requests(view(path), { platformNumbers.data(), platformNumbers.size() }, &urls, addUrl, &warnings, addWarning);
+	for (size_t index : warnings)
+		LOG(LogWarning) << "ScreenScraper: no support for platform " << getPlatformName(platformList[index]);
+
+	const bool isArcade = params.system->hasPlatformId(PlatformIds::ARCADE) || params.system->hasPlatformId(PlatformIds::NEOGEO);
+	for (const std::string& url : urls)
+		requests.push(std::unique_ptr<ScraperRequest>(new ScreenScraperRequest(requests, results, url, fileName, params.isManualScrape, isArcade)));
 }
 
 // Process should return false only when we reached a maximum scrap by minute, to retry
@@ -168,18 +147,13 @@ int ScreenScraperScraper::getThreadCount(std::string& result)
 
 	if (httpreq.status() != HttpReq::REQ_SUCCESS)
 	{
-		result = httpreq.getErrorMsg();
-		result = Utils::String::trim(Utils::String::replace(result, "<br>", "\r\n"));
+		const std::string error = httpreq.getErrorMsg();
+		es_screen_scraper_thread_error(view(error), &result, append);
 		return -1;
 	}
 
 	auto content = httpreq.getContent();
-
-	const int threads = es_screen_scraper_threads(Utils::RustText::view(content));
-	if (threads > 0)
-		return threads;
-
-	return 1;
+	return es_screen_scraper_usable_threads(view(content));
 }
 
 #endif

@@ -2,8 +2,9 @@
 
 use crate::text::{sink, Append, Text};
 use es_utils::scraper_flow::{
-    game_name, is_fatal_error, progress, search_handle_step, thread_count, Progress,
-    SearchHandleStep,
+    game_name, is_fatal_error, missing_credentials, progress, search_handle_step,
+    search_result_step, thread_count, token_fresh, MissingCredentials, Progress, SearchHandleStep,
+    SearchResultStep,
 };
 use std::ffi::c_void;
 
@@ -55,4 +56,22 @@ pub extern "C" fn es_scraper_search_handle_step(
     has_results: bool,
 ) -> SearchHandleStep {
     search_handle_step(is_finished, is_error, queued, request_status, has_results)
+}
+
+#[no_mangle]
+pub extern "C" fn es_scraper_search_result_step(
+    result_count: usize,
+    has_media: bool,
+) -> SearchResultStep {
+    search_result_step(result_count, has_media)
+}
+
+#[no_mangle]
+pub extern "C" fn es_scraper_token_fresh(now: i64, issued: i64) -> bool {
+    token_fresh(now, issued)
+}
+
+#[no_mangle]
+pub extern "C" fn es_scraper_missing_credentials(is_manual: bool) -> MissingCredentials {
+    missing_credentials(is_manual)
 }

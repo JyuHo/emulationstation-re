@@ -30,10 +30,7 @@ namespace
 
 uint32_t Scraper::getMediaSet()
 {
-	uint32_t result = 0;
-	for (const auto media : getSupportedMedias())
-		result |= 1U << media;
-	return result;
+	return es_scraper_media_set(getScraperKind());
 }
 
 bool Scraper::hasAnyMedia(FileData* file)

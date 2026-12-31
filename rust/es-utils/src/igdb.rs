@@ -11,6 +11,21 @@ pub const API_URL: &str = "https://api.igdb.com/v4/games";
 /// The fields asked with a search.
 const SEARCH_FIELDS: &str = "fields id, name, platforms.name, genres.name, game_modes.name, multiplayer_modes.offlinemax, release_dates.date, release_dates.region, release_dates.platform, cover.*, screenshots.*, artworks.*, url, summary, aggregated_rating, involved_companies.company.name, involved_companies.developer, involved_companies.publisher ;";
 
+/// The headers of the request for a token.
+pub fn token_headers() -> [&'static [u8]; 1] {
+    [b"Content-Type: application/x-www-form-urlencoded"]
+}
+
+/// The headers of a request for games, with the key of the player and the token.
+pub fn request_headers(client_id: &[u8], token: &[u8]) -> Vec<Vec<u8>> {
+    vec![
+        [b"Client-ID: ".as_slice(), client_id].concat(),
+        [b"Authorization: Bearer ".as_slice(), token].concat(),
+        b"ContentType: text/plain".to_vec(),
+        b"Accept: application/json".to_vec(),
+    ]
+}
+
 /// The body of the request for a token. Nothing when a key is empty.
 pub fn token_request(client_id: &[u8], secret: &[u8]) -> Option<Vec<u8>> {
     if client_id.is_empty() || secret.is_empty() {
@@ -292,5 +307,22 @@ mod tests {
         assert!(!String::from_utf8(fallback[0].clone())
             .unwrap()
             .contains("where"));
+    }
+
+    #[test]
+    fn headers_of_requests() {
+        assert_eq!(
+            token_headers(),
+            [b"Content-Type: application/x-www-form-urlencoded".as_slice()]
+        );
+        assert_eq!(
+            request_headers(b"id", b"token"),
+            [
+                b"Client-ID: id".to_vec(),
+                b"Authorization: Bearer token".to_vec(),
+                b"ContentType: text/plain".to_vec(),
+                b"Accept: application/json".to_vec(),
+            ]
+        );
     }
 }

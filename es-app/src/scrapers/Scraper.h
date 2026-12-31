@@ -32,10 +32,7 @@ struct ScraperSearchParams
 	bool overWriteMedias;
 	std::string nameOverride;
 
-	std::string getGameName()
-	{
-		return "[" + game->getSystemName() + "] " + game->getName();
-	}
+	std::string getGameName();
 };
 
 struct ScraperSearchItem
@@ -89,6 +86,7 @@ class ScraperHttpRequest : public ScraperRequest
 {
 public:
   ScraperHttpRequest(std::vector<ScraperSearchResult>& resultsWrite, const std::string& url, HttpReqOptions* options, bool isManualScrape);
+  ~ScraperHttpRequest() override;
 
   std::string getDependencyResponse(const std::string& id) const;
 
@@ -103,20 +101,20 @@ protected:
 	virtual bool process(const std::string& response, std::vector<ScraperSearchResult>& results) = 0;
 	virtual void preProcess(const std::string& response) { }
 
-private:
-  void send(const std::string& url);
-  void read();
+  protected:
+	void addDependency(const std::string& id, const std::string& url);
 
-  std::unique_ptr<HttpReq> mRequest;
-  HttpReqOptions mOptions;
-  EsScraperTries mTries;
+  private:
+	void send(const std::string& url);
+	void read();
 
-  std::map<std::string, std::string> mResponses;
-  std::string mDependencyId;
+	std::unique_ptr<HttpReq> mRequest;
+	HttpReqOptions mOptions;
+	EsScraperTries mTries;
+	EsScraperDependencies* mDependencies;
 
-protected:
+  protected:
 	std::string mUrl;
-	std::queue<std::pair<std::string, std::string>> mDependencyQueue;
 };
 
 // a request to get a list of results
@@ -239,7 +237,8 @@ public:
 	static std::string getSaveAsPath(FileData* game, const MetaDataId metadataId, const std::string& url);
 
 	virtual	bool isSupportedPlatform(SystemData* system) = 0;
-	virtual const std::set<ScraperMediaSource>& getSupportedMedias() = 0;
+	virtual EsScraperKind getScraperKind() const = 0;
+	const std::set<ScraperMediaSource>& getSupportedMedias();
 
 	virtual	bool hasMissingMedia(FileData* file);
 	virtual	bool hasAnyMedia(FileData* file);

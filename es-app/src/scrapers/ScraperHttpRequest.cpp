@@ -10,12 +10,22 @@
 // When a site is asked again is decided in Rust: rust/es-utils/src/scraper_requests.rs.
 
 ScraperHttpRequest::ScraperHttpRequest(std::vector<ScraperSearchResult>& resultsWrite, const std::string& url, HttpReqOptions* options, bool isManualScrape)
-    : ScraperRequest(resultsWrite), mTries(es_scraper_tries(isManualScrape ? EsScraperAsked::OneGame : EsScraperAsked::Games)), mUrl(url)
+    : ScraperRequest(resultsWrite), mTries(es_scraper_tries(isManualScrape ? EsScraperAsked::OneGame : EsScraperAsked::Games)), mDependencies(es_scraper_dependencies_new()), mUrl(url)
 {
 	if (options != nullptr)
 		mOptions = *options;
 
 	send(url);
+}
+
+ScraperHttpRequest::~ScraperHttpRequest()
+{
+	es_scraper_dependencies_free(mDependencies);
+}
+
+void ScraperHttpRequest::addDependency(const std::string& id, const std::string& url)
+{
+	es_scraper_dependencies_add(mDependencies, Utils::RustText::view(id), Utils::RustText::view(url));
 }
 
 void ScraperHttpRequest::send(const std::string& url)
@@ -25,8 +35,9 @@ void ScraperHttpRequest::send(const std::string& url)
 
 std::string ScraperHttpRequest::getDependencyResponse(const std::string& id) const
 {
-	auto it = mResponses.find(id);
-	return it == mResponses.cend() ? "" : it->second;
+	std::string response;
+	es_scraper_dependencies_response(mDependencies, Utils::RustText::view(id), &response, Utils::RustText::append);
+	return response;
 }
 
 void ScraperHttpRequest::update()
@@ -42,7 +53,7 @@ void ScraperHttpRequest::update()
 
 	const HttpReq::Status status = mRequest->status();
 	const std::string retryAfter = mRequest->getResponseHeader("Retry-After");
-	switch (es_scraper_next(&mTries, SDL_GetTicks(), isNotFound(status) ? HttpReq::REQ_404_NOTFOUND : status, Utils::RustText::view(retryAfter)))
+	switch (es_scraper_next(&mTries, SDL_GetTicks(), es_scraper_effective_status(status, isNotFound(status)), Utils::RustText::view(retryAfter)))
 	{
 	case EsScraperStep::Read:
 		read();
@@ -65,20 +76,16 @@ void ScraperHttpRequest::update()
 void ScraperHttpRequest::read()
 {
 	const std::string body = mRequest->getContent();
-	mResponses[mDependencyId] = body;
-
-	if (mDependencyId.empty())
+	if (es_scraper_dependencies_store(mDependencies, Utils::RustText::view(body)))
 		preProcess(body);
 
-	if (!mDependencyQueue.empty())
+	std::string url;
+	if (es_scraper_dependencies_next(mDependencies, &url, Utils::RustText::append))
 	{
-		const auto [id, url] = mDependencyQueue.front();
-		mDependencyQueue.pop();
-		mDependencyId = id;
 		send(url);
 		return;
 	}
 
 	setStatus(ASYNC_DONE);   // if process() has an error, status will be changed to ASYNC_ERROR
-	process(mResponses[""], mResults);
+	process(getDependencyResponse(""), mResults);
 }

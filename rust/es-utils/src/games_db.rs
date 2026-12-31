@@ -1,8 +1,11 @@
 //! The answers of `TheGamesDB`. A field that is missing or wrong is left out, and the others are kept.
 
+use crate::genre::Genres;
 use crate::json::Json;
 use crate::json_view::View;
+use crate::metadata::{without_spaces, Id};
 use crate::path;
+use crate::scraper_result::{DateHost, Field};
 use crate::text::until_zero;
 use std::borrow::Cow;
 use std::collections::HashMap;
@@ -17,6 +20,41 @@ fn url_encode(value: &[u8]) -> Vec<u8> {
     let mut out = Vec::new();
     crate::http::encode(value, |piece| out.extend_from_slice(piece));
     out
+}
+
+/// The cache files of the names, their endpoint and their kind.
+pub struct Resource {
+    pub kind: Kind,
+    pub file: &'static str,
+    pub endpoint: &'static str,
+}
+
+pub const RESOURCES: [Resource; 3] = [
+    Resource {
+        kind: Kind::Developers,
+        file: "gamesdb_developers.json",
+        endpoint: "/Developers",
+    },
+    Resource {
+        kind: Kind::Publishers,
+        file: "gamesdb_publishers.json",
+        endpoint: "/Publishers",
+    },
+    Resource {
+        kind: Kind::Genres,
+        file: "gamesdb_genres.json",
+        endpoint: "/Genres",
+    },
+];
+
+/// How long the scraper waits for the cache files to come, in milliseconds.
+pub const RESOURCE_MAX_WAIT_MS: i32 = 90_000;
+/// How often it looks at their requests.
+pub const RESOURCE_POLL_MS: i32 = 500;
+
+/// The number of times it looks, before giving up.
+pub fn resource_wait_iterations() -> i32 {
+    RESOURCE_MAX_WAIT_MS / RESOURCE_POLL_MS
 }
 
 /// The folder where the names are kept, under the cache folder of ES.
@@ -107,7 +145,7 @@ pub fn dependencies(json: &[u8], api_key: &[u8]) -> Vec<(Vec<u8>, Vec<u8>)> {
 }
 
 /// What an answer names with numbers
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
     Developers,
     Publishers,
@@ -341,14 +379,14 @@ pub fn images(json: &[u8], id: i32) -> Vec<(Vec<u8>, Vec<u8>)> {
 }
 
 /// The metadata of a result, in the order the old code set them. The date is left out when the site does not know it.
-pub fn result_fields(game: &Game) -> Vec<(crate::metadata::Id, Vec<u8>)> {
-    use crate::metadata::Id;
+pub fn result_fields(game: &Game, genres: Option<&Genres>, host: &impl DateHost) -> Vec<Field> {
     let mut fields = vec![
         (Id::Name, game.name.clone()),
         (Id::Desc, game.description.clone()),
     ];
     if !game.release_date.is_empty() {
-        fields.push((Id::ReleaseDate, game.release_date.clone()));
+        let (date, _valid) = host.date(&game.release_date, b"%Y-%m-%d");
+        fields.push((Id::ReleaseDate, date));
     }
     fields.extend([
         (Id::Developer, game.developer.clone()),
@@ -359,7 +397,43 @@ pub fn result_fields(game: &Game) -> Vec<(crate::metadata::Id, Vec<u8>)> {
     }
     fields.push((Id::Players, game.players.as_bytes().to_vec()));
     fields.push((Id::Rating, b"-1".to_vec()));
+    if !game.genre.is_empty() {
+        if let Some(genres) = genres {
+            let ids = genres.find_all(without_spaces(&game.genre));
+            if !ids.is_empty() {
+                let value = ids
+                    .iter()
+                    .map(i32::to_string)
+                    .collect::<Vec<_>>()
+                    .join(",")
+                    .into_bytes();
+                fields.push((Id::GenreIds, value));
+            }
+        }
+    }
     fields
+}
+
+/// The fields and medias of a result of TheGamesDB. None when it has no description and no media.
+pub struct ResultData {
+    pub fields: Vec<Field>,
+    pub medias: Vec<(Id, Vec<u8>)>,
+}
+
+pub fn result(
+    game: &Game,
+    medias: &[(&[u8], &[u8])],
+    settings: &MediaSettings,
+    genres: Option<&Genres>,
+    host: &impl DateHost,
+) -> Option<ResultData> {
+    let fields = result_fields(game, genres, host);
+    let medias = result_media(medias, settings)
+        .into_iter()
+        .map(|(id, url)| (id, url.to_vec()))
+        .collect::<Vec<_>>();
+    let keeps = !without_spaces(&game.description).is_empty() || !medias.is_empty();
+    keeps.then_some(ResultData { fields, medias })
 }
 
 #[cfg(test)]
@@ -525,6 +599,21 @@ mod tests {
         assert!(dependencies(b"nothing", b"k").is_empty());
     }
 
+    struct FakeDate;
+    impl DateHost for FakeDate {
+        fn date(&self, text: &[u8], format: &[u8]) -> (Vec<u8>, bool) {
+            (
+                format!(
+                    "{}|{}",
+                    String::from_utf8_lossy(text),
+                    String::from_utf8_lossy(format)
+                )
+                .into_bytes(),
+                true,
+            )
+        }
+    }
+
     #[test]
     fn result_fields_follow_the_old_order() {
         let game = Game {
@@ -537,9 +626,8 @@ mod tests {
             players: "2".into(),
             ..Game::default()
         };
-        let fields = result_fields(&game);
+        let fields = result_fields(&game, None, &FakeDate);
         let ids: Vec<_> = fields.iter().map(|(id, _)| *id).collect();
-        use crate::metadata::Id;
         assert_eq!(
             ids,
             [
@@ -553,8 +641,9 @@ mod tests {
                 Id::Rating
             ]
         );
+        assert_eq!(fields[2].1, b"2020-01-02|%Y-%m-%d");
         assert_eq!(fields[7].1, b"-1");
-        let empty = result_fields(&Game::default());
+        let empty = result_fields(&Game::default(), None, &FakeDate);
         let ids: Vec<_> = empty.iter().map(|(id, _)| *id).collect();
         assert_eq!(
             ids,
@@ -567,5 +656,82 @@ mod tests {
                 Id::Rating
             ]
         );
+        let no_date = Game {
+            release_date: Vec::new(),
+            ..Game {
+                name: b"N".to_vec(),
+                description: b"D".to_vec(),
+                release_date: Vec::new(),
+                developer: b"Dev".to_vec(),
+                publisher: b"Pub".to_vec(),
+                genre: b"Action".to_vec(),
+                players: "2".into(),
+                ..Game::default()
+            }
+        };
+        let file = std::env::temp_dir().join(format!("es-gamesdb-genre-{}", std::process::id()));
+        std::fs::write(
+            &file,
+            "<genres><genre><id>1</id><nom_en>Action</nom_en></genre><genre><id>3</id><nom_en>Shooter</nom_en><parent>1</parent></genre></genres>",
+        )
+        .unwrap();
+        let genres = Genres::read(&file).unwrap();
+        std::fs::remove_file(&file).unwrap();
+        let fields = result_fields(&no_date, Some(&genres), &FakeDate);
+        assert_eq!(fields.last().unwrap().0, Id::GenreIds);
+        assert_eq!(fields.last().unwrap().1, b"1");
+
+        // The result is kept only with a description or a media.
+        let settings = MediaSettings {
+            image_source: b"ss",
+            thumb_source: b"",
+            logo_source: b"",
+            scrape_title_shot: false,
+            scrape_fanart: false,
+            scrape_box_back: false,
+        };
+        assert!(result(&no_date, &[], &settings, None, &FakeDate).is_some());
+        let mut blank = Game {
+            description: b"  ".to_vec(),
+            genre: Vec::new(),
+            ..Game {
+                name: b"N".to_vec(),
+                description: b"  ".to_vec(),
+                release_date: Vec::new(),
+                developer: Vec::new(),
+                publisher: Vec::new(),
+                genre: Vec::new(),
+                players: "1".into(),
+                ..Game::default()
+            }
+        };
+        assert!(result(&blank, &[], &settings, None, &FakeDate).is_none());
+        blank.description = b" ".to_vec();
+        assert!(result(&blank, &[], &settings, None, &FakeDate).is_none());
+        let medias = [(b"screenshot".as_slice(), b"https://x/s.png".as_slice())];
+        let found = result(&blank, &medias, &settings, None, &FakeDate).unwrap();
+        assert_eq!(found.medias.len(), 1);
+        assert_eq!(found.medias[0].0, Id::Image);
+        assert_eq!(found.medias[0].1, b"https://x/s.png");
+    }
+
+    #[test]
+    fn resource_files_and_wait() {
+        assert_eq!(RESOURCES.len(), 3);
+        assert_eq!(
+            (RESOURCES[0].kind, RESOURCES[0].file, RESOURCES[0].endpoint),
+            (Kind::Developers, "gamesdb_developers.json", "/Developers")
+        );
+        assert_eq!(
+            (RESOURCES[1].kind, RESOURCES[1].file, RESOURCES[1].endpoint),
+            (Kind::Publishers, "gamesdb_publishers.json", "/Publishers")
+        );
+        assert_eq!(
+            (RESOURCES[2].kind, RESOURCES[2].file, RESOURCES[2].endpoint),
+            (Kind::Genres, "gamesdb_genres.json", "/Genres")
+        );
+        assert_eq!(resource_wait_iterations(), 180);
+        assert_eq!(RESOURCE_MAX_WAIT_MS, 90_000);
+        assert_eq!(RESOURCE_POLL_MS, 500);
     }
 }

@@ -39,7 +39,7 @@ namespace
 
 bool SteamScraperCommon::isSupportedPlatform(SystemData* system)
 {
-	return system->hasPlatformId(PlatformIds::PC) || system->hasPlatformId(PlatformIds::MOONLIGHT);
+	return es_steam_supports_platform(system->hasPlatformId(PlatformIds::PC), system->hasPlatformId(PlatformIds::MOONLIGHT));
 }
 
 SteamScraperCommon::Query SteamScraperCommon::query(const ScraperSearchParams& params)

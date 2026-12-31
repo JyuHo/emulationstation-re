@@ -18,8 +18,10 @@ public:
 		std::vector<ScraperSearchResult>& results) override;
 
 	bool isSupportedPlatform(SystemData* system) override;
-
-	const std::set<ScraperMediaSource>& getSupportedMedias() override;
+	EsScraperKind getScraperKind() const override
+	{
+		return EsScraperKind::HfsDb;
+	}
 
 private:
 	bool ensureToken();

@@ -174,6 +174,7 @@ mod scraper;
 mod scraper_flow;
 mod scraper_key_format;
 mod scraper_requests;
+mod scraper_result;
 mod scraper_search;
 mod screen_keyboard;
 mod screen_scraper;

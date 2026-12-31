@@ -21,8 +21,10 @@ class ScreenScraperScraper : public Scraper
 
 	bool isSupportedPlatform(SystemData* system) override;
 	int getThreadCount(std::string& result) override;
-
-	const std::set<ScraperMediaSource>& getSupportedMedias() override;
+	EsScraperKind getScraperKind() const override
+	{
+		return EsScraperKind::ScreenScraper;
+	}
 };
 
 class ScreenScraperRequest : public ScraperHttpRequest
@@ -48,6 +50,8 @@ class ScreenScraperRequest : public ScraperHttpRequest
 		ScreenScraperConfig() {};
 
 		std::string getGameSearchUrl(const std::string& gameName, bool jeuRecherche = false) const;   // search endpoint
+		std::string getGameFileSearchUrl(const std::string& displayName, const std::string& fileName, bool isDirectory) const;
+		std::string getGameNameSearchUrl(const std::string& nameOverride) const;
 		std::string getUserInfoUrl() const;                                                           // quotas endpoint
 
 		// Access to the API

@@ -17,6 +17,7 @@
 // The names of the developers, the publishers and the genres. They are asked to the site once, then kept in the cache.
 struct TheGamesDBJSONRequestResources
 {
+	TheGamesDBJSONRequestResources();
 	void prepare();
 	void ensureResources();
 	std::string getApiKey() const;
@@ -26,7 +27,7 @@ struct TheGamesDBJSONRequestResources
   private:
 	struct Resource
 	{
-		GamesDB::Kind kind;
+		GamesDB::Kind kind = GamesDB::Kind::Developers;
 		std::string file;
 		std::string endpoint;
 		std::unique_ptr<HttpReq> request;
@@ -35,11 +36,7 @@ struct TheGamesDBJSONRequestResources
 	bool loadFile(const Resource& resource);
 	bool saveResource(const Resource& resource);
 
-	std::array<Resource, 3> mResources{ {
-		{ GamesDB::Kind::Developers, "gamesdb_developers.json", "/Developers", nullptr },
-		{ GamesDB::Kind::Publishers, "gamesdb_publishers.json", "/Publishers", nullptr },
-		{ GamesDB::Kind::Genres, "gamesdb_genres.json", "/Genres", nullptr },
-	} };
+	std::array<Resource, 3> mResources;
 };
 #endif
 

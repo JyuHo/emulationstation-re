@@ -17,10 +17,6 @@ using Utils::RustText::view;
 
 namespace
 {
-	constexpr int MAX_WAIT_MS = 90000;
-	constexpr int POLL_TIME_MS = 500;
-	constexpr int MAX_WAIT_ITER = MAX_WAIT_MS / POLL_TIME_MS;
-
 	std::string resourcesDir()
 	{
 		std::string dir;
@@ -53,7 +49,9 @@ void TheGamesDBJSONRequestResources::ensureResources()
 	if (names.isComplete())
 		return;
 
-	for (int i = 0; i < MAX_WAIT_ITER; ++i)
+	const int maxWaitIter = es_games_db_resource_wait_iterations();
+	const int pollTimeMs = es_games_db_resource_poll_ms();
+	for (int i = 0; i < maxWaitIter; ++i)
 	{
 		bool isWaiting = false;
 		for (Resource& resource : mResources)
@@ -67,7 +65,7 @@ void TheGamesDBJSONRequestResources::ensureResources()
 		if (!isWaiting)
 			return;
 
-		std::this_thread::sleep_for(std::chrono::milliseconds(POLL_TIME_MS));
+		std::this_thread::sleep_for(std::chrono::milliseconds(pollTimeMs));
 	}
 
 	LOG(LogError) << "Timed out while waiting for resources\n";

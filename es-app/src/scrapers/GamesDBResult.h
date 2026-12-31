@@ -5,6 +5,6 @@
 
 namespace GamesDB
 {
-	// What the player sees of a game, with the pictures chosen in the settings
-	ScraperSearchResult toResult(const Game& game, const Medias& medias);
+	// Adds the result of a game when it has a description or a media
+	void addResult(const Game& game, const Medias& medias, std::vector<ScraperSearchResult>& results);
 }   // namespace GamesDB

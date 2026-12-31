@@ -31,6 +31,21 @@ extern "C"
 	// Whether one of the medias that the site has and that the player wants is found. "id": a MetaDataId
 	bool es_scraper_any_media(uint32_t supported, void* context, bool (*isWanted)(void* context, EsText setting, bool isSource), bool (*isFound)(void* context, uint8_t id));
 
+	enum class EsScraperKind : uint8_t
+	{
+		ScreenScraper,
+		GamesDb,
+		HfsDb,
+		Igdb,
+		ArcadeDb,
+		Steam,
+		SteamGridDb,
+	};
+	// Gives the medias that a scraper supports, one by one. A media is a ScraperMediaSource
+	void es_scraper_supported_medias(EsScraperKind kind, void* out, void (*add)(void* out, uint8_t media));
+	uint32_t es_scraper_media_set(EsScraperKind kind);   // 1 << ScraperMediaSource
+	bool es_scraper_supports_media(EsScraperKind kind, uint8_t media);
+
 	struct EsAccountField
 	{
 		EsText site;
@@ -40,6 +55,9 @@ extern "C"
 	};
 	// Gives what to type for the accounts, site by site. A site does not work without its first field
 	void es_scraper_accounts(void* context, void (*add)(void* context, const EsAccountField* field));
+
+	// The scraper to use: the requested one when it is not empty, else the configured one
+	void es_scraper_resolve_name(EsText requested, EsText configured, void* out, EsAppend append);
 
 	// The requests of the scrapers (es-utils, scraper_requests.rs)
 	enum class EsScraperAsked : uint8_t
@@ -68,7 +86,19 @@ extern "C"
 	};
 	EsScraperTries es_scraper_tries(EsScraperAsked asked);
 	EsScraperStep es_scraper_wait(EsScraperTries* tries, int64_t now);   // in milliseconds, before looking at the answer
-	EsScraperStep es_scraper_next(EsScraperTries* tries, int64_t now, int32_t status, EsText retryAfter);
+	EsScraperStep es_scraper_next(EsScraperTries* tries, int64_t now, int32_t status, EsText retryAfter);	EsScraperStep es_scraper_next(EsScraperTries* tries, int64_t now, int32_t status, EsText retryAfter);
+	int32_t es_scraper_effective_status(int32_t status, bool isNotFound);
+
+	// The answers and dependencies of one request
+	struct EsScraperDependencies;
+	EsScraperDependencies* es_scraper_dependencies_new();
+	void es_scraper_dependencies_free(EsScraperDependencies* dependencies);
+	void es_scraper_dependencies_add(EsScraperDependencies* dependencies, EsText id, EsText url);
+	// Stores the answer to the current request. True when it is the main answer, which is looked at before its dependencies
+	bool es_scraper_dependencies_store(EsScraperDependencies* dependencies, EsText body);
+	// Takes the next dependency to ask: its id becomes the current one. False when the main answer can be processed
+	bool es_scraper_dependencies_next(EsScraperDependencies* dependencies, void* urlOut, EsAppend urlAppend);
+	void es_scraper_dependencies_response(const EsScraperDependencies* dependencies, EsText id, void* out, EsAppend append);
 
 	// Gives the address of a media, and the header to send with it or an empty text. The largest sizes: 0 if they are free
 	void es_scraper_media_request(EsText url, EsText file, int32_t width, int32_t height, void* out, void (*give)(void* out, EsText url, EsText referer));
@@ -85,6 +115,37 @@ extern "C"
 		bool isResized;
 	};
 	EsMediaPlace es_scraper_media_place(size_t id);   // a MetaDataId
+
+	// The folder and the path of a media, in the folder of its system. "root" has no final slash
+	void es_scraper_save_path(EsText root, EsText gamePath, size_t id, EsText extension, void* folderOut, EsAppend folderAppend, void* pathOut, EsAppend pathAppend);
+	// Gives the new name of a downloaded media when its type is known and differs from its extension. False: it keeps its name
+	bool es_scraper_finished_path(EsText current, EsText contentType, void* out, EsAppend append);
+	// The largest sizes of a media after the settings. 0 means that the side is free
+	void es_scraper_resize_size(size_t id, int32_t width, int32_t height, int32_t* outWidth, int32_t* outHeight);
+
+	enum class EsScraperResolveKind : uint8_t
+	{
+		SetName,   // the name kept for a scraper that only gives medias
+		Set,       // the media is already there: the field takes this path and the address is cleared
+		Download,  // the media is not there: it has to be downloaded to this path
+	};
+	struct EsScraperResolveEntry
+	{
+		uint8_t id;   // a MetaDataId
+		EsText url;
+		EsText format;
+	};
+	struct EsScraperResolveAction
+	{
+		EsScraperResolveKind kind;
+		uint8_t id;   // a MetaDataId
+		EsText path;   // the name for SetName, the path for Set and Download
+		EsText url;   // for Download
+	};
+	// What to do with the medias of a result, in the order of its fields. "savePath" is where a media goes, creating its folder if needed
+	void es_scraper_resolve_plan(EsText keptName, const EsScraperResolveEntry* entries, size_t count, bool overwriteSetting, bool overwriteSearch, void* host,
+		bool (*exists)(void* host, EsText path), void (*current)(void* host, uint8_t id, void* out, EsAppend append),
+		void (*savePath)(void* host, uint8_t id, EsText extension, void* out, EsAppend append), void* out, void (*add)(void* out, const EsScraperResolveAction* action));
 
 	// The flow of a scrape (es-utils, scraper_flow.rs)
 	struct EsScraperProgress
@@ -109,6 +170,21 @@ extern "C"
 	};
 	// requestStatus: an AsyncHandleStatus (0 in progress, 1 error, 2 done)
 	EsScraperSearchHandleStep es_scraper_search_handle_step(bool isFinished, bool isError, size_t queued, int32_t requestStatus, bool hasResults);
+	enum class EsScraperSearchResultStep : uint8_t
+	{
+		Accept,
+		Resolve,
+		Done,
+	};
+	// resultCount: the number of results of a search handle that finished, hasMedia: whether the first has a media
+	EsScraperSearchResultStep es_scraper_search_result_step(size_t resultCount, bool hasMedia);
+	bool es_scraper_token_fresh(int64_t now, int64_t issued);   // thirty minutes
+	enum class EsScraperMissingCredentials : uint8_t
+	{
+		Refuse,   // throw INVALID CREDENTIALS
+		Ignore,   // a manual scrape goes on
+	};
+	EsScraperMissingCredentials es_scraper_missing_credentials(bool isManual);
 }
 
 #endif   // ES_RUST_SCRAPER_H

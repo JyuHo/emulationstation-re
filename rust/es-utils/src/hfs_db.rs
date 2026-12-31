@@ -2,6 +2,9 @@
 
 use crate::json::Json;
 use crate::json_view::View;
+use crate::metadata::without_spaces;
+use crate::platform_services;
+use crate::scraper_result::{DateHost, Field};
 use crate::text::{remove_parenthesis, replace, split, trim};
 
 /// The address of the API of HfsDB.
@@ -283,7 +286,16 @@ pub fn games(json: &[u8], language: &str) -> Vec<Game> {
     results.map(|game| read_game(game, language)).collect()
 }
 
-fn media_index(source: &[u8]) -> Option<usize> {
+/// The games of an answer, keeping only the first one for a search by description.
+pub fn games_stopping(json: &[u8], language: &str, stops_after_first: bool) -> Vec<Game> {
+    let mut games = games(json, language);
+    if stops_after_first {
+        games.truncate(1);
+    }
+    games
+}
+
+pub fn media_index(source: &[u8]) -> Option<usize> {
     Some(match source {
         b"ss" | b"mixrbv" | b"mixrbv1" | b"mixrbv2" => 0,
         b"sstitle" => 1,
@@ -359,6 +371,50 @@ pub fn result_media<'a>(
         add(Id::BoxBack, b"box-2D-back", false);
     }
     result
+}
+
+/// The metadata fields and medias of a result of HfsDB. None when an arcade game belongs to a home computer.
+pub struct ResultData {
+    pub fields: Vec<Field>,
+    pub medias: Vec<(crate::metadata::Id, Vec<u8>, Vec<u8>)>,
+}
+
+pub fn result(
+    game: &Game,
+    arcade_game: bool,
+    settings: &MediaSettings,
+    host: &impl DateHost,
+) -> Option<ResultData> {
+    use crate::metadata::Id;
+    if arcade_game && platform_services::is_home_system(game.system.unwrap_or(-1)) {
+        return None;
+    }
+    let mut fields: Vec<Field> = vec![
+        (Id::Name, game.name.clone()),
+        (Id::Desc, game.description.clone()),
+        (Id::Developer, game.developer.clone()),
+        (Id::Publisher, game.publisher.clone()),
+        (Id::Genre, game.genre.clone()),
+        (Id::Players, game.players.clone()),
+    ];
+    for release in &game.release_dates {
+        if !release.is_empty() {
+            let (date, valid) = host.date(release, b"%Y-%m-%dT%H:%M:%S");
+            if valid {
+                fields.push((Id::ReleaseDate, date));
+                break;
+            }
+        }
+    }
+    fields.push((Id::Rating, b"-1".to_vec()));
+
+    let medias_ref: [&[u8]; 10] = std::array::from_fn(|index| &game.medias[index][..]);
+    let medias = result_media(&medias_ref, settings)
+        .into_iter()
+        .map(|(id, url, format)| (id, url.to_vec(), format.to_vec()))
+        .collect::<Vec<_>>();
+    let keeps = !without_spaces(&game.description).is_empty() || !medias.is_empty();
+    keeps.then_some(ResultData { fields, medias })
 }
 
 #[cfg(test)]
@@ -531,5 +587,154 @@ mod tests {
             b"https://x/games?medias__description=Game&system_id=29794"
         ));
         assert!(!stops_after_first(b"https://x/games?search=Game&limit=25"));
+    }
+
+    struct FakeDate;
+    impl DateHost for FakeDate {
+        fn date(&self, text: &[u8], format: &[u8]) -> (Vec<u8>, bool) {
+            (
+                format!(
+                    "{}|{}",
+                    String::from_utf8_lossy(text),
+                    String::from_utf8_lossy(format)
+                )
+                .into_bytes(),
+                text != b"bad",
+            )
+        }
+    }
+
+    #[test]
+    fn result_fields_follow_the_old_order() {
+        let game = Game {
+            name: b"N".to_vec(),
+            description: b"D".to_vec(),
+            developer: b"Dev".to_vec(),
+            publisher: b"Pub".to_vec(),
+            genre: b"Act".to_vec(),
+            players: b"2".to_vec(),
+            release_dates: [
+                b"bad".to_vec(),
+                b"1994-03-19T00:00:00".to_vec(),
+                b"2000-01-01T00:00:00".to_vec(),
+                Vec::new(),
+            ],
+            medias: [
+                b"https://x/s.png".to_vec(),
+                Vec::new(),
+                Vec::new(),
+                Vec::new(),
+                Vec::new(),
+                Vec::new(),
+                Vec::new(),
+                Vec::new(),
+                Vec::new(),
+                Vec::new(),
+            ],
+            ..Game::default()
+        };
+        let settings = MediaSettings {
+            image_source: b"ss",
+            thumb_source: b"",
+            logo_source: b"",
+            scrape_title_shot: false,
+            scrape_videos: false,
+            scrape_manual: false,
+            scrape_fanart: false,
+            scrape_box_back: false,
+        };
+        let found = result(&game, false, &settings, &FakeDate).unwrap();
+        let ids: Vec<_> = found.fields.iter().map(|(id, _)| *id).collect();
+        assert_eq!(
+            ids,
+            [
+                crate::metadata::Id::Name,
+                crate::metadata::Id::Desc,
+                crate::metadata::Id::Developer,
+                crate::metadata::Id::Publisher,
+                crate::metadata::Id::Genre,
+                crate::metadata::Id::Players,
+                crate::metadata::Id::ReleaseDate,
+                crate::metadata::Id::Rating,
+            ]
+        );
+        assert_eq!(found.fields[6].1, b"1994-03-19T00:00:00|%Y-%m-%dT%H:%M:%S");
+        assert_eq!(found.fields[7].1, b"-1");
+        assert_eq!(found.medias.len(), 1);
+        assert_eq!(found.medias[0].0, crate::metadata::Id::Image);
+        assert_eq!(found.medias[0].1, b"https://x/s.png");
+        assert_eq!(found.medias[0].2, b".png");
+
+        // A whitespace-only description does not keep a result without medias.
+        let mut whitespace = Game {
+            description: b"  ".to_vec(),
+            ..Game::default()
+        };
+        assert!(result(&whitespace, false, &settings, &FakeDate).is_none());
+        whitespace.genre = b"x".to_vec();
+        whitespace.name = b"n".to_vec();
+        assert!(result(&whitespace, false, &settings, &FakeDate).is_none());
+        whitespace.description = b" a ".to_vec();
+        assert!(result(&whitespace, false, &settings, &FakeDate).is_some());
+
+        let mut arcade = Game {
+            system: Some(29794),
+            description: b"D".to_vec(),
+            ..Game::default()
+        };
+        assert!(result(&arcade, true, &settings, &FakeDate).is_some());
+        arcade.system = Some(82826);
+        assert!(result(&arcade, true, &settings, &FakeDate).is_none());
+        arcade.system = None;
+        assert!(result(&arcade, true, &settings, &FakeDate).is_some());
+
+        // Invalid dates are skipped and another one is tried.
+        let mut no_date = Game {
+            description: b"D".to_vec(),
+            release_dates: [b"bad".to_vec(), Vec::new(), Vec::new(), Vec::new()],
+            ..Game::default()
+        };
+        no_date.name = b"N".to_vec();
+        let found = result(&no_date, false, &settings, &FakeDate).unwrap();
+        assert!(!found
+            .fields
+            .iter()
+            .any(|(id, _)| *id == crate::metadata::Id::ReleaseDate));
+    }
+
+    #[test]
+    fn media_sources() {
+        let sources = [
+            (b"ss".as_slice(), Some(0)),
+            (b"mixrbv", Some(0)),
+            (b"mixrbv1", Some(0)),
+            (b"mixrbv2", Some(0)),
+            (b"sstitle", Some(1)),
+            (b"box-2D", Some(2)),
+            (b"box-3D", Some(3)),
+            (b"wheel", Some(4)),
+            (b"wheel-hd", Some(4)),
+            (b"marquee", Some(5)),
+            (b"video", Some(6)),
+            (b"manual", Some(7)),
+            (b"fanart", Some(8)),
+            (b"box-2D-back", Some(9)),
+            (b"", None),
+            (b"other", None),
+        ];
+        for (source, expected) in sources {
+            assert_eq!(media_index(source), expected, "{source:?}");
+        }
+    }
+
+    #[test]
+    fn description_searches_keep_the_first_game() {
+        let json = br#"{"results":[{"name_en":"A"},{"name_en":"B"}]}"#;
+        assert_eq!(games(json, "en").len(), 2);
+        let first = games_stopping(json, "en", true);
+        assert_eq!(first.len(), 1);
+        assert_eq!(first[0].name, b"A");
+        assert_eq!(games_stopping(json, "en", false).len(), 2);
+        assert!(games_stopping(br#"{"results":[]}"#, "en", true).is_empty());
     }
 }

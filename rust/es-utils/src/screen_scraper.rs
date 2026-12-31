@@ -2,7 +2,10 @@
 
 use crate::case;
 use crate::genre::Genres;
+use crate::metadata::{without_spaces, Id};
 use crate::numbers::integer;
+use crate::platforms::ARCADE_SYSTEMS;
+use crate::scraper_result::{DateHost, Field};
 use crate::text::{extract, replace, split, trim};
 use crate::uri::Uri;
 use crate::xml::{Document, Node};
@@ -69,6 +72,38 @@ pub fn user_info_url(dev_login: &[u8], soft_name: &[u8], user: &[u8], password: 
     url
 }
 
+/// The search request for a file: its display name when it is a folder, else its file name.
+pub fn file_search_url(
+    dev_login: &[u8],
+    soft_name: &[u8],
+    display_name: &[u8],
+    file_name: &[u8],
+    is_directory: bool,
+    user: &[u8],
+    password: &[u8],
+) -> Vec<u8> {
+    let name = if is_directory {
+        display_name
+    } else {
+        file_name
+    };
+    let mut url = game_search_url(dev_login, soft_name, name, false, user, password);
+    url.extend(b"&romtype=rom");
+    url
+}
+
+/// The search request for the name that the player typed: underscores and dashes become spaces.
+pub fn override_search_url(
+    dev_login: &[u8],
+    soft_name: &[u8],
+    name_override: &[u8],
+    user: &[u8],
+    password: &[u8],
+) -> Vec<u8> {
+    let name = search_name(name_override);
+    game_search_url(dev_login, soft_name, &name, true, user, password)
+}
+
 /// The named typed for a manual search: underscores and dashes become spaces.
 pub fn search_name(name: &[u8]) -> Vec<u8> {
     let mut first = Vec::with_capacity(name.len());
@@ -112,6 +147,101 @@ pub fn platform_suffix(platform_id: u16) -> Vec<u8> {
     let mut out = b"&systemeid=".to_vec();
     out.extend(url_encode(platform_id.to_string().as_bytes()));
     out
+}
+
+/// What the search of a file needs from the disk and the hash of the game.
+pub trait HashHost {
+    fn file_size(&mut self, path: &[u8]) -> u64;
+    fn has_content_files(&mut self) -> bool;
+    /// The first content file of a `.m3u`, if there is one.
+    fn first_content_file(&mut self) -> Option<Vec<u8>>;
+    fn extract_archives(&mut self) -> bool;
+    fn hash_file(&mut self, path: &[u8], extract_archives: bool) -> Vec<u8>;
+}
+
+/// Adds the hash and the size of a file to its search address. Gives the new address and the MD5 that
+/// was computed, if one was.
+pub fn file_query(
+    base_path: &[u8],
+    full_path: &[u8],
+    md5: &[u8],
+    crc: &[u8],
+    host: &mut impl HashHost,
+) -> (Vec<u8>, Option<Vec<u8>>) {
+    let mut path = base_path.to_vec();
+    let mut file = full_path.to_vec();
+    let mut length = host.file_size(&file);
+    let mut new_md5 = None;
+    if uses_stored_md5(length) && !md5.is_empty() {
+        path.extend(hash_query(md5, crc));
+    } else {
+        if host.has_content_files() && case::lower(crate::path::extension(&file, true)) == b".m3u" {
+            if let Some(content) = host.first_content_file() {
+                file = content;
+                length = host.file_size(&file);
+            }
+        }
+        if hashes_file(length) {
+            let extract_archives = host.extract_archives();
+            let computed = host.hash_file(&file, extract_archives);
+            if !computed.is_empty() {
+                path.extend(hash_query(&computed, crc));
+                new_md5 = Some(computed);
+            }
+        }
+    }
+    path.extend(romtaille_suffix(length));
+    (path, new_md5)
+}
+
+/// The requests of a search according to the platform numbers of the system. A platform without a
+/// number is reported in `warnings`, by its place in `numbers`, and gives a request without a platform.
+/// The known platforms are sorted and kept once; each request adds its platform to the ones before.
+#[derive(Debug, PartialEq, Eq)]
+pub struct PlatformRequests {
+    pub warnings: Vec<usize>,
+    pub urls: Vec<Vec<u8>>,
+}
+
+pub fn platform_requests(base_path: &[u8], numbers: &[&[u8]]) -> PlatformRequests {
+    let mut platform_ids = Vec::new();
+    let mut urls = Vec::new();
+    let mut warnings = Vec::new();
+    for (index, number) in numbers.iter().enumerate() {
+        if !number.is_empty() {
+            platform_ids.push(to_integer(number) as u16);
+        } else {
+            warnings.push(index);
+            urls.push(base_path.to_vec());
+        }
+    }
+    platform_ids.sort_unstable();
+    platform_ids.dedup();
+    let mut path = base_path.to_vec();
+    for id in platform_ids {
+        path.extend(platform_suffix(id));
+        urls.push(path.clone());
+    }
+    PlatformRequests { warnings, urls }
+}
+
+/// The number of requests that the player can make at the same time: at least one.
+pub fn usable_threads(xml: &[u8]) -> i32 {
+    let threads = thread_count(xml);
+    if threads > 0 {
+        threads
+    } else {
+        1
+    }
+}
+
+/// The message of an error of an account request: `<br>` becomes a new line, without blanks around it.
+pub fn thread_error(message: &[u8]) -> Vec<u8> {
+    let mut replaced = Vec::with_capacity(message.len());
+    replace(message, b"<br>", b"\r\n", |piece| {
+        replaced.extend_from_slice(piece)
+    });
+    trim(&replaced).to_vec()
 }
 
 /// The genre of the games that are not for children, in `genres.xml`
@@ -204,7 +334,108 @@ pub fn wanted_medias<'a>(settings: &MediaSettings<'a>) -> Vec<WantedMedia<'a>> {
     medias
 }
 
-#[derive(Debug, Default, PartialEq)]
+/// The fields and medias of a game of ScreenScraper, and the keys of its pad.
+pub struct ResultData {
+    pub fields: Vec<Field>,
+    pub medias: Vec<(Id, Vec<u8>, Vec<u8>)>,
+    pub p2k: Vec<u8>,
+}
+
+pub fn result(
+    game: &Game,
+    wanted: &[WantedMedia],
+    scrape_ratings: bool,
+    scrape_pad_to_key: bool,
+    arcade_full_name: &[u8],
+    genres: Option<&Genres>,
+    host: &impl DateHost,
+) -> ResultData {
+    let name = match arcade_full_name.iter().position(|byte| *byte == b'(') {
+        Some(position) if !game.name.contains(&b'(') => {
+            [&game.name[..], b" ", &arcade_full_name[position..]].concat()
+        }
+        _ => game.name.clone(),
+    };
+    let mut fields: Vec<Field> = vec![
+        (Id::ScraperId, game.id.clone()),
+        (Id::Name, name),
+        (Id::Players, game.players.clone()),
+        (
+            Id::Rating,
+            rating(scrape_ratings, game.note.is_some(), game.note.unwrap_or(0)),
+        ),
+    ];
+    for (id, value) in [
+        (Id::Desc, &game.description),
+        (Id::Family, &game.family),
+        (Id::Developer, &game.developer),
+        (Id::Publisher, &game.publisher),
+    ] {
+        if !value.is_empty() {
+            fields.push((id, value.clone()));
+        }
+    }
+    if !game.genre.is_empty() {
+        fields.push((Id::Genre, game.genre.clone()));
+    }
+    if !game.genre_ids.is_empty() {
+        fields.push((Id::GenreIds, game.genre_ids.as_bytes().to_vec()));
+    } else if !game.genre.is_empty() {
+        if let Some(genres) = genres {
+            let ids = genres.find_all(without_spaces(&game.genre));
+            if !ids.is_empty() {
+                let value = ids
+                    .iter()
+                    .map(i32::to_string)
+                    .collect::<Vec<_>>()
+                    .join(",")
+                    .into_bytes();
+                fields.push((Id::GenreIds, value));
+            }
+        }
+    }
+    if game.is_for_adults {
+        fields.push((Id::KidGame, b"false".to_vec()));
+    }
+    if !game.release_date.is_empty() {
+        let format = if game.release_date.len() > 4 {
+            b"%Y-%m-%d".as_slice()
+        } else {
+            b"%Y".as_slice()
+        };
+        let (date, _valid) = host.date(&game.release_date, format);
+        fields.push((Id::ReleaseDate, date));
+    }
+    if let Some(system) = game.system {
+        let mut short_name: Option<&str> = None;
+        for (number, short, _) in ARCADE_SYSTEMS {
+            if i32::from(*number) == system {
+                short_name = Some(short);
+            }
+        }
+        if let Some(short) = short_name {
+            fields.push((Id::ArcadeSystemName, short.as_bytes().to_vec()));
+        }
+    }
+    let p2k = if scrape_pad_to_key {
+        game.keys.clone()
+    } else {
+        Vec::new()
+    };
+    let mut medias = Vec::new();
+    for media in &game.medias {
+        if let Some(source) = wanted.get(media.source) {
+            medias.push((source.id, media.url.clone(), media.extension.clone()));
+        }
+    }
+    ResultData {
+        fields,
+        medias,
+        p2k,
+    }
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Media {
     /// Its place in `Search::sources`
     pub source: usize,
@@ -576,6 +807,25 @@ fn read_game(node: Node, origin: &Origin, search: &Search) -> Game {
     }
 }
 
+/// What an answer is: nothing, an HTML error page, or XML.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
+pub enum ResponseKind {
+    Empty,
+    Html,
+    Content,
+}
+
+pub fn response_kind(response: &[u8]) -> ResponseKind {
+    if response.is_empty() {
+        ResponseKind::Empty
+    } else if response.starts_with(b"<html") {
+        ResponseKind::Html
+    } else {
+        ResponseKind::Content
+    }
+}
+
 /// The games of an answer
 pub fn games(xml: &[u8], search: &Search) -> Result<Vec<Game>, Problem> {
     let document = Document::parse(xml).map_err(|error| {
@@ -782,5 +1032,356 @@ mod tests {
         assert_eq!(hash_query(b"abc", b"de"), b"&md5=ABC&crc=DE");
         assert_eq!(romtaille_suffix(12), b"&romtaille=12");
         assert_eq!(platform_suffix(75), b"&systemeid=75");
+    }
+
+    struct FakeDate;
+    impl DateHost for FakeDate {
+        fn date(&self, text: &[u8], format: &[u8]) -> (Vec<u8>, bool) {
+            (
+                format!(
+                    "{}|{}",
+                    String::from_utf8_lossy(text),
+                    String::from_utf8_lossy(format)
+                )
+                .into_bytes(),
+                text != b"bad",
+            )
+        }
+    }
+
+    #[test]
+    fn result_follows_the_old_fields() {
+        let game = Game {
+            id: b"12".to_vec(),
+            name: b"Game".to_vec(),
+            description: b"Desc".to_vec(),
+            genre: b"Action".to_vec(),
+            genre_ids: "3,1".into(),
+            is_for_adults: true,
+            family: b"Fam".to_vec(),
+            release_date: b"1994-03-19".to_vec(),
+            developer: b"Dev".to_vec(),
+            publisher: b"Pub".to_vec(),
+            players: b"2".to_vec(),
+            system: Some(6),
+            note: Some(15),
+            keys: b"keys".to_vec(),
+            medias: vec![
+                Media {
+                    source: 0,
+                    url: b"https://x/a.png".to_vec(),
+                    extension: b".png".to_vec(),
+                },
+                Media {
+                    source: 9,
+                    url: b"https://x/out".to_vec(),
+                    extension: Vec::new(),
+                },
+            ],
+        };
+        let wanted = vec![
+            WantedMedia {
+                id: Id::Image,
+                source: b"ss",
+            },
+            WantedMedia {
+                id: Id::Marquee,
+                source: b"wheel",
+            },
+        ];
+        let found = result(
+            &game,
+            &wanted,
+            true,
+            true,
+            b"Game (World, rev 2)",
+            None,
+            &FakeDate,
+        );
+        let ids: Vec<_> = found.fields.iter().map(|(id, _)| *id).collect();
+        assert_eq!(
+            ids,
+            [
+                Id::ScraperId,
+                Id::Name,
+                Id::Players,
+                Id::Rating,
+                Id::Desc,
+                Id::Family,
+                Id::Developer,
+                Id::Publisher,
+                Id::Genre,
+                Id::GenreIds,
+                Id::KidGame,
+                Id::ReleaseDate,
+                Id::ArcadeSystemName,
+            ]
+        );
+        assert_eq!(found.fields[1].1, b"Game (World, rev 2)");
+        assert_eq!(found.fields[3].1, b"0.75");
+        assert_eq!(found.fields[10].1, b"false");
+        assert_eq!(found.fields[11].1, b"1994-03-19|%Y-%m-%d");
+        assert_eq!(found.fields[12].1, b"cps1");
+        assert_eq!(found.p2k, b"keys");
+        assert_eq!(found.medias.len(), 1);
+        assert_eq!(
+            found.medias[0],
+            (Id::Image, b"https://x/a.png".to_vec(), b".png".to_vec())
+        );
+
+        // The arcade version is not added when the name already has one; the year format is shorter.
+        let mut short = game.clone_for_test();
+        short.name = b"Game (USA)".to_vec();
+        short.genre = b"Action".to_vec();
+        short.genre_ids.clear();
+        short.release_date = b"1994".to_vec();
+        short.note = None;
+        short.system = None;
+        short.is_for_adults = false;
+        short.medias.clear();
+        let found = result(
+            &short,
+            &wanted,
+            false,
+            false,
+            b"Other (World)",
+            None,
+            &FakeDate,
+        );
+        let name = found.fields.iter().find(|(id, _)| *id == Id::Name).unwrap();
+        assert_eq!(name.1, b"Game (USA)");
+        let date = found
+            .fields
+            .iter()
+            .find(|(id, _)| *id == Id::ReleaseDate)
+            .unwrap();
+        assert_eq!(date.1, b"1994|%Y");
+        let rating = found
+            .fields
+            .iter()
+            .find(|(id, _)| *id == Id::Rating)
+            .unwrap();
+        assert_eq!(rating.1, b"-1");
+        assert!(found.p2k.is_empty());
+        assert!(found.medias.is_empty());
+        assert!(!found.fields.iter().any(|(id, _)| *id == Id::KidGame));
+
+        // Genre ids are converted from the genre when the answer has none.
+        let genre_file =
+            std::env::temp_dir().join(format!("es-screen-genre-{}", std::process::id()));
+        std::fs::write(
+            &genre_file,
+            "<genres><genre><id>1</id><nom_en>Action</nom_en></genre><genre><id>3</id><nom_en>Shooter</nom_en><parent>1</parent></genre></genres>",
+        )
+        .unwrap();
+        let genres = Genres::read(&genre_file).unwrap();
+        std::fs::remove_file(&genre_file).unwrap();
+        short.genre = b"Action".to_vec();
+        let found = result(&short, &wanted, false, false, b"", Some(&genres), &FakeDate);
+        let genre_ids = found
+            .fields
+            .iter()
+            .find(|(id, _)| *id == Id::GenreIds)
+            .unwrap();
+        assert_eq!(genre_ids.1, b"1");
+        assert!(!found
+            .fields
+            .iter()
+            .any(|(id, _)| *id == Id::ArcadeSystemName));
+    }
+
+    impl Game {
+        fn clone_for_test(&self) -> Game {
+            Game {
+                id: self.id.clone(),
+                name: self.name.clone(),
+                description: self.description.clone(),
+                genre: self.genre.clone(),
+                genre_ids: self.genre_ids.clone(),
+                is_for_adults: self.is_for_adults,
+                family: self.family.clone(),
+                release_date: self.release_date.clone(),
+                developer: self.developer.clone(),
+                publisher: self.publisher.clone(),
+                players: self.players.clone(),
+                system: self.system,
+                note: self.note,
+                keys: self.keys.clone(),
+                medias: self.medias.clone(),
+            }
+        }
+    }
+
+    #[test]
+    fn search_urls_and_file_queries() {
+        assert_eq!(
+            file_search_url(b"dev", b"ES 1", b"Display", b"file.zip", false, b"u", b"p"),
+            b"https://api.screenscraper.fr/api2/jeuInfos.php?dev&softname=ES%201&output=xml&romnom=file.zip&ssid=u&sspassword=p&romtype=rom"
+        );
+        assert_eq!(
+            file_search_url(b"dev", b"s", b"Display", b"file.zip", true, b"", b""),
+            b"https://api.screenscraper.fr/api2/jeuInfos.php?dev&softname=s&output=xml&romnom=Display&romtype=rom"
+        );
+        assert_eq!(
+            override_search_url(b"dev", b"s", b"a_b-c", b"u", b"p"),
+            b"https://api.screenscraper.fr/api2/jeuRecherche.php?dev&softname=s&output=xml&recherche=a%20b%20c&ssid=u&sspassword=p"
+        );
+
+        struct Host {
+            sizes: Vec<(Vec<u8>, u64)>,
+            has_content_files: bool,
+            content: Option<Vec<u8>>,
+            extract_archives: bool,
+            hashed: Vec<(Vec<u8>, bool)>,
+            result: Vec<u8>,
+        }
+        impl HashHost for Host {
+            fn file_size(&mut self, path: &[u8]) -> u64 {
+                self.sizes
+                    .iter()
+                    .find(|(known, _)| known == path)
+                    .map_or(0, |(_, size)| *size)
+            }
+            fn has_content_files(&mut self) -> bool {
+                self.has_content_files
+            }
+            fn first_content_file(&mut self) -> Option<Vec<u8>> {
+                self.content.clone()
+            }
+            fn extract_archives(&mut self) -> bool {
+                self.extract_archives
+            }
+            fn hash_file(&mut self, path: &[u8], extract_archives: bool) -> Vec<u8> {
+                self.hashed.push((path.to_vec(), extract_archives));
+                self.result.clone()
+            }
+        }
+
+        // Stored MD5 on a file larger than 1 MiB.
+        let mut host = Host {
+            sizes: vec![(b"/roms/game.zip".to_vec(), 1024 * 1024 + 1)],
+            has_content_files: false,
+            content: None,
+            extract_archives: true,
+            hashed: Vec::new(),
+            result: b"hashed".to_vec(),
+        };
+        let (query, new_md5) = file_query(
+            b"https://x/?romtype=rom",
+            b"/roms/game.zip",
+            b"abc",
+            b"def",
+            &mut host,
+        );
+        assert_eq!(
+            query,
+            b"https://x/?romtype=rom&md5=ABC&crc=DEF&romtaille=1048577"
+        );
+        assert_eq!(new_md5, None);
+        assert!(host.hashed.is_empty());
+
+        // A `.m3u` uses its first content file and hashes it.
+        let mut host = Host {
+            sizes: vec![
+                (b"/roms/game.m3u".to_vec(), 20),
+                (b"/roms/disc.cue".to_vec(), 100),
+            ],
+            has_content_files: true,
+            content: Some(b"/roms/disc.cue".to_vec()),
+            extract_archives: false,
+            hashed: Vec::new(),
+            result: b"newhash".to_vec(),
+        };
+        let (query, new_md5) = file_query(
+            b"https://x/?romtype=rom",
+            b"/roms/game.m3u",
+            b"abc",
+            b"",
+            &mut host,
+        );
+        assert_eq!(query, b"https://x/?romtype=rom&md5=NEWHASH&romtaille=100");
+        assert_eq!(new_md5, Some(b"newhash".to_vec()));
+        assert_eq!(host.hashed, [(b"/roms/disc.cue".to_vec(), false)]);
+
+        // Empty hashes and files too large for hashing are only sized.
+        let mut host = Host {
+            sizes: vec![(b"/roms/game.zip".to_vec(), 131072 * 1024 + 1)],
+            has_content_files: false,
+            content: None,
+            extract_archives: true,
+            hashed: Vec::new(),
+            result: b"x".to_vec(),
+        };
+        let (query, new_md5) = file_query(b"base", b"/roms/game.zip", b"", b"", &mut host);
+        assert_eq!(query, b"base&romtaille=134217729");
+        assert_eq!(new_md5, None);
+        assert!(host.hashed.is_empty());
+
+        // No content file keeps the m3u itself, and an empty hash sets nothing.
+        let mut host = Host {
+            sizes: vec![(b"/roms/game.m3u".to_vec(), 10)],
+            has_content_files: true,
+            content: None,
+            extract_archives: true,
+            hashed: Vec::new(),
+            result: Vec::new(),
+        };
+        let (query, new_md5) = file_query(b"base", b"/roms/game.m3u", b"", b"", &mut host);
+        assert_eq!(query, b"base&romtaille=10");
+        assert_eq!(new_md5, None);
+        assert_eq!(host.hashed, [(b"/roms/game.m3u".to_vec(), true)]);
+    }
+
+    #[test]
+    fn platform_requests_follow_the_old_order() {
+        let plan = platform_requests(
+            b"https://x/?a=1",
+            &[b"75".as_slice(), b"", b"4".as_slice(), b"75", b"0"],
+        );
+        assert_eq!(plan.warnings, [1]);
+        assert_eq!(
+            plan.urls,
+            [
+                b"https://x/?a=1".to_vec(),
+                b"https://x/?a=1&systemeid=0".to_vec(),
+                b"https://x/?a=1&systemeid=0&systemeid=4".to_vec(),
+                b"https://x/?a=1&systemeid=0&systemeid=4&systemeid=75".to_vec(),
+            ]
+        );
+        let empty = platform_requests(b"base", &[]);
+        assert!(empty.warnings.is_empty() && empty.urls.is_empty());
+        // Negative and too large numbers are cut to an unsigned short, as in C++.
+        let cut = platform_requests(b"b", &[b"-1"]);
+        assert_eq!(cut.urls.len(), 1);
+        assert_eq!(cut.urls[0], b"b&systemeid=65535");
+        let zero = platform_requests(b"b", &[b"65536"]);
+        assert_eq!(zero.urls[0], b"b&systemeid=0");
+    }
+
+    #[test]
+    fn thread_counts_and_errors() {
+        assert_eq!(usable_threads(b""), 1);
+        assert_eq!(
+            usable_threads(b"<Data><ssuser><maxthreads>4</maxthreads></ssuser></Data>"),
+            4
+        );
+        assert_eq!(
+            usable_threads(b"<Data><ssuser><maxthreads>0</maxthreads></ssuser></Data>"),
+            1
+        );
+        assert_eq!(
+            thread_error(b"  Too<br>many<br>requests \r\n"),
+            b"Too\r\nmany\r\nrequests"
+        );
+        assert_eq!(thread_error(b""), b"");
+    }
+
+    #[test]
+    fn answers_are_classified() {
+        assert_eq!(response_kind(b""), ResponseKind::Empty);
+        assert_eq!(response_kind(b"<html>Error</html>"), ResponseKind::Html);
+        assert_eq!(response_kind(b"<htmlx>"), ResponseKind::Html);
+        assert_eq!(response_kind(b"<Data/>"), ResponseKind::Content);
+        assert_eq!(response_kind(b" <html>"), ResponseKind::Content);
     }
 }

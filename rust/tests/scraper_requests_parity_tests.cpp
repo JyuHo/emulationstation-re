@@ -11,8 +11,11 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <map>
 #include <random>
+#include <set>
 #include <string>
+#include <tuple>
 #include <vector>
 
 namespace fs = std::filesystem;
@@ -144,7 +147,7 @@ namespace
 		{
 			told += "looks at " + response + "\n";
 			for (int i = 0; i < mMore; ++i)
-				this->mDependencyQueue.push({ "more" + std::to_string(i), "https://site/more" + std::to_string(i) });
+				this->addDependency("more" + std::to_string(i), "https://site/more" + std::to_string(i));
 		}
 
 	private:
@@ -263,6 +266,141 @@ namespace
 		}
 	}
 
+	void compareSavePaths()
+	{
+		const std::string root = pick<std::string>({ "", "/", "/roms", "/roms/", "/a//b" });
+		const std::string gamePath = pick<std::string>({ "Game", "Game.zip", "/roms/nes/Game (USA).zip", "a.b.c", "", "/" });
+		const MetaDataId id = static_cast<MetaDataId>(below(MetaDataIdCount));
+		const std::string extension = pick<std::string>({ "", ".png", "png", ".tar.gz" });
+		std::string folder;
+		std::string path;
+		es_scraper_save_path(Utils::RustText::view(root), Utils::RustText::view(gamePath), id, Utils::RustText::view(extension),
+		    &folder, Utils::RustText::append, &path, Utils::RustText::append);
+		const std::string old = OldScraper::saveAsPath(root, gamePath, id, extension);
+		check(path, old, "save path " + root + " / " + gamePath);
+		const std::string place = OldScraper::savePlace(id);
+		const std::string oldFolder = root + "/" + place.substr(0, place.find('/')) + "/";
+		check(folder, oldFolder, "save folder " + root);
+	}
+
+	void compareFinishedPaths()
+	{
+		const std::string path = pick<std::string>({ "/a/a.png", "/a/a.PNG", "/a/a.jpg?x", "/a/a", "", "/a.b/c" });
+		const std::string type = pick<std::string>({ "", "image/png", "IMAGE/JPEG; charset=utf-8", "video/mp4", "text/html", "image/svg+xml", ";" });
+		std::string found;
+		const bool renamed = es_scraper_finished_path(Utils::RustText::view(path), Utils::RustText::view(type), &found, Utils::RustText::append);
+		const std::string old = OldScraper::finishedPath(path, type);
+		check(renamed ? found : "", old, "finished path " + path + " / " + type);
+	}
+
+	struct ResolveContext
+	{
+		const std::map<MetaDataId, std::string>* metadata = nullptr;
+		const std::set<std::string>* files = nullptr;
+		std::string root;
+		std::string gamePath;
+		std::string out;
+	};
+
+	bool resolveExists(void* host, EsText path)
+	{
+		return static_cast<ResolveContext*>(host)->files->contains(Utils::RustText::text(path));
+	}
+
+	std::string metadataOf(const ResolveContext& context, MetaDataId id)
+	{
+		auto it = context.metadata->find(id);
+		return it == context.metadata->end() ? "" : it->second;
+	}
+
+	void resolveCurrent(void* host, uint8_t id, void* out, EsAppend append)
+	{
+		auto& context = *static_cast<ResolveContext*>(host);
+		const std::string value = metadataOf(context, static_cast<MetaDataId>(id));
+		append(out, reinterpret_cast<const uint8_t*>(value.data()), value.size());
+	}
+
+	void resolveSavePath(void* host, uint8_t id, EsText extension, void* out, EsAppend append)
+	{
+		auto& context = *static_cast<ResolveContext*>(host);
+		const std::string path = OldScraper::saveAsPath(context.root, context.gamePath, static_cast<MetaDataId>(id), Utils::RustText::text(extension));
+		append(out, reinterpret_cast<const uint8_t*>(path.data()), path.size());
+	}
+
+	void resolveAction(void* host, const EsScraperResolveAction* action)
+	{
+		auto& context = *static_cast<ResolveContext*>(host);
+		context.out += std::to_string(static_cast<int>(action->kind)) + ":" + std::to_string(action->id) + ":" + Utils::RustText::text(action->path) + ":" + Utils::RustText::text(action->url) + "\n";
+	}
+
+	void compareResolvePlans()
+	{
+		const std::string root = pick<std::string>({ "", "/", "/roms", "/roms/" });
+		const std::string gamePath = pick<std::string>({ "Game", "/roms/nes/Game (USA).zip", "a.b.c" });
+		const bool overwriteSetting = below(2) == 0;
+		const bool overwriteSearch = below(2) == 0;
+		const std::string keptName = pick<std::string>({ "", "Kept name", "Other" });
+
+		std::map<MetaDataId, std::string> metadata;
+		std::set<std::string> files;
+		std::vector<std::tuple<MetaDataId, std::string, std::string>> entries;
+		for (int i = 0, count = below(6); i < count; ++i)
+		{
+			const MetaDataId id = static_cast<MetaDataId>(below(MetaDataIdCount));
+			const std::string url = pick<std::string>({ "", "https://x/a.png", "https://x/b.jpg?x=1", "https://x/c" });
+			const std::string format = pick<std::string>({ "", ".png", ".jpg", "bin" });
+			entries.emplace_back(id, url, format);
+			if (below(2) == 0)
+				metadata[id] = pick<std::string>({ "", "/game/current.png", "/game/missing.png" });
+			const std::string candidate = OldScraper::saveAsPath(root, gamePath, id, format.empty() ? Utils::FileSystem::getExtension(url) : format);
+			if (below(3) == 0)
+				files.insert(candidate);
+			if (below(3) == 0)
+				files.insert("/game/current.png");
+			if (below(4) == 0)
+				files.insert(pick<std::string>({ "", "/game/missing.png" }));
+		}
+		// map iteration order matches the way the C++ caller feeds the entries
+		std::map<MetaDataId, std::pair<std::string, std::string>> ordered;
+		for (const auto& [id, url, format] : entries)
+			ordered[id] = { url, format };
+		std::vector<EsScraperResolveEntry> values;
+		for (const auto& [id, item] : ordered)
+			values.push_back({ static_cast<uint8_t>(id), Utils::RustText::view(item.first), Utils::RustText::view(item.second) });
+
+		ResolveContext context;
+		context.metadata = &metadata;
+		context.files = &files;
+		context.root = root;
+		context.gamePath = gamePath;
+		es_scraper_resolve_plan(Utils::RustText::view(keptName), values.data(), values.size(), overwriteSetting, overwriteSearch, &context, resolveExists, resolveCurrent, resolveSavePath, &context, resolveAction);
+
+		std::string old;
+		if (!keptName.empty())
+			old += "0:0:" + keptName + ":\n";
+		const bool overwrite = overwriteSetting && overwriteSearch;
+		for (const auto& [id, item] : ordered)
+		{
+			const std::string& url = item.first;
+			const std::string& format = item.second;
+			if (url.empty())
+				continue;
+			const std::string current = metadata.contains(id) ? metadata.at(id) : "";
+			if (!overwrite && files.contains(current))
+			{
+				old += "1:" + std::to_string(static_cast<int>(id)) + ":" + current + ":\n";
+				continue;
+			}
+			const std::string extension = format.empty() ? Utils::FileSystem::getExtension(url) : format;
+			const std::string path = OldScraper::saveAsPath(root, gamePath, id, extension);
+			if (!overwrite && files.contains(path))
+				old += "1:" + std::to_string(static_cast<int>(id)) + ":" + path + ":\n";
+			else
+				old += "2:" + std::to_string(static_cast<int>(id)) + ":" + path + ":" + url + "\n";
+		}
+		check(context.out, old, "resolve plan " + root + " / " + gamePath);
+	}
+
 	void compareSizes()
 	{
 		const int w = below(5000);
@@ -289,6 +427,9 @@ int main()
 	{
 		compareRequests();
 		compareSizes();
+		compareSavePaths();
+		compareResolvePlans();
+		compareFinishedPaths();
 		if (i % 4 == 0)
 			compareMedias(folder);
 	}

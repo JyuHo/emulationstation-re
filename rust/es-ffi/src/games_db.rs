@@ -1,11 +1,13 @@
 //! What the scraper of `TheGamesDB` reads.
 
+use crate::scraper_result::DateHost;
 use crate::text::{sink, Append, Text, Texts};
 use es_utils::games_db::{
-    check, dependencies, games, ids, images, images_url, refusal, resource_url, resources_dir,
-    result_fields, result_media, search_request, Kind, MediaSettings as ScraperMediaSettings,
-    Names, Problem,
+    self, check, dependencies, games, ids, images, images_url, refusal, resource_url,
+    resource_wait_iterations, resources_dir, search_request, Kind,
+    MediaSettings as ScraperMediaSettings, Names, Problem, RESOURCES, RESOURCE_POLL_MS,
 };
+use es_utils::genre::Genres;
 use std::ffi::c_void;
 
 #[no_mangle]
@@ -172,50 +174,6 @@ pub struct MediaSettings {
     scrape_box_back: bool,
 }
 
-/// # Safety
-/// The list, settings and output pointers are valid, and `add` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_games_db_result_media(
-    medias: *const Media,
-    count: usize,
-    settings: &MediaSettings,
-    out: *mut c_void,
-    add: unsafe extern "C" fn(out: *mut c_void, id: u8, url: Text),
-) {
-    // SAFETY: guaranteed by the caller
-    let medias = if count == 0 {
-        &[]
-    } else {
-        // SAFETY: the caller gives `count` entries
-        unsafe { std::slice::from_raw_parts(medias, count) }
-    };
-    let mut pairs = Vec::with_capacity(medias.len());
-    for media in medias {
-        // SAFETY: guaranteed by the caller
-        pairs.push(unsafe { (media.kind.get(), media.url.get()) });
-    }
-    // SAFETY: guaranteed by the caller
-    let (image_source, thumb_source, logo_source) = unsafe {
-        (
-            settings.image_source.get(),
-            settings.thumb_source.get(),
-            settings.logo_source.get(),
-        )
-    };
-    let settings = ScraperMediaSettings {
-        image_source,
-        thumb_source,
-        logo_source,
-        scrape_title_shot: settings.scrape_title_shot,
-        scrape_fanart: settings.scrape_fanart,
-        scrape_box_back: settings.scrape_box_back,
-    };
-    for (id, url) in result_media(&pairs, &settings) {
-        // SAFETY: guaranteed by the caller; `add` copies the text
-        unsafe { add(out, id as u8, url[..].into()) }
-    }
-}
-
 /// The folder of the cache files, under the cache folder of ES.
 ///
 /// # Safety
@@ -238,6 +196,7 @@ pub unsafe extern "C" fn es_games_db_resource_url(
 ) {
     // SAFETY: guaranteed by the caller
     let (endpoint, api_key, mut out) =
+        // SAFETY: guaranteed by the caller
         unsafe { (endpoint.get(), api_key.get(), sink(out, append)) };
     out(&resource_url(endpoint, api_key));
 }
@@ -304,41 +263,119 @@ pub unsafe extern "C" fn es_games_db_dependencies(
     }
 }
 
-/// `id` is a MetaDataId. The texts are only valid during the call.
+/// Fills a result from its game. Gives false when it has no description and no media, and is left out.
+/// `id` is a MetaDataId.
 ///
 /// # Safety
-/// The game is valid, and `add` accepts `out`.
+/// The game, medias, settings, date host and callbacks are valid.
 #[no_mangle]
-pub unsafe extern "C" fn es_games_db_result_fields(
+pub unsafe extern "C" fn es_games_db_result(
     game: &Game,
+    medias: *const Media,
+    count: usize,
+    settings: &MediaSettings,
+    genres: Option<&Genres>,
+    date_host: &DateHost,
     out: *mut c_void,
-    add: unsafe extern "C" fn(out: *mut c_void, id: u8, value: Text),
-) {
+    add_field: unsafe extern "C" fn(*mut c_void, u8, Text),
+    add_media: unsafe extern "C" fn(*mut c_void, u8, Text),
+) -> bool {
     // SAFETY: guaranteed by the caller
-    let (name, description, release_date, developer, publisher, genre, players) = unsafe {
+    let medias = if count == 0 {
+        &[]
+    } else {
+        // SAFETY: the caller gives `count` entries
+        unsafe { std::slice::from_raw_parts(medias, count) }
+    };
+    let mut pairs = Vec::with_capacity(medias.len());
+    for media in medias {
+        // SAFETY: guaranteed by the caller
+        pairs.push(unsafe { (media.kind.get(), media.url.get()) });
+    }
+    // SAFETY: guaranteed by the caller
+    let game = games_db::Game {
+        id: game.id,
+        // SAFETY: guaranteed by the caller
+        name: unsafe { game.name.get().to_vec() },
+        // SAFETY: guaranteed by the caller
+        description: unsafe { game.description.get().to_vec() },
+        // SAFETY: guaranteed by the caller
+        release_date: unsafe { game.release_date.get().to_vec() },
+        // SAFETY: guaranteed by the caller
+        developer: unsafe { game.developer.get().to_vec() },
+        // SAFETY: guaranteed by the caller
+        publisher: unsafe { game.publisher.get().to_vec() },
+        // SAFETY: guaranteed by the caller
+        genre: unsafe { game.genre.get().to_vec() },
+        // SAFETY: guaranteed by the caller
+        players: String::from_utf8_lossy(unsafe { game.players.get() }).into_owned(),
+        // SAFETY: guaranteed by the caller
+        cover: unsafe { game.cover.get().to_vec() },
+    };
+    // SAFETY: guaranteed by the caller
+    let (image_source, thumb_source, logo_source) = unsafe {
         (
-            game.name.get(),
-            game.description.get(),
-            game.release_date.get(),
-            game.developer.get(),
-            game.publisher.get(),
-            game.genre.get(),
-            game.players.get(),
+            settings.image_source.get(),
+            settings.thumb_source.get(),
+            settings.logo_source.get(),
         )
     };
-    let game = es_utils::games_db::Game {
-        id: game.id,
-        name: name.to_vec(),
-        description: description.to_vec(),
-        release_date: release_date.to_vec(),
-        developer: developer.to_vec(),
-        publisher: publisher.to_vec(),
-        genre: genre.to_vec(),
-        players: String::from_utf8_lossy(players).into_owned(),
-        cover: Vec::new(),
+    let settings = ScraperMediaSettings {
+        image_source,
+        thumb_source,
+        logo_source,
+        scrape_title_shot: settings.scrape_title_shot,
+        scrape_fanart: settings.scrape_fanart,
+        scrape_box_back: settings.scrape_box_back,
     };
-    for (id, value) in result_fields(&game) {
-        // SAFETY: guaranteed by the caller; `add` copies the text
-        unsafe { add(out, id as u8, value[..].into()) }
+    let Some(result) = games_db::result(&game, &pairs, &settings, genres, date_host) else {
+        return false;
+    };
+    for (id, value) in result.fields {
+        // SAFETY: guaranteed by the caller; `add_field` copies the text
+        unsafe { add_field(out, id as u8, value[..].into()) }
     }
+    for (id, url) in result.medias {
+        // SAFETY: guaranteed by the caller; `add_media` copies the text
+        unsafe { add_media(out, id as u8, url[..].into()) }
+    }
+    true
+}
+
+#[repr(C)]
+pub struct Resource {
+    kind: u8,
+    file: Text,
+    endpoint: Text,
+}
+
+/// Gives the cache files of the names and their endpoints. False after the last one.
+///
+/// # Safety
+/// `out` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn es_games_db_resource(index: usize, out: *mut Resource) -> bool {
+    let Some(resource) = RESOURCES.get(index) else {
+        return false;
+    };
+    let resource = Resource {
+        kind: resource.kind as u8,
+        file: resource.file.as_bytes().into(),
+        endpoint: resource.endpoint.as_bytes().into(),
+    };
+    // SAFETY: guaranteed by the caller
+    unsafe { out.write(resource) };
+    true
+}
+
+/// How many times the scraper waits for the cache files before giving up.
+#[no_mangle]
+pub extern "C" fn es_games_db_resource_wait_iterations() -> i32 {
+    resource_wait_iterations()
+}
+
+/// The time between two looks at the requests of the cache files, in milliseconds.
+#[no_mangle]
+pub extern "C" fn es_games_db_resource_poll_ms() -> i32 {
+    RESOURCE_POLL_MS
 }

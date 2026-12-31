@@ -378,6 +378,27 @@ std::string savePlace(MetaDataId metadataId)
 	return folder + "/" + suffix;
 }
 
+std::string saveAsPath(const std::string& root, const std::string& gamePath, MetaDataId id, const std::string& extension)
+{
+	const std::string place = savePlace(id);
+	const size_t slash = place.find('/');
+	const std::string folder = place.substr(0, slash);
+	const std::string suffix = place.substr(slash + 1);
+	const std::string folderPath = root + "/" + folder + "/";
+	return folderPath + Utils::FileSystem::getStem(gamePath) + "-" + suffix + extension;
+}
+
+std::string finishedPath(const std::string& path, const std::string& contentType)
+{
+	const std::string ext = Utils::String::toLower(Utils::FileSystem::getExtension(path));
+	if (contentType.empty())
+		return "";
+	const std::string trueExtension = ImageDownloadHandle::getExtension(contentType);
+	if (trueExtension.empty() || trueExtension == ext)
+		return "";
+	return Utils::FileSystem::changeExtension(path, trueExtension);
+}
+
 std::string download(MetaDataId id)
 {
 		bool resize = true;
