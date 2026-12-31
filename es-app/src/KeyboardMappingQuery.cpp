@@ -23,7 +23,8 @@ KeyMappingFile::PlayerMapping KeyMappingFile::getPlayer(size_t player) const
 std::string KeyMappingFile::getMouseMapping(size_t player) const
 {
 	KeyMappingViews mappings;
-	mappings.add(0, getPlayer(player));
+	const KeyMappingFile::PlayerMapping current = getPlayer(player);
+	mappings.add(0, current);
 	std::string text;
 	if (es_keyboard_mouse_mapping(mappings.get(), &text, Utils::RustText::append))
 		return text;
