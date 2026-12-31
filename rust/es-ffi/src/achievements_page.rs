@@ -465,3 +465,42 @@ pub unsafe extern "C" fn es_ra_sounds(
     }
     true
 }
+
+/// The points written under the name of a game of the overview.
+///
+/// # Safety
+/// The templates are valid and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_ra_entry_points_text(
+    points: &EntryPoints,
+    softcore_template: Text,
+    hardcore_template: Text,
+    out: *mut c_void,
+    append: Append,
+) {
+    // SAFETY: guaranteed by the caller
+    let (softcore, hardcore) = unsafe { (softcore_template.get(), hardcore_template.get()) };
+    let text = page::entry_points_text(points, softcore, hardcore);
+    // SAFETY: guaranteed by the caller
+    unsafe { sink(out, append)(&text) }
+}
+
+/// The label of a completion percentage.
+///
+/// # Safety
+/// The template is valid and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_ra_progress_text(
+    template: Text,
+    percent: i32,
+    won: i32,
+    total: i32,
+    out: *mut c_void,
+    append: Append,
+) {
+    // SAFETY: guaranteed by the caller
+    let template = unsafe { template.get() };
+    let text = page::progress_text(template, percent, won, total);
+    // SAFETY: guaranteed by the caller
+    unsafe { sink(out, append)(&text) }
+}

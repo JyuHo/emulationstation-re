@@ -156,10 +156,10 @@ GuiGameAchievements::GuiGameAchievements(Window* window, const GameInfoAndUserPr
 	{
 		const int total = static_cast<int>(ra.Achievements.size());
 		const int percent = es_achievements_percent({ ra.NumAwardedToUser, ra.NumAwardedToUserHardcore, total });
-
-		char trstring[256];
-		snprintf(trstring, 256, _("%d%% complete").c_str(), percent);
-		mProgress = std::make_shared<RetroAchievementProgress>(mWindow, ra.NumAwardedToUser, ra.NumAwardedToUserHardcore, total, Utils::String::trim(trstring));
+		const std::string progressTemplate = _("%d%% complete");
+		std::string progress;
+		es_ra_progress_text(view(progressTemplate), percent, 0, 0, &progress, Utils::RustText::append);
+		mProgress = std::make_shared<RetroAchievementProgress>(mWindow, ra.NumAwardedToUser, ra.NumAwardedToUserHardcore, total, Utils::String::trim(progress));
 	}
 
 	for (auto game : ra.Achievements)

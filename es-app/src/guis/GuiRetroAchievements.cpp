@@ -181,15 +181,10 @@ public:
 	  setEntry(mImage, Vector2i(0, 0), false, false, Vector2i(1, 4));
 
 	  const EsRaEntryPoints points = es_ra_entry_points(mGameInfo.scoreSoftcore, mGameInfo.scoreHardcore, mGameInfo.possibleScore);
+	  const std::string softcoreTemplate = _("%d of %d softcore points");
+	  const std::string hardcoreTemplate = _("%d of %d hardcore points");
 	  std::string desc;
-	  if (points.hasSoftcore)
-		  desc = Utils::String::format(_("%d of %d softcore points").c_str(), points.softcore, points.softcorePossible);
-	  if (points.hasHardcore)
-	  {
-		  if (!desc.empty())
-			  desc += " - ";
-		  desc += Utils::String::format(_("%d of %d hardcore points").c_str(), points.hardcore, points.hardcorePossible);
-	  }
+	  es_ra_entry_points_text(&points, view(softcoreTemplate), view(hardcoreTemplate), &desc, Utils::RustText::append);
 
 	  // "42 of 75 softcore points"
 
@@ -202,10 +197,10 @@ public:
 	  setEntry(mSubstring, Vector2i(2, 2), false, true);
 
 	  const int percent = es_achievements_percent({ mGameInfo.wonAchievementsSoftcore, mGameInfo.wonAchievementsHardcore, mGameInfo.totalAchievements });
-
-	  char trstring[256];
-	  snprintf(trstring, 256, _("%d%% (%d of %d)").c_str(), percent, mGameInfo.wonAchievementsSoftcore, mGameInfo.totalAchievements);
-	  mProgress = std::make_shared<RetroAchievementProgress>(mWindow, mGameInfo.wonAchievementsSoftcore, mGameInfo.wonAchievementsHardcore, mGameInfo.totalAchievements, Utils::String::trim(trstring));
+	  const std::string progressTemplate = _("%d%% (%d of %d)");
+	  std::string progress;
+	  es_ra_progress_text(view(progressTemplate), percent, mGameInfo.wonAchievementsSoftcore, mGameInfo.totalAchievements, &progress, Utils::RustText::append);
+	  mProgress = std::make_shared<RetroAchievementProgress>(mWindow, mGameInfo.wonAchievementsSoftcore, mGameInfo.wonAchievementsHardcore, mGameInfo.totalAchievements, Utils::String::trim(progress));
 
 	  setEntry(mProgress, Vector2i(3, 0), false, true, Vector2i(1, 4));
 

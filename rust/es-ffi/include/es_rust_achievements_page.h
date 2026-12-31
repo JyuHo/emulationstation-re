@@ -140,6 +140,10 @@ extern "C"
 	typedef void (*EsAddRaSound)(void* out, const EsRaSound* sound);
 	// False when no sound is installed
 	bool es_ra_sounds(EsTexts installed, EsText current, void* out, EsAddRaSound add);
+	// The points and the percentages of the pages of RetroAchievements (es-utils/src/achievements_page.rs)
+	void es_ra_entry_points_text(const EsRaEntryPoints* points, EsText softcoreTemplate, EsText hardcoreTemplate, void* out, EsAppend append);
+	void es_ra_progress_text(EsText textTemplate, int32_t percent, int32_t won, int32_t total, void* out, EsAppend append);
+
 }
 
 #endif   // ES_RUST_ACHIEVEMENTS_PAGE_H
