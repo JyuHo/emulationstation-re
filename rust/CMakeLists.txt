@@ -518,6 +518,14 @@ if(ES_TESTS)
     target_link_libraries(es-rust-romm-lists-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-romm-lists-parity-tests COMMAND es-rust-romm-lists-parity-tests)
 
+    add_executable(es-rust-romm-config-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/romm_config_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommMedia.cpp)
+    target_include_directories(es-rust-romm-config-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-romm-config-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-romm-config-parity-tests COMMAND es-rust-romm-config-parity-tests)
+
     add_executable(es-rust-romm-saves-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/romm_saves_parity_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/RommBiosData.cpp
