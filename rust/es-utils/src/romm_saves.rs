@@ -7,6 +7,7 @@ use crate::numbers::to_integer;
 use crate::os::OsStrExt;
 use crate::path::stays_in_folder;
 use crate::romm::lower_extension;
+use crate::romm_sync::{Policy, Step};
 use crate::state_names::replace_slot;
 use crate::text::{replace, until_zero};
 use std::ffi::OsStr;
@@ -248,6 +249,202 @@ pub fn fingerprint(save_hash: &[u8], states: &[(&[u8], &[u8])]) -> String {
     crate::hex(&md5.digest())
 }
 
+/// The slot of the battery save of a game, in the protocol of the server.
+pub const BATTERY_SLOT: &[u8] = b"battery";
+/// The prefix of the slots of its saved states.
+pub const STATE_SLOT: &[u8] = b"state-";
+
+/// The name of the battery slot.
+pub fn battery_slot() -> &'static [u8] {
+    BATTERY_SLOT
+}
+
+/// The slot of a saved state from its number or name (`auto`, `0`, `1`...).
+pub fn state_slot(name: &[u8]) -> Vec<u8> {
+    [STATE_SLOT, name].concat()
+}
+
+/// Whether `slot` is the battery save.
+pub fn is_battery_slot(slot: &[u8]) -> bool {
+    slot == BATTERY_SLOT
+}
+
+/// Whether `slot` is a saved state (`state-<number>` or another name after the prefix).
+pub fn is_state_slot(slot: &[u8]) -> bool {
+    slot.starts_with(STATE_SLOT)
+}
+
+/// Whether the emulator can hold a save in this slot.
+pub fn can_place_slot(slot: &[u8], has_save: bool, has_states: bool) -> bool {
+    if is_battery_slot(slot) {
+        has_save
+    } else {
+        is_state_slot(slot) && has_states
+    }
+}
+
+/// The slot of a state after its prefix; None if the slot is not long enough or has no prefix.
+pub fn state_slot_name(slot: &[u8]) -> Option<&[u8]> {
+    slot.strip_prefix(STATE_SLOT)
+        .filter(|name| !name.is_empty())
+}
+
+/// The name of the battery save on the server: the file itself when there is only one file, else an archive named
+/// after the game.
+pub fn battery_file_name(
+    first_file: &[u8],
+    file_count: usize,
+    is_folder: bool,
+    stem: &[u8],
+) -> Vec<u8> {
+    if file_count == 1 && !is_folder {
+        crate::path::file_name(first_file).to_vec()
+    } else {
+        [stem, b".zip"].concat()
+    }
+}
+
+/// The shape of the local save: `SINGLE`, `MULTI` or `FOLDER`, nothing when there is no save.
+pub fn local_shape(file_count: usize, is_folder: bool) -> &'static [u8] {
+    match file_count {
+        0 => b"",
+        1 if !is_folder => b"SINGLE",
+        _ if is_folder => b"FOLDER",
+        _ => b"MULTI",
+    }
+}
+
+/// The shape of a downloaded save, from the name of its file on the server.
+pub fn download_shape(server_name: &[u8], is_folder: bool) -> &'static [u8] {
+    if crate::case::lower(server_name).ends_with(b".zip") {
+        if is_folder {
+            b"FOLDER"
+        } else {
+            b"MULTI"
+        }
+    } else {
+        b"SINGLE"
+    }
+}
+
+/// The file of the state in its folder, from the patterns of `es_savestates.cfg`. Nothing when the slot has no name.
+pub fn state_file(
+    directory: &[u8],
+    file_pattern: &[u8],
+    auto_pattern: &[u8],
+    rom_name: &[u8],
+    slot: &[u8],
+) -> Vec<u8> {
+    let pattern = if slot == b"auto" {
+        auto_pattern
+    } else {
+        file_pattern
+    };
+    let slot = if slot == b"auto" { b"0" } else { slot };
+    let name = state_name(pattern, rom_name, slot);
+    if name.is_empty() {
+        Vec::new()
+    } else {
+        crate::path::combine(directory, &name)
+    }
+}
+
+/// The file of the screenshot of a state. Without an image pattern, it is the state file with `.png`.
+pub fn state_screenshot(
+    directory: &[u8],
+    image_pattern: &[u8],
+    auto_image_pattern: &[u8],
+    file_pattern: &[u8],
+    auto_pattern: &[u8],
+    rom_name: &[u8],
+    slot: &[u8],
+) -> Vec<u8> {
+    let pattern = if slot == b"auto" {
+        auto_image_pattern
+    } else {
+        image_pattern
+    };
+    if pattern.is_empty() {
+        let mut file = state_file(directory, file_pattern, auto_pattern, rom_name, slot);
+        file.extend_from_slice(b".png");
+        return file;
+    }
+    crate::path::combine(directory, &state_name(pattern, rom_name, slot))
+}
+
+/// What the server did with an upload: 0 done, 1 refused (the server has a newer save), 2 failed.
+pub fn upload_result(ok: bool, status: i32) -> u8 {
+    if ok {
+        0
+    } else if status == 409 {
+        1
+    } else {
+        2
+    }
+}
+
+/// What to do after a refused upload: 0 nothing, 1 record a conflict, 2 download the save of the server.
+/// `save_id` is the save of the server, or 0 when it does not know one.
+pub fn upload_followup(policy: Policy, sent: u8, save_id: i64) -> u8 {
+    if sent != 1 || save_id <= 0 {
+        return 0;
+    }
+    match policy {
+        Policy::Skip => 1,
+        Policy::UseServer => 2,
+        Policy::KeepLocal => 0,
+    }
+}
+
+/// Whether an operation of a save changed the saved states (a state downloaded or removed).
+pub fn states_changed(step: u8, slot: &[u8]) -> bool {
+    step != Step::Upload as u8 && is_state_slot(slot)
+}
+
+/// The kind of summary of a synchronization: 0 saves up to date, 1 synced, 2 conflicts only.
+pub fn summary_kind(completed: i32, failed: i32, conflicts: usize) -> u8 {
+    if completed > 0 || failed > 0 {
+        1
+    } else if conflicts > 0 {
+        2
+    } else {
+        0
+    }
+}
+
+/// Whether a synchronization counts as a success.
+pub fn sync_ok(completed: i32, failed: i32) -> bool {
+    failed == 0 || completed > 0
+}
+
+/// The pending conflict count after a synchronization.
+pub fn pending_conflicts_after(policy: Policy, previous: usize, conflicts: usize) -> usize {
+    if conflicts > 0 {
+        conflicts
+    } else if policy != Policy::Skip {
+        0
+    } else {
+        previous
+    }
+}
+
+/// The index of the configuration of `es_savestates.cfg` to use: the exact core, else the first of the emulator.
+pub fn state_config_index(
+    emulator: &[u8],
+    core: &[u8],
+    configs: &[(&[u8], &[u8])],
+) -> Option<usize> {
+    if let Some(index) = configs
+        .iter()
+        .position(|(other_emulator, other_core)| *other_emulator == emulator && *other_core == core)
+    {
+        return Some(index);
+    }
+    configs
+        .iter()
+        .position(|(other_emulator, _)| *other_emulator == emulator)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -333,5 +530,123 @@ mod tests {
         let mut md5 = Md5::new();
         md5.update(lines);
         crate::hex(&md5.digest())
+    }
+
+    #[test]
+    fn slots_and_shapes() {
+        assert!(is_battery_slot(b"battery"));
+        assert!(is_state_slot(b"state-auto"));
+        assert_eq!(state_slot_name(b"state-0"), Some(&b"0"[..]));
+        assert_eq!(state_slot_name(b"state-"), None);
+        assert_eq!(state_slot_name(b"battery"), None);
+        assert!(can_place_slot(b"battery", true, false));
+        assert!(!can_place_slot(b"battery", false, true));
+        assert!(can_place_slot(b"state-1", false, true));
+        assert!(!can_place_slot(b"state-1", true, false));
+        assert!(!can_place_slot(b"other", true, true));
+
+        assert_eq!(
+            battery_file_name(b"/saves/Game.srm", 1, false, b"Game"),
+            b"Game.srm"
+        );
+        assert_eq!(
+            battery_file_name(b"/saves/Game.srm", 1, true, b"Game"),
+            b"Game.zip"
+        );
+        assert_eq!(
+            battery_file_name(b"/saves/a.srm", 2, false, b"Game"),
+            b"Game.zip"
+        );
+        assert_eq!(local_shape(0, false), b"");
+        assert_eq!(local_shape(1, false), b"SINGLE");
+        assert_eq!(local_shape(1, true), b"FOLDER");
+        assert_eq!(local_shape(2, false), b"MULTI");
+        assert_eq!(local_shape(2, true), b"FOLDER");
+        assert_eq!(download_shape(b"save.ZIP", false), b"MULTI");
+        assert_eq!(download_shape(b"save.zip", true), b"FOLDER");
+        assert_eq!(download_shape(b"save.srm", true), b"SINGLE");
+    }
+
+    #[test]
+    fn state_paths_and_negotiation() {
+        assert_eq!(
+            state_file(
+                b"/states",
+                b"{{romfilename}}.state{{slot}}",
+                b"{{romfilename}}.auto",
+                b"Game",
+                b"1"
+            ),
+            b"/states/Game.state1"
+        );
+        assert_eq!(
+            state_file(
+                b"/states",
+                b"{{romfilename}}.state{{slot}}",
+                b"{{romfilename}}.auto",
+                b"Game",
+                b"auto"
+            ),
+            b"/states/Game.auto"
+        );
+        assert_eq!(state_file(b"/states", b"", b"", b"Game", b"1"), b"");
+        assert_eq!(
+            state_screenshot(
+                b"/states",
+                b"{{romfilename}}.{{slot0}}.png",
+                b"",
+                b"{{romfilename}}.state{{slot}}",
+                b"{{romfilename}}.auto",
+                b"Game",
+                b"0"
+            ),
+            b"/states/Game.0.png"
+        );
+        assert_eq!(
+            state_screenshot(
+                b"/states",
+                b"",
+                b"",
+                b"{{romfilename}}.state{{slot}}",
+                b"{{romfilename}}.auto",
+                b"Game",
+                b"auto"
+            ),
+            b"/states/Game.auto.png"
+        );
+
+        assert_eq!(upload_result(true, 200), 0);
+        assert_eq!(upload_result(false, 409), 1);
+        assert_eq!(upload_result(false, 500), 2);
+        assert_eq!(upload_followup(Policy::Skip, 1, 5), 1);
+        assert_eq!(upload_followup(Policy::KeepLocal, 1, 5), 0);
+        assert_eq!(upload_followup(Policy::UseServer, 1, 5), 2);
+        assert_eq!(upload_followup(Policy::Skip, 1, 0), 0);
+        assert_eq!(upload_followup(Policy::Skip, 0, 5), 0);
+        assert!(states_changed(Step::Download as u8, b"state-1"));
+        assert!(!states_changed(Step::Upload as u8, b"state-1"));
+        assert!(!states_changed(Step::Download as u8, b"battery"));
+        assert_eq!(summary_kind(0, 0, 0), 0);
+        assert_eq!(summary_kind(1, 0, 0), 1);
+        assert_eq!(summary_kind(0, 1, 2), 1);
+        assert_eq!(summary_kind(0, 0, 2), 2);
+        assert!(sync_ok(1, 1));
+        assert!(!sync_ok(0, 1));
+        assert!(sync_ok(0, 0));
+        assert_eq!(pending_conflicts_after(Policy::Skip, 4, 2), 2);
+        assert_eq!(pending_conflicts_after(Policy::Skip, 4, 0), 4);
+        assert_eq!(pending_conflicts_after(Policy::KeepLocal, 4, 0), 0);
+
+        let configs: [(&[u8], &[u8]); 3] = [
+            (b"libretro", b"genesisplusgx"),
+            (b"libretro", b"snes9x"),
+            (b"melonds", b""),
+        ];
+        assert_eq!(
+            state_config_index(b"libretro", b"snes9x", &configs),
+            Some(1)
+        );
+        assert_eq!(state_config_index(b"libretro", b"other", &configs), Some(0));
+        assert_eq!(state_config_index(b"mame", b"", &configs), None);
     }
 }

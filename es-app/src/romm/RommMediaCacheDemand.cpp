@@ -18,6 +18,13 @@ namespace Romm
 {
 	namespace detail
 	{
+		std::vector<Media> fetchedTypes(const RommConfig& config, int image);
+		void missingTypes(const std::vector<Media>& types, const RemoteGame& remote, const std::string& baseUrl,
+		    std::vector<Media>& missing);
+	}   // namespace detail
+
+	namespace detail
+	{
 		DemandState& demandState()
 		{
 			static DemandState state;
@@ -38,13 +45,7 @@ namespace Romm
 		state.types.clear();
 
 		state.image = shownImage(config);
-
-		for (auto& m : allMedia())
-			if (config.fetchesFromLibrary(m.type))
-				state.types.push_back(m.type);
-
-		std::stable_sort(state.types.begin(), state.types.end(), [&config](Media a, Media b)
-		    { return mediaTier(a, config) > mediaTier(b, config); });
+		state.types = detail::fetchedTypes(config, state.image);
 
 		if (!state.baseUrl.empty())
 		{
@@ -83,13 +84,7 @@ namespace Romm
 			if (state.baseUrl.empty())
 				return;
 
-			for (auto type : state.types)
-			{
-				const std::string& file = remote.mediaFile[mediaIndex(type)];
-				if (!file.empty() && !Utils::FileSystem::exists(getMediaCacheDir(state.baseUrl, type) + "/" + file, false))
-					request.types.push_back(type);
-			}
-
+			detail::missingTypes(state.types, remote, state.baseUrl, request.types);
 			if (request.types.empty())
 				return;
 

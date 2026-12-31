@@ -7,6 +7,8 @@
 #include "romm/RommClient.h"
 #include "romm/RommSaveLayout.h"
 #include "utils/FileSystemUtil.h"
+#include "es_rust.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
 #include "utils/TimeUtil.h"
 #include "utils/md5.h"
@@ -23,15 +25,9 @@ namespace Romm
 	{
 		std::string isoUtc(time_t t)
 		{
-			struct tm tmv;
-#ifdef _WIN32
-			gmtime_s(&tmv, &t);
-#else
-			gmtime_r(&t, &tmv);
-#endif
-			char buf[32];
-			strftime(buf, sizeof(buf), "%Y-%m-%dT%H:%M:%SZ", &tmv);
-			return buf;
+			std::string iso;
+			es_romm_utc(static_cast<int64_t>(t), &iso, Utils::RustText::append);
+			return iso;
 		}
 
 		time_t fileTime(const std::string& path)
@@ -64,13 +60,13 @@ namespace Romm
 
 				LocalRef ref;
 				ref.battery = true;
-				ref.slot = BATTERY_SLOT;
+				es_romm_save_battery_slot(&ref.slot, Utils::RustText::append);
 				ref.emulator = job.layout.emulator;
 				ref.hash = md5Bytes(bytes);
 				ref.size = (long long)bytes.size();
-				ref.fileName = job.unit.saveFiles.size() == 1 && !layout.saveIsFolder
-				    ? Utils::FileSystem::getFileName(job.unit.saveFiles[0])
-				    : layout.saveStem + ".zip";
+				const std::string firstFile = job.unit.saveFiles.empty() ? "" : job.unit.saveFiles[0];
+				es_romm_save_battery_name(Utils::RustText::view(firstFile), job.unit.saveFiles.size(), layout.saveIsFolder,
+				    Utils::RustText::view(layout.saveStem), &ref.fileName, Utils::RustText::append);
 
 				time_t newest = 0;
 				for (auto& file : job.unit.saveFiles)
@@ -82,7 +78,7 @@ namespace Romm
 			for (auto& state : job.unit.states)
 			{
 				LocalRef ref;
-				ref.slot = std::string(STATE_SLOT) + state.first;
+				es_romm_save_state_slot_id(Utils::RustText::view(state.first), &ref.slot, Utils::RustText::append);
 				ref.fileName = Utils::FileSystem::getFileName(state.second.path);
 				ref.emulator = emulatorOf(job);
 				ref.hash = state.second.hash;
@@ -103,14 +99,6 @@ namespace Romm
 					return &ref;
 
 			return nullptr;
-		}
-
-		bool canPlace(const SaveJob& job, const std::string& slot)
-		{
-			if (slot == BATTERY_SLOT)
-				return job.layout.hasSave();
-
-			return Utils::String::startsWith(slot, STATE_SLOT) && job.layout.hasStates();
 		}
 	}   // namespace SaveDetail
 }   // namespace Romm

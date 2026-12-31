@@ -12,12 +12,7 @@
 #include "utils/FileSystemUtil.h"
 #include "utils/RustTexts.h"
 
-#include <chrono>
 #include <cstdio>
-#include <functional>
-#include <random>
-#include <sstream>
-#include <iomanip>
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -99,12 +94,9 @@ namespace Romm
 
 	std::string newClientDeviceId()
 	{
-		std::random_device rd;
-		std::mt19937_64 gen(((unsigned long long)rd() << 32) ^ rd() ^ (unsigned long long)std::chrono::steady_clock::now().time_since_epoch().count());
-
-		std::stringstream ss;
-		ss << std::hex << std::setfill('0') << std::setw(16) << gen() << std::setw(16) << gen();
-		return ss.str();
+		std::string id;
+		es_romm_client_device_id(&id, Utils::RustText::append);
+		return id;
 	}
 
 	std::string getDeviceName()

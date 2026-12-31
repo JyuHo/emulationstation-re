@@ -180,6 +180,13 @@ pub fn credentials_json(credentials: &Credentials) -> Vec<u8> {
     json.to_text(0, Some(4))
 }
 
+/// A random identifier for the device installed by ES, in lowercase hex (32 characters).
+pub fn client_device_id() -> Vec<u8> {
+    let mut bytes = [0u8; 16];
+    let _ = crate::os::random(&mut bytes);
+    crate::hex(&bytes).into_bytes()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -293,5 +300,15 @@ mod tests {
             media_settings(|_| Vec::new(), |name| name == b"romm.withrom.marquee");
         assert_eq!(sync, ["cover"]);
         assert_eq!(with_rom, ["marquee"]);
+    }
+
+    #[test]
+    fn device_identifiers() {
+        let id = client_device_id();
+        assert_eq!(id.len(), 32);
+        assert!(id
+            .iter()
+            .all(|byte| byte.is_ascii_hexdigit() && !byte.is_ascii_uppercase()));
+        assert_ne!(id, client_device_id());
     }
 }

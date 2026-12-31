@@ -241,3 +241,19 @@ pub unsafe extern "C" fn es_romm_user_name(body: Text, out: *mut c_void, append:
     let (body, mut out) = unsafe { (body.get(), sink(out, append)) };
     out(&client::user_name(body));
 }
+
+/// What a failed exchange of a pairing code says.
+///
+/// # Safety
+/// The text is valid and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_romm_exchange_error(
+    status: i32,
+    detail: Text,
+    out: *mut c_void,
+    append: Append,
+) {
+    // SAFETY: guaranteed by the caller
+    let (detail, mut out) = unsafe { (detail.get(), sink(out, append)) };
+    out(&client::exchange_error(status, detail));
+}

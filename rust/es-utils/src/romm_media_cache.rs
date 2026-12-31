@@ -254,6 +254,43 @@ pub fn plan(
     planner.plan
 }
 
+/// The most games whose media wait on demand: the oldest request leaves the queue.
+pub const DEMAND_LIMIT: usize = 50;
+
+/// The media types fetched from the library, the ones that matter most first (`image` is the media shown, or None).
+pub fn wanted_types(wanted: &[bool], image: Option<i32>) -> Vec<usize> {
+    let mut types: Vec<usize> = (0..KINDS.len())
+        .filter(|index| wanted.get(*index).copied().unwrap_or(false))
+        .collect();
+    types.sort_by_key(|index| Reverse(tier(i32::try_from(*index).unwrap_or(0), image)));
+    types
+}
+
+/// The types that are missing from the cache, in their order. `exists` receives the path of the cached file.
+pub fn missing_types(
+    types: &[i32],
+    directories: &[&[u8]],
+    files: &[&[u8]],
+    exists: impl Fn(&[u8]) -> bool,
+) -> Vec<i32> {
+    let mut missing = Vec::new();
+    for kind in types {
+        let Ok(index) = usize::try_from(*kind) else {
+            continue;
+        };
+        let file = files.get(index).copied().unwrap_or_default();
+        if file.is_empty() {
+            continue;
+        }
+        let directory = directories.get(index).copied().unwrap_or_default();
+        let path = [directory, b"/", file].concat();
+        if !exists(&path) {
+            missing.push(*kind);
+        }
+    }
+    missing
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -351,5 +388,25 @@ mod tests {
         assert_eq!(estimate(VIDEO, &files), 20);
         assert_eq!(estimate(VIDEO, &files[1..]), 10 * MB);
         assert_eq!(estimate(99, &files), 250 * KB);
+    }
+
+    #[test]
+    fn types_wanted_and_missing() {
+        let mut wanted = vec![false; 18];
+        wanted[0] = true; // cover tier 6
+        wanted[4] = true; // bezel tier 3
+        wanted[11] = true; // wheel tier 5
+        wanted[2] = true; // walkthrough tier 2
+        assert_eq!(wanted_types(&wanted, Some(4)), [0, 4, 11, 2]);
+        assert_eq!(wanted_types(&wanted, Some(2)), [0, 2, 11, 4]);
+        assert!(wanted_types(&[false; 18], None).is_empty());
+
+        let dirs = [&b"/cache/covers"[..], b"/cache/manuals", b"/cache/wheels"];
+        let files = [&b"1.png"[..], b"", b"w.png"];
+        let missing = missing_types(&[0, 1, 2], &dirs, &files, |path| {
+            path == b"/cache/covers/1.png"
+        });
+        assert_eq!(missing, [2]);
+        assert_eq!(DEMAND_LIMIT, 50);
     }
 }

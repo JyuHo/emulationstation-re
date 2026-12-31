@@ -8,10 +8,14 @@
 #include "romm/RommMediaCache.h"
 #include "romm/RommSync.h"
 #include "romm/RommWork.h"
+#include "romm/RommSyncRunInternal.h"
 
 #include "LocaleES.h"
 #include "Log.h"
 #include "utils/FileSystemUtil.h"
+#include "es_rust.h"
+#include "utils/RustText.h"
+#include "utils/RustTexts.h"
 #include "utils/StringUtil.h"
 
 #include <atomic>
@@ -51,59 +55,13 @@ namespace Romm
 		if (!sCancel)
 		{
 			// A file replaced on the server comes with a new URL (its ts changes): drop the cached copy
-			for (auto& m : allMedia())
-			{
-				size_t mi = mediaIndex(m.type);
-				const std::string dir = getMediaCacheDir(baseUrl, m.type);
-				if (!Utils::FileSystem::isDirectory(dir))
-					continue;
+			SyncRun::removeStaleMedia(previous, records, baseUrl);
 
-				for (auto& r : records)
-				{
-					const CatalogRecord& rec = r.second;
-					auto old = previous.find(r.first);
-					if (!rec.mediaFile[mi].empty() && old != previous.cend() && old->second.mediaUrl[mi] != rec.mediaUrl[mi])
-						Utils::FileSystem::removeFile(dir + "/" + rec.mediaFile[mi]);
-				}
-			}
-
-			// The games whose media the cache may hold
+			// The games whose media the cache may hold, and the pinned ones
 			std::vector<const CatalogRecord*> games;
-			std::map<std::pair<std::string, std::string>, int> romOf;   // (system, file name) -> rom id
-			for (auto& r : records)
-			{
-				const CatalogRecord& rec = r.second;
-				romOf[std::make_pair(rec.system, rec.fileName)] = rec.romId;
-
-				if (config.hiddenSystems.find(rec.system) != config.hiddenSystems.cend() || rec.inPlaylist > 0)
-					continue;   // system hidden in the RomM menu, or a disc of a playlist (the playlist's media are used)
-
-				std::string systemPath = RommCatalog::getSystemPath(rec.system);
-				if (!systemPath.empty() && Utils::FileSystem::exists(systemPath + "/" + rec.fileName, false))
-					continue;   // on the device
-
-				games.push_back(&rec);
-			}
-
-			// Pinned: the user's RomM favorites and the collections selected in COLLECTIONS
 			std::set<int> pinned;
-			{
-				std::vector<RommCollection> collections;
-				readCollectionsSnapshot(getCollectionsSnapshotPath(baseUrl), collections);
-
-				for (auto& c : collections)
-				{
-					if (!c.favorite && config.collections.find(c.key) == config.collections.cend())
-						continue;
-
-					for (auto& g : c.games)
-					{
-						auto rom = romOf.find(g);
-						if (rom != romOf.cend())
-							pinned.insert(rom->second);
-					}
-				}
-			}
+			SyncRun::selectMediaGames(records, config.hiddenSystems, config.collections, getCollectionsSnapshotPath(baseUrl),
+			    games, pinned);
 
 			saveViewed();
 			plan = planMediaCache(config, games, pinned);

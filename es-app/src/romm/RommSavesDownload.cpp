@@ -23,10 +23,12 @@ namespace Romm
 	{
 		std::string stateTarget(const SaveJob& job, const std::string& slot)
 		{
-			if (slot.size() <= strlen(STATE_SLOT))
+			std::string name;
+			es_romm_save_state_slot(Utils::RustText::view(slot), &name, Utils::RustText::append);
+			if (name.empty())
 				return "";
 
-			return RommSaveLayout::stateFile(job.layout, slot.substr(strlen(STATE_SLOT)));
+			return RommSaveLayout::stateFile(job.layout, name);
 		}
 
 		// A state is written next to its target and renamed; a battery save is placed by the save
@@ -36,7 +38,7 @@ namespace Romm
 		    const std::string& slot, long long saveId, const std::string& fileName, long long sessionId, std::string& error)
 		{
 			const LocalRef* ref = findRef(refs, slot);
-			const bool battery = slot == BATTERY_SLOT;
+			const bool battery = es_romm_save_is_battery(Utils::RustText::view(slot));
 
 			if (!battery)
 			{
@@ -100,9 +102,8 @@ namespace Romm
 				return false;
 			}
 
-			std::string shape = "SINGLE";
-			if (Utils::String::endsWith(Utils::String::toLower(fileName), ".zip"))
-				shape = job.layout.saveIsFolder ? "FOLDER" : "MULTI";
+			std::string shape;
+			es_romm_save_download_shape(Utils::RustText::view(fileName), job.layout.saveIsFolder, &shape, Utils::RustText::append);
 
 			if (!RommSaveLayout::placeSave(job.layout, part, shape, fileName))
 			{

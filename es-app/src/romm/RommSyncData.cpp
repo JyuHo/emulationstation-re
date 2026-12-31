@@ -3,6 +3,7 @@
 
 #include "romm/RommCatalog.h"
 #include "romm/RommSync.h"
+#include "romm/RommSyncRunInternal.h"
 
 #include "utils/RustText.h"
 
@@ -46,11 +47,7 @@ namespace Romm
 	// copy has to be dropped before it is downloaded again.
 	bool mediaChanged(const CatalogRecord& a, const CatalogRecord& b)
 	{
-		for (size_t i = 0; i < (size_t)Media::Count; i++)
-			if (a.mediaUrl[i] != b.mediaUrl[i] || a.mediaFile[i] != b.mediaFile[i])
-				return true;
-
-		return false;
+		return SyncRun::mediaChanged(a, b);
 	}
 
 	// state.json, read by the next run to decide whether an incremental synchronization can start

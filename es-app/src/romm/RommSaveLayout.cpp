@@ -86,15 +86,21 @@ namespace Romm
 		}
 
 		// es_savestates.cfg: this emulator and core, else the emulator
-		std::shared_ptr<SaveStateConfig> states;
-		for (auto& conf : SaveStateConfigFile::getSaveStateConfigs(system))
-			if (conf->emulator == layout.emulator && conf->core == layout.core)
-				states = conf;
-
-		if (states == nullptr)
-			for (auto& conf : SaveStateConfigFile::getSaveStateConfigs(system))
-				if (conf->emulator == layout.emulator && states == nullptr)
-					states = conf;
+		const auto configs = SaveStateConfigFile::getSaveStateConfigs(system);
+		std::vector<std::string> emulators;
+		std::vector<std::string> cores;
+		emulators.reserve(configs.size());
+		cores.reserve(configs.size());
+		for (const auto& conf : configs)
+		{
+			emulators.push_back(conf->emulator);
+			cores.push_back(conf->core);
+		}
+		const auto emulatorViews = Utils::RustText::views(emulators);
+		const auto coreViews = Utils::RustText::views(cores);
+		const size_t index = es_romm_state_config_index(view(layout.emulator), view(layout.core), configs.size(),
+		    { emulatorViews.data(), emulatorViews.size() }, { coreViews.data(), coreViews.size() });
+		std::shared_ptr<SaveStateConfig> states = index < configs.size() ? configs[index] : nullptr;
 
 		if (states != nullptr && !states->file.empty())
 		{
@@ -107,20 +113,15 @@ namespace Romm
 		return layout;
 	}
 
-	static std::string slotText(const std::string& pattern, const std::string& romName, const std::string& slot)
-	{
-		std::string name;
-		es_romm_state_name(view(pattern), view(romName), view(slot), &name, append);
-		return name;
-	}
-
 	std::string RommSaveLayout::stateFile(const SaveLayout& layout, const std::string& slot)
 	{
 		if (!layout.hasStates())
 			return "";
 
-		std::string name = slot == "auto" ? slotText(layout.states->autosave_file, layout.statesRomName, "0") : slotText(layout.states->file, layout.statesRomName, slot);
-		return name.empty() ? "" : Utils::FileSystem::combine(layout.statesDir, name);
+		std::string name;
+		es_romm_state_file(view(layout.statesDir), view(layout.states->file), view(layout.states->autosave_file),
+		    view(layout.statesRomName), view(slot), &name, append);
+		return name;
 	}
 
 	std::string RommSaveLayout::libretroCoreName(const std::string& core)
@@ -133,11 +134,9 @@ namespace Romm
 		if (!layout.hasStates())
 			return "";
 
-		std::string pattern = slot == "auto" ? layout.states->autosave_image : layout.states->image;
-		if (pattern.empty())
-			return stateFile(layout, slot) + ".png";
-
-		return Utils::FileSystem::combine(layout.statesDir, slotText(pattern, layout.statesRomName, slot));
+		std::string name;
+		es_romm_state_screenshot(view(layout.statesDir), view(layout.states->image), view(layout.states->autosave_image),
+		    view(layout.states->file), view(layout.states->autosave_file), view(layout.statesRomName), view(slot), &name, append);
+		return name;
 	}
-
 }   // namespace Romm

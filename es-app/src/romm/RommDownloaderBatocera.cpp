@@ -1,4 +1,5 @@
 #include "romm/RommDownloader.h"
+#include "romm/RommDownloaderInternal.h"
 
 #ifdef BATOCERA
 #include <sys/wait.h>
@@ -85,17 +86,11 @@ namespace Romm
 			HttpResult res = client.download(query, dest, [&](int, long long bytes)
 			    {
 				if (progress != nullptr)
-					progress(total > 0 ? (int)std::min(100LL, (done + bytes) * 100 / total) : -1, done + bytes); }, cancel);
+					progress(es_romm_download_progress(done + bytes, total), done + bytes); }, cancel);
 
 			if (!res.ok() || !Utils::FileSystem::exists(dest, false))
 			{
-				if (res.cancelled)
-					error = _("DOWNLOAD CANCELLED");
-				else if (res.unauthorized())
-					error = _("AUTHORIZATION REJECTED, PAIR THIS DEVICE AGAIN");
-				else
-					error = _("DOWNLOAD FAILED") + "\n" + errorDetail(res);
-
+				setDownloadError(res, error);
 				Utils::FileSystem::deleteDirectoryFiles(staging, true);
 				return false;
 			}
@@ -198,7 +193,7 @@ namespace Romm
 			HttpResult res = client.download(query, dest, [&](int, long long bytes)
 			    {
 				if (progress != nullptr)
-					progress(remote.size > 0 ? (int)std::min(100LL, (done + bytes) * 100 / remote.size) : -1, done + bytes); }, cancel);
+					progress(es_romm_download_progress(done + bytes, remote.size), done + bytes); }, cancel);
 
 			if (!res.ok())
 			{

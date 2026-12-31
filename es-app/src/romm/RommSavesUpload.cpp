@@ -80,14 +80,15 @@ namespace Romm
 				body.addFile("screenshotFile", Utils::FileSystem::getFileName(ref.screenshot), Romm::readBinaryFile(ref.screenshot));
 
 			HttpResult res = client.postMultipart(path, body.finish(), body.boundary(), &cancel);
-			if (!res.ok())
+			const UploadResult result = static_cast<UploadResult>(es_romm_save_upload_result(res.ok(), res.status));
+			if (result != UploadResult::Done)
 			{
 				LOG(LogWarning) << "RomM: save upload failed for " << job.path << " (" << ref.slot << "): " << errorDetail(res);
-				return res.status == 409 ? UploadResult::Refused : UploadResult::Failed;
+				return result;
 			}
 
 			LOG(LogInfo) << "RomM: save uploaded for " << job.path << " (" << ref.slot << ")";
-			return UploadResult::Done;
+			return result;
 		}
 
 		bool deleteLocal(const SaveJob& job, const std::vector<LocalRef>& refs, const std::string& slot, std::string& error)

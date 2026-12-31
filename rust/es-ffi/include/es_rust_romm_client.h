@@ -56,6 +56,7 @@ extern "C"
 	bool es_romm_token(EsText body, bool isExchanged, void* out, void (*set)(void* out, const EsRommToken* token));   // false if there is none
 	EsRommAnswer es_romm_refusal(int32_t status, EsText detail);   // detail: what es_romm_error gives
 	void es_romm_user_name(EsText body, void* out, EsAppend append);
+	void es_romm_exchange_error(int32_t status, EsText detail, void* out, EsAppend append);
 }
 
 #endif   // ES_RUST_ROMM_CLIENT_H

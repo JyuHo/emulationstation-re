@@ -149,7 +149,8 @@ namespace Romm
 		HttpResult res = client.postJson("/api/client-tokens/exchange", body, cancel);
 		if (!res.ok())
 		{
-			error = (res.status == 404 || res.status == 429) ? "invalid or expired pairing code" : errorDetail(res);
+			const std::string detail = errorDetail(res);
+			es_romm_exchange_error(res.status, view(detail), &error, append);
 			return false;
 		}
 

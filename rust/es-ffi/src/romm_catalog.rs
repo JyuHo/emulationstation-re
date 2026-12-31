@@ -10,17 +10,17 @@ use std::path::Path;
 
 #[repr(C)]
 pub struct CatalogPart {
-    id: i32,
-    path: Text,
-    size: i64,
-    rom_id: i32,
+    pub(crate) id: i32,
+    pub(crate) path: Text,
+    pub(crate) size: i64,
+    pub(crate) rom_id: i32,
 }
 
 #[repr(C)]
 pub struct CatalogMedia {
-    url: Text,
-    file: Text,
-    size: i64,
+    pub(crate) url: Text,
+    pub(crate) file: Text,
+    pub(crate) size: i64,
 }
 
 #[repr(C)]

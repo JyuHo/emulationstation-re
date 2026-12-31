@@ -34,9 +34,7 @@ namespace Romm
 	// helpers that prepare, transfer and delete one save slot.
 	namespace SaveDetail
 	{
-		// Slot names of the server protocol and the size of one negotiation batch.
-		constexpr char BATTERY_SLOT[] = "battery";
-		constexpr char STATE_SLOT[] = "state-";
+		// Size of one negotiation batch.
 		constexpr size_t MAX_ROMS = 500;
 
 		extern std::atomic<bool> cancel;
@@ -52,7 +50,6 @@ namespace Romm
 
 		bool makeRefs(const SaveJob& job, std::vector<LocalRef>& refs, std::string& error);
 		const LocalRef* findRef(const std::vector<LocalRef>& refs, const std::string& slot);
-		bool canPlace(const SaveJob& job, const std::string& slot);
 
 		std::string stateTarget(const SaveJob& job, const std::string& slot);
 		bool backupLocal(const SaveJob& job, const LocalRef& ref, std::string& error);
