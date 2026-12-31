@@ -5,6 +5,8 @@
 #include "ApiSystemInternal.h"
 #include "LedColor.h"
 #include "es_rust_led.h"
+#include "es_rust.h"
+#include "utils/RustText.h"
 #include "Settings.h"
 #include "Log.h"
 #include "HttpReq.h"
@@ -68,14 +70,9 @@ void ApiSystem::setLEDColours(int red, int green, int blue)
 		return;
 
 	// We allow this check to be bypassed ONLY if we are turning the LEDs OFF (red=0, green=0, blue=0).
-	if (red != 0 || green != 0 || blue != 0)
-	{
-		std::string currentMode = SystemConf::getInstance()->get("led.mode");
-		if (currentMode == "rainbow" || currentMode == "chroma" || currentMode == "pulse")
-		{
-			return;
-		}
-	}
+	const std::string currentMode = SystemConf::getInstance()->get("led.mode");
+	if (!es_api_led_colors_allowed(Utils::RustText::view(currentMode), red, green, blue))
+		return;
 
 	// Ensure RGB values are within valid range
 	if (red < 0)

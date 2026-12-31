@@ -21,6 +21,7 @@
 #include "versus/VersusMatch.h"
 
 #include <algorithm>
+#include <filesystem>
 #include <vector>
 
 namespace GameLauncher
@@ -91,33 +92,37 @@ namespace GameLauncher
 		return controllers;
 	}
 
-	static std::string orDefault(const std::string& path, const std::string& fallback)
-	{
-		return path.empty() ? fallback : path;
-	}
-
 	static launcher::LaunchPaths readPaths()
 	{
 		launcher::LaunchPaths paths;
 		paths.bios = Paths::getBiosPath();
-		paths.saves = orDefault(Paths::getSavesPath(), Paths::getDataPath() + "/saves");
-		paths.screenshots = orDefault(Paths::getScreenShotPath(), Paths::getDataPath() + "/screenshots");
+		const std::string dataPath = Paths::getDataPath();
+		std::string fallback;
+		es_game_subpath(Utils::RustText::view(dataPath), Utils::RustText::view("saves"), &fallback, Utils::RustText::append);
+		es_game_path_or_default(Utils::RustText::view(Paths::getSavesPath()), Utils::RustText::view(fallback), &fallback, Utils::RustText::append);
+		paths.saves = fallback;
+		std::string screenshotsFallback;
+		es_game_subpath(Utils::RustText::view(dataPath), Utils::RustText::view("screenshots"), &screenshotsFallback, Utils::RustText::append);
+		es_game_path_or_default(Utils::RustText::view(Paths::getScreenShotPath()), Utils::RustText::view(screenshotsFallback), &screenshotsFallback, Utils::RustText::append);
+		paths.screenshots = screenshotsFallback;
 		paths.cache = Paths::getCachePath();
 		paths.runtime = Paths::getRuntimePath();
-		paths.emulatorConfigs = Paths::getConfigPath() + "/emulators";
+		std::string emulatorConfigs;
+		es_game_subpath(Utils::RustText::view(Paths::getConfigPath()), Utils::RustText::view("emulators"), &emulatorConfigs, Utils::RustText::append);
+		paths.emulatorConfigs = emulatorConfigs;
 		paths.cores = CatalogInstaller::coresPath();
 
-		for (const auto& dir : { Paths::getUserVideoFilters(), Paths::getVideoFilters() })
-			if (!dir.empty())
-				paths.videoFilters.push_back(dir);
-
-		for (const auto& dir : { Paths::getUserShadersPath(), Paths::getShadersPath() })
-			if (!dir.empty())
-				paths.shaders.push_back(dir);
-
-		for (const auto& dir : { Paths::getUserDecorationsPath(), Paths::getDecorationsPath() })
-			if (!dir.empty())
-				paths.decorations.push_back(dir);
+		const auto addPaths = [](const std::string& first, const std::string& second, std::vector<std::filesystem::path>& target)
+		{
+			const EsText folders[2] = { Utils::RustText::view(first), Utils::RustText::view(second) };
+			std::vector<std::string> kept;
+			es_game_non_empty_paths({ folders, 2 }, &kept, Utils::RustText::addItem);
+			for (const std::string& folder : kept)
+				target.push_back(folder);
+		};
+		addPaths(Paths::getUserVideoFilters(), Paths::getVideoFilters(), paths.videoFilters);
+		addPaths(Paths::getUserShadersPath(), Paths::getShadersPath(), paths.shaders);
+		addPaths(Paths::getUserDecorationsPath(), Paths::getDecorationsPath(), paths.decorations);
 
 		return paths;
 	}
@@ -133,23 +138,34 @@ namespace GameLauncher
 		if (options.versus != nullptr)
 			return LaunchLock::readMatch(*options.versus);
 
-		launcher::Netplay netplay;
+		EsGameNetplay data = {};
+		if (!es_game_netplay(options.netPlayMode, Utils::RustText::view(options.ip), options.port,
+		        Utils::RustText::view(options.netplayClientPassword), Utils::RustText::view(options.session), &data))
+			return std::nullopt;
 
-		switch (options.netPlayMode)
+		launcher::Netplay netplay;
+		switch (data.mode)
 		{
-		case SERVER:    netplay.mode = launcher::Netplay::Mode::Host; break;
-		case CLIENT:    netplay.mode = launcher::Netplay::Mode::Client; break;
-		case SPECTATOR: netplay.mode = launcher::Netplay::Mode::Spectator; break;
-		default:        return std::nullopt;
+		case 1:
+			netplay.mode = launcher::Netplay::Mode::Host;
+			break;
+		case 2:
+			netplay.mode = launcher::Netplay::Mode::Client;
+			break;
+		case 3:
+			netplay.mode = launcher::Netplay::Mode::Spectator;
+			break;
+		default:
+			return std::nullopt;
 		}
 
 		if (netplay.mode != launcher::Netplay::Mode::Host)
 		{
-			netplay.host = options.ip;
-			if (options.port > 0)
-				netplay.port = options.port;
-			netplay.password = options.netplayClientPassword;
-			netplay.session = options.session;
+			netplay.host = Utils::RustText::text(data.host);
+			if (data.port > 0)
+				netplay.port = data.port;
+			netplay.password = Utils::RustText::text(data.password);
+			netplay.session = Utils::RustText::text(data.session);
 		}
 
 		return netplay;

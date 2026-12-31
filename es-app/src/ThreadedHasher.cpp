@@ -59,9 +59,7 @@ ThreadedHasher::ThreadedHasher(Window* window, HasherType type, std::queue<FileD
 	else 
 		mWndNotification->updateTitle(ICONINDEX + _("SEARCHING NETPLAY GAMES"));
 
-	int num_threads = std::thread::hardware_concurrency() / 2;
-	if (num_threads == 0)
-		num_threads = 1;
+	int num_threads = static_cast<int>(es_hasher_thread_count(std::thread::hardware_concurrency()));
 
 	mThreadCount = num_threads;
 	for (int i = 0; i < num_threads; i++)
@@ -134,7 +132,8 @@ void ThreadedHasher::run()
 			LOG(LogDebug) << "CheckCheevosHash : " << label;
 			game->checkCheevosHash(mForce);
 
-			auto hash = Utils::String::toUpper(game->getMetadata(MetaDataId::CheevosHash));
+			std::string hash;
+			es_hasher_uppercase_hash(Utils::RustText::view(game->getMetadata(MetaDataId::CheevosHash)), &hash, Utils::RustText::append);
 			if (!hash.empty())
 			{
 				auto cheevos = mCheevosHashes.find(hash);

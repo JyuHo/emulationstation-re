@@ -31,7 +31,7 @@ PadToKey::PadToKey(const KeyMappingFile& mapping, const std::vector<Controller>&
 		openKeyboard(keys);
 	if (hasMouse)
 		openMouse();
-	mEnabled = (mKeyboard >= 0 || mMouse >= 0) && !mPads.empty();
+	mEnabled = es_pad_keys_enabled(mKeyboard >= 0, mMouse >= 0, !mPads.empty());
 
 	// Log a short summary so a failed profile can be diagnosed from the log.
 	if (mEnabled)

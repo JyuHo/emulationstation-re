@@ -1,4 +1,5 @@
 #include "ApiKeys.h"
+#include <vector>
 #include "system/SystemServices.h"
 #include <atomic>
 #include "ApiSystem.h"
@@ -20,6 +21,8 @@
 #include "Paths.h"
 #include "utils/VectorEx.h"
 #include "LocaleES.h"
+#include "es_rust.h"
+#include "utils/RustText.h"
 #if defined(_WIN32)
 #include "windows/ApiSystemWindows.h"
 #endif
@@ -59,76 +62,61 @@ std::vector<std::string> ApiSystem::getSystemInformations()
 // names first and the user folders after them.
 std::vector<std::string> ApiSystem::getShaderList(const std::string& systemName, const std::string& emulator, const std::string& core)
 {
-	std::vector<std::string> ret;
-
-	for (const auto& folder : { Paths::getUserShadersPath(), Paths::getShadersPath() })
+	std::vector<std::pair<std::string, std::string>> items;
+	for (const std::string& folder : { Paths::getUserShadersPath(), Paths::getShadersPath() })
 	{
 		if (folder.empty())
 			continue;
 
-		for (const auto& file : Utils::FileSystem::getDirContent(folder, true))
-		{
-			auto extension = Utils::FileSystem::getExtension(file);
-			if (extension != ".slangp" && extension != ".glslp")
-				continue;
-
-			auto name = Utils::FileSystem::createRelativePath(file, folder, false);
-			if (Utils::String::startsWith(name, "./"))
-				name = name.substr(2);
-			name = name.substr(0, name.size() - extension.size());
-
-			if (std::find(ret.cbegin(), ret.cend(), name) == ret.cend())
-				ret.push_back(name);
-		}
+		for (const std::string& file : Utils::FileSystem::getDirContent(folder, true))
+			items.emplace_back(folder, file);
 	}
 
-	std::sort(ret.begin(), ret.end());
+	std::vector<EsApiPair> pairs;
+	pairs.reserve(items.size());
+	for (const auto& [folder, file] : items)
+		pairs.push_back({ Utils::RustText::view(folder), Utils::RustText::view(file) });
+
+	std::vector<std::string> ret;
+	es_api_shader_list(pairs.data(), pairs.size(), &ret, Utils::RustText::addItem);
 	return ret;
 }
 
 std::vector<std::string> ApiSystem::getVideoFilterList(const std::string& systemName, const std::string& emulator, const std::string& core)
 {
-	std::vector<std::string> ret;
-
 	LOG(LogDebug) << "ApiSystem::getVideoFilterList";
 
-	for (const auto& folder : { Paths::getUserVideoFilters(), Paths::getVideoFilters() })
-	{
-		for (const auto& file : Utils::FileSystem::getDirContent(folder, false))
-		{
-			auto videofilter = Utils::FileSystem::getFileName(file);
-			if (videofilter.substr(videofilter.find_last_of('.') + 1) == "filt")
-			{
-				if (std::find(ret.cbegin(), ret.cend(), videofilter) == ret.cend())
-					ret.push_back(videofilter.substr(0, videofilter.find_last_of('.')));
-			}
-		}
-	}
+	std::vector<std::string> files;
+	for (const std::string& folder : { Paths::getUserVideoFilters(), Paths::getVideoFilters() })
+		for (const std::string& file : Utils::FileSystem::getDirContent(folder, false))
+			files.push_back(file);
 
-	std::sort(ret.begin(), ret.end());
+	std::vector<EsText> views;
+	views.reserve(files.size());
+	for (const std::string& file : files)
+		views.push_back(Utils::RustText::view(file));
+
+	std::vector<std::string> ret;
+	es_api_media_list({ views.data(), views.size() }, Utils::RustText::view("filt"), &ret, Utils::RustText::addItem);
 	return ret;
 }
 
 std::vector<std::string> ApiSystem::getRetroachievementsSoundsList()
 {
-	std::vector<std::string> ret;
-
 	LOG(LogDebug) << "ApiSystem::getRetroAchievementsSoundsList";
 
-	for (const auto& folder : { Paths::getUserRetroachivementSounds(), Paths::getRetroachivementSounds() })
-	{
-		for (const auto& file : Utils::FileSystem::getDirContent(folder, false))
-		{
-			auto sound = Utils::FileSystem::getFileName(file);
-			if (sound.substr(sound.find_last_of('.') + 1) == "ogg")
-			{
-				if (std::find(ret.cbegin(), ret.cend(), sound) == ret.cend())
-					ret.push_back(sound.substr(0, sound.find_last_of('.')));
-			}
-		}
-	}
+	std::vector<std::string> files;
+	for (const std::string& folder : { Paths::getUserRetroachivementSounds(), Paths::getRetroachivementSounds() })
+		for (const std::string& file : Utils::FileSystem::getDirContent(folder, false))
+			files.push_back(file);
 
-	std::sort(ret.begin(), ret.end());
+	std::vector<EsText> views;
+	views.reserve(files.size());
+	for (const std::string& file : files)
+		views.push_back(Utils::RustText::view(file));
+
+	std::vector<std::string> ret;
+	es_api_media_list({ views.data(), views.size() }, Utils::RustText::view("ogg"), &ret, Utils::RustText::addItem);
 	return ret;
 }
 
@@ -151,9 +139,8 @@ bool ApiSystem::setTimezone(std::string tz)
 
 std::string ApiSystem::getHostsName()
 {
-	auto hostName = SystemConf::getInstance()->get("system.hostname");
-	if (!hostName.empty())
-		return hostName;
-
-	return "127.0.0.1";
+	const std::string hostName = SystemConf::getInstance()->get("system.hostname");
+	std::string result;
+	es_api_hosts_name(Utils::RustText::view(hostName), &result, Utils::RustText::append);
+	return result;
 }

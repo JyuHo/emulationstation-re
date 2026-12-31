@@ -17,7 +17,7 @@ namespace
 {
 	bool isIdle()
 	{
-		return HttpApi::getRunnningGameInfo().empty() && !ThreadedScraper::isRunning() && !ContentInstaller::isRunning() && !ThreadedHasher::isRunning();
+		return es_web_is_idle(HttpApi::getRunnningGameInfo().empty(), ThreadedScraper::isRunning(), ContentInstaller::isRunning(), ThreadedHasher::isRunning());
 	}
 
 	// The picture of a system in the theme. False if it has none.

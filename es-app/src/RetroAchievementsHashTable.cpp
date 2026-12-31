@@ -8,6 +8,7 @@
 #include "SystemData.h"
 #include "es_rust.h"
 #include "utils/FileSystemUtil.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
 
 #include <libcheevos/cheevos.h>
@@ -42,54 +43,44 @@ std::string RetroAchievements::getCheevosHashFromFile(int consoleId, const std::
 // file is hashed instead of the archive.
 std::string RetroAchievements::getCheevosHash(SystemData* system, const std::string& fileName)
 {
-	bool fromZipContents = system->shouldExtractHashesFromArchives();
+	using Utils::RustText::append;
+	using Utils::RustText::view;
 
-	int consoleId = 0;
+	const bool fromZipContents = system->shouldExtractHashesFromArchives();
 
+	std::vector<uint32_t> platforms;
+	platforms.reserve(system->getPlatformIds().size());
 	for (auto pid : system->getPlatformIds())
-	{
-		consoleId = es_platform_console(pid);
-		if (consoleId != 0)
-			break;
-	}
+		platforms.push_back(static_cast<uint32_t>(pid));
+	const int consoleId = es_ra_console_for_platforms(platforms.data(), platforms.size());
 
-	if (consoleId == RC_CONSOLE_ARCADE)
-		return getCheevosHashFromFile(consoleId, fileName);
-
-	if (consoleId == 0 || es_console_uses_md5(consoleId))
+	const std::string extension = Utils::FileSystem::getExtension(fileName);
+	const EsRaHashPlan plan = es_ra_hash_plan(consoleId, fromZipContents, view(extension));
+	if (plan == ES_RA_HASH_MD5)
 		return ApiSystem::getInstance()->getMD5(fileName, fromZipContents);
-
-	std::string ext = Utils::String::toLower(Utils::FileSystem::getExtension(fileName));
-	if (ext != ".zip" && ext != ".7z")
+	if (plan == ES_RA_HASH_FILE)
 		return getCheevosHashFromFile(consoleId, fileName);
 
 	std::string contentFile = fileName;
-	std::string ret;
 	std::string tmpZipDirectory;
+	std::string temp;
+	es_ra_archive_temp_folder(view(Utils::FileSystem::getTempPath()), view(fileName), &temp, append);
+	tmpZipDirectory = temp;
+	Utils::FileSystem::deleteDirectoryFiles(tmpZipDirectory);
 
-	if (fromZipContents)
+	if (ApiSystem::getInstance()->unzipFile(fileName, tmpZipDirectory))
 	{
-		tmpZipDirectory = Utils::FileSystem::combine(Utils::FileSystem::getTempPath(), Utils::FileSystem::getStem(fileName));
-		Utils::FileSystem::deleteDirectoryFiles(tmpZipDirectory);
-
-		if (ApiSystem::getInstance()->unzipFile(fileName, tmpZipDirectory))
-		{
-			auto fileList = Utils::FileSystem::getDirContent(tmpZipDirectory, true);
-
-			std::vector<std::string> res;
-			std::copy_if(fileList.cbegin(), fileList.cend(), std::back_inserter(res), [](const std::string& file)
-			    { return Utils::FileSystem::getExtension(file) != ".txt"; });
-
-			if (res.size() == 1)
-				contentFile = *res.cbegin();
-		}
+		const auto fileList = Utils::FileSystem::getDirContent(tmpZipDirectory, true);
+		std::vector<EsText> views;
+		views.reserve(fileList.size());
+		for (const std::string& file : fileList)
+			views.push_back(view(file));
+		std::string chosen;
+		if (es_ra_archive_content_file({ views.data(), views.size() }, &chosen, append))
+			contentFile = chosen;
 	}
 
-	if (consoleId != 0)
-		ret = getCheevosHashFromFile(consoleId, contentFile);
-	else
-		ret = ApiSystem::getInstance()->getMD5(contentFile, false);
-
+	const std::string ret = getCheevosHashFromFile(consoleId, contentFile);
 	if (!tmpZipDirectory.empty())
 		Utils::FileSystem::deleteDirectoryFiles(tmpZipDirectory, true);
 

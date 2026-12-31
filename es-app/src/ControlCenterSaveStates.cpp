@@ -9,6 +9,8 @@
 #include "SaveState.h"
 #include "SaveStateRepository.h"
 #include "FileData.h"
+#include "es_rust_control_center.h"
+#include "utils/RustText.h"
 #include "utils/FileSystemUtil.h"
 
 #include <algorithm>
@@ -48,16 +50,16 @@ void ControlCenter::buildSaveStates()
 	for (SaveState* state : repository->getSaveStates(source))
 	{
 		// -1 is the auto save; lower values are not states the panel can load
-		if (state == nullptr || !state->isSlotValid() || state->slot < -1)
-			continue;
-
-		// another emulator's states can't be loaded into the running one
-		if (state->config != nullptr && !state->config->emulator.empty() && !state->config->isActiveConfig(mGame))
+		const bool hasConfig = state != nullptr && state->config != nullptr && !state->config->emulator.empty();
+		const bool configActive = hasConfig && state->config->isActiveConfig(mGame);
+		if (state == nullptr ||
+		    !es_control_center_state_listed(state->slot, state->isSlotValid(),
+		        hasConfig ? Utils::RustText::view(state->config->emulator) : EsText{}, configActive))
 			continue;
 
 		SaveEntry entry;
 		entry.display.slot = state->slot;
-		entry.display.label = state->slot == -1 ? _("AUTO SAVE") : _("SLOT") + " " + std::to_string(state->slot);
+		entry.display.label = es_control_center_is_auto_slot(state->slot) ? _("AUTO SAVE") : _("SLOT") + " " + std::to_string(state->slot);
 		entry.display.date = state->creationDate.toLocalTimeString();
 		entry.display.thumbnail = state->getScreenShot();
 		entry.fileName = state->fileName;

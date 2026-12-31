@@ -4,6 +4,8 @@
 
 #include "es_rust.h"
 #include "utils/RustTexts.h"
+#include "utils/RustText.h"
+#include "KeyboardMappingViews.h"
 
 std::string KeyMappingFile::KeyMapping::toTargetString() const
 {
@@ -20,9 +22,10 @@ KeyMappingFile::PlayerMapping KeyMappingFile::getPlayer(size_t player) const
 
 std::string KeyMappingFile::getMouseMapping(size_t player) const
 {
-	for (const auto& mapping : getPlayer(player).mappings)
-		if (mapping.type == "mouse" && !mapping.triggers.empty())
-			return *mapping.triggers.begin();
-
+	KeyMappingViews mappings;
+	mappings.add(0, getPlayer(player));
+	std::string text;
+	if (es_keyboard_mouse_mapping(mappings.get(), &text, Utils::RustText::append))
+		return text;
 	return "";
 }

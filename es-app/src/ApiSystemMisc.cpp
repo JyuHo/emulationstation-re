@@ -20,6 +20,8 @@
 #include "Paths.h"
 #include "utils/VectorEx.h"
 #include "LocaleES.h"
+#include "es_rust.h"
+#include "utils/RustText.h"
 
 #include <stdlib.h>
 #include <sstream>
@@ -41,8 +43,6 @@
 
 bool ApiSystem::isScriptingSupported(ScriptId script)
 {
-	std::vector<std::string> executables;
-
 	switch (script)
 	{
 	case ApiSystem::THEMESDOWNLOADER:
@@ -52,51 +52,22 @@ bool ApiSystem::isScriptingSupported(ScriptId script)
 		return true;
 #endif
 		break;
-	case ApiSystem::KODI:
-		executables.push_back("kodi");
-		break;
 	case ApiSystem::WIFI:
 		return SystemServices::Wifi::isAvailable();
 	case ApiSystem::BLUETOOTH:
 		return SystemServices::Bluetooth::isAvailable();
-	case ApiSystem::RESOLUTION:
-		executables.push_back("batocera-resolution");
-		break;
-	case ApiSystem::BIOSINFORMATION:
-		executables.push_back("batocera-systems");
-		break;
-	case ApiSystem::NETPLAY:
-		executables.push_back("7zr");
-		break;
-	case ApiSystem::PDFEXTRACTION:
-		executables.push_back("pdftoppm");
-		executables.push_back("pdfinfo");
-		break;
-	case ApiSystem::PADSINFO:
-		executables.push_back("batocera-padsinfo");
-		break;
-	case ApiSystem::EVMAPY:
-		executables.push_back("evmapy");
-		break;
 	case ApiSystem::TIMEZONES:
 		return SystemServices::TimeZone::isAvailable();
 	case ApiSystem::AUDIODEVICE:
 		return SystemServices::Audio::isAvailable();
 	case ApiSystem::SUSPEND:
 		return (Utils::FileSystem::exists("/usr/sbin/pm-suspend") && Utils::FileSystem::exists("/usr/bin/pm-is-supported") && executeScript("/usr/bin/pm-is-supported --suspend"));
-	case ApiSystem::VERSIONINFO:
-		executables.push_back("batocera-version");
-		break;
-	case ApiSystem::READPLANEMODE:
-		executables.push_back("batocera-planemode");
-		break;
-	case ApiSystem::NFC:
-		executables.push_back("batocera-nfc");
-		break;
 	default:
 		break;
 	}
 
+	std::vector<std::string> executables;
+	es_api_script_executables(script, &executables, Utils::RustText::addItem);
 	if (executables.size() == 0)
 		return true;
 

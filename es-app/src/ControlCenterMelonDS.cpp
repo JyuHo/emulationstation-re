@@ -41,7 +41,7 @@ void ControlCenter::createSaveState()
 
 void ControlCenter::sendMelonDSSave(int slot)
 {
-	if (slot < 1 || slot > 8)
+	if (!es_control_center_melonds_slot_valid(slot))
 		return;
 
 	// Give the window manager time to hide the panel and focus the game again. The screenshot
@@ -83,7 +83,7 @@ void ControlCenter::loadSaveState(int index)
 
 void ControlCenter::sendMelonDSState(int slot)
 {
-	if (slot < 1 || slot > 8)
+	if (!es_control_center_melonds_slot_valid(slot))
 		return;
 
 	// give the window manager a moment to focus the game again

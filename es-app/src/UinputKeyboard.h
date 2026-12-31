@@ -17,6 +17,7 @@ class UinputKeyboard
 
   private:
 	void send(int code, int value);
+	void sendSteps(int code, int modifier);
 
 	int mFd = -1;
 };

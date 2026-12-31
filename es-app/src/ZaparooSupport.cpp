@@ -42,7 +42,7 @@ bool Zaparoo::isZaparooEnabled(long defaultDelay)
 
 	HttpReqOptions options;
 	options.connectTimeout = defaultDelay;
-	HttpReq req("http://127.0.0.1:7497/health", &options);
+	HttpReq req(Utils::RustText::text(es_zaparoo_health_url()), &options);
 
 	if (req.wait())
 	{
@@ -65,9 +65,9 @@ bool Zaparoo::writeZaparooCard(const std::string& name)
 	es_zaparoo_write_body(Utils::RustText::view(uuid), Utils::RustText::view(name), &body, Utils::RustText::append);
 
 	HttpReqOptions options;
-	options.customHeaders = { "Content-Type: application/json" };
+	options.customHeaders = { Utils::RustText::text(es_zaparoo_write_header()) };
 	options.dataToPost = body;
 
-	HttpReq req("http://127.0.0.1:7497/api/v0.1", &options);
+	HttpReq req(Utils::RustText::text(es_zaparoo_write_url()), &options);
 	return req.wait();
 }

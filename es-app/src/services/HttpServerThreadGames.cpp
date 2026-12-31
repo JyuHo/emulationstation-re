@@ -4,6 +4,8 @@
 
 #include "FileData.h"
 #include "HttpApi.h"
+#include "es_rust.h"
+#include "utils/RustText.h"
 #include "SystemData.h"
 #include "Window.h"
 #include "views/ViewController.h"
@@ -19,7 +21,10 @@ namespace
 	// Only the medias of a game: another field, or another name, gives nothing
 	bool isMedia(const FileData* game, const std::string& name)
 	{
-		return game != nullptr && game->getMetadata().getType(name) == MD_PATH;
+		if (game == nullptr)
+			return false;
+		const int field = es_metadata_find(Utils::RustText::view(name));
+		return field >= 0 && es_metadata_is_path(static_cast<size_t>(field));
 	}
 
 	// An import is announced to the view only once the file was written
