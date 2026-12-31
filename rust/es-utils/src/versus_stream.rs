@@ -317,8 +317,18 @@ mod tests {
             quick(game.unwrap())
         }
 
-        fn listen(&self) -> TcpListener {
-            TcpListener::bind((Ipv4Addr::LOCALHOST, self.host.port().unwrap())).unwrap()
+        fn listen(&mut self) -> TcpListener {
+            loop {
+                let port = self.host.port().unwrap();
+                match TcpListener::bind((Ipv4Addr::LOCALHOST, port)) {
+                    Ok(listener) => return listener,
+                    // another test could have taken the free port since it was chosen
+                    Err(why) if why.kind() == io::ErrorKind::AddrInUse => {
+                        self.host = Stream::host().unwrap();
+                    }
+                    Err(why) => panic!("{why}"),
+                }
+            }
         }
 
         /// Until the game has read `length` bytes
