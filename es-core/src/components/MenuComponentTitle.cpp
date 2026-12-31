@@ -2,6 +2,7 @@
 #include "components/ImageComponent.h"
 #include "components/TextComponent.h"
 #include "ThemeData.h"
+#include "es_rust_core_components_a.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/StringUtil.h"
 
@@ -28,6 +29,7 @@ void MenuComponent::showTitlePicture(EsMenuPicture picture)
 // the text; the header grid redistributes its two columns accordingly.
 void MenuComponent::setTitleImage(const std::shared_ptr<ImageComponent>& titleImage, bool replaceTitle)
 {
+	const EsMenuPicture picture = es_components_menu_picture(titleImage != nullptr, replaceTitle);
 	if (titleImage == nullptr)
 	{
 		if (mTitleImage != nullptr)
@@ -36,16 +38,16 @@ void MenuComponent::setTitleImage(const std::shared_ptr<ImageComponent>& titleIm
 			mTitleImage = nullptr;
 		}
 
-		showTitlePicture(ES_MENU_NO_PICTURE);
+		showTitlePicture(picture);
 		return;
 	}
 
 	mTitleImage = titleImage;
 	mTitleImage->setPadding(getTitleHeight() * 0.15f);
 
-	if (replaceTitle)
+	if (picture == ES_MENU_PICTURE_INSTEAD)
 	{
-		showTitlePicture(ES_MENU_PICTURE_INSTEAD);
+		showTitlePicture(picture);
 		mHeaderGrid->setEntry(mTitleImage, Vector2i(0, 0), false, false, Vector2i(2, 2));
 
 		if (mTitle)
@@ -56,7 +58,7 @@ void MenuComponent::setTitleImage(const std::shared_ptr<ImageComponent>& titleIm
 	}
 	else
 	{
-		showTitlePicture(ES_MENU_PICTURE_BESIDE);
+		showTitlePicture(picture);
 		mHeaderGrid->setEntry(mTitleImage, Vector2i(1, 0), false, false, Vector2i(1, 2));
 	}
 

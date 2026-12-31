@@ -2,6 +2,7 @@
 
 #include "ThemeData.h"
 #include "components/RustCanvas.h"
+#include "es_rust_core_components_a.h"
 
 // Drawing for the tab strip: the tabs, the bar of the selected one that Rust
 // draws over them, then the text of the selected one and the separators. The
@@ -27,7 +28,7 @@ void ComponentTab::render(const Transform4x4f& parentTrans)
 	{
 		for (const auto& element : mEntries.at(i).data.elements)
 		{
-			if (i != mCursor || element.invert_when_selected)
+			if (es_components_tab_uses_normal_color(i, mCursor, element.invert_when_selected))
 			{
 				element.component->setColor(theme->Text.color);
 				element.component->render(trans);

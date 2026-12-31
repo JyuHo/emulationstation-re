@@ -4,6 +4,8 @@
 // component receives the event first. The remaining handlers are the default
 // no-op implementations that interactive subclasses override.
 #include "GuiComponent.h"
+#include "es_rust_core_components_a.h"
+#include "utils/RustText.h"
 
 #include "animations/Animation.h"
 #include "animations/AnimationController.h"
@@ -23,7 +25,8 @@ bool GuiComponent::hitTest(int x, int y, Transform4x4f& parentTransform, std::ve
 {
 	if (!isVisible())
 	{
-		if (mIsMouseOver)
+		const EsComponentHover hover = es_components_hover(false, false, mIsMouseOver);
+		if (hover.events & ES_COMPONENT_HOVER_LEAVE)
 		{
 			onMouseLeave();
 			mIsMouseOver = false;
@@ -37,21 +40,28 @@ bool GuiComponent::hitTest(int x, int y, Transform4x4f& parentTransform, std::ve
 	Transform4x4f trans = getTransform() * parentTransform;
 
 	auto rect = Renderer::getScreenRect(trans, getSize(), true);
-	if (x != -1 && y != -1 && rect.contains(x, y))
+	const bool contains = x != -1 && y != -1 && rect.contains(x, y);
+	const EsComponentHover hover = es_components_hover(true, contains, mIsMouseOver);
+	if (contains)
 	{
 		if (pResult)
 			pResult->push_back(this);
 
-		if (!mIsMouseOver)
+		if (hover.events & ES_COMPONENT_HOVER_ENTER)
 		{
 			mIsMouseOver = true;
 			onMouseEnter();
 		}
 
-		onMouseMove(x, y);
+		if (hover.events & ES_COMPONENT_HOVER_MOVE)
+		{
+			mIsMouseOver = true;
+			onMouseMove(x, y);
+		}
+
 		ret = true;
 	}
-	else if (mIsMouseOver)
+	else if (hover.events & ES_COMPONENT_HOVER_LEAVE)
 	{
 		onMouseLeave();
 		mIsMouseOver = false;
@@ -82,35 +92,29 @@ bool GuiComponent::onMouseWheel(int delta)
 
 bool GuiComponent::onAction(const std::string& action)
 {
-	if (action == "none")
+	const EsComponentAction result = es_components_action(Utils::RustText::view(action), getParent() != nullptr);
+	if (result == ES_COMPONENT_ACTION_HANDLED)
 		return true;
-
-	if (getParent() != nullptr)
-		return getParent()->onAction(action);
-
-	return false;
+	return result == ES_COMPONENT_ACTION_FORWARD ? getParent()->onAction(action) : false;
 }
 
 bool GuiComponent::onMouseClick(int button, bool pressed, int x, int y)
 {
-	if (button == 1 && !mClickAction.empty())
+	const EsComponentClick click = es_components_click(button, !mClickAction.empty(), pressed, mMousePressed, mIsMouseOver);
+	if (click == ES_COMPONENT_CLICK_IGNORED)
+		return false;
+	if (click == ES_COMPONENT_CLICK_CAPTURED)
 	{
-		if (pressed)
-		{
-			mMousePressed = true;
-			mWindow->setMouseCapture(this);
-		}
-		else if (mMousePressed)
-		{
-			mWindow->releaseMouseCapture();
-			mMousePressed = false;
-
-			if (mIsMouseOver)
-				onAction(mClickAction);
-		}
-
+		mMousePressed = true;
+		mWindow->setMouseCapture(this);
 		return true;
 	}
+	if (click == ES_COMPONENT_CLICK_CONSUMED)
+		return true;
 
-	return false;
+	mWindow->releaseMouseCapture();
+	mMousePressed = false;
+	if (click == ES_COMPONENT_CLICK_RELEASED_AND_ACTED)
+		onAction(mClickAction);
+	return true;
 }

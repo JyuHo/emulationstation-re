@@ -1,4 +1,6 @@
 #include "GuiComponent.h"
+#include "es_rust_core_components_a.h"
+#include "utils/RustText.h"
 
 #include "animations/Animation.h"
 #include "animations/AnimationController.h"
@@ -22,7 +24,7 @@ void GuiComponent::updateHelpPrompts()
 		return;
 	}
 
-	if (mWindow->peekGui() == this && getTag() != "GuiLoading")
+	if (es_components_help_updates_current(mWindow->peekGui() == this, Utils::RustText::view(getTag())))
 	{
 		std::vector<HelpPrompt> prompts = getHelpPrompts();
 		mWindow->setHelpPrompts(prompts, getHelpStyle());

@@ -1,6 +1,8 @@
 #include "components/ComponentList.h"
 
 #include "LocaleES.h"
+#include "es_rust_core_components_a.h"
+#include "utils/RustText.h"
 
 void ComponentList::onFocusLost()
 {
@@ -67,21 +69,13 @@ std::vector<HelpPrompt> ComponentList::getHelpPrompts()
 
 	std::vector<HelpPrompt> prompts = mEntries.at(mCursor).data.elements.back().component->getHelpPrompts();
 
-	if (size() > 1)
-	{
-		bool addMovePrompt = true;
-		for (auto it = prompts.cbegin(); it != prompts.cend(); it++)
-		{
-			if (it->first == "up/down" || it->first == "up/down/left/right")
-			{
-				addMovePrompt = false;
-				break;
-			}
-		}
+	std::vector<EsText> promptKeys;
+	promptKeys.reserve(prompts.size());
+	for (const auto& prompt : prompts)
+		promptKeys.push_back(Utils::RustText::view(prompt.first));
 
-		if (addMovePrompt)
-			prompts.push_back(HelpPrompt("up/down", _("CHOOSE")));
-	}
+	if (es_components_list_move_prompt((size_t)size(), { promptKeys.data(), promptKeys.size() }))
+		prompts.push_back(HelpPrompt("up/down", _("CHOOSE")));
 
 	return prompts;
 }
@@ -95,7 +89,7 @@ bool ComponentList::moveCursor(int amt)
 
 std::string ComponentList::getSelectedUserData()
 {
-	if (mCursor >= 0 && mCursor < (int)mEntries.size())
+	if (es_components_cursor_in_range(mCursor, (int)mEntries.size()))
 		return mEntries[mCursor].object;
 
 	return "";

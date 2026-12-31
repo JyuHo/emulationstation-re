@@ -1,4 +1,5 @@
 #include "GuiComponent.h"
+#include "es_rust_core_components_a.h"
 
 #include "animations/Animation.h"
 #include "animations/AnimationController.h"
@@ -21,7 +22,7 @@ void GuiComponent::setClipRect(const Vector4f& vec)
 
 void GuiComponent::beginCustomClipRect()
 {
-	if (mClipRect.empty() || GuiComponent::isLaunchTransitionRunning)
+	if (!es_components_custom_clip_active(&mClipRect.x(), GuiComponent::isLaunchTransitionRunning))
 		return;
 	/*
 	if (mScale != 1.0)
@@ -54,6 +55,6 @@ void GuiComponent::beginCustomClipRect()
 
 void GuiComponent::endCustomClipRect()
 {
-	if (!mClipRect.empty() && !GuiComponent::isLaunchTransitionRunning)
+	if (es_components_custom_clip_active(&mClipRect.x(), GuiComponent::isLaunchTransitionRunning))
 		Renderer::popClipRect();
 }

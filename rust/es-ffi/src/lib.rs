@@ -271,3 +271,5 @@ unsafe fn bytes<'a>(data: *const u8, length: usize) -> &'a [u8] {
     // SAFETY: the caller guarantees the pointer and the length
     unsafe { std::slice::from_raw_parts(data, length) }
 }
+
+mod core_components_a;

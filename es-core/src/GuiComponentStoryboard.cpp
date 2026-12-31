@@ -2,6 +2,7 @@
 #include "GuiComponent.h"
 
 #include "anim/StoryPlayer.h"
+#include "es_rust_core_components_a.h"
 #include "es_rust_storyboards.h"
 #include "ThemeElement.h"
 #include "utils/RustText.h"
@@ -15,10 +16,7 @@ bool GuiComponent::storyBoardExists(const std::string& name, const std::string& 
 
 bool GuiComponent::hasStoryBoard(const std::string& name, bool compareEmptyName)
 {
-	if (!mStoryPlayer)
-		return false;
-
-	return (name.empty() && !compareEmptyName) || es_story_player_is_for(mStoryPlayer.get(), view(name));
+	return es_components_storyboard_has(mStoryPlayer.get(), view(name), compareEmptyName);
 }
 
 bool GuiComponent::currentStoryBoardHasProperty(const std::string& propertyName)
@@ -28,15 +26,15 @@ bool GuiComponent::currentStoryBoardHasProperty(const std::string& propertyName)
 
 bool GuiComponent::isStoryBoardRunning(const std::string& name)
 {
-	return hasStoryBoard(name) && es_story_player_is_playing(mStoryPlayer.get());
+	return es_components_storyboard_running(mStoryPlayer.get(), view(name));
 }
 
 bool GuiComponent::selectStoryboard(const std::string& name)
 {
-	if (hasStoryBoard(name, true))
+	const EsComponentStoryboardSelect action = es_components_storyboard_select(mStoryPlayer.get(), view(name), GuiComponent::storyBoardExists(name));
+	if (action == ES_COMPONENT_STORYBOARD_ALREADY)
 		return true;
-
-	if (!GuiComponent::storyBoardExists(name))   // a template also answers for its children
+	if (action == ES_COMPONENT_STORYBOARD_MISSING)
 		return false;
 
 	closeStoryPlayer();

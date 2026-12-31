@@ -1,4 +1,6 @@
 #include "GuiComponent.h"
+#include "es_rust_core_components_a.h"
+#include "utils/RustText.h"
 
 #include "animations/Animation.h"
 #include "animations/AnimationController.h"
@@ -30,52 +32,53 @@ void GuiComponent::applyTheme(const std::shared_ptr<ThemeData>& theme, const std
 	if (properties & POSITION && elem->has("pos"))
 	{
 		auto pos = mSourceBounds.xy() = elem->get<Vector2f>("pos");
-
-		Vector2f denormalized = pos * scale + offset;
+		Vector2f denormalized;
+		es_components_theme_pos(&pos.x(), &offset.x(), &scale.x(), &denormalized.x());
 		setPosition(Vector3f(denormalized.x(), denormalized.y(), 0));
 	}
 
 	if (properties & POSITION && elem->has("x"))
 	{
 		auto x = mSourceBounds.x() = elem->get<float>("x");
-		setPosition(Vector3f(x * scale.x() + offset.x(), mPosition.y(), 0));
+		setPosition(Vector3f(es_components_theme_axis(x, offset.x(), scale.x()), mPosition.y(), 0));
 	}
 
 	if (properties & POSITION && elem->has("y"))
 	{
 		auto y = mSourceBounds.y() = elem->get<float>("y");
-		setPosition(Vector3f(mPosition.x(), y * scale.y() + offset.y(), 0));
+		setPosition(Vector3f(mPosition.x(), es_components_theme_axis(y, offset.y(), scale.y()), 0));
 	}
 
 	if (properties & ThemeFlags::SIZE && elem->has("size"))
 	{
 		auto sz = mSourceBounds.zw() = elem->get<Vector2f>("size");
-		setSize(sz * scale);
+		Vector2f scaled;
+		es_components_theme_scaled_pair(&sz.x(), &scale.x(), &scaled.x());
+		setSize(scaled);
 	}
 
 	if (properties & SIZE && elem->has("w"))
 	{
 		auto w = mSourceBounds.z() = elem->get<float>("w");
-		setSize(Vector2f(w * scale.x(), mSize.y()));
+		setSize(Vector2f(es_components_theme_scaled(w, scale.x()), mSize.y()));
 	}
 
 	if (properties & SIZE && elem->has("h"))
 	{
 		auto h = mSourceBounds.w() = elem->get<float>("h");
-		setSize(Vector2f(mSize.x(), h * scale.y()));
+		setSize(Vector2f(mSize.x(), es_components_theme_scaled(h, scale.y())));
 	}
 
 	if (elem->has("padding"))
 	{
-		auto padding = elem->get<Vector4f>("padding");
-		if (abs(padding.x()) < 1 && abs(padding.y()) < 1 && abs(padding.z()) < 1 && abs(padding.w()) < 1)
-			setPadding(padding * Vector4f(scale.x(), scale.y(), scale.x(), scale.y()));
-		else
-			setPadding(padding);   // Pixel size
+		Vector4f padding = elem->get<Vector4f>("padding");
+		Vector4f normalized;
+		es_components_theme_padding(&padding.x(), &scale.x(), &normalized.x());
+		setPadding(normalized);
 	}
 
 	// position + size also implies origin
-	if ((properties & ORIGIN || (properties & POSITION && properties & ThemeFlags::SIZE)) && elem->has("origin"))
+	if (es_components_theme_origin_applies(properties, elem->has("origin")))
 		setOrigin(elem->get<Vector2f>("origin"));
 
 	if (properties & ThemeFlags::ROTATION)
@@ -93,45 +96,52 @@ void GuiComponent::applyTheme(const std::shared_ptr<ThemeData>& theme, const std
 			setScaleOrigin(elem->get<Vector2f>("scaleOrigin"));
 	}
 
-	if (properties & ThemeFlags::Z_INDEX && elem->has("zIndex"))
-		setZIndex(elem->get<float>("zIndex"));
-	else
-		setZIndex(getDefaultZIndex());
+	const bool hasZIndex = elem->has("zIndex");
+	const float zIndex = hasZIndex ? elem->get<float>("zIndex") : 0.0f;
+	setZIndex(es_components_theme_z_index(properties, hasZIndex, zIndex, getDefaultZIndex()));
 
-	if (properties & ThemeFlags::VISIBLE)
-		setVisible(!elem->has("visible") || elem->get<bool>("visible"));
+	const bool hasVisible = elem->has("visible");
+	setVisible(es_components_theme_visible(properties, hasVisible, hasVisible ? elem->get<bool>("visible") : false, isVisible()));
 
 	if (elem->has("opacity"))
-		setOpacity((unsigned char)(elem->get<float>("opacity") * 255.0));
+		setOpacity(es_components_theme_opacity(elem->get<float>("opacity")));
 
 	if (properties & POSITION && elem->has("offset"))
 	{
-		Vector2f denormalized = elem->get<Vector2f>("offset") * screenScale;
+		auto value = elem->get<Vector2f>("offset");
+		Vector2f denormalized;
+		es_components_theme_scaled_pair(&value.x(), &screenScale.x(), &denormalized.x());
 		setScreenOffset(denormalized);
 	}
 
 	if (properties & POSITION && elem->has("offsetX"))
 	{
-		float denormalized = elem->get<float>("offsetX") * screenScale.x();
-		setScreenOffset(Vector2f(denormalized, mScreenOffset.y()));
+		const float value = elem->get<float>("offsetX");
+		setScreenOffset(Vector2f(es_components_theme_scaled(value, screenScale.x()), mScreenOffset.y()));
 	}
 
 	if (properties & POSITION && elem->has("offsetY"))
 	{
-		float denormalized = elem->get<float>("offsetY") * scale.y();
-		setScreenOffset(Vector2f(mScreenOffset.x(), denormalized));
+		const float value = elem->get<float>("offsetY");
+		setScreenOffset(Vector2f(mScreenOffset.x(), es_components_theme_scaled(value, scale.y())));
 	}
 
-	if (properties & POSITION && elem->has("clipRect"))
+	const bool hasClipRect = elem->has("clipRect");
+	float clipIn[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
+	if (hasClipRect)
 	{
-		Vector4f val = elem->get<Vector4f>("clipRect") * Vector4f(screenScale.x(), screenScale.y(), screenScale.x(), screenScale.y());
-		setClipRect(val);
+		const Vector4f value = elem->get<Vector4f>("clipRect");
+		clipIn[0] = value.x();
+		clipIn[1] = value.y();
+		clipIn[2] = value.z();
+		clipIn[3] = value.w();
 	}
-	else
-		setClipRect(Vector4f());
+	Vector4f clipOut;
+	es_components_theme_clip_rect(properties, hasClipRect, clipIn, &screenScale.x(), &clipOut.x());
+	setClipRect(clipOut);
 
-	if (elem->has("clipChildren"))
-		mClipChildren = elem->get<bool>("clipChildren");
+	const bool hasClipChildren = elem->has("clipChildren");
+	mClipChildren = es_components_theme_clip_children(hasClipChildren, hasClipChildren ? elem->get<bool>("clipChildren") : false, mClipChildren);
 
 	if (elem->has("onclick"))
 		setClickAction(elem->get<std::string>("onclick"));
@@ -139,8 +149,14 @@ void GuiComponent::applyTheme(const std::shared_ptr<ThemeData>& theme, const std
 		setClickAction("");
 
 	for (const auto& prop : elem->properties)
-		if (prop.second.type == ThemeData::ThemeElement::Property::PropertyType::String && Utils::String::endsWith(prop.first, "_binding"))
-			mBindingExpressions[Utils::String::replace(prop.first, "_binding", "")] = prop.second.s;
+	{
+		if (prop.second.type != ThemeData::ThemeElement::Property::PropertyType::String)
+			continue;
+
+		std::string bindingName;
+		if (es_components_binding_name(Utils::RustText::view(prop.first), &bindingName, Utils::RustText::append))
+			mBindingExpressions[bindingName] = prop.second.s;
+	}
 
 	applyStoryboard(elem);
 	loadThemedChildren(elem);

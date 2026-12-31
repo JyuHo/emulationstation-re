@@ -1,5 +1,7 @@
 #include "GuiComponent.h"
 #include "es_rust.h"
+#include "es_rust_core_components_a.h"
+#include "utils/RustText.h"
 
 #include <utility>
 
@@ -123,38 +125,36 @@ void GuiComponent::animateTo(Vector2f from, Vector2f to, unsigned int flags, int
 {
 	setScaleOrigin(Vector2f::Zero());
 
-	if ((flags & AnimateFlags::POSITION) == 0)
-		from = to;
-
 	const float scale = mScale;
 	const float opacity = mOpacity;
+	const bool instant = es_components_instant_transition(Utils::RustText::view(Settings::PowerSaverMode()), Utils::RustText::view(Settings::TransitionStyle()));
+	const EsComponentAppearStart start = es_components_appear_start(&from.x(), &to.x(), flags, instant);
 
-	if (Settings::PowerSaverMode() == "instant" || Settings::TransitionStyle() == "instant")
+	if (start.isInstant)
 	{
 		setPosition(to.x(), to.y());
 		return;
 	}
 
+	from = Vector2f(start.from[0], start.from[1]);
 	setPosition(from.x(), from.y());
 
-	if ((flags & AnimateFlags::OPACITY) == AnimateFlags::OPACITY)
+	if (start.usesOpacity)
 		setOpacity(0);
 
-	if ((flags & AnimateFlags::SCALE) == AnimateFlags::SCALE)
+	if (start.usesScale)
 		setScale(0.0f);
 
-	const auto show = [this, from, to, flags, scale, opacity](float percent, bool isOver)
+	const auto show = [this, from, to, start, scale, opacity](float percent, bool isOver)
 	{
-		if ((flags & AnimateFlags::OPACITY) == AnimateFlags::OPACITY)
-			setOpacity(percent * opacity);
-
-		if ((flags & AnimateFlags::SCALE) == AnimateFlags::SCALE)
-			setScale(percent * scale);
-
-		Vector2f place;
-		es_component_growing(&from.x(), &to.x(), &mSize.x(), mScale, percent, &place.x());
-		if (mScale != 0.0f || isOver)
-			setPosition(place.x(), place.y());
+		EsComponentAppearFrame frame = es_components_appear_frame(&from.x(), &to.x(), start.usesOpacity, start.usesScale, scale, opacity, percent, &mSize.x(), mScale,
+		    isOver);
+		if (frame.hasOpacity)
+			setOpacity(frame.opacity);
+		if (frame.hasScale)
+			setScale(frame.scale);
+		if (frame.hasPosition)
+			setPosition(frame.position[0], frame.position[1]);
 	};
 
 	setAnimation(new LambdaAnimation([show](float time)

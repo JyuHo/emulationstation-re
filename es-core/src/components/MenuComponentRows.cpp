@@ -6,6 +6,7 @@
 #include "LocaleES.h"
 #include "ThemeData.h"
 #include "components/MenuScreen.h"
+#include "es_rust_core_components_a.h"
 #include "utils/RustText.h"
 #include "utils/StringUtil.h"
 
@@ -83,11 +84,11 @@ void MenuComponent::addWithDescription(const std::string& label, const std::stri
 
 	addMenuIcon(mWindow, row, iconName);
 
+	if (es_components_menu_description_always(!description.empty(), multiLine))
+		mList->setUpdateType(ComponentListFlags::UpdateType::UPDATE_ALWAYS);
+
 	if (!description.empty())
 	{
-		if (!multiLine)
-			mList->setUpdateType(ComponentListFlags::UpdateType::UPDATE_ALWAYS);
-
 		row.addElement(std::make_shared<MultiLineMenuEntry>(mWindow, Utils::String::toUpper(label), description, multiLine), true);
 	}
 	else

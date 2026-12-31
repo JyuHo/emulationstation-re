@@ -2,15 +2,13 @@
 #include "Window.h"
 #include "components/TextComponent.h"
 #include "components/ComponentGrid.h"
+#include "es_rust_core_components_a.h"
 #include "es_rust_multi_line_entry.h"
 #include "math/Vector2i.h"
 #include "math/Vector2f.h"
 #include "ThemeData.h"
-#include "utils/HtmlColor.h"
 #include "utils/RustText.h"
 #include "LocaleES.h"
-
-#define SUBSTRING_OPACITY 192
 
 namespace
 {
@@ -46,7 +44,7 @@ MultiLineMenuEntry::MultiLineMenuEntry(Window* window, const std::string& text, 
 	if (EsLocale::isRTL())
 		mText->setHorizontalAlignment(Alignment::ALIGN_RIGHT);
 
-	mSubstring = std::make_shared<TextComponent>(mWindow, substring.c_str(), theme->TextSmall.font, Utils::HtmlColor::applyColorOpacity(theme->Text.color, SUBSTRING_OPACITY));
+	mSubstring = std::make_shared<TextComponent>(mWindow, substring.c_str(), theme->TextSmall.font, es_components_multiline_color(theme->Text.color));
 	mSubstring->setVerticalAlignment(ALIGN_TOP);
 
 	if (EsLocale::isRTL())
@@ -71,7 +69,7 @@ MultiLineMenuEntry::~MultiLineMenuEntry()
 void MultiLineMenuEntry::setColor(unsigned int color)
 {
 	mText->setColor(color);
-	mSubstring->setColor(Utils::HtmlColor::applyColorOpacity(color, SUBSTRING_OPACITY));
+	mSubstring->setColor(es_components_multiline_color(color));
 }
 
 std::string MultiLineMenuEntry::getDescription()

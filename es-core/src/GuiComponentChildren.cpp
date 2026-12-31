@@ -1,4 +1,6 @@
 #include "GuiComponent.h"
+#include "es_rust_core_components_a.h"
+#include "utils/RustText.h"
 
 #include "animations/Animation.h"
 #include "animations/AnimationController.h"
@@ -76,7 +78,7 @@ void GuiComponent::loadThemedChildren(const ThemeData::ThemeElement* elem)
 
 	for (const std::pair<std::string, ThemeData::ThemeElement>& child : elem->children)
 	{
-		if (child.second.type == "shader")
+		if (es_components_child_skipped(Utils::RustText::view(child.second.type)))
 			continue;
 
 		auto comp = ThemeData::createExtraComponent(mWindow, child.second, false);
@@ -88,17 +90,14 @@ void GuiComponent::loadThemedChildren(const ThemeData::ThemeElement* elem)
 			std::pair<std::string, ThemeData::ThemeElement>* item = (std::pair<std::string, ThemeData::ThemeElement>*)&child;
 
 			// Default pos & size properties
-			if (child.second.properties.find("pos") == child.second.properties.cend() &&
-			    child.second.properties.find("x") == child.second.properties.cend() &&
-			    child.second.properties.find("y") == child.second.properties.cend())
+			const auto& properties = child.second.properties;
+			const uint8_t defaults = es_components_child_defaults(properties.find("pos") != properties.cend(),
+			    properties.find("x") != properties.cend(), properties.find("y") != properties.cend(), properties.find("size") != properties.cend(),
+			    properties.find("minSize") != properties.cend(), properties.find("maxSize") != properties.cend(),
+			    properties.find("w") != properties.cend(), properties.find("h") != properties.cend());
+			if (defaults & 1)
 				item->second.properties["pos"] = Vector2f(0, 0);
-
-			if (child.second.properties.find("size") == child.second.properties.cend() &&
-			    child.second.properties.find("minSize") == child.second.properties.cend() &&
-			    child.second.properties.find("maxSize") == child.second.properties.cend() &&
-			    child.second.properties.find("w") == child.second.properties.cend() &&
-			    child.second.properties.find("w") == child.second.properties.cend() &&
-			    child.second.properties.find("h") == child.second.properties.cend())
+			if (defaults & 2)
 				item->second.properties["size"] = Vector2f(1, 1);
 
 			addChild(comp);
@@ -123,14 +122,13 @@ std::vector<GuiComponent*> GuiComponent::enumerateExtraChildrens()
 
 		for (auto it : current->mChildren)
 		{
-			if (!it->mVisible)
+			const uint8_t visit = es_components_extra_child_visit(it->isVisible(), (uint32_t)it->getExtraType(), !it->getBindingExpressions().empty());
+			if (!(visit & 1))
 				continue;
 
 			stack.push(it);
 
-			if (it->mExtraType == ExtraType::EXTRACHILDREN)
-				recursiveExtraChildrens.push_back(it);
-			else if (it->getBindingExpressions().size())
+			if (visit & 2)
 				recursiveExtraChildrens.push_back(it);
 		}
 	}

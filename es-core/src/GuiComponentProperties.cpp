@@ -1,6 +1,7 @@
 #include "GuiComponent.h"
 
 #include "components/ScrollableContainer.h"
+#include "es_rust_core_components_a.h"
 #include "es_rust.h"
 #include "renderers/Renderer.h"
 #include "Sound.h"
@@ -77,7 +78,7 @@ Property GuiComponent::getProperty(const std::string name)   // NOLINT(performan
 	if (getParent() != nullptr && es_component_is_of_container(property) && getParent()->isKindOf<ScrollableContainer>())
 		return getParent()->getProperty(name);
 
-	if (name == "sound")
+	if (es_components_sound_property(property))
 		return mStoryBoardSound;
 
 	const EsComponentSpace space = getSpace();
@@ -95,7 +96,7 @@ void GuiComponent::setProperty(const std::string name, const Property& value)   
 
 	if (value.type == Property::PropertyType::String)
 	{
-		if (name == "sound" && mStoryBoardSound != value.s)
+		if (es_components_sound_property(property) && mStoryBoardSound != value.s)
 		{
 			mStoryBoardSound = value.s;
 			if (!mStoryBoardSound.empty())
