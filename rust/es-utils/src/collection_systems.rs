@@ -4,6 +4,7 @@ use crate::case::lower;
 use crate::collections::name_of_file;
 use crate::disk::{self, to_path, Cache};
 use crate::files::{lines, read_text};
+use crate::path::generic;
 use crate::path::{extension, file_name};
 use crate::text::split;
 use crate::xml;
@@ -176,6 +177,66 @@ pub fn without(setting: &[u8], name: &[u8]) -> Option<Vec<u8>> {
     Some(names.join(&b','))
 }
 
+fn joined(folder: &[u8], name: &[u8], suffix: &[u8]) -> Vec<u8> {
+    let mut path = folder.to_vec();
+    path.extend_from_slice(name);
+    path.extend_from_slice(suffix);
+    path
+}
+
+/// The folder of the collections of the user.
+pub fn collections_folder(data_path: &[u8]) -> Vec<u8> {
+    generic(&[data_path, b"/collections"].concat()).into_owned()
+}
+
+/// The file of a dynamic collection.
+pub fn filtered_path(data_path: &[u8], name: &[u8]) -> Vec<u8> {
+    joined(
+        &[collections_folder(data_path), b"/".to_vec()].concat(),
+        name,
+        b".xcc",
+    )
+}
+
+/// The file of the games of a custom collection.
+pub fn custom_config_path(data_path: &[u8], name: &[u8]) -> Vec<u8> {
+    joined(
+        &[collections_folder(data_path), b"/custom-".to_vec()].concat(),
+        name,
+        b".cfg",
+    )
+}
+
+/// The name of a dynamic collection, from the attribute of its root or the name of its file.
+pub fn filter_name<'a>(attribute: Option<&'a [u8]>, file: &'a [u8]) -> &'a [u8] {
+    match attribute {
+        Some(name) => name,
+        None => crate::path::stem(file),
+    }
+}
+
+/// Whether a new dynamic collection made from a system keeps only that system.
+pub fn selects_system(name: &[u8], is_collection: bool, is_game_system: bool) -> bool {
+    !is_collection && is_game_system && name != b"all"
+}
+
+/// Whether a file of a system goes in the automatic collections.
+pub fn in_auto_collections(name: &[u8], is_game_system: bool, platform_ignore: bool) -> bool {
+    name != b"kodi" && is_game_system && !platform_ignore
+}
+
+/// Whether a system is hidden in the automatic collections.
+pub fn hidden_system(hidden_setting: &[u8], show_hidden: bool, name: &[u8]) -> bool {
+    if show_hidden {
+        return false;
+    }
+    let mut is_hidden = false;
+    split(hidden_setting, b';', false, |item| {
+        is_hidden |= item == name
+    });
+    is_hidden
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -278,5 +339,30 @@ mod tests {
         assert_eq!(system_to_view(false, true, true), View::ParentGroup);
         assert_eq!(system_to_view(false, true, false), View::System);
         assert_eq!(system_to_view(false, false, false), View::System);
+    }
+    #[test]
+    fn paths_and_collection_rules() {
+        assert_eq!(collections_folder(b"/data/"), b"/data/collections");
+        assert_eq!(
+            filtered_path(b"/data", b"mine"),
+            b"/data/collections/mine.xcc"
+        );
+        assert_eq!(
+            custom_config_path(b"/data/", b"mine"),
+            b"/data/collections/custom-mine.cfg"
+        );
+        assert_eq!(filter_name(Some(b"Named"), b"/x/file.xcc"), b"Named");
+        assert_eq!(filter_name(None, b"/x/file.xcc"), b"file");
+        assert!(selects_system(b"snes", false, true));
+        assert!(!selects_system(b"all", false, true));
+        assert!(!selects_system(b"snes", true, true));
+        assert!(!selects_system(b"snes", false, false));
+        assert!(in_auto_collections(b"Mario", true, false));
+        assert!(!in_auto_collections(b"kodi", true, false));
+        assert!(!in_auto_collections(b"Mario", true, true));
+        assert!(hidden_system(b"nes;snes", false, b"snes"));
+        assert!(!hidden_system(b"nes;snes", true, b"snes"));
+        assert!(!hidden_system(b"nes", false, b"snes2"));
+        assert!(!hidden_system(b"", false, b""));
     }
 }

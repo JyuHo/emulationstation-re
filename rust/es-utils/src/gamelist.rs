@@ -269,6 +269,35 @@ pub fn is_media(path: &[u8], folder: &[u8]) -> bool {
         && !is_one(extension(path, true), &KEPT)
 }
 
+/// What a remote game writes in the list, unless it points to another file of the cache of the server.
+pub fn media_is_cached(current: &[u8], cache_root: &[u8]) -> bool {
+    let prefix = [cache_root, b"/"].concat();
+    current.starts_with(&prefix)
+}
+
+pub fn restored_media(current: &[u8], saved: &[u8], cache_root: &[u8]) -> Option<Vec<u8>> {
+    media_is_cached(current, cache_root).then(|| saved.to_vec())
+}
+
+/// The folder of the recovery files of a system.
+pub fn recovery_folder(data_path: &[u8], system_name: &[u8]) -> Vec<u8> {
+    let path = [data_path, b"/recovery/", system_name].concat();
+    crate::path::generic(&path).into_owned()
+}
+
+/// The recovery file of a game, relative to the recovery folder of its system.
+pub fn recovery_relative(path: &[u8], root: &[u8], home: &[u8]) -> Vec<u8> {
+    let relative = create_relative(path, root, home);
+    let parent = parent(&relative);
+    let stem = crate::path::stem(&relative);
+    [parent, b"/", stem, b".xml"].concat()
+}
+
+/// The name of the copy that keeps a damaged gamelist.
+pub fn damaged_path(path: &[u8]) -> Vec<u8> {
+    [path, b".damaged"].concat()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -399,5 +428,30 @@ mod tests {
         ] {
             assert_eq!(is_media(path.as_bytes(), FOLDER), expected, "{path}");
         }
+    }
+    #[test]
+    fn remote_media_and_recovery_paths() {
+        assert_eq!(
+            restored_media(b"/cache/romm/a.png", b"/old/a.png", b"/cache/romm"),
+            Some(b"/old/a.png".to_vec())
+        );
+        assert_eq!(
+            restored_media(b"/other/a.png", b"/old/a.png", b"/cache/romm"),
+            None
+        );
+        assert_eq!(
+            restored_media(b"/cache/romm2/a.png", b"/old/a.png", b"/cache/romm"),
+            None
+        );
+        assert_eq!(recovery_folder(b"/data/", b"nes"), b"/data/recovery/nes");
+        assert_eq!(
+            recovery_relative(b"/roms/nes/folder/game.zip", b"/roms/nes", b"/home/me"),
+            b"./folder/game.xml"
+        );
+        assert_eq!(
+            recovery_relative(b"/roms/nes/game.zip", b"/roms/nes", b"/home/me"),
+            b"./game.xml"
+        );
+        assert_eq!(damaged_path(b"/g/gamelist.xml"), b"/g/gamelist.xml.damaged");
     }
 }

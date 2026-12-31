@@ -48,6 +48,22 @@ extern "C"
 
 	bool es_collection_is_enabled(EsText setting, EsText name);   // whether a comma-separated setting lists it
 
+	// Paths and rules of the collections
+	void es_collections_folder(EsText dataPath, void* out, EsAppend append);
+	void es_collection_filtered_path(EsText dataPath, EsText name, void* out, EsAppend append);
+	void es_collection_custom_config_path(EsText dataPath, EsText name, void* out, EsAppend append);
+	void es_collection_filter_name(bool hasAttribute, EsText attribute, EsText file, void* out, EsAppend append);
+	bool es_collection_selects_system(EsText name, bool isCollection, bool isGameSystem);
+	bool es_collection_in_auto_collections(EsText name, bool isGameSystem, bool platformIgnore);
+	bool es_collection_hidden_system(EsText hiddenSetting, bool showHidden, EsText name);
+
+	bool es_collection_toggled_favorite(EsText current);   // true when the new value is true
+	bool es_collection_is_favorites(EsText name);
+	void es_collection_games_list(EsTexts names, void* out, EsAppend append);
+	bool es_collection_genre_decl(int32_t parentId, int32_t genreId);
+	int32_t es_collection_last_played_max();
+	size_t es_collection_kept_games(size_t size, int32_t limit);
+
 	enum EsCollectionView : uint8_t
 	{
 		ES_COLLECTION_VIEW_SYSTEM,

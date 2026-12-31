@@ -17,6 +17,15 @@ pub fn write_body(uuid: &[u8], name: &[u8]) -> Vec<u8> {
     .concat()
 }
 
+/// The health endpoint of the local service.
+pub const HEALTH_URL: &[u8] = b"http://127.0.0.1:7497/health";
+/// The JSON-RPC endpoint that writes a card.
+pub const WRITE_URL: &[u8] = b"http://127.0.0.1:7497/api/v0.1";
+/// The content type of the write request.
+pub const WRITE_CONTENT_TYPE: &[u8] = b"application/json";
+/// The header of the write request.
+pub const WRITE_HEADER: &[u8] = b"Content-Type: application/json";
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -39,5 +48,12 @@ mod tests {
             write_body(b"", b""),
             b"{\"jsonrpc\": \"2.0\",\"id\": \"\",\"method\": \"readers.write\",\"params\": {\"text\": \"\"}}"
         );
+    }
+    #[test]
+    fn service_addresses() {
+        assert_eq!(HEALTH_URL, b"http://127.0.0.1:7497/health");
+        assert_eq!(WRITE_URL, b"http://127.0.0.1:7497/api/v0.1");
+        assert_eq!(WRITE_CONTENT_TYPE, b"application/json");
+        assert_eq!(WRITE_HEADER, b"Content-Type: application/json");
     }
 }

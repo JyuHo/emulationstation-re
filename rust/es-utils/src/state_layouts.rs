@@ -382,6 +382,39 @@ pub fn command(command: &[u8], start: &Start) -> Vec<u8> {
     command
 }
 
+/// A layout can make an automatic state when the game closes.
+pub fn supports_auto_save(autosave: &[bool]) -> bool {
+    autosave.iter().any(|enabled| *enabled)
+}
+
+/// A layout can give a new slot to each state.
+pub fn supports_incremental(incremental: &[bool]) -> bool {
+    incremental.iter().any(|enabled| *enabled)
+}
+
+/// The layouts ES knows without `es_savestates.cfg`, except RetroArch.
+pub fn built_in(emulator: &[u8]) -> Vec<Layout> {
+    let system = System {
+        name: b"",
+        default_emulator: b"",
+        default_core: b"",
+        emulators: vec![Emulator {
+            name: emulator,
+            cores: Vec::new(),
+        }],
+    };
+    let mut layouts = layouts(&system, None);
+    if !layouts.is_empty() {
+        layouts.remove(0);
+    }
+    layouts
+}
+
+/// Whether save states are enabled for a system.
+pub fn repository_enabled(has_imageviewer: bool, layout_count: usize) -> bool {
+    !has_imageviewer && layout_count != 0
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -496,5 +529,20 @@ mod tests {
             ..start(NO_SLOT, false)
         };
         assert_eq!(run(other), "run -emulator pcsx2 -core   -rom x");
+    }
+    #[test]
+    fn capabilities_and_built_in_layouts() {
+        assert!(supports_auto_save(&[false, true]));
+        assert!(!supports_auto_save(&[false, false]));
+        assert!(supports_incremental(&[true]));
+        assert!(!supports_incremental(&[]));
+        assert!(repository_enabled(false, 1));
+        assert!(!repository_enabled(true, 1));
+        assert!(!repository_enabled(false, 0));
+        let built = built_in(b"duckstation");
+        assert_eq!(built.len(), 1);
+        assert_eq!(built[0].emulator, b"duckstation");
+        assert_eq!(built[0].first_slot, 1);
+        assert!(built_in(b"unknown").is_empty());
     }
 }

@@ -3,7 +3,7 @@
 use crate::text::{append_to_vec, Append, Text};
 use es_utils::web_files::Root;
 use es_utils::web_server::{Answer, Content, Server};
-use es_utils::web_site::{self, Asked, Folders, Page, Pages};
+use es_utils::web_site::{self, Asked, Folders, Page, Pages, ReplyType};
 use std::ffi::c_void;
 use std::sync::Arc;
 
@@ -164,4 +164,33 @@ pub unsafe extern "C" fn es_web_reply_file(answer: &mut Answer, name: Text, cont
     let (name, content) = unsafe { (name.get(), content.get()) };
     *answer = Answer::empty(200).with("Content-Type", web_site::content_type(name));
     answer.content = Content::Bytes(content.to_vec());
+}
+
+/// Whether ES is idle: no game runs and no background action is working.
+#[no_mangle]
+pub extern "C" fn es_web_is_idle(
+    running_game_empty: bool,
+    scraper_running: bool,
+    content_installer_running: bool,
+    hasher_running: bool,
+) -> bool {
+    web_site::is_idle(
+        running_game_empty,
+        scraper_running,
+        content_installer_running,
+        hasher_running,
+    )
+}
+
+/// The type of a reply: 0 JSON, 1 HTML, 2 text.
+#[no_mangle]
+pub extern "C" fn es_web_reply_type(answer: &mut Answer, status: u16, kind: u8, content: Text) {
+    let kind = match kind {
+        0 => ReplyType::Json,
+        1 => ReplyType::Html,
+        _ => ReplyType::Text,
+    };
+    // SAFETY: guaranteed by the caller
+    let content = unsafe { content.get() };
+    *answer = Answer::new(status, web_site::reply_content_type(kind), content);
 }

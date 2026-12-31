@@ -12,6 +12,19 @@ extern "C"
 	void es_wifi_slot(size_t place, void* out, EsAppend append);
 	void es_wifi_slots(EsTexts settings, void* out, EsAppend add);   // of the settings that have a network
 	void es_free_wifi_slot(EsTexts used, void* out, EsAppend append);
+	struct EsWifiHost
+	{
+		void* context;
+		void (*get)(void* context, EsText key, void* out, EsAppend append);
+		void (*set)(void* context, EsText key, EsText value);
+		void (*keys)(void* context, EsText prefix, void* out, void (*add)(void* out, EsText key));
+	};
+	void es_wifi_all(const EsWifiHost* host, void* out, EsAppend add);
+	void es_wifi_first_free(const EsWifiHost* host, void* out, EsAppend append);
+	bool es_wifi_key_of(const EsWifiHost* host, EsText ssid, void* out, EsAppend append);
+	void es_wifi_state(const EsWifiHost* host, void* out, EsAppend append);
+	void es_wifi_compact(const EsWifiHost* host);
+	void es_wifi_label(EsText ssid, EsText connected, EsText connectedLabel, void* out, EsAppend append);
 
 	enum class EsDeviceAction : uint8_t
 	{

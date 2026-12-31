@@ -28,3 +28,21 @@ pub unsafe extern "C" fn es_zaparoo_write_body(
     // SAFETY: guaranteed by the caller
     unsafe { sink(out, append)(&zaparoo::write_body(uuid, name)) }
 }
+
+/// The health endpoint address.
+#[no_mangle]
+pub extern "C" fn es_zaparoo_health_url() -> Text {
+    zaparoo::HEALTH_URL.into()
+}
+
+/// The JSON-RPC endpoint address.
+#[no_mangle]
+pub extern "C" fn es_zaparoo_write_url() -> Text {
+    zaparoo::WRITE_URL.into()
+}
+
+/// The header of the write request.
+#[no_mangle]
+pub extern "C" fn es_zaparoo_write_header() -> Text {
+    zaparoo::WRITE_HEADER.into()
+}

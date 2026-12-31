@@ -108,3 +108,119 @@ pub fn save_state_active(
     }
     config_emulator == default_emulator && config_core == default_core
 }
+
+/// The path of a folder, or the fallback when it is empty.
+pub fn path_or_default(path: &[u8], fallback: &[u8]) -> Vec<u8> {
+    if path.is_empty() {
+        fallback.to_vec()
+    } else {
+        path.to_vec()
+    }
+}
+
+/// Joins a folder and a subfolder with a `/`.
+pub fn subpath(folder: &[u8], name: &[u8]) -> Vec<u8> {
+    [folder, b"/", name].concat()
+}
+
+/// The folders that are not empty, in their order.
+pub fn non_empty_paths(paths: &[&[u8]]) -> Vec<Vec<u8>> {
+    paths
+        .iter()
+        .filter(|path| !path.is_empty())
+        .map(|path| path.to_vec())
+        .collect()
+}
+
+/// What a NetPlay option asks the launcher to do.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NetplayMode {
+    None,
+    Host,
+    Client,
+    Spectator,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Netplay<'a> {
+    pub mode: u8,
+    pub host: &'a [u8],
+    pub port: i32,
+    pub password: &'a [u8],
+    pub session: &'a [u8],
+}
+
+/// The NetPlay fields for a launch: disabled or unknown modes give nothing; only the host has no network fields.
+pub fn netplay<'a>(
+    mode: i32,
+    ip: &'a [u8],
+    port: i32,
+    password: &'a [u8],
+    session: &'a [u8],
+) -> Option<Netplay<'a>> {
+    let mode = match mode {
+        1 => NetplayMode::Client,
+        2 => NetplayMode::Host,
+        3 => NetplayMode::Spectator,
+        _ => return None,
+    };
+    if mode == NetplayMode::Host {
+        return Some(Netplay {
+            mode: 1,
+            ..Netplay::default()
+        });
+    }
+    Some(Netplay {
+        mode: if mode == NetplayMode::Client { 2 } else { 3 },
+        host: ip,
+        port: if port > 0 { port } else { 0 },
+        password,
+        session,
+    })
+}
+
+/// Whether the control center asks for the X11 video driver with its environment.
+pub fn use_x11_env(control_center: bool, video_driver: &[u8], has_display: bool) -> bool {
+    control_center && video_driver == b"x11" && has_display
+}
+
+/// The identifier of a launch, from the process and the clock.
+pub fn launch_id(pid: i32, tick: i64) -> Vec<u8> {
+    format!("{pid}-{tick}").into_bytes()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn launch_paths_and_netplay() {
+        assert_eq!(path_or_default(b"", b"/data/saves"), b"/data/saves");
+        assert_eq!(path_or_default(b"/saves", b"/data/saves"), b"/saves");
+        assert_eq!(subpath(b"/config", b"emulators"), b"/config/emulators");
+        assert_eq!(subpath(b"", b"emulators"), b"/emulators");
+        assert_eq!(
+            non_empty_paths(&[b"", b"/a", b"", b"/b"]),
+            [b"/a".to_vec(), b"/b".to_vec()]
+        );
+        assert!(netplay(0, b"1.2.3.4", 1, b"p", b"s").is_none());
+        let host = netplay(2, b"1.2.3.4", 1, b"p", b"s").unwrap();
+        assert_eq!(
+            (host.mode, host.host, host.port, host.password),
+            (1, &b""[..], 0, &b""[..])
+        );
+        let client = netplay(1, b"1.2.3.4", 55435, b"p", b"s").unwrap();
+        assert_eq!(
+            (client.mode, client.host, client.port),
+            (2, &b"1.2.3.4"[..], 55435)
+        );
+        assert_eq!(client.password, b"p");
+        let spectator = netplay(3, b"h", 0, b"", b"s").unwrap();
+        assert_eq!((spectator.mode, spectator.port), (3, 0));
+        assert!(use_x11_env(true, b"x11", true));
+        assert!(!use_x11_env(false, b"x11", true));
+        assert!(!use_x11_env(true, b"wayland", true));
+        assert!(!use_x11_env(true, b"x11", false));
+        assert_eq!(launch_id(42, 123456789), b"42-123456789");
+    }
+}

@@ -76,6 +76,7 @@ extern "C"
 	EsWait es_loop_wait(int32_t screensaver, const EsPowerSaver* saver, int32_t still);
 	int32_t es_loop_pause(int32_t limit, bool isDrawn, int32_t spent);   // after a frame that took "spent". limit: frames by second, or 0
 	bool es_main_prefer_x11(bool hasVideoDriver, bool hasEsWayland, bool controlCenter, EsText desktop, EsText session);   // KDE Wayland
+	bool es_video_should_stop(int32_t total, int32_t duration);   // duration in tenths of a second
 
 	// The light guns
 	uint32_t es_gun_aim_color(size_t gun, size_t count, bool isPressed);

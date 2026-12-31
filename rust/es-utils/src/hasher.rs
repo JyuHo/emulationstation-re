@@ -1,6 +1,6 @@
 //! Which games the background hasher queues, and the progress that its notification shows.
 
-use crate::case::lower;
+use crate::case::{lower, make_upper};
 use crate::game_hashes::is_known;
 use crate::path::extension;
 
@@ -84,6 +84,19 @@ pub fn progress(remaining: usize, total: usize) -> i32 {
         return 0;
     }
     100 - (remaining * 100 / total) as i32
+}
+
+/// The hash of a game in upper case, as the RetroAchievements table keys it.
+pub fn uppercase_hash(hash: &[u8]) -> Vec<u8> {
+    let mut hash = hash.to_vec();
+    let length = make_upper(&mut hash);
+    hash.truncate(length);
+    hash
+}
+
+/// The number of threads that hash the games: half of the processors, at least one.
+pub fn thread_count(hardware: u32) -> u32 {
+    (hardware / 2).max(1)
 }
 
 #[cfg(test)]
@@ -182,5 +195,14 @@ mod tests {
         assert_eq!(progress(3, 4), 25);
         assert_eq!(progress(1, 3), 67);
         assert_eq!(progress(0, 0), 0);
+    }
+    #[test]
+    fn hashes_and_threads() {
+        assert_eq!(uppercase_hash(b"ab12"), b"AB12");
+        assert_eq!(uppercase_hash(b""), b"");
+        assert_eq!(thread_count(0), 1);
+        assert_eq!(thread_count(1), 1);
+        assert_eq!(thread_count(4), 2);
+        assert_eq!(thread_count(16), 8);
     }
 }

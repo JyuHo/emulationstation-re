@@ -1,6 +1,7 @@
 //! The collections: the games of the automatic ones, the names of those of the user, and their descriptions.
 
 use crate::case::lower;
+use crate::compare::compare_ignore_case;
 use crate::game_filters::{players, Trait};
 use crate::genre::Genres;
 use crate::metadata::{Id, Metadata};
@@ -208,6 +209,40 @@ impl Summary {
     }
 }
 
+/// The largest number of games kept in the "last played" collection.
+pub const LAST_PLAYED_MAX: i32 = 50;
+
+/// The new value of the favorite flag of a game when it is toggled.
+pub fn toggled_favorite(current: &[u8]) -> bool {
+    current != b"true"
+}
+
+/// Whether a collection is the special "favorites" one, without regard to case.
+pub fn is_favorites(name: &[u8]) -> bool {
+    compare_ignore_case(name, b"favorites") == 0
+}
+
+/// The text of the description of a collection: the first names, one per line.
+pub fn games_list(names: &[&[u8]]) -> Vec<u8> {
+    let mut text = vec![b'\n'];
+    for (place, name) in names.iter().take(4).enumerate() {
+        text.extend_from_slice(if place == 0 { b"- " } else { b"\n- " });
+        text.extend_from_slice(name);
+    }
+    text
+}
+
+/// Whether the genre can have an automatic collection of its own.
+pub fn genre_decl(parent_id: i32, genre_id: i32) -> bool {
+    parent_id == 0 && !matches!(genre_id, 32..=35)
+}
+
+/// The number of games to keep when a collection is limited to `limit`.
+pub fn kept_games(size: usize, limit: i32) -> usize {
+    let limit = usize::try_from(limit).unwrap_or(0);
+    size.min(limit)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -291,5 +326,21 @@ mod tests {
         assert!(!is_enabled(b"favorites,recent", b"Favorites"));
         assert!(!is_enabled(b"", b"favorites"));
         assert!(is_enabled(b",,mine,", b"mine"));
+    }
+    #[test]
+    fn favorites_and_lists() {
+        assert!(toggled_favorite(b""));
+        assert!(toggled_favorite(b"false"));
+        assert!(!toggled_favorite(b"true"));
+        assert!(is_favorites(b"Favorites"));
+        assert!(!is_favorites(b"favorite"));
+        assert_eq!(
+            games_list(&[b"One", b"Two", b"Three", b"Four", b"Five"]),
+            b"\n- One\n- Two\n- Three\n- Four"
+        );
+        assert_eq!(games_list(&[]), b"\n");
+        assert_eq!(kept_games(10, LAST_PLAYED_MAX), 10);
+        assert_eq!(kept_games(51, LAST_PLAYED_MAX), 50);
+        assert!(genre_decl(0, 1) && !genre_decl(1, 1) && !genre_decl(0, 32));
     }
 }

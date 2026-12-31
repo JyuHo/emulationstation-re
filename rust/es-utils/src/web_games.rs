@@ -136,6 +136,113 @@ pub fn media(key: &[u8], content_type: &[u8]) -> Option<(Id, Vec<u8>)> {
         .then(|| (field.id, [b".", extension].concat()))
 }
 
+/// A system as the web API describes it.
+pub struct System<'a> {
+    pub name: &'a [u8],
+    pub full_name: &'a [u8],
+    pub hardware_type: &'a [u8],
+    pub manufacturer: &'a [u8],
+    pub release_year: i32,
+    pub theme: &'a [u8],
+    pub extensions: Vec<&'a [u8]>,
+    pub visible: bool,
+    pub group: &'a [u8],
+    pub collection: bool,
+    pub game_system: bool,
+    pub group_system: bool,
+    pub total_games: i32,
+    pub visible_games: i32,
+    pub favorite_games: i32,
+    pub played_games: i32,
+    pub hidden_games: i32,
+    pub most_played_game: &'a [u8],
+    /// The path in the theme, if it has a logo.
+    pub logo: Option<&'a [u8]>,
+}
+
+fn flag(value: bool) -> Value {
+    Value::Text(if value {
+        b"true".to_vec()
+    } else {
+        b"false".to_vec()
+    })
+}
+
+fn add_text(json: &mut Json, node: usize, name: &[u8], value: &[u8]) {
+    let field = json.get_or_add(node, name);
+    json.set(field, Value::Text(value.to_vec()));
+}
+
+fn add_int(json: &mut Json, node: usize, name: &[u8], value: i32) {
+    let field = json.get_or_add(node, name);
+    json.set(field, Value::Integer(i64::from(value)));
+}
+
+fn write_system(json: &mut Json, node: usize, system: &System, localpaths: bool) {
+    add_text(json, node, b"name", system.name);
+    add_text(json, node, b"fullname", system.full_name);
+    add_text(json, node, b"hardwareType", system.hardware_type);
+    add_text(json, node, b"manufacturer", system.manufacturer);
+    if system.release_year != 0 {
+        add_int(json, node, b"releaseYear", system.release_year);
+    }
+    add_text(json, node, b"theme", system.theme);
+    if !system.extensions.is_empty() {
+        let list = json.get_or_add(node, b"extensions");
+        json.set(list, Value::Array(Vec::new()));
+        for extension in &system.extensions {
+            let item = json.push(list);
+            json.set(item, Value::Text(extension.to_vec()));
+        }
+    }
+    let visible = json.get_or_add(node, b"visible");
+    json.set(visible, flag(system.visible));
+    if !system.group.is_empty() {
+        add_text(json, node, b"group", system.group);
+    }
+    let collection = json.get_or_add(node, b"collection");
+    json.set(collection, flag(system.collection));
+    let game_system = json.get_or_add(node, b"gamesystem");
+    json.set(game_system, flag(system.game_system));
+    let group_system = json.get_or_add(node, b"groupsystem");
+    json.set(group_system, flag(system.group_system));
+    add_int(json, node, b"totalGames", system.total_games);
+    add_int(json, node, b"visibleGames", system.visible_games);
+    add_int(json, node, b"favoriteGames", system.favorite_games);
+    add_int(json, node, b"playedGames", system.played_games);
+    add_int(json, node, b"hiddenGames", system.hidden_games);
+    add_text(json, node, b"mostPlayedGame", system.most_played_game);
+    if let Some(logo) = system.logo {
+        let field = json.get_or_add(node, b"logo");
+        if localpaths {
+            json.set(field, Value::Text(logo.to_vec()));
+        } else {
+            json.set(
+                field,
+                Value::Text([b"/systems/", system.name, b"/logo"].concat()),
+            );
+        }
+    }
+}
+
+/// One system as the web API describes it.
+pub fn system_json(system: &System, localpaths: bool) -> Vec<u8> {
+    let mut json = Json::new();
+    write_system(&mut json, 0, system, localpaths);
+    json.to_text(0, INDENT)
+}
+
+/// The list of systems as the web API describes them.
+pub fn system_list_json(systems: &[System], localpaths: bool) -> Vec<u8> {
+    let mut json = Json::new();
+    json.set(0, Value::Array(Vec::new()));
+    for system in systems {
+        let item = json.push(0);
+        write_system(&mut json, item, system, localpaths);
+    }
+    json.to_text(0, INDENT)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -217,5 +324,40 @@ mod tests {
             caps,
             "{\n    \"Version\": \"4.0.2\",\n    \"SortName\": false,\n    \"GameSelectedOnLaunch\": true\n}"
         );
+    }
+    #[test]
+    fn systems_are_described_as_json() {
+        let system = System {
+            name: b"nes",
+            full_name: b"Nintendo Entertainment System",
+            hardware_type: b"console",
+            manufacturer: b"Nintendo",
+            release_year: 1983,
+            theme: b"nes",
+            extensions: vec![b".nes", b".zip"],
+            visible: true,
+            group: b"",
+            collection: false,
+            game_system: true,
+            group_system: false,
+            total_games: 10,
+            visible_games: 9,
+            favorite_games: 2,
+            played_games: 3,
+            hidden_games: 1,
+            most_played_game: b"Mario",
+            logo: Some(b"/themes/nes.png"),
+        };
+        let one = String::from_utf8(system_json(&system, false)).unwrap();
+        assert_eq!(
+            one,
+            "{\n    \"name\": \"nes\",\n    \"fullname\": \"Nintendo Entertainment System\",\n    \"hardwareType\": \"console\",\n    \"manufacturer\": \"Nintendo\",\n    \"releaseYear\": 1983,\n    \"theme\": \"nes\",\n    \"extensions\": [\n        \".nes\",\n        \".zip\"\n    ],\n    \"visible\": \"true\",\n    \"collection\": \"false\",\n    \"gamesystem\": \"true\",\n    \"groupsystem\": \"false\",\n    \"totalGames\": 10,\n    \"visibleGames\": 9,\n    \"favoriteGames\": 2,\n    \"playedGames\": 3,\n    \"hiddenGames\": 1,\n    \"mostPlayedGame\": \"Mario\",\n    \"logo\": \"/systems/nes/logo\"\n}"
+        );
+        let local = String::from_utf8(system_json(&system, true)).unwrap();
+        assert!(local.contains("\"logo\": \"/themes/nes.png\""));
+        let list = String::from_utf8(system_list_json(&[system], false)).unwrap();
+        assert!(list.starts_with("[\n    {\n        \"name\": \"nes\""));
+        assert!(list.ends_with("\n    }\n]"));
+        assert!(system_list_json(&[], false) == b"[]");
     }
 }

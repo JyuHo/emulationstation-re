@@ -67,6 +67,32 @@ pub fn save_state_options(
     }
 }
 
+/// Whether a save state is listed in the panel.
+pub fn state_listed(
+    slot: i32,
+    slot_valid: bool,
+    config_emulator: &[u8],
+    config_active: bool,
+) -> bool {
+    slot_valid && slot >= -1 && (config_emulator.is_empty() || config_active)
+}
+
+/// Whether a state is the automatic one rather than a numbered slot.
+pub fn is_auto_slot(slot: i32) -> bool {
+    slot == -1
+}
+
+/// Whether a melonDS slot is one of the eight shortcuts.
+pub fn melonds_slot_valid(slot: i32) -> bool {
+    (1..=8).contains(&slot)
+}
+
+/// The poll of the hotkey+start chord that closes a game: two polls in a row.
+pub fn exit_poll(polls: &mut i32, pressed: bool) -> bool {
+    *polls = pressed_polls(*polls, pressed);
+    *polls >= 2
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -145,5 +171,21 @@ mod tests {
         assert!(!no_button.available && !no_button.via_hotkey && !no_button.creatable);
         let repo = save_state_options(b"unknown", false, true);
         assert!(repo.available && !repo.creatable && !repo.via_hotkey);
+    }
+    #[test]
+    fn listed_states_and_exit_chord() {
+        assert!(state_listed(0, true, b"", false));
+        assert!(state_listed(-1, true, b"pcsx2", true));
+        assert!(!state_listed(-2, true, b"", true));
+        assert!(!state_listed(0, false, b"", true));
+        assert!(!state_listed(0, true, b"pcsx2", false));
+        assert!(is_auto_slot(-1) && !is_auto_slot(0));
+        assert!(melonds_slot_valid(1) && melonds_slot_valid(8));
+        assert!(!melonds_slot_valid(0) && !melonds_slot_valid(9));
+        let mut polls = 0;
+        assert!(!exit_poll(&mut polls, true));
+        assert!(exit_poll(&mut polls, true));
+        assert!(!exit_poll(&mut polls, false));
+        assert!(!exit_poll(&mut polls, true));
     }
 }

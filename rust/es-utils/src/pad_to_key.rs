@@ -273,6 +273,11 @@ impl Action {
     }
 }
 
+/// Whether a virtual device can replay the mappings: a keyboard or a mouse, and at least one pad.
+pub fn enabled(has_keyboard: bool, has_mouse: bool, has_pads: bool) -> bool {
+    (has_keyboard || has_mouse) && has_pads
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -384,5 +389,13 @@ mod tests {
         assert!(!keys.add(&[], &pad()));
         assert!(!keys.add(&[mapping("mouse", &["joystick2"], "", &[])], &pad()));
         assert!(!keys.has_mouse() && keys.keys().is_empty());
+    }
+    #[test]
+    fn enabled_when_there_is_a_device_and_a_pad() {
+        assert!(enabled(true, false, true));
+        assert!(enabled(false, true, true));
+        assert!(enabled(true, true, true));
+        assert!(!enabled(false, false, true));
+        assert!(!enabled(true, true, false));
     }
 }

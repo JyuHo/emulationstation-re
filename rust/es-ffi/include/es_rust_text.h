@@ -48,6 +48,8 @@ extern "C"
 		size_t count;
 	};
 
+	void es_md5_text(EsText text, void* out, EsAppend append);
+
 	// Change the text in place and return its new length, never longer
 	size_t es_text_lower(uint8_t* text, size_t length);
 	size_t es_text_upper(uint8_t* text, size_t length);

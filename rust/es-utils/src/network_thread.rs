@@ -34,6 +34,33 @@ pub fn token_changed(token: &[u8], saved: &[u8]) -> bool {
     token != saved
 }
 
+/// Whether the list of pads changed between two readings. Both readings have their battery as kept.
+pub fn pads_changed(old: &[Pad], new: &[Pad]) -> bool {
+    if old.len() != new.len() {
+        return true;
+    }
+    old.iter().zip(new).any(|(old, new)| {
+        let battery = pad_battery(new.status, new.battery);
+        let new = Pad {
+            battery,
+            ..Pad {
+                id: new.id,
+                name: new.name,
+                device: new.device,
+                status: new.status,
+                path: new.path,
+                battery: new.battery,
+            }
+        };
+        pad_changed(old, &new)
+    })
+}
+
+/// Whether the RetroAchievements token has to be checked: the service is enabled and has credentials.
+pub fn cheevos_check_enabled(enabled: bool, username: &[u8], password: &[u8]) -> bool {
+    enabled && !username.is_empty() && !password.is_empty()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -90,5 +117,27 @@ mod tests {
         assert!(token_changed(b"abc", b"abd"));
         assert!(token_changed(b"abc", b""));
         assert!(!token_changed(b"", b""));
+    }
+    #[test]
+    fn lists_of_pads_and_credentials() {
+        let other = Pad {
+            name: b"Other",
+            ..PAD
+        };
+        assert!(!pads_changed(&[PAD], &[PAD]));
+        assert!(pads_changed(&[PAD], &[PAD, PAD]));
+        assert!(pads_changed(&[PAD], &[other]));
+        let charging = Pad {
+            status: b"Charging",
+            battery: 80,
+            ..PAD
+        };
+        assert!(pads_changed(&[PAD], &[charging]));
+        let charged = Pad { battery: 80, ..PAD };
+        assert!(!pads_changed(&[charged], &[PAD]));
+        assert!(!cheevos_check_enabled(false, b"u", b"p"));
+        assert!(!cheevos_check_enabled(true, b"", b"p"));
+        assert!(!cheevos_check_enabled(true, b"u", b""));
+        assert!(cheevos_check_enabled(true, b"u", b"p"));
     }
 }

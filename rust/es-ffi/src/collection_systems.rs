@@ -3,8 +3,9 @@
 use crate::disk::cache;
 use crate::text::{sink, Append, Text};
 use es_utils::collection_systems::{
-    follow, is_extension_hidden, of_theme, of_user, system_to_view, themes_of_systems, without,
-    Change, Place, Shown, View,
+    collections_folder, custom_config_path, filter_name, filtered_path, follow, hidden_system,
+    in_auto_collections, is_extension_hidden, of_theme, of_user, selects_system, system_to_view,
+    themes_of_systems, without, Change, Place, Shown, View,
 };
 use std::ffi::c_void;
 
@@ -131,4 +132,117 @@ pub extern "C" fn es_collection_view(
     is_group_child: bool,
 ) -> View {
     system_to_view(is_in_bundle, is_collection, is_group_child)
+}
+/// The folder of the collections of the user.
+///
+/// # Safety
+/// The text is valid, and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_collections_folder(data_path: Text, out: *mut c_void, append: Append) {
+    // SAFETY: guaranteed by the caller
+    let path = collections_folder(unsafe { data_path.get() });
+    // SAFETY: guaranteed by the caller
+    unsafe { sink(out, append)(&path) }
+}
+
+/// The file of a dynamic collection.
+///
+/// # Safety
+/// The texts are valid, and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_collection_filtered_path(
+    data_path: Text,
+    name: Text,
+    out: *mut c_void,
+    append: Append,
+) {
+    // SAFETY: guaranteed by the caller
+    let path = filtered_path(unsafe { data_path.get() }, unsafe { name.get() });
+    // SAFETY: guaranteed by the caller
+    unsafe { sink(out, append)(&path) }
+}
+
+/// The file of the games of a custom collection.
+///
+/// # Safety
+/// The texts are valid, and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_collection_custom_config_path(
+    data_path: Text,
+    name: Text,
+    out: *mut c_void,
+    append: Append,
+) {
+    // SAFETY: guaranteed by the caller
+    let path = custom_config_path(unsafe { data_path.get() }, unsafe { name.get() });
+    // SAFETY: guaranteed by the caller
+    unsafe { sink(out, append)(&path) }
+}
+
+/// The name of a dynamic collection, from the attribute of its root or the name of its file.
+///
+/// # Safety
+/// The texts are valid, and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_collection_filter_name(
+    has_attribute: bool,
+    attribute: Text,
+    file: Text,
+    out: *mut c_void,
+    append: Append,
+) {
+    // SAFETY: guaranteed by the caller
+    let file = unsafe { file.get() };
+    let name = if has_attribute {
+        // SAFETY: guaranteed by the caller
+        unsafe { attribute.get() }
+    } else {
+        filter_name(None, file)
+    };
+    // SAFETY: guaranteed by the caller
+    unsafe { sink(out, append)(name) }
+}
+
+/// Whether a new dynamic collection made from a system keeps only that system.
+///
+/// # Safety
+/// The text is valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_collection_selects_system(
+    name: Text,
+    is_collection: bool,
+    is_game_system: bool,
+) -> bool {
+    // SAFETY: guaranteed by the caller
+    selects_system(unsafe { name.get() }, is_collection, is_game_system)
+}
+
+/// Whether a file of a system goes in the automatic collections.
+///
+/// # Safety
+/// The text is valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_collection_in_auto_collections(
+    name: Text,
+    is_game_system: bool,
+    platform_ignore: bool,
+) -> bool {
+    // SAFETY: guaranteed by the caller
+    in_auto_collections(unsafe { name.get() }, is_game_system, platform_ignore)
+}
+
+/// Whether a system is hidden in the automatic collections.
+///
+/// # Safety
+/// The texts are valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_collection_hidden_system(
+    hidden_setting: Text,
+    show_hidden: bool,
+    name: Text,
+) -> bool {
+    // SAFETY: guaranteed by the caller
+    hidden_system(unsafe { hidden_setting.get() }, show_hidden, unsafe {
+        name.get()
+    })
 }

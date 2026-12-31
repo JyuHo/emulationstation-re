@@ -169,3 +169,9 @@ pub unsafe extern "C" fn es_main_prefer_x11(
         session,
     )
 }
+
+/// Whether a video reached its duration.
+#[no_mangle]
+pub extern "C" fn es_video_should_stop(total: i32, duration: i32) -> bool {
+    main_window::video_should_stop(total, duration)
+}

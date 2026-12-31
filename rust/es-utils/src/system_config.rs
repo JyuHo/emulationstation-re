@@ -1,6 +1,7 @@
 //! The files `es_systems*.cfg`: where the games of each system are, and how they start. The ones of the emulators that
 //! the player installs only have what they change.
 
+use crate::hasher::{CHEEVOS_MD5, NETPLAY_CRC};
 use crate::os::OsStrExt;
 use crate::replace::{replace, Kind};
 use crate::text::shell_quote;
@@ -426,6 +427,23 @@ pub fn follow(id: &[u8], command: &[&[u8]], config: &[u8]) -> Result<(), String>
     change_all(config, |file| follow_in_file(id, &command, file))
 }
 
+/// Whether the systems can be loaded on several threads. A single processor never does.
+pub fn can_load_threaded(hardware_threads: u32, threaded_loading: bool) -> bool {
+    hardware_threads > 1 && threaded_loading
+}
+
+/// The hashes to check when ES starts: RetroAchievements and NetPlay according to the settings.
+pub fn startup_hash_kind(cheevos_check: bool, netplay_enabled: bool, netplay_check: bool) -> u32 {
+    let mut kind = 0;
+    if cheevos_check {
+        kind |= CHEEVOS_MD5;
+    }
+    if netplay_enabled && netplay_check {
+        kind |= NETPLAY_CRC;
+    }
+    kind
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -536,5 +554,17 @@ mod tests {
             .unwrap_err()
             .starts_with("cannot parse"));
         fs::remove_dir_all(folder).unwrap();
+    }
+    #[test]
+    fn loading_and_startup_hashes() {
+        assert!(!can_load_threaded(0, true));
+        assert!(!can_load_threaded(1, true));
+        assert!(can_load_threaded(2, true));
+        assert!(!can_load_threaded(8, false));
+        assert_eq!(startup_hash_kind(false, false, false), 0);
+        assert_eq!(startup_hash_kind(true, false, false), 2);
+        assert_eq!(startup_hash_kind(false, true, true), 1);
+        assert_eq!(startup_hash_kind(true, true, true), 3);
+        assert_eq!(startup_hash_kind(false, true, false), 0);
     }
 }

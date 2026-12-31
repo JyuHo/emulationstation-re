@@ -449,6 +449,32 @@ impl<H: Host> Site for Pages<H> {
     }
 }
 
+/// Whether ES is idle: no game runs and no background action is working.
+pub fn is_idle(
+    running_game_empty: bool,
+    scraper_running: bool,
+    content_installer_running: bool,
+    hasher_running: bool,
+) -> bool {
+    running_game_empty && !scraper_running && !content_installer_running && !hasher_running
+}
+
+/// The type of a reply of the API.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ReplyType {
+    Json,
+    Html,
+    Text,
+}
+
+pub fn reply_content_type(kind: ReplyType) -> &'static str {
+    match kind {
+        ReplyType::Json => JSON,
+        ReplyType::Html => HTML,
+        ReplyType::Text => TEXT,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -578,5 +604,16 @@ mod tests {
     fn types() {
         assert_eq!(content_type(b"/a/b.PNG"), "image/png");
         assert_eq!(content_type(b"/a.b/c"), "text/plain");
+    }
+    #[test]
+    fn idle_and_reply_types() {
+        assert!(is_idle(true, false, false, false));
+        assert!(!is_idle(false, false, false, false));
+        assert!(!is_idle(true, true, false, false));
+        assert!(!is_idle(true, false, true, false));
+        assert!(!is_idle(true, false, false, true));
+        assert_eq!(reply_content_type(ReplyType::Json), JSON);
+        assert_eq!(reply_content_type(ReplyType::Html), HTML);
+        assert_eq!(reply_content_type(ReplyType::Text), TEXT);
     }
 }

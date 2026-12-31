@@ -71,6 +71,59 @@ pub fn device_choices(is_connected: bool) -> [DeviceChoice; 2] {
     [connection, forget]
 }
 
+/// The slots of the networks that have a name in the settings. `keys` and `values` are parallel.
+pub fn used_wifi_slots<'a>(keys: &[&'a [u8]], values: &[&[u8]]) -> Vec<&'a [u8]> {
+    let filled = keys
+        .iter()
+        .zip(values)
+        .filter(|(_, value)| !value.is_empty())
+        .map(|(key, _)| *key);
+    wifi_slots(filled)
+}
+
+/// The state of the saved networks: one line per slot.
+pub fn wifi_state_text(entries: &[(&[u8], &[u8], &[u8])]) -> Vec<u8> {
+    let mut text = Vec::new();
+    for (slot, ssid, key) in entries {
+        text.extend_from_slice(slot);
+        text.push(b'=');
+        text.extend_from_slice(ssid);
+        text.push(b'/');
+        text.extend_from_slice(key);
+        text.push(b'\n');
+    }
+    text
+}
+
+/// The key of a network by its name, if it is saved.
+pub fn wifi_key_of<'a>(entries: &[(&[u8], &[u8], &'a [u8])], ssid: &[u8]) -> Option<&'a [u8]> {
+    entries
+        .iter()
+        .find(|(_, name, _)| *name == ssid)
+        .map(|(_, _, key)| *key)
+}
+
+/// The settings to write to number the networks again: first clear every used slot, then fill the first ones.
+pub fn wifi_compact_writes(entries: &[(&[u8], &[u8], &[u8])]) -> Vec<(Vec<u8>, Vec<u8>, Vec<u8>)> {
+    let mut writes: Vec<(Vec<u8>, Vec<u8>, Vec<u8>)> = entries
+        .iter()
+        .map(|(slot, _, _)| (slot.to_vec(), Vec::new(), Vec::new()))
+        .collect();
+    for (place, (_, ssid, key)) in entries.iter().enumerate() {
+        writes.push((wifi_slot(place), ssid.to_vec(), key.to_vec()));
+    }
+    writes
+}
+
+/// What a network is called in the menus, with the connected mark when it is the one in use.
+pub fn wifi_label(ssid: &[u8], connected: &[u8], connected_label: &[u8]) -> Vec<u8> {
+    if !ssid.is_empty() && ssid == connected {
+        [ssid, b" (", connected_label, b")"].concat()
+    } else {
+        ssid.to_vec()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -108,5 +161,40 @@ mod tests {
             actions(false),
             [DeviceAction::Connect, DeviceAction::Forget]
         );
+    }
+    #[test]
+    fn saved_networks() {
+        let keys: [&[u8]; 5] = [
+            b"wifi.ssid",
+            b"wifi.key",
+            b"wifi2.ssid",
+            b"wifi2.key",
+            b"wifi3.ssid",
+        ];
+        let values: [&[u8]; 5] = [b"Home", b"secret", b"", b"", b"Other"];
+        assert_eq!(used_wifi_slots(&keys, &values), [&b"wifi"[..], b"wifi3"]);
+        let entries: [(&[u8], &[u8], &[u8]); 2] =
+            [(b"wifi", b"Home", b"secret"), (b"wifi2", b"Work", b"pw")];
+        assert_eq!(
+            wifi_state_text(&entries),
+            b"wifi=Home/secret\nwifi2=Work/pw\n"
+        );
+        assert_eq!(wifi_key_of(&entries, b"Work"), Some(&b"pw"[..]));
+        assert_eq!(wifi_key_of(&entries, b"None"), None);
+        assert_eq!(
+            wifi_compact_writes(&entries),
+            [
+                (b"wifi".to_vec(), Vec::new(), Vec::new()),
+                (b"wifi2".to_vec(), Vec::new(), Vec::new()),
+                (b"wifi".to_vec(), b"Home".to_vec(), b"secret".to_vec()),
+                (b"wifi2".to_vec(), b"Work".to_vec(), b"pw".to_vec()),
+            ]
+        );
+        assert_eq!(
+            wifi_label(b"Home", b"Home", b"CONNECTED"),
+            b"Home (CONNECTED)"
+        );
+        assert_eq!(wifi_label(b"Work", b"Home", b"CONNECTED"), b"Work");
+        assert_eq!(wifi_label(b"", b"", b"CONNECTED"), b"");
     }
 }
