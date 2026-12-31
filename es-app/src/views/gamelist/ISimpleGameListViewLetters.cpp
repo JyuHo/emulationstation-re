@@ -114,10 +114,14 @@ void ISimpleGameListView::moveToPreviousLetter()
 std::vector<std::string> ISimpleGameListView::getEntriesLetters()
 {
 	const std::vector<FileData*> files = getFileDataEntries();
+	std::vector<std::string> names;
+	names.reserve(files.size());
+	for (FileData* file : files)
+		names.push_back(file->getName());
 	std::vector<EsFinalGameLetterEntry> entries;
 	entries.reserve(files.size());
-	for (FileData* file : files)
-		entries.push_back({ Utils::RustText::view(file->getName()), file->getType() == GAME });
+	for (size_t i = 0; i < files.size(); i++)
+		entries.push_back({ Utils::RustText::view(names[i]), files[i]->getType() == GAME });
 
 	std::vector<std::string> letters;
 	es_final_letters_of_games(entries.data(), entries.size(), &letters, addLetter);

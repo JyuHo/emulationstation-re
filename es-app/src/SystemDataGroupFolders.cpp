@@ -21,10 +21,15 @@ namespace
 	std::string describe(SystemData* system)
 	{
 		const std::vector<FileData*> games = system->getRootFolder()->getFilesRecursive(GAME, true);
+		const size_t shown = std::min<size_t>(games.size(), 2);
+		std::vector<std::string> gameTexts;
+		gameTexts.reserve(shown);
+		for (size_t i = 0; i < shown; i++)
+			gameTexts.push_back(games[i]->getName());
 		std::vector<EsText> names;
-		names.reserve(std::min<size_t>(games.size(), 2));
-		for (size_t i = 0; i < std::min<size_t>(games.size(), 2); i++)
-			names.push_back(Utils::RustText::view(games[i]->getName()));
+		names.reserve(shown);
+		for (const std::string& gameText : gameTexts)
+			names.push_back(Utils::RustText::view(gameText));
 
 		std::string gameNames;
 		es_system_folder_names({ names.data(), names.size() }, &gameNames, Utils::RustText::append);
