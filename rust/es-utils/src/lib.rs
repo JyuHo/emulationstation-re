@@ -184,6 +184,7 @@ pub mod romm;
 pub mod romm_bios;
 pub mod romm_client;
 pub mod romm_collections;
+pub mod romm_config;
 pub mod romm_files;
 pub mod romm_media_cache;
 pub mod romm_medias;
