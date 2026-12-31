@@ -1,6 +1,7 @@
 #include "components/SwitchComponent.h"
 
 #include "es_rust_controls.h"
+#include "es_rust_core_components_b.h"
 #include "resources/Font.h"
 #include "resources/ResourceManager.h"
 #include "resources/TextureResource.h"
@@ -81,17 +82,19 @@ void SwitchComponent::setState(bool isOn)
 std::string SwitchComponent::getValue() const
 {
 	const EsSwitch now = es_switch_get(state());
-	if (now.hasAuto && now.isAuto)
+	const uint8_t value = es_switch_text_value(now.isOn, now.hasAuto, now.isAuto);
+	if (value == 2)
 		return "auto";
-	return now.isOn ? "true" : "false";
+	return value == 1 ? "true" : "false";
 }
 
 void SwitchComponent::setValue(const std::string& value)
 {
 	EsSwitch now = es_switch_get(state());
-	now.isAuto = now.hasAuto && value == "auto";
-	if (!now.isAuto)
-		now.isOn = value == "true";
+	const EsSwitchSetValue parsed = es_switch_set_value(now.hasAuto, Utils::RustText::view(value));
+	now.isAuto = parsed.isAuto;
+	if (parsed.updateOn)
+		now.isOn = parsed.isOn;
 	es_switch_set(state(), now);
 	onStateChanged();
 }
@@ -123,8 +126,8 @@ void SwitchComponent::setAutoState(bool isAuto)
 void SwitchComponent::sayState() const
 {
 	const EsSwitch now = es_switch_get(state());
-	const auto choice = now.isOn ? _("ENABLED") : _("DISABLED");
-	TextToSpeech::getInstance()->say(now.hasAuto && now.isAuto ? _("AUTO") : choice);
+	const uint8_t choice = es_switch_say_choice(now.isOn, now.hasAuto, now.isAuto);
+	TextToSpeech::getInstance()->say(choice == 0 ? _("AUTO") : (choice == 1 ? _("ENABLED") : _("DISABLED")));
 }
 
 void SwitchComponent::onStateChanged() const

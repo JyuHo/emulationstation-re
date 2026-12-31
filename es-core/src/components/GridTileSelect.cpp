@@ -55,7 +55,7 @@ void GridTileComponent::setSelected(bool selected, bool allowAnimation, Vector3f
 		handleStoryBoard(selected);
 
 	// A tile is selected at once when its background does not come from another one
-	const bool slides = allowAnimation && isShowing() && ALLOWANIMATIONS && (!selected || pPosition != nullptr);
+	const bool slides = es_tile_slides(allowAnimation, isShowing(), ALLOWANIMATIONS, selected, pPosition != nullptr);
 	es_tile_select(state(), selected, slides && selected ? &pPosition->x() : nullptr);
 
 	if (mOptions->hasTemplate)

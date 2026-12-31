@@ -9,7 +9,8 @@
 
 void ImageComponent::updateRoundCorners()
 {
-	es_picture_update_cut(state(), mPicture->roundCorners > 0 && Renderer::shaderSupportsCornerSize(mCustomShader.path));
+	const bool supports = mPicture->roundCorners > 0 && Renderer::shaderSupportsCornerSize(mCustomShader.path);
+	es_picture_update_cut(state(), es_round_corners_cut(mPicture->roundCorners, supports));
 }
 
 void ImageComponent::render(const Transform4x4f& parentTrans)

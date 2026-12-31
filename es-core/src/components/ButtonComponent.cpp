@@ -1,6 +1,7 @@
 #include "components/ButtonComponent.h"
 
 #include "es_rust_controls.h"
+#include "es_rust_core_components_b.h"
 #include "resources/Font.h"
 #include "resources/TextureResource.h"
 #include "utils/FileSystemUtil.h"
@@ -41,7 +42,7 @@ void ButtonComponent::onPaddingChanged()
 
 void ButtonComponent::press() const
 {
-	if (mPressedFunc && mEnabled)
+	if (es_button_press_allowed(mEnabled, mPressedFunc != nullptr))
 		mPressedFunc();
 }
 
@@ -87,7 +88,7 @@ void ButtonComponent::onFocusLost()
 void ButtonComponent::setEnabled(bool isEnabled)
 {
 	mEnabled = isEnabled;
-	es_button_set_usable(state(), mEnabled && mPressedFunc != nullptr);
+	es_button_set_usable(state(), es_button_press_allowed(mEnabled, mPressedFunc != nullptr));
 }
 
 void ButtonComponent::setColorShift(unsigned int color)

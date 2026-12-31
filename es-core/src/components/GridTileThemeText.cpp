@@ -32,7 +32,7 @@ void GridTileComponent::applyThemeTextAndBackground(const std::shared_ptr<ThemeD
 		applyThemeToLabel(elem, ES_TILE_SELECTED);
 
 		bool hasVisible = elem->has("visible");
-		mOptions->isLabelMerged = elem->has("pos") || (elem->has("size") && mOptions->looks[ES_TILE_DEFAULT].label.size[0] == 0);
+		mOptions->isLabelMerged = es_tile_label_merged(elem->has("pos"), elem->has("size"), mOptions->looks[ES_TILE_DEFAULT].label.size[0]);
 
 		// Apply theme to the <text name="gridtile:selected"> element
 		elem = theme->getElement(view, "gridtile_selected", "text");

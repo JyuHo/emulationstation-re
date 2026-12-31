@@ -285,7 +285,7 @@ void VideoComponent::setClipRect(const Vector4f& vec)
 
 bool VideoComponent::showSnapshots()
 {
-	return mConfig.showSnapshotNoVideo || (mConfig.showSnapshotDelay && mConfig.startDelay);
+	return es_video_show_snapshots(mConfig.showSnapshotNoVideo, mConfig.showSnapshotDelay, mConfig.startDelay);
 }
 
 void VideoComponent::recalcLayout()

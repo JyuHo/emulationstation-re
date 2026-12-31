@@ -66,9 +66,10 @@ void ImageComponent::update(int deltaTime)
 
 	if (mPlaylist && isShowing())
 	{
-		mPlaylistTimer += deltaTime;
+		const EsPlaylistTick tick = es_playlist_tick(mPlaylistTimer, deltaTime, mPlaylist->getDelay());
+		mPlaylistTimer = tick.timer;
 
-		if (mPlaylistTimer >= mPlaylist->getDelay())
+		if (tick.advance)
 		{
 			auto item = mPlaylist->getNextItem();
 			if (!item.empty())
@@ -76,8 +77,6 @@ void ImageComponent::update(int deltaTime)
 				// LOG(LogDebug) << "getNextItem: " << item;
 				setImage(item);   // , false, getMaxSizeInfo(), true, false);
 			}
-
-			mPlaylistTimer = 0.0;
 		}
 	}
 }

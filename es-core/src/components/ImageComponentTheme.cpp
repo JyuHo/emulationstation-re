@@ -66,7 +66,7 @@ void ImageComponent::applyTheme(const std::shared_ptr<ThemeData>& theme, const s
 			mLinear = elem->get<bool>("linearSmooth");
 
 		if (elem->has("saturation"))
-			setSaturation(Math::clamp(elem->get<float>("saturation"), 0.0f, 1.0f));
+			setSaturation(es_clamp_unit(elem->get<float>("saturation")));
 
 		if (ThemeData::parseCustomShader(elem, &mCustomShader))
 			updateRoundCorners();

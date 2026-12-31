@@ -22,13 +22,10 @@
 
 void VideoVlcComponent::startVideo()
 {
-	if (mFilm->playback.isPlaying || !mVLC)
+	const uint8_t outcome = es_vlc_start_outcome(mFilm->playback.isPlaying, mVLC != nullptr, Settings::getInstance()->getBool("VideoPreviews"), mVideoPath.empty());
+	if (outcome == 0)
 		return;
-
-	if (!Settings::getInstance()->getBool("VideoPreviews"))
-		return;
-
-	if (mVideoPath.empty())
+	if (outcome == 1)
 	{
 		stopVideo();
 		return;
@@ -77,7 +74,7 @@ void VideoVlcComponent::startVideo()
 	}
 
 	// If we have a playlist : most videos have a fader, skip it 1 second
-	if (mPlaylist != nullptr && mConfig.startDelay == 0 && !mConfig.showSnapshotDelay && !mConfig.showSnapshotNoVideo)
+	if (es_vlc_start_time(mPlaylist != nullptr, mConfig.startDelay, mConfig.showSnapshotDelay, mConfig.showSnapshotNoVideo))
 		libvlc_media_add_option(mMedia, ":start-time=0.7");
 
 #if LIBVLC_VERSION_MAJOR >= 3

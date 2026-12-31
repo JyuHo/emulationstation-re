@@ -35,11 +35,7 @@ void TextComponent::onTextChanged()
 	{
 		auto text = getShownText();
 		if (getMultiLine() == MultiLineType::SINGLELINE)
-		{
-			size_t newline = text.find('\n');
-			if (newline != std::string::npos)
-				text = text.substr(0, newline);   // single line of text - stop at the first newline since it'll mess everything up
-		}
+			text.resize(es_text_single_line_length(Utils::RustText::view(text), true));
 
 		mSize = mFont->sizeText(text, mOptions->lineSpacing, mOptions->letterSpacing);
 		mSize[0] += mPadding.x() + mPadding.z();

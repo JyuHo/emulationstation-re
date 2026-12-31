@@ -21,23 +21,21 @@
 
 void VideoVlcComponent::handleLooping()
 {
-	if (mFilm->playback.isPlaying && mMediaPlayer && mMedia && !mIsParsing)
+	if (es_vlc_loop_allowed(mFilm->playback.isPlaying, mMediaPlayer != nullptr, mMedia != nullptr, mIsParsing))
 	{
 		libvlc_state_t state = libvlc_media_player_get_state(mMediaPlayer);
 		if (state == libvlc_Ended)
 		{
-			if (mLoops >= 0)
+			const EsVlcLoopStep loop = es_vlc_loop_step(mLoops, mCurrentLoop);
+			mCurrentLoop = loop.currentLoop;
+			if (loop.stop)
 			{
-				mCurrentLoop++;
-				if (mCurrentLoop > mLoops)
-				{
-					stopVideo();
+				stopVideo();
 
-					mFilm->playback.fade = 0.0;
-					mPlayingVideoPath = "";
-					mVideoPath = "";
-					return;
-				}
+				mFilm->playback.fade = 0.0;
+				mPlayingVideoPath = "";
+				mVideoPath = "";
+				return;
 			}
 
 			if (mPlaylist != nullptr)
@@ -63,7 +61,7 @@ void VideoVlcComponent::handleLooping()
 				}
 			}
 
-			if (!getPlayAudio() || (!mScreensaverMode && !Settings::getInstance()->getBool("VideoAudio")) || (Settings::getInstance()->getBool("ScreenSaverVideoMute") && mScreensaverMode))
+			if (es_vlc_audio_muted(getPlayAudio(), mScreensaverMode, Settings::getInstance()->getBool("VideoAudio"), Settings::getInstance()->getBool("ScreenSaverVideoMute")))
 				libvlc_audio_set_mute(mMediaPlayer, 1);
 
 			// libvlc_media_player_set_position(mMediaPlayer, 0.0f);
@@ -107,7 +105,7 @@ void VideoVlcComponent::onMediaParsed()
 
 	if (mVideoWidth == 0 && mVideoHeight == 0 && Utils::FileSystem::isAudio(mPlayingVideoPath))
 	{
-		if (getPlayAudio() && !mScreensaverMode && Settings::getInstance()->getBool("VideoAudio"))
+		if (es_vlc_audio_fallback(mVideoWidth, mVideoHeight, true, getPlayAudio(), mScreensaverMode, Settings::getInstance()->getBool("VideoAudio")))
 		{
 			// Make fake dimension to play audio files
 			mVideoWidth = 1;
@@ -122,11 +120,12 @@ void VideoVlcComponent::onMediaParsed()
 	if (mVideoWidth > 1 && Settings::getInstance()->getBool("OptimizeVideo"))
 	{
 		// Avoid videos bigger than resolution
-		Vector2f maxSize(Renderer::getScreenWidth(), Renderer::getScreenHeight());
-
-		Vector2f target = getTargetSize();
-		if (!target.empty() && (target.x() < maxSize.x() || target.y() < maxSize.y()))
-			maxSize = target;
+		const float screen[2] = { static_cast<float>(Renderer::getScreenWidth()), static_cast<float>(Renderer::getScreenHeight()) };
+		const Vector2f target = getTargetSize();
+		const float targetSize[2] = { target.x(), target.y() };
+		float best[2];
+		es_vlc_optimize_bounds(screen, targetSize, best);
+		const Vector2f maxSize(best[0], best[1]);
 
 		// If video is bigger than videoVlcDisplay, ask VLC for a smaller image
 		auto sz = ImageIO::adjustPictureSize(Vector2i(mVideoWidth, mVideoHeight), Vector2i(maxSize.x(), maxSize.y()), mFilm->isMin);
@@ -150,7 +149,7 @@ void VideoVlcComponent::onMediaParsed()
 
 	if (hasAudioTrack)
 	{
-		if (!getPlayAudio() || (!mScreensaverMode && !Settings::getInstance()->getBool("VideoAudio")) || (Settings::getInstance()->getBool("ScreenSaverVideoMute") && mScreensaverMode))
+		if (es_vlc_audio_muted(getPlayAudio(), mScreensaverMode, Settings::getInstance()->getBool("VideoAudio"), Settings::getInstance()->getBool("ScreenSaverVideoMute")))
 			libvlc_audio_set_mute(mMediaPlayer, 1);
 		else
 			AudioManager::setVideoPlaying(true);

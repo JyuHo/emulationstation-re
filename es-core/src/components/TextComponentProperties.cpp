@@ -2,6 +2,7 @@
 
 #include "es_rust_label.h"
 #include "math/Misc.h"
+#include "utils/RustText.h"
 #include "ThemeData.h"
 
 using Property = ThemeData::ThemeElement::Property;
@@ -32,9 +33,9 @@ bool TextComponent::setTextProperty(const std::string& name, const std::string& 
 	if (name == "fontPath")
 		setFont(value, 0);
 	else if (name == "multiLine")
-		setMultiLine(value == "true" ? MultiLineType::MULTILINE : (value == "false" ? MultiLineType::SINGLELINE : MultiLineType::AUTO));
+		setMultiLine(static_cast<MultiLineType>(es_text_multi_line_mode(Utils::RustText::view(value))));
 	else if (name == "autoScroll")
-		setAutoScroll(value == "horizontal" ? AutoScrollType::HORIZONTAL : (value == "vertical" ? AutoScrollType::VERTICAL : AutoScrollType::NONE));
+		setAutoScroll(static_cast<AutoScrollType>(es_text_auto_scroll_mode(Utils::RustText::view(value))));
 	else if (name == "text")
 		setText(value);
 	else if (name == "value")

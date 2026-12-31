@@ -6,6 +6,7 @@
 #include "math/Vector2i.h"
 #include "renderers/Renderer.h"
 #include "components/RustThemeComponent.h"
+#include "es_rust_core_components_b.h"
 #include "ImageIO.h"
 #include "resources/Font.h"
 

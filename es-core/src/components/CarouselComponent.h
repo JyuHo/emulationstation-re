@@ -3,6 +3,7 @@
 #define ES_APP_VIEWS_CCCSYSTEM_VIEW_H
 
 #include "es_rust_carousel.h"
+#include "es_rust_core_components_b.h"
 #include "components/IList.h"
 #include "components/TextComponent.h"
 #include "resources/Font.h"

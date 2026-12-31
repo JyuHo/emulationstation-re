@@ -88,20 +88,12 @@ void ImageGridComponent<T>::loadTile(std::shared_ptr<GridTileComponent> tile, ty
 
 	IBindable* bindable = getBindable(entry);
 
-	// tile->setFavorite(entry.data.favorite); //	tile->setCheevos(entry.data.cheevos);
 	bool favorite = bindable ? bindable->getProperty("favorite").toBoolean() : false;
+	const bool favoriteMedia = tile->hasFavoriteMedia();
 
-	// Label
-	if (!favorite || tile->hasFavoriteMedia())
-	{
-		// Remove favorite text glyph
-		if (Utils::String::startsWith(name, _U("\uF006 ")))
-			tile->setLabel(name.substr(4));
-		else
-			tile->setLabel(name);
-	}
-	else
-		tile->setLabel(name);
+	std::string label;
+	es_grid_tile_label(Utils::RustText::view(name), favorite, favoriteMedia, &label, Utils::RustText::append);
+	tile->setLabel(label);
 
 	if (bindable != nullptr)
 		tile->updateBindings(bindable);
@@ -109,91 +101,59 @@ void ImageGridComponent<T>::loadTile(std::shared_ptr<GridTileComponent> tile, ty
 	if (tile->hasItemTemplate())
 		return;
 
-	std::string imagePath = entry.data.texturePath;
-	std::string marqueePath = bindable ? bindable->getProperty("marquee").toString() : "";   // entry.data.marqueePath;
-	std::string videoPath = bindable ? bindable->getProperty("video").toString() : "";       // entry.data.marqueePath;
+	const std::string imagePath = entry.data.texturePath;
+	const std::string marqueePath = bindable ? bindable->getProperty("marquee").toString() : "";
+	const std::string videoPath = bindable ? bindable->getProperty("video").toString() : "";
+	const bool cheevos = bindable ? bindable->getProperty("cheevos").toBoolean() : false;
+	const bool folder = bindable ? bindable->getProperty("folder").toBoolean() : false;
+	const bool virtualFolder = bindable ? bindable->getProperty("virtualfolder").toBoolean() : false;
 
-	if (Utils::FileSystem::isAudio(imagePath) && videoPath.empty())
-	{
-		videoPath = imagePath;
+	EsGridTileMediaInput input = {};
+	input.label = Utils::RustText::view(name);
+	input.imagePath = Utils::RustText::view(imagePath);
+	input.marqueePath = Utils::RustText::view(marqueePath);
+	input.videoPath = Utils::RustText::view(videoPath);
+	input.defaultLogoBackground = Utils::RustText::view(mDefaultLogoBackgroundTexture);
+	input.defaultGameTexture = Utils::RustText::view(mDefaultGameTexture);
+	input.defaultFolderTexture = Utils::RustText::view(mDefaultFolderTexture);
+	input.fileExists = [](void*, EsText path) -> bool
+	{ return ResourceManager::getInstance()->fileExists(Utils::RustText::text(path)); };
+	input.favorite = favorite;
+	input.hasFavoriteMedia = favoriteMedia;
+	input.isAudio = Utils::FileSystem::isAudio(imagePath);
+	input.isVideo = Utils::FileSystem::isVideo(imagePath);
+	input.preloadMedias = Settings::PreloadMedias();
+	input.virtualFolder = virtualFolder;
+	input.folder = folder;
+	input.hasMarquee = tile->hasMarquee();
+	input.isMinSizeTile = tile->isMinSizeTile();
+	input.allowVideo = mAllowVideo;
+	input.imageSource = static_cast<uint8_t>(mImageSource);
 
-		if (ResourceManager::getInstance()->fileExists(":/mp3.jpg"))
-			imagePath = ":/mp3.jpg";
-	}
-	else if (Utils::FileSystem::isVideo(imagePath) && videoPath.empty())
-	{
-		videoPath = imagePath;
-		imagePath = "";
-	}
+	std::string finalLabel, chosenImage, chosenMarquee, chosenVideo, forcedMarquee;
+	EsGridTileMediaOutput output = {};
+	output.label = &finalLabel;
+	output.image = &chosenImage;
+	output.marquee = &chosenMarquee;
+	output.video = &chosenVideo;
+	output.forceMarquee = &forcedMarquee;
+	output.append = Utils::RustText::append;
+	es_grid_tile_media(&input, &output);
 
-	bool cheevos = bindable ? bindable->getProperty("cheevos").toBoolean() : false;
-	bool folder = bindable ? bindable->getProperty("folder").toBoolean() : false;
-	bool virtualFolder = bindable ? bindable->getProperty("virtualfolder").toBoolean() : false;
-
-	bool preloadMedias = Settings::PreloadMedias();
-
-	bool setMarquee = true;
-
-	// Image
-	if ((preloadMedias && !imagePath.empty()) || (!preloadMedias && ResourceManager::getInstance()->fileExists(imagePath)))
-	{
-		if (virtualFolder)
-		{
-			tile->setLabel("");
-
-			if (!mDefaultLogoBackgroundTexture.empty() && tile->isMinSizeTile())
-			{
-				tile->setImage(mDefaultLogoBackgroundTexture);
-				tile->forceMarquee(imagePath);
-				setMarquee = false;
-			}
-			else
-				tile->setImage(imagePath, true);
-		}
-		else
-			tile->setImage(imagePath, false);
-
-		if (mImageSource == MARQUEEORTEXT)
-			tile->setLabel("");
-	}
-	else if (mImageSource == MARQUEEORTEXT)
-		tile->setImage("");
-	else if (folder)
-		tile->setImage(mDefaultFolderTexture, mDefaultFolderTexture == ":/folder.svg");
-	else
-	{
-		if (!mDefaultLogoBackgroundTexture.empty() && tile->hasMarquee() && !marqueePath.empty() && ResourceManager::getInstance()->fileExists(marqueePath))
-			tile->setImage(mDefaultLogoBackgroundTexture);
-		else
-			tile->setImage(mDefaultGameTexture, mDefaultGameTexture == ":/cartridge.svg");
-	}
-
-	if (setMarquee)
-	{
-		if (!mDefaultLogoBackgroundTexture.empty() && tile->isMinSizeTile())
-			tile->forceMarquee("");
-
-		// Marquee
-		if (tile->hasMarquee())
-		{
-			if ((preloadMedias && !marqueePath.empty()) || (!preloadMedias && ResourceManager::getInstance()->fileExists(marqueePath)))
-				tile->setMarquee(marqueePath);
-			else
-				tile->setMarquee("");
-		}
-	}
+	tile->setLabel(finalLabel);
+	tile->setImage(chosenImage, output.imageIsDefault);
+	if (output.hasForceMarquee)
+		tile->forceMarquee(forcedMarquee);
+	if (output.forceEmptyMarquee)
+		tile->forceMarquee("");
+	if (output.updateMarquee)
+		tile->setMarquee(chosenMarquee);
 
 	tile->setFavorite(favorite);
 	tile->setCheevos(cheevos);
 
-	// Video
-	if (mAllowVideo)
-	{
-		if ((preloadMedias && !videoPath.empty()) || (!preloadMedias && ResourceManager::getInstance()->fileExists(videoPath)))
-			tile->setVideo(videoPath, mVideoDelay);
-		else
-			tile->setVideo("");
-	}
+	if (output.videoHasDelay)
+		tile->setVideo(chosenVideo, mVideoDelay);
 	else
 		tile->setVideo("");
 }

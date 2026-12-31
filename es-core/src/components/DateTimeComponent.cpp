@@ -103,15 +103,12 @@ void DateTimeComponent::applyTheme(const std::shared_ptr<ThemeData>& theme, cons
 
 	if (properties & ALIGNMENT && elem->has("alignment"))
 	{
-		std::string str = elem->get<std::string>("alignment");
-		if (str == "left")
-			setHorizontalAlignment(ALIGN_LEFT);
-		else if (str == "center")
-			setHorizontalAlignment(ALIGN_CENTER);
-		else if (str == "right")
-			setHorizontalAlignment(ALIGN_RIGHT);
-		else
+		const std::string str = elem->get<std::string>("alignment");
+		const int8_t alignment = es_align_horizontal_from_theme(Utils::RustText::view(str));
+		if (alignment < 0)
 			LOG(LogError) << "Unknown text alignment string: " << str;
+		else
+			setHorizontalAlignment(static_cast<Alignment>(alignment));
 	}
 
 	if (properties & FORCE_UPPERCASE && elem->has("forceUppercase"))

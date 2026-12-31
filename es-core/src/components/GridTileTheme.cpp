@@ -13,17 +13,9 @@
 
 #include "Settings.h"
 #include "ImageGridComponent.h"
+#include "utils/RustText.h"
 
 #define VIDEODELAY 100
-
-static EsTileFit getFit(const std::string& sizeMode)
-{
-	if (sizeMode == "maxSize")
-		return ES_TILE_INSIDE;
-	if (sizeMode == "minSize")
-		return ES_TILE_COVER;
-	return sizeMode == "size" ? ES_TILE_STRETCH : ES_TILE_OTHER;
-}
 
 static void read(const ThemeData::ThemeElement* elem, const char* property, float (&out)[2])
 {
@@ -56,7 +48,7 @@ void GridTileComponent::applyThemeToLook(const ThemeData::ThemeElement* elem, Es
 	{
 		auto padding = elem->get<Vector4f>("padding");
 
-		if (abs(padding.x()) < 1 && abs(padding.y()) < 1 && abs(padding.w()) < 1 && abs(padding.y()) < 1)
+		if (es_tile_padding_scales(&padding.x()))
 			padding *= screen;
 		std::copy_n(&padding.x(), 4, look.padding);
 	}
@@ -82,7 +74,7 @@ void GridTileComponent::applyThemeToLook(const ThemeData::ThemeElement* elem, Es
 	read(elem, "imageColor", picture.colorEnd);
 
 	if (elem->has("imageSizeMode"))
-		picture.fit = getFit(elem->get<std::string>("imageSizeMode"));
+		picture.fit = static_cast<EsTileFit>(es_tile_fit_from_theme(Utils::RustText::view(elem->get<std::string>("imageSizeMode"))));
 }
 
 bool GridTileComponent::applyThemeToPicture(const ThemeData::ThemeElement* elem, EsTileKind kind, EsTilePart part)
@@ -101,7 +93,7 @@ bool GridTileComponent::applyThemeToPicture(const ThemeData::ThemeElement* elem,
 		if (!elem->has(sizeMode))
 			continue;
 
-		look.fit = getFit(sizeMode);
+		look.fit = static_cast<EsTileFit>(es_tile_fit_from_theme(Utils::RustText::view(sizeMode)));
 		read(elem, sizeMode, look.size);
 		break;
 	}
@@ -129,8 +121,7 @@ bool GridTileComponent::applyThemeToLabel(const ThemeData::ThemeElement* elem, E
 	read(elem, "visible", look.isVisible);
 	read(elem, "pos", look.place);
 	read(elem, "size", look.size);
-	if (elem->has("size") && look.size[1] == 0)
-		look.isVisible = false;
+	look.isVisible = es_tile_label_visible(look.isVisible, elem->has("size"), look.size[1]);
 
 	read(elem, "color", look.color);
 	read(elem, "backgroundColor", look.backColor);

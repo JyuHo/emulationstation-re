@@ -93,13 +93,14 @@ void CarouselComponent::onCursorChanged(const CursorState& state)
 // The shortest way can go over an end of the carousel
 void CarouselComponent::moveToCursor()
 {
-	const bool slides = Settings::getInstance()->getBool("MoveCarousel") && Settings::PowerSaverMode() != "instant";
+	const bool slides = es_carousel_slides(Settings::getInstance()->getBool("MoveCarousel"), Settings::PowerSaverMode() == "instant");
 	const auto transition = es_systems_transition(Utils::RustText::view(Settings::TransitionStyle()), Utils::RustText::view(mDefaultTransition));
+	const int duration = es_carousel_transition_duration(slides, transition == ES_SYSTEMS_INSTANT, mTransitionSpeed);
 
 	updateItems();
 	es_carousel_aim(this->state());
 	setAnimation(new LambdaAnimation([this, slides](float t)
 	                 { es_carousel_go(this->state(), t, slides); },
-	                 slides || transition != ES_SYSTEMS_INSTANT ? mTransitionSpeed : 1),
+	                 duration),
 	    0);
 }

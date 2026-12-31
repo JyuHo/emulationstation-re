@@ -9,6 +9,7 @@
 
 #include "es_rust_picture.h"
 #include "utils/FileSystemUtil.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
 #include "ThemeData.h"
 
@@ -76,7 +77,9 @@ bool ImageComponent::setPathProperty(const std::string& name, const Property& va
 		return true;
 	}
 
-	const bool isShown = mDefaultPath != value.s && !value.s.empty() && Utils::FileSystem::exists(value.s) && mPath.empty();
+	const bool candidate = mDefaultPath != value.s && !value.s.empty();
+	const bool exists = candidate && Utils::FileSystem::exists(value.s);
+	const bool isShown = es_image_default_path_shown(Utils::RustText::view(mDefaultPath), Utils::RustText::view(value.s), mPath.empty(), exists);
 	setDefaultImage(value.s);
 	if (isShown)
 		setImage("");

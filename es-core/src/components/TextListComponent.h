@@ -11,6 +11,7 @@
 #include "components/ScrollbarComponent.h"
 #include "components/RustCanvas.h"
 #include "es_rust_text_list.h"
+#include "es_rust_core_components_b.h"
 #include "Settings.h"
 #include "Window.h"
 #include "InputManager.h"

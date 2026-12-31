@@ -1,5 +1,6 @@
 #include "components/FrameBehind.h"
 
+#include "es_rust_core_components_b.h"
 #include "math/Misc.h"
 #include "renderers/Renderer.h"
 
@@ -24,22 +25,21 @@ void FrameBehind::change(const Transform4x4f& place, const Vector2f& size, const
 		return;
 
 	const auto rect = Renderer::getScreenRect(place, size);
-	const float left = rect.x + corner.x() / 2.0f;
-	const float top = rect.y + corner.y() / 2.0f;
-	const float width = rect.w - corner.x();
-	const float height = rect.h - corner.y();
+	const int32_t rectIn[4] = { rect.x, rect.y, rect.w, rect.h };
+	const float cornerIn[2] = { corner.x(), corner.y() };
+	const int32_t screen[2] = { Renderer::getScreenWidth(), Renderer::getScreenHeight() };
+	const EsFrameBehindPlan plan = es_frame_behind_plan(rectIn, cornerIn, screen);
 
 	if (Renderer::getScreenRotate() != 0)
 	{
-		Renderer::postProcessShader(mShader.path, left, top, width, height, mShader.parameters);
+		Renderer::postProcessShader(mShader.path, plan.left, plan.top, plan.width, plan.height, mShader.parameters);
 		return;
 	}
 
-	const int margin = 50;   // in pixels, for the shaders that look around
-	const int x = Math::max(0.0f, left - margin);
-	const int y = Math::max(0.0f, top - margin);
-	const int w = Math::min((float)Renderer::getScreenWidth(), width + 2 * margin);
-	const int h = Math::min((float)Renderer::getScreenHeight(), height + 2 * margin);
+	const int x = plan.x;
+	const int y = plan.y;
+	const int w = plan.w;
+	const int h = plan.h;
 
 	if (mTexture == NO_TEXTURE)
 		Renderer::postProcessShader(mShader.path, x, y, w, h, mShader.parameters, &mTexture);
@@ -57,10 +57,10 @@ void FrameBehind::change(const Transform4x4f& place, const Vector2f& size, const
 
 	Renderer::setMatrix(Transform4x4f::Identity());
 	Renderer::bindTexture(mTexture);
-	Renderer::pushClipRect((int)left, (int)top, (int)width, (int)height);
+	Renderer::pushClipRect(plan.clipLeft, plan.clipTop, plan.clipWidth, plan.clipHeight);
 	Renderer::drawTriangleStrips(vertices, 4);
 	Renderer::popClipRect();
 
-	if (!mIsKept || isAnimated)
+	if (es_frame_behind_forgets(mIsKept, isAnimated))
 		forget();
 }

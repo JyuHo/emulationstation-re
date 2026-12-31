@@ -30,11 +30,7 @@ void CarouselComponent::render(const Transform4x4f& parentTrans)
 
 void CarouselComponent::updateSide()
 {
-	mOptions->side = EsCarouselSide::Center;
-	if (mLogoAlignment == (isVertical() ? ALIGN_LEFT : ALIGN_TOP))
-		mOptions->side = EsCarouselSide::Start;
-	else if (mLogoAlignment == (isVertical() ? ALIGN_RIGHT : ALIGN_BOTTOM))
-		mOptions->side = EsCarouselSide::End;
+	mOptions->side = static_cast<EsCarouselSide>(es_carousel_side(isVertical(), static_cast<uint8_t>(mLogoAlignment)));
 }
 
 void CarouselComponent::renderLogos(const Transform4x4f& trans)

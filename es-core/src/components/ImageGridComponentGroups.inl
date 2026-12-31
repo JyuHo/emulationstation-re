@@ -16,13 +16,11 @@ void ImageGridComponent<T>::applyEntryOrder(const std::vector<int>& order)
 {
 	const int count = (int)mEntries.size();
 
-	std::vector<int> newPosition(count);
 	std::vector<typename IList<ImageGridData, T>::Entry> sorted;
 	sorted.reserve(count);
 
 	for (int k = 0; k < count; k++)
 	{
-		newPosition[order[k]] = k;
 		sorted.push_back(std::move(mEntries[order[k]]));
 		sorted.back().data.tile = nullptr;   // tile positions are stale: they will be recreated
 	}
@@ -32,8 +30,7 @@ void ImageGridComponent<T>::applyEntryOrder(const std::vector<int>& order)
 	mVisibleTiles.clear();
 	mScrollLoopTiles.clear();
 
-	if (mCursor >= 0 && mCursor < count)
-		mCursor = newPosition[mCursor];
+	mCursor = es_grid_cursor_after_order(order.data(), order.size(), mCursor);
 
 	mLastCursor = -1;
 	mLastCursorState = CursorState::CURSOR_STOPPED;

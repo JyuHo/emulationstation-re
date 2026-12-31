@@ -14,6 +14,7 @@
 #include "Window.h"
 #include "Log.h"
 #include "BindingManager.h"
+#include "utils/RustText.h"
 
 void CarouselComponent::ensureLogos()
 {
@@ -51,44 +52,14 @@ void CarouselComponent::ensureLogo(IList<CarouselComponentData, IBindable*>::Ent
 
 	if (!entry.data.logo)
 	{
-		std::string mediaName = "marquee";
-
-		switch (mImageSource)
-		{
-		case CarouselImageSource::IMAGE:
-			mediaName = "image";
-			break;
-		case CarouselImageSource::THUMBNAIL:
-			mediaName = "thumbnail";
-			break;
-		case CarouselImageSource::TITLESHOT:
-			mediaName = "titleshot";
-			break;
-		case CarouselImageSource::BOXART:
-			mediaName = "boxart";
-			break;
-		case CarouselImageSource::BOXBACK:
-			mediaName = "boxback";
-			break;
-		case CarouselImageSource::MARQUEE:
-			mediaName = "marquee";
-			break;
-		case CarouselImageSource::FANART:
-			mediaName = "fanart";
-			break;
-		case CarouselImageSource::CARTRIDGE:
-			mediaName = "cartridge";
-			break;
-		case CarouselImageSource::MIX:
-			mediaName = "mix";
-			break;
-		default:
-			break;
-		}
+		const uint8_t source = static_cast<uint8_t>(mImageSource);
+		const std::string mediaName = Utils::RustText::text(es_carousel_media_name(source));
 
 		std::string marqueePath = entry.object->getProperty(mediaName).toString();
+		const bool hasPath = !marqueePath.empty();
+		const bool marqueeExists = hasPath && source != static_cast<uint8_t>(CarouselImageSource::TEXT) && Utils::FileSystem::exists(marqueePath);
 
-		if (mImageSource != CarouselImageSource::TEXT && !marqueePath.empty() && Utils::FileSystem::exists(marqueePath))
+		if (es_carousel_logo_as_image(source, hasPath, marqueeExists))
 		{
 			ImageComponent* logo = new ImageComponent(mWindow, false, true);
 			logo->setMaxSize(getLogoSize() * mOptions->scale);
@@ -99,7 +70,9 @@ void CarouselComponent::ensureLogo(IList<CarouselComponentData, IBindable*>::Ent
 			logo->applyTheme(mTheme, mThemeViewName, mThemeLogoName, ThemeFlags::COLOR | ThemeFlags::ALIGNMENT | ThemeFlags::VISIBLE);   //  ThemeFlags::PATH |
 			logo->setImage(marqueePath, false, MaxSizeInfo(getLogoSize() * mOptions->scale), false);
 
-			if (mImageSource == CarouselImageSource::IMAGE && mSize.x() != mOptions->logo[0] && mSize.y() != mOptions->logo[1])
+			const float size[2] = { mSize.x(), mSize.y() };
+			const float logoSize[2] = { mOptions->logo[0], mOptions->logo[1] };
+			if (es_carousel_logo_rotates_by_target(source, size, logoSize))
 				logo->setRotateByTargetSize(true);
 
 			entry.data.logo = std::shared_ptr<GuiComponent>(logo);
@@ -128,27 +101,14 @@ void CarouselComponent::ensureLogo(IList<CarouselComponentData, IBindable*>::Ent
 
 	entry.data.logo->updateBindings(entry.object);
 
-	if (isVertical())
-	{
-		if (mLogoAlignment == ALIGN_LEFT)
-			entry.data.logo->setOrigin(0, 0.5);
-		else if (mLogoAlignment == ALIGN_RIGHT)
-			entry.data.logo->setOrigin(1.0, 0.5);
-		else
-			entry.data.logo->setOrigin(0.5, 0.5);
-	}
-	else
-	{
-		if (mLogoAlignment == ALIGN_TOP)
-			entry.data.logo->setOrigin(0.5, 0);
-		else if (mLogoAlignment == ALIGN_BOTTOM)
-			entry.data.logo->setOrigin(0.5, 1);
-		else
-			entry.data.logo->setOrigin(0.5, 0.5);
-	}
+	float origin[2];
+	es_carousel_logo_origin(isVertical(), static_cast<uint8_t>(mLogoAlignment), origin);
+	entry.data.logo->setOrigin(origin[0], origin[1]);
 
-	Vector2f denormalized = getLogoSize() * entry.data.logo->getOrigin();
-	entry.data.logo->setPosition(denormalized.x(), denormalized.y(), 0.0);
+	const float logoSize[2] = { mOptions->logo[0], mOptions->logo[1] };
+	float position[2];
+	es_carousel_logo_position(logoSize, origin, position);
+	entry.data.logo->setPosition(position[0], position[1], 0.0);
 
 	mAnyLogoHasScaleStoryboard = entry.data.logo->storyBoardExists("deactivate", "scale") ||
 	    entry.data.logo->storyBoardExists("activate", "scale") ||

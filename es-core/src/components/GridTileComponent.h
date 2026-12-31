@@ -10,6 +10,7 @@
 #include "resources/TextureResource.h"
 #include "renderers/Renderer.h"
 #include "es_rust_tile.h"
+#include "es_rust_core_components_b.h"
 
 class VideoComponent;
 

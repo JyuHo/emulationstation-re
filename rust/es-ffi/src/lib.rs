@@ -261,6 +261,8 @@ mod yaml;
 mod zaparoo;
 mod zip;
 
+mod core_components_b;
+
 /// # Safety
 /// `data` must point to `length` readable bytes that nobody changes during `'a`, unless `length` is 0.
 unsafe fn bytes<'a>(data: *const u8, length: usize) -> &'a [u8] {

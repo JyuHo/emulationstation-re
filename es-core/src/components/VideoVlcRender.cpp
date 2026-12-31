@@ -60,8 +60,9 @@ void VideoVlcComponent::render(const Transform4x4f& parentTrans)
 	VideoComponent::render(parentTrans);
 
 	// Once it is stopped (hidden, screensaver...), its last picture stays
-	const bool plays = mFilm->playback.isPlaying && mContext != nullptr && !mIsParsing;
-	if (!plays && (mTexture == nullptr || mVideoPath.empty() || mPlayingVideoPath != mVideoPath || !mTexture->isLoaded()))
+	const bool plays = es_vlc_plays(mFilm->playback.isPlaying, mContext != nullptr, mIsParsing);
+	const bool loaded = !plays && mTexture != nullptr && mTexture->isLoaded();
+	if (!es_vlc_render_allowed(plays, mTexture != nullptr, !mVideoPath.empty(), mPlayingVideoPath == mVideoPath, loaded))
 		return;
 
 	EsWidgetCanvas canvas = rustCanvas(this);
@@ -76,8 +77,10 @@ void VideoVlcComponent::render(const Transform4x4f& parentTrans)
 		updateTexture();
 
 	const bool isAnimated = hasStoryBoard() && isStoryBoardRunning();
-	mFilm->hasEffect = mConfig.startDelay > 0 && !(isAnimated && currentStoryBoardHasProperty("scale"));
-	mFilm->hasOwnOpacity = isAnimated && currentStoryBoardHasProperty("opacity");
+	const bool hasScale = isAnimated && mConfig.startDelay > 0 && currentStoryBoardHasProperty("scale");
+	const bool hasOpacity = isAnimated ? currentStoryBoardHasProperty("opacity") : false;
+	mFilm->hasEffect = es_vlc_has_effect(mConfig.startDelay, isAnimated, hasScale);
+	mFilm->hasOwnOpacity = es_vlc_has_own_opacity(isAnimated, hasOpacity);
 	getTransform();   // up to date: the first picture gives the size
 	if (es_film_draw(state(), rustNumbers(parentTrans), &canvas))
 		Renderer::bindTexture(0);

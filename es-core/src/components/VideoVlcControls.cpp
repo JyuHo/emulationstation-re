@@ -20,14 +20,15 @@
 
 void VideoVlcComponent::pauseVideo()
 {
-	if (!mFilm->playback.isPlaying && !mFilm->playback.isWaiting && !mFilm->playback.isDelayed)   // already idle
+	const uint8_t plan = es_vlc_pause_plan(mFilm->playback.isPlaying, mFilm->playback.isWaiting, mFilm->playback.isDelayed, mMediaPlayer != nullptr, mMedia != nullptr);
+	if (plan == 0)   // already idle
 		return;
 
 	mFilm->playback.isPlaying = false;
 	mFilm->playback.isWaiting = false;   // cancel pending start
 	mFilm->playback.isDelayed = false;
 
-	if (mMediaPlayer == nullptr || mMedia == nullptr)
+	if (plan == 1)
 		stopVideo();   // release the media
 	else
 	{
@@ -40,10 +41,11 @@ void VideoVlcComponent::pauseVideo()
 
 void VideoVlcComponent::resumeVideo()
 {
-	if (mFilm->playback.isPlaying)   // already running
+	const uint8_t plan = es_vlc_resume_plan(mFilm->playback.isPlaying, mMediaPlayer != nullptr, mMedia != nullptr);
+	if (plan == 0)   // already running
 		return;
 
-	if (mMediaPlayer == nullptr || mMedia == nullptr)
+	if (plan == 1)
 	{
 		startVideoWithDelay();   // restart from scratch
 		return;
@@ -57,5 +59,5 @@ void VideoVlcComponent::resumeVideo()
 
 bool VideoVlcComponent::isPaused()
 {
-	return !mFilm->playback.isPlaying && !mFilm->playback.isWaiting && !mFilm->playback.isDelayed && mMedia != nullptr;   // paused state
+	return es_vlc_is_paused(mFilm->playback.isPlaying, mFilm->playback.isWaiting, mFilm->playback.isDelayed, mMedia != nullptr);
 }

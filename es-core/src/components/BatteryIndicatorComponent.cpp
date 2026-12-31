@@ -10,6 +10,7 @@
 
 #include "components/BatteryIndicatorComponent.h"
 
+#include "es_rust_core_components_b.h"
 #include "resources/ResourceManager.h"
 #include "resources/TextureResource.h"
 #include "ThemeData.h"
@@ -26,16 +27,10 @@ void BatteryIndicatorComponent::init()
 
 	mHorizontalAlignment = ALIGN_RIGHT;
 
-	if (Renderer::ScreenSettings::isSmallScreen())
-	{
-		setPosition(Renderer::getScreenWidth() * 0.915, Renderer::getScreenHeight() * 0.013);
-		setSize(Renderer::getScreenWidth() * 0.07, Renderer::getScreenHeight() * 0.07);
-	}
-	else
-	{
-		setPosition(Renderer::getScreenWidth() * 0.955, Renderer::getScreenHeight() *0.0125);
-		setSize(Renderer::getScreenWidth() * 0.033, Renderer::getScreenHeight() *0.033);
-	}
+	const float screen[2] = { static_cast<float>(Renderer::getScreenWidth()), static_cast<float>(Renderer::getScreenHeight()) };
+	const EsBatteryIndicatorPlace place = es_battery_indicator_place(screen, Renderer::ScreenSettings::isSmallScreen());
+	setPosition(place.position[0], place.position[1]);
+	setSize(place.size[0], place.size[1]);
 
 	mView = ActivityView::BATTERY;
 

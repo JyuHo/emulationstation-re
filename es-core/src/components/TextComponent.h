@@ -3,6 +3,7 @@
 #define ES_CORE_COMPONENTS_TEXT_COMPONENT_H
 
 #include "components/RustThemeComponent.h"
+#include "es_rust_core_components_b.h"
 #include "resources/Font.h"
 
 struct EsTextOptions;
