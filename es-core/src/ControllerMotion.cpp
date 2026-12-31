@@ -123,17 +123,11 @@ ControllerMotion* ControllerMotion::getInstance()
 ControllerMotion::ControllerMotion()
     : mPrivate(std::make_unique<Private>())
 {
-	mPrivate->navigator = es_tilt_navigator_new();
 }
 
 ControllerMotion::~ControllerMotion()
 {
 	deinit();
-	if (mPrivate->navigator != nullptr)
-	{
-		es_tilt_navigator_free(mPrivate->navigator);
-		mPrivate->navigator = nullptr;
-	}
 }
 
 std::string ControllerMotion::configPath()
@@ -158,7 +152,6 @@ void ControllerMotion::deinit()
 
 	InputManager::joystickChanged -= this;
 	cancelCalibration();
-	es_tilt_navigator_reset(mPrivate->navigator);
 	closeSources();
 	mPrivate->initialized = false;
 }
@@ -261,7 +254,7 @@ void ControllerMotion::finishCalibration(MotionSource& source)
 	LOG(LogInfo) << "ControllerMotion: calibrated " << source.name;
 }
 
-void ControllerMotion::update(Window* window, int deltaTime)
+void ControllerMotion::update(int deltaTime)
 {
 	if (!mPrivate->initialized)
 		return;
@@ -279,8 +272,6 @@ void ControllerMotion::update(Window* window, int deltaTime)
 		else
 			mPrivate->status.samples = es_motion_collector_count(mPrivate->collector);
 	}
-
-	updateTilt(window, deltaTime);
 }
 
 std::vector<MotionPad> ControllerMotion::getPads() const
@@ -350,16 +341,6 @@ bool ControllerMotion::resetCalibration(int deviceId)
 	if (mPrivate->status.deviceId == deviceId)
 		mPrivate->status = {};
 	return true;
-}
-
-void ControllerMotion::setNavigationSuspended(bool suspended)
-{
-	mPrivate->navigationSuspended = suspended;
-}
-
-bool ControllerMotion::isNavigationSuspended() const
-{
-	return mPrivate->navigationSuspended;
 }
 
 bool ControllerMotion::liveSample(int deviceId, EsMotionSample* out) const

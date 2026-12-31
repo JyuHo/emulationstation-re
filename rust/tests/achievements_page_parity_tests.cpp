@@ -293,6 +293,8 @@ namespace
 	{
 		std::vector<std::string> points;
 		std::vector<EsRaGamePoints> games;
+		points.reserve(5);   // the views in games point into points
+		games.reserve(5);
 		int user = 0, total = 0;
 		for (int count = below(6); count > 0; --count)
 		{

@@ -12,7 +12,7 @@
 class Window;
 struct MotionSource;
 
-// The motion sensors of the pads: live readings, calibration, and the tilt that the menus can follow.
+// The motion sensors of the pads: live readings and calibration.
 // The calculations and the file format are in Rust (rust/es-utils/src/motion.rs).
 class ControllerMotion : public IJoystickChangedEvent
 {
@@ -21,7 +21,7 @@ class ControllerMotion : public IJoystickChangedEvent
 
 	void init();
 	void deinit();
-	void update(Window* window, int deltaTime);
+	void update(int deltaTime);
 	void onJoystickChanged() override;
 
 	std::vector<MotionPad> getPads() const;
@@ -29,10 +29,6 @@ class ControllerMotion : public IJoystickChangedEvent
 	void cancelCalibration();
 	MotionCalibrationStatus getCalibrationStatus() const;
 	bool resetCalibration(int deviceId);
-
-	// The calibration page hides the menus from the tilt while it shows the readings.
-	void setNavigationSuspended(bool suspended);
-	bool isNavigationSuspended() const;
 
 	bool liveSample(int deviceId, EsMotionSample* out) const;
 	bool liveTilt(int deviceId, EsMotionTilt* out) const;
@@ -47,7 +43,6 @@ class ControllerMotion : public IJoystickChangedEvent
 	void closeSources();
 	void finishCalibration(MotionSource& source);
 	void cancelCollector();
-	void updateTilt(Window* window, int deltaTime);
 
 	struct Private;
 	std::unique_ptr<Private> mPrivate;

@@ -267,8 +267,6 @@ public:
 
 	virtual std::string getThemesUrl();
 
-	static ApiSystem* instance;
-
 	void launchExternalWindow_before(Window* window);
 	void launchExternalWindow_after(Window* window);
 

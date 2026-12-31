@@ -5,8 +5,10 @@
 #include "PowerSaver.h"
 #include "ThemeData.h"
 #include "Window.h"
+#include "components/ComponentList.h"
 #include "components/OptionListComponent.h"
 #include "components/TextComponent.h"
+#include "utils/StringUtil.h"
 
 #include <algorithm>
 #include <cmath>
@@ -18,10 +20,22 @@ namespace
 	constexpr float RAD_TO_DEG = 57.29577951308232f;
 	constexpr float GRAVITY = 9.80665f;
 
-	std::shared_ptr<TextComponent> makeValue(Window* window, const std::string& text = "")
+	std::shared_ptr<TextComponent> makeValue(Window* window, float width, const std::string& text = "")
 	{
 		const auto theme = ThemeData::getMenuTheme();
-		return std::make_shared<TextComponent>(window, text, theme->Text.font, theme->Text.color, ALIGN_RIGHT);
+		auto value = std::make_shared<TextComponent>(window, text, theme->Text.font, theme->Text.color, ALIGN_RIGHT);
+		value->setSize(width, 0);
+		return value;
+	}
+
+	// The room left for the values once the longest label fits, so they stay inside the menu when they change.
+	float valueWidth(float menuWidth)
+	{
+		const auto font = ThemeData::getMenuTheme()->Text.font;
+		float label = 0;
+		for (const std::string& name : { _("CONTROLLER"), _("CALIBRATION"), _("GYROSCOPE (DEG/S)"), _("ACCELEROMETER (G)"), _("TILT (RIGHT / DOWN)") })
+			label = std::max(label, font->sizeText(Utils::String::toUpper(name)).x());
+		return std::max(0.0f, menuWidth - COMPONENT_LIST_ROW_PADDING - label - 12.0f);
 	}
 
 	void setText(const std::shared_ptr<TextComponent>& text, const std::string& value)
@@ -42,7 +56,6 @@ GuiGyroCalibration::GuiGyroCalibration(Window* window)
     : GuiSettings(window, _("GYROSCOPE CALIBRATION"))
 {
 	PowerSaver::pause();
-	ControllerMotion::getInstance()->setNavigationSuspended(true);
 
 	const std::vector<MotionPad> pads = ControllerMotion::getInstance()->getPads();
 	if (pads.empty())
@@ -51,6 +64,7 @@ GuiGyroCalibration::GuiGyroCalibration(Window* window)
 		return;
 	}
 
+	const float width = valueWidth(getMenu().getList()->getSize().x());
 	mSelectedDeviceId = pads.front().deviceId;
 	addGroup(_("MOTION SENSORS"));
 	if (pads.size() > 1)
@@ -63,16 +77,16 @@ GuiGyroCalibration::GuiGyroCalibration(Window* window)
 		addWithLabel(_("CONTROLLER"), list);
 	}
 	else
-		addWithLabel(_("CONTROLLER"), makeValue(mWindow, pads.front().name));
+		addWithLabel(_("CONTROLLER"), makeValue(mWindow, width, pads.front().name));
 
-	mStatusValue = makeValue(mWindow);
+	mStatusValue = makeValue(mWindow, width);
 	addWithLabel(_("CALIBRATION"), mStatusValue);
 	addWithDescription(_("INSTRUCTIONS"), _("PLACE THE CONTROLLER FLAT AND STILL, THEN PRESS CALIBRATE."), nullptr);
-	mGyroValue = makeValue(mWindow);
+	mGyroValue = makeValue(mWindow, width);
 	addWithLabel(_("GYROSCOPE (DEG/S)"), mGyroValue);
-	mAccelValue = makeValue(mWindow);
+	mAccelValue = makeValue(mWindow, width);
 	addWithLabel(_("ACCELEROMETER (G)"), mAccelValue);
-	mTiltValue = makeValue(mWindow);
+	mTiltValue = makeValue(mWindow, width);
 	addWithLabel(_("TILT (RIGHT / DOWN)"), mTiltValue);
 
 	addEntry(_("CALIBRATE"), false, [this]
@@ -85,7 +99,6 @@ GuiGyroCalibration::GuiGyroCalibration(Window* window)
 GuiGyroCalibration::~GuiGyroCalibration()
 {
 	ControllerMotion::getInstance()->cancelCalibration();
-	ControllerMotion::getInstance()->setNavigationSuspended(false);
 	PowerSaver::resume();
 }
 

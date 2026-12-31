@@ -146,8 +146,6 @@ namespace
 		log };
 }   // namespace
 
-std::shared_ptr<ResourceManager> ResourceManager::sInstance = nullptr;
-
 ResourceManager::ResourceManager()
     : mState(es_resource_manager_new())
 {
@@ -160,10 +158,9 @@ ResourceManager::~ResourceManager()
 
 std::shared_ptr<ResourceManager>& ResourceManager::getInstance()
 {
-	if (!sInstance)
-		sInstance = std::shared_ptr<ResourceManager>(new ResourceManager());
-
-	return sInstance;
+	// Threaded initialization and the window both read resources at startup.
+	static std::shared_ptr<ResourceManager> instance(new ResourceManager());
+	return instance;
 }
 
 std::vector<std::string> ResourceManager::getResourcePaths() const

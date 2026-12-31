@@ -17,28 +17,6 @@ pub const DISPLAY: &[Row] = &[
         .needs(&[Need::On(ACTIVITY)]),
     switch(tr("SHOW GUN NOTIFICATIONS"), "ShowGunsNotifications"),
     switch(tr("DRAW GUN CROSSHAIR"), "DrawGunCrosshair"),
-    group(tr("MOTION CONTROLS")),
-    switch(tr("TILT NAVIGATION"), "TiltNavigation").reopening(),
-    setting_list(
-        tr("TILT NAVIGATION SENSITIVITY"),
-        "TiltNavigationSensitivity",
-        &[
-            choice(tr("LOW"), "low"),
-            choice(tr("NORMAL"), "normal"),
-            choice(tr("HIGH"), "high"),
-        ],
-    )
-    .needs(&[Need::On("TiltNavigation")]),
-    setting_list(
-        tr("TILT NAVIGATION SPEED"),
-        "TiltNavigationSpeed",
-        &[
-            choice(tr("SLOW"), "slow"),
-            choice(tr("NORMAL"), "normal"),
-            choice(tr("FAST"), "fast"),
-        ],
-    )
-    .needs(&[Need::On("TiltNavigation")]),
 ];
 
 const fn list(label: Label, key: &'static str, choices: &'static [Choice]) -> Row {
@@ -48,10 +26,6 @@ const fn list(label: Label, key: &'static str, choices: &'static [Choice]) -> Ro
         Store::System,
         key,
     )
-}
-
-const fn setting_list(label: Label, key: &'static str, choices: &'static [Choice]) -> Row {
-    Row::new(Kind::List(choices, Unknown::First), label, Store::Text, key)
 }
 
 const AUTO: Choice = choice(tr("AUTO"), "auto");

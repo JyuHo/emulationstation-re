@@ -51,19 +51,18 @@
 
 ApiSystem::ApiSystem() {}
 
-ApiSystem* ApiSystem::instance = nullptr;
 ApiSystem::LED_TYPE ApiSystem::mSystemLedType = ApiSystem::LED_TYPE_NONE;
 
 ApiSystem* ApiSystem::getInstance()
 {
-	if (ApiSystem::instance == nullptr)
+	static ApiSystem* instance = []
 	{
-		ApiSystem::instance = new ApiSystem();
+		auto* api = new ApiSystem();
+		IExternalActivity::Instance = api;
+		return api;
+	}();
 
-		IExternalActivity::Instance = ApiSystem::instance;
-	}
-
-	return ApiSystem::instance;
+	return instance;
 }
 
 // NOLINTNEXTLINE(performance-unnecessary-value-param)
