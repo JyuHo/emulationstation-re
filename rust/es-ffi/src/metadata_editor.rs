@@ -68,3 +68,62 @@ pub unsafe extern "C" fn es_metadata_is_changed(
     let field = metadata::from_number(id);
     field.is_some_and(|field| editor::is_changed(field, stored, shown, host))
 }
+
+/// The buttons of the page, as a mask: 1 save, 2 scrape, 4 delete, 8 cancel.
+#[no_mangle]
+pub extern "C" fn es_metadata_buttons(ignore_platform: bool, can_delete: bool) -> u8 {
+    editor::buttons(ignore_platform, can_delete)
+        .into_iter()
+        .fold(0, |mask, button| {
+            mask | match button {
+                editor::Button::Save => 1,
+                editor::Button::Scrape => 2,
+                editor::Button::Delete => 4,
+                editor::Button::Cancel => 8,
+            }
+        })
+}
+
+/// The kind of file browser that a path row opens. The numbers are those of `EsMetadataFileBrowser`.
+#[repr(u8)]
+pub enum FileBrowser {
+    Video,
+    Document,
+    Images,
+    Files,
+}
+
+/// The path shown under the title of the page.
+///
+/// # Safety
+/// The texts are valid, and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_metadata_subtitle(
+    game_path: Text,
+    root: Text,
+    home: Text,
+    out: *mut c_void,
+    append: Append,
+) {
+    // SAFETY: guaranteed by the caller
+    let (game_path, root, home, mut out) =
+        unsafe { (game_path.get(), root.get(), home.get(), sink(out, append)) };
+    out(&editor::subtitle(game_path, root, home));
+}
+
+/// The kind of file browser that a path row opens.
+///
+/// # Safety
+/// No pointer is used.
+#[no_mangle]
+pub extern "C" fn es_metadata_file_browser(
+    editor_kind: Editor,
+    has_parent_extensions: bool,
+) -> FileBrowser {
+    match editor::file_browser_kind(editor_kind, has_parent_extensions) {
+        editor::FileBrowserKind::Video => FileBrowser::Video,
+        editor::FileBrowserKind::Document => FileBrowser::Document,
+        editor::FileBrowserKind::Images => FileBrowser::Images,
+        editor::FileBrowserKind::Files => FileBrowser::Files,
+    }
+}

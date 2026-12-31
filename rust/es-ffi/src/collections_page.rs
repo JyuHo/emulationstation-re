@@ -128,3 +128,19 @@ pub unsafe extern "C" fn es_gun_pages(
         unsafe { add(out, part, label.into()) }
     }
 }
+
+/// A comma list with a name added at its end.
+///
+/// # Safety
+/// The texts are valid, and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_collections_appended(
+    shown: Text,
+    name: Text,
+    out: *mut c_void,
+    append: Append,
+) {
+    // SAFETY: guaranteed by the caller
+    let (shown, name, mut out) = unsafe { (shown.get(), name.get(), sink(out, append)) };
+    out(&es_utils::collections::appended(shown, name));
+}

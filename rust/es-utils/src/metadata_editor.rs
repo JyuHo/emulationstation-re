@@ -3,6 +3,7 @@
 
 use crate::metadata::{Field, Host, Id, Kind, FIELDS};
 use crate::numbers::to_float;
+use crate::path::{create_relative, file_name};
 use std::collections::BTreeSet;
 
 /// How a row is changed. The numbers are those of `EsMetadataEditor`.
@@ -87,6 +88,62 @@ pub fn is_changed(field: &Field, stored: &[u8], shown: &[u8], host: &impl Host) 
 fn list(names: &[u8]) -> BTreeSet<&[u8]> {
     let names = names.split(|byte| *byte == b',');
     names.filter(|name| !name.is_empty()).collect()
+}
+
+/// A button of the page of the metadata.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
+pub enum Button {
+    Save,
+    Scrape,
+    Delete,
+    Cancel,
+}
+
+/// The buttons of the page: save and cancel always, scrape unless the platform is ignored, delete when the caller
+/// gave a way to delete the game.
+pub fn buttons(ignore_platform: bool, can_delete: bool) -> Vec<Button> {
+    let mut buttons = vec![Button::Save];
+    if !ignore_platform {
+        buttons.push(Button::Scrape);
+    }
+    if can_delete {
+        buttons.push(Button::Delete);
+    }
+    buttons.push(Button::Cancel);
+    buttons
+}
+
+/// The path shown under the title: relative to the root of the system when it is inside it, else the file name.
+pub fn subtitle(game_path: &[u8], root: &[u8], home: &[u8]) -> Vec<u8> {
+    let relative = create_relative(game_path, root, home);
+    let relative = relative.as_ref();
+    match relative.strip_prefix(b"./") {
+        Some(rest) => rest.to_vec(),
+        None => file_name(game_path).to_vec(),
+    }
+}
+
+/// The kind of file browser that a path row opens.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
+pub enum FileBrowserKind {
+    Video,
+    Document,
+    Images,
+    /// Another game of the system: any file.
+    Files,
+}
+
+/// The files that a path row can choose. A parent is any game file when the system has parent extensions, otherwise
+/// the page still lets a picture be chosen.
+pub fn file_browser_kind(editor: Editor, has_parent_extensions: bool) -> FileBrowserKind {
+    match editor {
+        Editor::Video => FileBrowserKind::Video,
+        Editor::Document => FileBrowserKind::Document,
+        Editor::Parent if has_parent_extensions => FileBrowserKind::Files,
+        _ => FileBrowserKind::Images,
+    }
 }
 
 #[cfg(test)]
@@ -174,6 +231,61 @@ mod tests {
         assert_eq!(
             kept(field("name"), b"19700101T090000", &TestHost),
             b"19700101T090000"
+        );
+    }
+
+    #[test]
+    fn the_buttons_depend_on_the_platform_and_on_deleting() {
+        use Button::*;
+        assert_eq!(buttons(false, true), [Save, Scrape, Delete, Cancel]);
+        assert_eq!(buttons(true, true), [Save, Delete, Cancel]);
+        assert_eq!(buttons(false, false), [Save, Scrape, Cancel]);
+        assert_eq!(buttons(true, false), [Save, Cancel]);
+    }
+
+    #[test]
+    fn the_subtitle_is_relative_or_the_file_name() {
+        assert_eq!(
+            subtitle(b"/roms/snes/Mario.zip", b"/roms/snes", b""),
+            b"Mario.zip"
+        );
+        assert_eq!(
+            subtitle(b"/roms/snes/sub/Mario.zip", b"/roms/snes", b""),
+            b"sub/Mario.zip"
+        );
+        // Outside the root, the relative path does not start with ./: the file name is shown
+        assert_eq!(
+            subtitle(b"/other/Mario.zip", b"/roms/snes", b""),
+            b"Mario.zip"
+        );
+        let home = b"/home/me";
+        assert_eq!(
+            subtitle(b"/home/me/roms/snes/Mario.zip", b"/roms/snes", home),
+            b"Mario.zip"
+        );
+    }
+
+    #[test]
+    fn a_path_row_opens_the_browser_of_its_kind() {
+        assert_eq!(
+            file_browser_kind(Editor::Video, false),
+            FileBrowserKind::Video
+        );
+        assert_eq!(
+            file_browser_kind(Editor::Document, false),
+            FileBrowserKind::Document
+        );
+        assert_eq!(
+            file_browser_kind(Editor::Picture, false),
+            FileBrowserKind::Images
+        );
+        assert_eq!(
+            file_browser_kind(Editor::Parent, true),
+            FileBrowserKind::Files
+        );
+        assert_eq!(
+            file_browser_kind(Editor::Parent, false),
+            FileBrowserKind::Images
         );
     }
 }

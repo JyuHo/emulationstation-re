@@ -5,6 +5,7 @@
 #include "Window.h"
 #include "guis/GuiLoading.h"
 #include "guis/InstallerChoices.h"
+#include "es_rust_installer.h"
 #include "guis/InstallerTexts.h"
 #include "utils/RustText.h"
 #include "utils/StringUtil.h"
@@ -54,7 +55,9 @@ static InstallerItem itemOf(const BatoceraTheme& theme)
 {
 	InstallerItem item;
 	item.id = theme.name;
-	item.title = Utils::String::replace(theme.name, "_", " ");
+	std::string title;
+	es_installer_title(view(theme.name), &title, Utils::RustText::append);
+	item.title = title;
 	item.picture = theme.image;
 	item.isPending = ContentInstaller::IsInQueue(ContentInstaller::CONTENT_THEME_INSTALL, theme.name) || ContentInstaller::IsInQueue(ContentInstaller::CONTENT_THEME_UNINSTALL, theme.name);
 
@@ -68,7 +71,7 @@ std::vector<InstallerItem> GuiThemeInstaller::getItems(int tab)
 {
 	std::vector<InstallerItem> items;
 	for (const auto& theme : mThemes)
-		if (tab == TAB_ALL || theme.isInstalled == (tab == TAB_INSTALLED))
+		if (es_theme_tab_shows(static_cast<uint8_t>(tab), theme.isInstalled))
 			items.push_back(itemOf(theme));
 
 	return items;
@@ -93,7 +96,7 @@ void GuiThemeInstaller::open(int /*tab*/, const InstallerItem& item)
 		return;
 
 	// nothing says that a theme has something new: it can always be updated
-	const auto state = theme->isInstalled ? EsInstallState::UpdateAvailable : EsInstallState::Available;
+	const auto state = es_theme_open_state(theme->isInstalled);
 	showInstallerChoices(mWindow, theme->name, theme->url, state, isCurrent(*theme), [this, name = theme->name](EsInstallChoice choice)
 	    {
 		if (choice == EsInstallChoice::Remove)

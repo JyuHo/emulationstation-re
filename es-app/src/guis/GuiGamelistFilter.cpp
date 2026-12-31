@@ -148,11 +148,7 @@ static void addGenres(OptionListComponent<std::string>& list, const std::vector<
 
 void GuiGamelistFilter::addFiltersToMenu()
 {
-	EsFilterMode mode = EsFilterMode::Full;
-	if (UIModeController::getInstance()->isUIModeKid())
-		mode = EsFilterMode::Kid;
-	else if (!UIModeController::getInstance()->isUIModeFull())
-		mode = EsFilterMode::Basic;
+	const EsFilterMode mode = es_filter_mode_for(UIModeController::getInstance()->isUIModeKid(), UIModeController::getInstance()->isUIModeFull());
 
 	for (const auto& [type, label] : FileFilterIndex::getFilterDataDecls(mode))
 	{
@@ -217,7 +213,7 @@ void GuiGamelistFilter::applyFilters()
 	{
 		std::vector<SystemData*> sys = mSystemFilter->getSelectedObjects();
 
-		if (!mSystemFilter->hasSelection() || mSystemFilter->size() == (int)sys.size())
+		if (es_filter_resets_system_filter(mSystemFilter->hasSelection(), sys.size(), static_cast<size_t>(mSystemFilter->size())))
 			collectionFilter->resetSystemFilter();
 		else
 		{

@@ -70,6 +70,31 @@ extern "C"
 	void es_feature_summary(EsText config, const EsFeatureSummaryItem* items, size_t count, EsGetSetting get, EsText on, EsText off, void* out, EsAppend append);
 	// The name of the option " current " is already translated
 	void es_feature_description(EsText initial, EsText inherited, EsText displayName, EsText current, void* out, EsAppend append);
+
+	// The layout of the page of the features: the group titles and the options or submenus in order
+	struct EsFeatureInfo
+	{
+		EsText group;
+		EsText submenu;
+		EsText preset;
+	};
+	enum class EsFeatureLayoutKind : uint8_t
+	{
+		Group,
+		Item,
+		Submenu,
+	};
+	struct EsFeatureLayoutRow
+	{
+		EsFeatureLayoutKind kind;
+		bool hasTitle;
+		bool isDefault;   // the title is the default group of the page
+		EsText title;
+		size_t index;   // of an Item
+		const size_t* items;   // of a Submenu
+		size_t itemCount;
+	};
+	void es_feature_layout(const EsFeatureInfo* features, size_t count, EsText defaultGroup, bool defaultOnlyIfNotFirst, void* context, void (*add)(void* context, const EsFeatureLayoutRow* row));
 }
 
 #endif   // ES_RUST_FEATURES_H

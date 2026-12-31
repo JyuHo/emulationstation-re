@@ -243,6 +243,15 @@ pub fn kept_games(size: usize, limit: i32) -> usize {
     size.min(limit)
 }
 
+/// A comma list with `name` added at its end, or only `name` if it was empty.
+pub fn appended(shown: &[u8], name: &[u8]) -> Vec<u8> {
+    if shown.is_empty() {
+        name.to_vec()
+    } else {
+        [shown, b",", name].concat()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -342,5 +351,11 @@ mod tests {
         assert_eq!(kept_games(10, LAST_PLAYED_MAX), 10);
         assert_eq!(kept_games(51, LAST_PLAYED_MAX), 50);
         assert!(genre_decl(0, 1) && !genre_decl(1, 1) && !genre_decl(0, 32));
+    }
+
+    #[test]
+    fn a_collection_is_added_to_the_shown_list() {
+        assert_eq!(appended(b"", b"RPG"), b"RPG");
+        assert_eq!(appended(b"RPG", b"Shmups"), b"RPG,Shmups");
     }
 }

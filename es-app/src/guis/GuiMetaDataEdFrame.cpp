@@ -1,14 +1,17 @@
 #include "guis/GuiMetaDataEd.h"
 
+#include "Paths.h"
 #include "components/ComponentList.h"
 #include "components/MenuComponent.h"
 #include "components/TextComponent.h"
 #include "LocaleES.h"
+#include "es_rust.h"
 #include "ThemeData.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/StringUtil.h"
 #include "math/Misc.h"
 #include "renderers/Renderer.h"
+#include "utils/RustText.h"
 
 // Draws the modal frame, its header and the empty metadata list. The rows are
 // appended later by buildRows().
@@ -30,11 +33,10 @@ void GuiMetaDataEd::setupFrame()
 
 	// Prefer a path relative to the system root; fall back to the file name when
 	// the game lives outside it.
-	auto subTitle = Utils::FileSystem::createRelativePath(mScraperParams.game->getPath(), mScraperParams.game->getSourceFileData()->getSystem()->getRootFolder()->getPath(), true);
-	if (Utils::String::startsWith(subTitle, "./"))
-		subTitle = subTitle.substr(2);
-	else
-		subTitle = Utils::FileSystem::getFileName(mScraperParams.game->getPath());
+	std::string subTitle;
+	es_metadata_subtitle(Utils::RustText::view(mScraperParams.game->getPath()),
+	    Utils::RustText::view(mScraperParams.game->getSourceFileData()->getSystem()->getRootFolder()->getPath()), Utils::RustText::view(Paths::getHomePath()), &subTitle,
+	    Utils::RustText::append);
 
 	mSubtitle = std::make_shared<TextComponent>(mWindow, subTitle, theme->TextSmall.font, theme->TextSmall.color, ALIGN_CENTER);
 
