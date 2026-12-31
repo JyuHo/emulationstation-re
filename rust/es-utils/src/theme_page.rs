@@ -368,6 +368,40 @@ pub fn config_styles<'a>(
     (styles, show_style)
 }
 
+/// The styles of the list of the view options of a system: automatic, then every view of its theme. The names
+/// of the basic views are translated, the others keep the name of the theme. A view mode that is not listed leaves
+/// no choice selected, for the caller to select the first item.
+pub fn list_styles<'a>(views: &[View<'a>], view_mode: &[u8]) -> (Vec<StyleChoice<'a>>, bool) {
+    let selected =
+        |name: &[u8]| (view_mode.is_empty() && name == b"automatic") || view_mode == name;
+    let mut styles = vec![StyleChoice {
+        label: Shown::from(tr("automatic")),
+        value: b"automatic",
+        is_chosen: selected(b"automatic"),
+    }];
+    for view in views {
+        let is_own = matches!(view.name, b"basic" | b"detailed" | b"grid");
+        let label = if is_own {
+            Shown {
+                text: view.name,
+                is_translated: true,
+            }
+        } else {
+            Shown {
+                text: view.display_name,
+                is_translated: false,
+            }
+        };
+        styles.push(StyleChoice {
+            label,
+            value: view.name,
+            is_chosen: selected(view.name),
+        });
+    }
+    let found = styles.iter().any(|style| style.is_chosen);
+    (styles, found)
+}
+
 /// The sizes that the options offer for the grid of the games.
 pub const GRID_SIZES: [&str; 50] = [
     "automatic",
@@ -683,5 +717,69 @@ mod style_tests {
         assert_eq!(subset_order(&[true, false, true, false]), [1, 3, 0, 2]);
         assert_eq!(subset_order(&[]), Vec::<usize>::new());
         assert_eq!(subset_order(&[true]), [0]);
+    }
+}
+
+#[cfg(test)]
+mod list_styles_tests {
+    use super::*;
+
+    #[test]
+    fn the_list_options_show_automatic_and_the_views_of_the_theme() {
+        let views = [
+            View {
+                name: b"basic",
+                display_name: b"Basic",
+            },
+            View {
+                name: b"detailed",
+                display_name: b"Detailed",
+            },
+            View {
+                name: b"grid",
+                display_name: b"Grid",
+            },
+            View {
+                name: b"video",
+                display_name: b"Cinema",
+            },
+            View {
+                name: b"mine",
+                display_name: b"My View",
+            },
+        ];
+        for (mode, chosen) in [
+            (b"".as_slice(), Some(&b"automatic"[..])),
+            (b"automatic", Some(&b"automatic"[..])),
+            (b"grid", Some(&b"grid"[..])),
+            (b"mine", Some(&b"mine"[..])),
+            (b"video", Some(&b"video"[..])),
+        ] {
+            let (styles, found) = list_styles(&views, mode);
+            assert!(found);
+            assert_eq!(styles.len(), 6);
+            assert_eq!(styles[0].value, b"automatic");
+            assert_eq!(styles[0].label, Shown::from(tr("automatic")));
+            assert!(styles[1].label.is_translated && styles[1].label.text == b"basic");
+            assert!(styles[2].label.is_translated);
+            assert!(styles[3].label.is_translated);
+            // video is not one of the names translated by this page: it keeps the name of the theme
+            assert!(!styles[4].label.is_translated);
+            assert_eq!(styles[4].label.text, b"Cinema");
+            assert_eq!(styles[5].label.text, b"My View");
+            let selected: Vec<&[u8]> = styles
+                .iter()
+                .filter(|style| style.is_chosen)
+                .map(|style| style.value)
+                .collect();
+            assert_eq!(selected, [chosen.unwrap()]);
+        }
+        let (styles, found) = list_styles(&views, b"gone");
+        assert!(!found);
+        assert!(styles.iter().all(|style| !style.is_chosen));
+        let (styles, found) = list_styles(&[], b"basic");
+        assert!(!found);
+        assert_eq!(styles.len(), 1);
+        assert!(!styles[0].is_chosen);
     }
 }

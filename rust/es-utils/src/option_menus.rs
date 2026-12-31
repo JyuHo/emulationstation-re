@@ -7,7 +7,15 @@ mod main;
 mod quit;
 
 pub use game::fact as game_fact;
+pub use game::{
+    achievements_row, collection_dialog_entries, collection_dialog_wanted, collection_entries,
+    game_options_panel, CollectionEntry, CollectionEntryKind, CollectionInfo, GameOptionsPanel,
+};
 pub use list::fact as list_fact;
+pub use list::{
+    clears_subsets, close_effects, filter_removes_index, save_sort, sort_id, subset_prefix,
+    view_mode, CloseEffects,
+};
 pub use main::fact as main_fact;
 pub use quit::fact as quit_fact;
 
@@ -157,6 +165,36 @@ impl Entry {
             && (self.any == 0 || facts & self.any != 0)
             && facts & self.none == 0
     }
+}
+
+/// What the page of the options of a game does with a press before its entries.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
+pub enum OptionsInput {
+    /// The menu handles it.
+    None,
+    Close,
+    Advanced,
+}
+
+pub fn game_options_input(
+    back_or_select: bool,
+    is_down: bool,
+    x: bool,
+    has_advanced: bool,
+) -> OptionsInput {
+    if back_or_select && is_down {
+        OptionsInput::Close
+    } else if has_advanced && x && is_down {
+        OptionsInput::Advanced
+    } else {
+        OptionsInput::None
+    }
+}
+
+/// Whether the page of the options of a list closes on this press.
+pub fn list_options_input(back_or_select: bool, is_down: bool) -> bool {
+    back_or_select && is_down
 }
 
 const fn group(label: Label) -> Entry {
@@ -367,5 +405,41 @@ mod tests {
         for entry in Menu::Quit.entries(q::CAN_EXIT | q::CAN_SUSPEND) {
             assert!(!entry.question.text.is_empty(), "{:?}", entry.action);
         }
+    }
+}
+
+#[cfg(test)]
+mod input_tests {
+    use super::*;
+
+    #[test]
+    fn the_options_pages_close_and_open_the_advanced_page() {
+        assert_eq!(
+            game_options_input(true, true, false, false),
+            OptionsInput::Close
+        );
+        assert_eq!(
+            game_options_input(true, true, true, true),
+            OptionsInput::Close
+        );
+        assert_eq!(
+            game_options_input(false, true, true, true),
+            OptionsInput::Advanced
+        );
+        assert_eq!(
+            game_options_input(false, true, true, false),
+            OptionsInput::None
+        );
+        assert_eq!(
+            game_options_input(true, false, true, true),
+            OptionsInput::None
+        );
+        assert_eq!(
+            game_options_input(false, false, false, false),
+            OptionsInput::None
+        );
+        assert!(list_options_input(true, true));
+        assert!(!list_options_input(true, false));
+        assert!(!list_options_input(false, true));
     }
 }

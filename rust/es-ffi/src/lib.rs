@@ -230,6 +230,7 @@ mod theme_page;
 mod time;
 mod ui_finish;
 mod ui_mode;
+mod ui_more;
 mod uinput;
 mod unicode;
 mod uri;

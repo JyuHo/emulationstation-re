@@ -5,7 +5,9 @@
 
 #include "guis/GuiGameAchievements.h"
 #include "guis/GuiImageViewer.h"
+#include "es_rust_ui_more.h"
 #include "guis/GuiVideoViewer.h"
+#include "utils/RustText.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/StringUtil.h"
 
@@ -22,7 +24,7 @@ void GameActions::openMagazine(Window* window, FileData* game)
 void GameActions::openMap(Window* window, FileData* game)
 {
 	auto imagePath = game->getMetadata(MetaDataId::Map);
-	GuiImageViewer::showImage(window, imagePath, Utils::String::toLower(Utils::FileSystem::getExtension(imagePath)) != ".pdf");
+	GuiImageViewer::showImage(window, imagePath, es_game_actions_map_is_image(Utils::RustText::view(imagePath)));
 }
 
 void GameActions::openVideo(Window* window, FileData* game)

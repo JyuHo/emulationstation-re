@@ -2,6 +2,7 @@
 
 #include "LocaleES.h"
 #include "es_rust_online_versus.h"
+#include "es_rust_ui_more.h"
 
 #include <algorithm>
 #include <cstdint>
@@ -32,7 +33,8 @@ void GuiOnlineChallenges::drawRows(OnlineCanvas& canvas) const
 	for (size_t i = 0; i < std::min(most, visible.size()); i++)
 	{
 		const Row& row = mDetails.rows[visible[i]];
-		const OnlineArea line = { left, area.y + 96 + static_cast<float>(i) * 64, area.w - 80, 58 };
+		const EsOnlineArea placed = es_online_challenge_row_area(i);
+		const OnlineArea line = { placed.x, placed.y, placed.w, placed.h };
 		if (row.isPlayer)
 			canvas.fill(line, OnlineColor::AMBER);
 		const unsigned int color = row.isPlayer ? OnlineColor::GROUND : OnlineColor::LIGHT;
@@ -54,11 +56,11 @@ void GuiOnlineChallenges::drawResults(OnlineCanvas& canvas) const
 		{ _("My rank"), mDetails.rank.empty() ? "-" : mDetails.rank },
 		{ _("My games"), std::to_string(mDetails.runs.size()) },
 	};
-	float left = area.x + 40;
-	for (const auto& [name, value] : results)
+	for (size_t index = 0; index < results.size(); ++index)
 	{
+		const auto& [name, value] = results[index];
+		const float left = es_online_challenge_result_x(index);
 		canvas.text(name, { left, area.y + 40, 300, 42 }, { 30, OnlineColor::GREY });
 		canvas.text(value, { left, area.y + 88, 300, 90 }, { 64, OnlineColor::LIGHT, ALIGN_LEFT, true });
-		left += 345;
 	}
 }

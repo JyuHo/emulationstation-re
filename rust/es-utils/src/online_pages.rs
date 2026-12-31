@@ -1,6 +1,8 @@
 //! The pages of ES-ONLINE: avatars and colours of the profiles, the filters of genres, the home, the
 //! profile, the key and the states of the services.
 
+use crate::animation::mix_colors;
+use crate::online_versus::RankingFormat;
 use crate::settings_page::{tr, Label};
 use crate::text::{self, until_zero};
 use crate::theme_page::Shown;
@@ -499,6 +501,376 @@ pub fn message(message: Message) -> Label {
     }
 }
 
+/// A rectangle of an online page, in the 1920 x 1080 coordinates of `OnlineCanvas`.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[repr(C)]
+pub struct Area {
+    pub x: f32,
+    pub y: f32,
+    pub w: f32,
+    pub h: f32,
+}
+
+impl Area {
+    pub fn inside(self, margin: f32) -> Self {
+        Self {
+            x: self.x + margin,
+            y: self.y + margin,
+            w: self.w - 2.0 * margin,
+            h: self.h - 2.0 * margin,
+        }
+    }
+}
+
+fn between(closed: f32, open: f32, openness: f32) -> f32 {
+    closed + (open - closed) * openness
+}
+
+fn smooth(value: f32) -> f32 {
+    value * value * (3.0 - 2.0 * value)
+}
+
+pub const GROUND: u32 = 0x0B0C_10FF;
+
+/// How the details of a panel of the home are shown.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
+pub enum DetailsKind {
+    None,
+    Closed,
+    Open,
+}
+
+/// The place and the sizes of everything that one panel of the home draws.
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[repr(C)]
+pub struct HomePanel {
+    pub area: Area,
+    pub body: Area,
+    pub openness: f32,
+    pub shade: u32,
+    pub picture: Area,
+    pub margin: f32,
+    pub room: f32,
+    pub name: Area,
+    pub name_size: f32,
+    pub is_open: bool,
+    pub details_kind: DetailsKind,
+    pub details: Area,
+    pub details_size: f32,
+    pub waiting_shown: bool,
+    pub waiting_dot: Area,
+    pub waiting_text: Area,
+}
+
+/// The panels of the home of ES-ONLINE: the chosen one takes the most room, and every one fills the screen.
+pub fn home_panels(
+    screen: Area,
+    colors: &[u32],
+    openness: &[f32],
+    has_waiting: bool,
+) -> Vec<HomePanel> {
+    let count = colors.len().min(openness.len());
+    if count == 0 {
+        return Vec::new();
+    }
+    let widths: Vec<f32> = openness[..count]
+        .iter()
+        .map(|value| between(360.0, 840.0, smooth(*value)))
+        .collect();
+    let total: f32 = widths.iter().sum();
+    let ratio = screen.w / total;
+    let mut left = screen.x;
+    let mut panels = Vec::with_capacity(count);
+    for index in 0..count {
+        let width = widths[index] * ratio;
+        let area = Area {
+            x: left,
+            y: screen.y,
+            w: width,
+            h: screen.h,
+        };
+        left += width;
+        let value = smooth(openness[index]);
+        let shade = mix_colors(colors[index], GROUND, between(0.45, 0.0, value));
+        let floor = 690.0 - 30.0;
+        let body = Area {
+            x: area.x,
+            y: area.y,
+            w: area.w,
+            h: floor - area.y,
+        };
+        let picture_width = between(270.0, 640.0, value);
+        let picture_height = between(260.0, 400.0, value);
+        let picture = Area {
+            x: area.x + (area.w - picture_width) / 2.0,
+            y: floor - picture_height,
+            w: picture_width,
+            h: picture_height,
+        };
+        let margin = between(30.0, 80.0, value);
+        let room = area.w - 2.0 * margin;
+        let is_open = value > 0.5;
+        let name_size = if is_open { 110.0 } else { 46.0 };
+        let name = Area {
+            x: area.x + margin,
+            y: 690.0,
+            w: room,
+            h: if is_open { 130.0 } else { 60.0 },
+        };
+        let (details_kind, details, details_size) = if value == 0.0 {
+            (
+                DetailsKind::Closed,
+                Area {
+                    x: area.x + margin,
+                    y: 754.0,
+                    w: room,
+                    h: 90.0,
+                },
+                29.0,
+            )
+        } else if value == 1.0 {
+            (
+                DetailsKind::Open,
+                Area {
+                    x: area.x + margin,
+                    y: 828.0,
+                    w: room,
+                    h: 50.0,
+                },
+                38.0,
+            )
+        } else {
+            (DetailsKind::None, Area::default(), 0.0)
+        };
+        let waiting_shown = index == 0 && has_waiting && value == 1.0;
+        let waiting_dot = if waiting_shown {
+            Area {
+                x: area.x + margin,
+                y: 898.0,
+                w: 20.0,
+                h: 20.0,
+            }
+        } else {
+            Area::default()
+        };
+        let waiting_text = if waiting_shown {
+            Area {
+                x: area.x + margin + 36.0,
+                y: 886.0,
+                w: room - 36.0,
+                h: 44.0,
+            }
+        } else {
+            Area::default()
+        };
+        panels.push(HomePanel {
+            area,
+            body,
+            openness: value,
+            shade,
+            picture,
+            margin,
+            room,
+            name,
+            name_size,
+            is_open,
+            details_kind,
+            details,
+            details_size,
+            waiting_shown,
+            waiting_dot,
+            waiting_text,
+        });
+    }
+    panels
+}
+
+/// The place of the avatar `index` in the grid of the profile page.
+pub fn profile_avatar_area(index: usize) -> Area {
+    let column = (index % 4) as f32;
+    let line = (index / 4) as f32;
+    Area {
+        x: 720.0 + column * 284.0,
+        y: 150.0 + line * 234.0,
+        w: 268.0,
+        h: 220.0,
+    }
+}
+
+pub fn profile_avatar_sprite(index: usize) -> Area {
+    let area = profile_avatar_area(index);
+    Area {
+        x: area.x,
+        y: area.y + 14.0,
+        w: area.w,
+        h: 152.0,
+    }
+}
+
+pub fn profile_avatar_label(index: usize) -> Area {
+    let area = profile_avatar_area(index);
+    Area {
+        x: area.x + 10.0,
+        y: area.y + 168.0,
+        w: area.w - 20.0,
+        h: 46.0,
+    }
+}
+
+pub fn profile_color_area(index: usize) -> Area {
+    Area {
+        x: 890.0 + index as f32 * 100.0,
+        y: 866.0,
+        w: 80.0,
+        h: 64.0,
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[repr(C)]
+pub struct ColorAreas {
+    pub inner: Area,
+    pub frame: Area,
+}
+
+pub fn profile_color_areas(index: usize, is_chosen: bool) -> ColorAreas {
+    let area = profile_color_area(index);
+    ColorAreas {
+        inner: area.inside(if is_chosen { 2.0 } else { 0.0 }),
+        frame: area.inside(-6.0),
+    }
+}
+
+pub fn key_action_area(index: usize) -> Area {
+    Area {
+        x: 460.0,
+        y: 650.0 + index as f32 * 124.0,
+        w: 1000.0,
+        h: 108.0,
+    }
+}
+
+/// A line of the ranking of a game, `index` from the first one that is seen.
+pub fn ranking_line_area(index: usize) -> Area {
+    Area {
+        x: 80.0,
+        y: 170.0 + index as f32 * (84.0 + 10.0),
+        w: 1096.0,
+        h: 84.0,
+    }
+}
+
+pub fn ranking_place_format(missing: i64) -> RankingFormat {
+    if missing == 1 {
+        RankingFormat::MatchBeforeOne
+    } else {
+        RankingFormat::MatchBeforeMany
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
+pub enum ChallengeButton {
+    MissingGame,
+    Play,
+    Over,
+}
+
+pub fn challenge_button(has_game: bool, is_running: bool) -> ChallengeButton {
+    if !has_game {
+        ChallengeButton::MissingGame
+    } else if is_running {
+        ChallengeButton::Play
+    } else {
+        ChallengeButton::Over
+    }
+}
+
+pub fn challenge_row_area(index: usize) -> Area {
+    Area {
+        x: 790.0,
+        y: 170.0 + 96.0 + index as f32 * 64.0,
+        w: 1010.0,
+        h: 58.0,
+    }
+}
+
+pub fn challenge_result_x(index: usize) -> f32 {
+    790.0 + index as f32 * 345.0
+}
+
+/// The card of a game of the page of Versus, `place` from the first one that is seen.
+pub fn versus_card_area(place: usize) -> Area {
+    let column = (place % 3) as f32;
+    let line = (place / 3) as f32;
+    Area {
+        x: 80.0 + column * (352.0 + 20.0),
+        y: 170.0 + line * (362.0 + 20.0),
+        w: 352.0,
+        h: 362.0,
+    }
+}
+
+/// The action `index` of the list of the details of the page of Versus.
+pub fn versus_action_area(details: Area, index: usize, count: usize) -> Area {
+    let top = details.y + details.h - 24.0 - count as f32 * 111.0;
+    Area {
+        x: details.x + 40.0,
+        y: top + index as f32 * 111.0,
+        w: details.w - 80.0,
+        h: 101.0,
+    }
+}
+
+/// Whether a player who cannot change the settings sees the page of the services.
+pub fn services_allowed(is_kid: bool, is_kiosk: bool) -> bool {
+    !is_kid && !is_kiosk
+}
+
+/// What puts an online account in the name of the menu entry of the main menu.
+pub fn main_menu_marker(
+    online_enabled: bool,
+    achievements_menu: bool,
+    achievements_global: bool,
+    username: &[u8],
+) -> Vec<u8> {
+    let mut marker = if online_enabled {
+        b"o".to_vec()
+    } else {
+        Vec::new()
+    };
+    if achievements_menu && achievements_global {
+        marker.extend_from_slice(username);
+    }
+    marker
+}
+
+pub mod service_flag {
+    pub const ONLINE: u8 = 1;
+    pub const CHALLENGES: u8 = 2;
+    pub const ACHIEVEMENTS: u8 = 4;
+    pub const NETPLAY: u8 = 8;
+    pub const ROMM: u8 = 16;
+    pub const SCRAPER: u8 = 32;
+}
+
+/// Which accounts and services the page offers.
+pub fn services_mask(
+    has_achievements_script: bool,
+    has_netplay_script: bool,
+    netplay_activated: bool,
+) -> u8 {
+    let mut mask = service_flag::ONLINE | service_flag::CHALLENGES;
+    if has_achievements_script {
+        mask |= service_flag::ACHIEVEMENTS;
+    }
+    if netplay_activated && has_netplay_script {
+        mask |= service_flag::NETPLAY;
+    }
+    mask | service_flag::ROMM | service_flag::SCRAPER
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -752,5 +1124,218 @@ mod tests {
             message(Message::MissingName),
             tr("CHOOSE A NAME FIRST: 3 TO 12 LETTERS OR DIGITS.")
         );
+    }
+}
+
+#[cfg(test)]
+mod layout_tests {
+    use super::*;
+
+    const SCREEN: Area = Area {
+        x: 0.0,
+        y: 0.0,
+        w: 1920.0,
+        h: 1080.0,
+    };
+    const RED: u32 = 0xE23B_43FF;
+    const TEAL: u32 = 0x1FA8_9AFF;
+    const AMBER: u32 = 0xF2B8_4BFF;
+    const BLUE: u32 = 0x4F74_EEFF;
+
+    #[test]
+    fn the_home_panels_share_the_width_by_their_opening() {
+        let panels = home_panels(
+            SCREEN,
+            &[RED, TEAL, AMBER, BLUE],
+            &[1.0, 0.0, 0.0, 0.0],
+            true,
+        );
+        assert_eq!(panels.len(), 4);
+        // The open one takes 840 of 1920, the three closed ones share the rest equally
+        assert_eq!(panels[0].area.x, 0.0);
+        assert_eq!(panels[0].area.w, 1920.0 * 840.0 / (840.0 + 3.0 * 360.0));
+        assert_eq!(panels[0].area.y, 0.0);
+        assert_eq!(panels[0].area.h, 1080.0);
+        assert_eq!(panels[0].shade, RED);
+        assert_eq!(panels[0].body.h, 660.0);
+        assert_eq!(
+            panels[0].picture,
+            Area {
+                x: (panels[0].area.w - 640.0) / 2.0,
+                y: 260.0,
+                w: 640.0,
+                h: 400.0
+            }
+        );
+        assert_eq!(panels[0].margin, 80.0);
+        assert_eq!(panels[0].room, panels[0].area.w - 160.0);
+        assert_eq!(panels[0].name_size, 110.0);
+        assert!(panels[0].is_open);
+        assert_eq!(panels[0].details_kind, DetailsKind::Open);
+        assert_eq!(panels[0].details.y, 828.0);
+        assert!(panels[0].waiting_shown);
+        assert_eq!(panels[0].waiting_dot.y, 898.0);
+        assert!(!panels[1].waiting_shown);
+
+        let closed = &panels[1];
+        assert_eq!(closed.openness, 0.0);
+        assert_eq!(closed.details_kind, DetailsKind::Closed);
+        assert_eq!(closed.name_size, 46.0);
+        assert_eq!(closed.name.h, 60.0);
+        assert_eq!(closed.picture.w, 270.0);
+        assert_eq!(closed.picture.h, 260.0);
+        assert_eq!(closed.margin, 30.0);
+        assert_eq!(closed.details.y, 754.0);
+        assert_eq!(closed.shade, mix_colors(TEAL, GROUND, 0.45));
+        let sum: f32 = panels.iter().map(|panel| panel.area.w).sum();
+        assert!((sum - 1920.0).abs() < 0.01);
+    }
+
+    #[test]
+    fn a_panel_between_open_and_closed_hides_its_details() {
+        let panels = home_panels(SCREEN, &[RED, TEAL], &[0.5, 0.25], true);
+        assert_eq!(panels[0].openness, 0.5);
+        assert_eq!(panels[0].details_kind, DetailsKind::None);
+        assert!(!panels[0].is_open);
+        assert_eq!(panels[0].name_size, 46.0);
+        assert_eq!(panels[0].picture.w, 455.0);
+        assert_eq!(panels[0].margin, 55.0);
+        assert_eq!(panels[0].shade, mix_colors(RED, GROUND, 0.45 * 0.5));
+        assert!(!panels[0].waiting_shown);
+        assert_eq!(panels[1].openness, 0.25 * 0.25 * (3.0 - 0.5));
+        assert_eq!(panels[1].details_kind, DetailsKind::None);
+        assert!(home_panels(SCREEN, &[], &[], true).is_empty());
+        let no_waiting = home_panels(SCREEN, &[RED], &[1.0], false);
+        assert!(!no_waiting[0].waiting_shown);
+    }
+
+    #[test]
+    fn the_profile_grid_and_the_keys_keep_their_places() {
+        let first = profile_avatar_area(0);
+        assert_eq!(
+            (first.x, first.y, first.w, first.h),
+            (720.0, 150.0, 268.0, 220.0)
+        );
+        let last = profile_avatar_area(11);
+        assert_eq!((last.x, last.y), (720.0 + 3.0 * 284.0, 150.0 + 2.0 * 234.0));
+        assert_eq!(profile_avatar_sprite(5).y, last.y - 234.0 + 14.0);
+        assert_eq!(profile_avatar_label(0).x, 730.0);
+        assert_eq!(profile_avatar_label(0).w, 248.0);
+        let color = profile_color_area(2);
+        assert_eq!(
+            (color.x, color.y, color.w, color.h),
+            (1090.0, 866.0, 80.0, 64.0)
+        );
+        let chosen = profile_color_areas(2, true);
+        assert_eq!(chosen.inner.inside(0.0), color.inside(2.0));
+        assert_eq!(chosen.frame, color.inside(-6.0));
+        assert_eq!(profile_color_areas(2, false).inner, color);
+        assert_eq!(
+            key_action_area(2),
+            Area {
+                x: 460.0,
+                y: 898.0,
+                w: 1000.0,
+                h: 108.0
+            }
+        );
+    }
+
+    #[test]
+    fn the_ranking_challenges_and_versus_place_their_lines() {
+        assert_eq!(
+            ranking_line_area(3),
+            Area {
+                x: 80.0,
+                y: 170.0 + 3.0 * 94.0,
+                w: 1096.0,
+                h: 84.0
+            }
+        );
+        assert_eq!(ranking_place_format(1), RankingFormat::MatchBeforeOne);
+        assert_eq!(ranking_place_format(0), RankingFormat::MatchBeforeMany);
+        assert_eq!(ranking_place_format(2), RankingFormat::MatchBeforeMany);
+        assert_eq!(challenge_button(false, true), ChallengeButton::MissingGame);
+        assert_eq!(challenge_button(true, true), ChallengeButton::Play);
+        assert_eq!(challenge_button(true, false), ChallengeButton::Over);
+        assert_eq!(
+            challenge_row_area(2),
+            Area {
+                x: 790.0,
+                y: 394.0,
+                w: 1010.0,
+                h: 58.0
+            }
+        );
+        assert_eq!(challenge_result_x(2), 790.0 + 690.0);
+        assert_eq!(
+            versus_card_area(4),
+            Area {
+                x: 80.0 + 372.0,
+                y: 170.0 + 382.0,
+                w: 352.0,
+                h: 362.0
+            }
+        );
+        let details = Area {
+            x: 1210.0,
+            y: 170.0,
+            w: 630.0,
+            h: 744.0,
+        };
+        assert_eq!(
+            versus_action_area(details, 0, 2),
+            Area {
+                x: 1250.0,
+                y: 170.0 + 744.0 - 24.0 - 222.0,
+                w: 550.0,
+                h: 101.0
+            }
+        );
+        assert_eq!(
+            versus_action_area(details, 1, 2).y,
+            170.0 + 744.0 - 24.0 - 111.0
+        );
+    }
+
+    #[test]
+    fn the_services_follow_what_is_installed() {
+        assert!(services_allowed(false, false));
+        assert!(!services_allowed(true, false));
+        assert!(!services_allowed(false, true));
+        assert_eq!(
+            services_mask(false, false, false),
+            service_flag::ONLINE
+                | service_flag::CHALLENGES
+                | service_flag::ROMM
+                | service_flag::SCRAPER
+        );
+        assert_eq!(
+            services_mask(true, true, true),
+            service_flag::ONLINE
+                | service_flag::CHALLENGES
+                | service_flag::ACHIEVEMENTS
+                | service_flag::NETPLAY
+                | service_flag::ROMM
+                | service_flag::SCRAPER
+        );
+        assert_eq!(
+            services_mask(true, true, false),
+            service_flag::ONLINE
+                | service_flag::CHALLENGES
+                | service_flag::ACHIEVEMENTS
+                | service_flag::ROMM
+                | service_flag::SCRAPER
+        );
+    }
+
+    #[test]
+    fn the_main_menu_marker_has_the_two_accounts() {
+        assert_eq!(main_menu_marker(false, false, false, b"Ann"), b"");
+        assert_eq!(main_menu_marker(true, false, false, b"Ann"), b"o");
+        assert_eq!(main_menu_marker(false, true, false, b"Ann"), b"");
+        assert_eq!(main_menu_marker(false, true, true, b"Ann"), b"Ann");
+        assert_eq!(main_menu_marker(true, true, true, b"Ann"), b"oAnn");
+        assert_eq!(main_menu_marker(true, true, true, b""), b"o");
     }
 }

@@ -214,6 +214,11 @@ pub fn versus_back_closes(in_actions: bool, game_count: usize) -> bool {
     !(in_actions && game_count > 0)
 }
 
+/// The length in pixels of the bar of the time left to answer.
+pub fn opponent_bar_width(left: i32, patience: i32) -> f32 {
+    480.0 * left as f32 / patience as f32
+}
+
 /// An opponent asks to play: the time, the connection and the choice.
 pub const OPPONENT_PATIENCE: i32 = 25000;
 
@@ -575,6 +580,63 @@ pub fn versus_score_text(outcome: ScoreOutcome) -> Label {
     }
 }
 
+/// After a filter of genres, the same game stays chosen when it is shown, else the first one.
+pub fn versus_filtered_position(shown: &[usize], before: Option<usize>) -> usize {
+    before
+        .and_then(|before| shown.iter().position(|place| *place == before))
+        .unwrap_or(0)
+}
+
+/// The ranking is only for a duel with at least one game.
+pub fn versus_ranking_available(is_coop: bool, game_count: usize) -> bool {
+    !is_coop && game_count > 0
+}
+
+/// The page of a host only asks where the friend is for a core of RetroArch: Flycast goes through the server.
+pub fn host_needs_network_choice(is_flycast: bool) -> bool {
+    !is_flycast
+}
+
+/// Whether the host waits for the friend on the server, or starts the game at once on the same network.
+pub fn host_waits(is_flycast: bool, on_internet: bool) -> bool {
+    is_flycast || on_internet
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
+pub enum SearchOutcome {
+    None,
+    Play,
+    Error,
+    Refused,
+}
+
+pub fn search_outcome(has_match: bool, has_error: bool, is_refused: bool) -> SearchOutcome {
+    if has_match {
+        SearchOutcome::Play
+    } else if has_error {
+        SearchOutcome::Error
+    } else if is_refused {
+        SearchOutcome::Refused
+    } else {
+        SearchOutcome::None
+    }
+}
+
+/// Back cancels the search while it is held down.
+pub fn search_cancels(is_back: bool, is_down: bool) -> bool {
+    is_back && is_down
+}
+
+/// The remote search tells that there is no match when the server gives neither a match nor an error.
+pub fn join_needs_no_match_error(has_match: bool, has_error: bool) -> bool {
+    !has_match && !has_error
+}
+
+pub fn join_asks_question(question: &[u8]) -> bool {
+    !question.is_empty()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -862,5 +924,58 @@ mod tests {
             versus_score_text(ScoreOutcome::None),
             tr("No match was played until its end.")
         );
+    }
+}
+
+#[cfg(test)]
+mod page_tests {
+    use super::*;
+
+    #[test]
+    fn the_filter_keeps_the_game_or_takes_the_first() {
+        assert_eq!(versus_filtered_position(&[2, 5, 1], Some(5)), 1);
+        assert_eq!(versus_filtered_position(&[2, 5, 1], Some(9)), 0);
+        assert_eq!(versus_filtered_position(&[], Some(5)), 0);
+        assert_eq!(versus_filtered_position(&[4], None), 0);
+        assert!(versus_ranking_available(false, 2));
+        assert!(!versus_ranking_available(true, 2));
+        assert!(!versus_ranking_available(false, 0));
+    }
+
+    #[test]
+    fn the_host_chooses_between_the_server_and_the_network() {
+        assert!(host_needs_network_choice(false) && !host_needs_network_choice(true));
+        assert!(host_waits(true, false));
+        assert!(host_waits(false, true));
+        assert!(!host_waits(false, false));
+    }
+
+    #[test]
+    fn a_search_ends_with_a_match_an_error_or_a_refusal() {
+        assert_eq!(search_outcome(true, true, true), SearchOutcome::Play);
+        assert_eq!(search_outcome(false, true, true), SearchOutcome::Error);
+        assert_eq!(search_outcome(false, false, true), SearchOutcome::Refused);
+        assert_eq!(search_outcome(false, false, false), SearchOutcome::None);
+        assert!(search_cancels(true, true));
+        assert!(!search_cancels(true, false));
+        assert!(!search_cancels(false, true));
+        assert!(join_needs_no_match_error(false, false));
+        assert!(!join_needs_no_match_error(true, false));
+        assert!(!join_needs_no_match_error(false, true));
+        assert!(join_asks_question(b"Different files"));
+        assert!(!join_asks_question(b""));
+    }
+}
+
+#[cfg(test)]
+mod timer_tests {
+    use super::*;
+
+    #[test]
+    fn the_time_left_fills_the_bar() {
+        assert_eq!(opponent_bar_width(25000, 25000), 480.0);
+        assert_eq!(opponent_bar_width(0, 25000), 0.0);
+        assert_eq!(opponent_bar_width(12500, 25000), 240.0);
+        assert_eq!(opponent_bar_width(1000, 5000), 96.0);
     }
 }

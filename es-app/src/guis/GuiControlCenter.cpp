@@ -5,6 +5,7 @@
 #include "ThemeData.h"
 #include "components/ImageComponent.h"
 #include "components/TextComponent.h"
+#include "es_rust_ui_more.h"
 #include "guis/GuiControlCenterColors.h"
 #include "renderers/Renderer.h"
 #include "guis/SettingsRow.h"
@@ -60,8 +61,11 @@ void GuiControlCenter::addRows()
 		return MainRow{ makeText(this, mWindow, label, theme->Text.font, theme->Text.color), value, labelShare, valueColor };
 	};
 	const unsigned int color = theme->Text.color;
-	mMainRows = { makeRow(_("VOLUME"), 0.6f, color), makeRow(_("SAVE STATES"), 0.75f, ControlCenterColors::dim()),
-		makeRow(_("SHORTCUTS"), 1.0f, color), makeRow(_("QUIT GAME"), 1.0f, color), makeRow(_("RESUME"), 1.0f, color) };
+	std::vector<EsControlCenterMainRow> rows;
+	es_control_center_main_rows(&rows, [](void* out, const EsControlCenterMainRow* row)
+	    { static_cast<std::vector<EsControlCenterMainRow>*>(out)->push_back(*row); });
+	for (size_t i = 0; i < rows.size() && i < mMainRows.size(); ++i)
+		mMainRows[i] = makeRow(settingsRowText(rows[i].label), rows[i].share, rows[i].isDim ? ControlCenterColors::dim() : color);
 
 	for (auto& row : mSaveRows)
 		row = { makeText(this, mWindow, "", theme->TextSmall.font, color), makeImage(this, mWindow) };

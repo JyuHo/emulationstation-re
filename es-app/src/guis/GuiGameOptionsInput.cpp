@@ -1,6 +1,7 @@
 #include "guis/GuiGameOptions.h"
 
 #include "LocaleES.h"
+#include "es_rust_ui_more.h"
 #include "guis/GuiMenu.h"
 #include "views/ViewController.h"
 #include "views/gamelist/IGameListView.h"
@@ -9,13 +10,15 @@
 // when the system exposes them.
 bool GuiGameOptions::input(InputConfig* config, Input input)
 {
-	if ((config->isMappedTo(BUTTON_BACK, input) || config->isMappedTo("select", input)) && input.value)
+	const EsOptionsInput action = es_game_options_input(config->isMappedTo(BUTTON_BACK, input) || config->isMappedTo("select", input), input.value != 0,
+	    config->isMappedTo("x", input), mHasAdvancedGameOptions);
+	if (action == EsOptionsInput::Close)
 	{
 		close();
 		return true;
 	}
 
-	if (mHasAdvancedGameOptions && config->isMappedTo("x", input) && input.value)
+	if (action == EsOptionsInput::Advanced)
 	{
 		GuiMenu::popGameConfigurationGui(mWindow, mGame);
 		close();

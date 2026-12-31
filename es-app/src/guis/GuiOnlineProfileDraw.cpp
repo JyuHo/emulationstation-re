@@ -1,6 +1,15 @@
 #include "guis/GuiOnlineProfile.h"
 
 #include "LocaleES.h"
+#include "es_rust_ui_more.h"
+
+namespace
+{
+	OnlineArea toArea(const EsOnlineArea& area)
+	{
+		return { area.x, area.y, area.w, area.h };
+	}
+}   // namespace
 
 // How the page of the profile looks
 void GuiOnlineProfile::draw(OnlineCanvas& canvas)
@@ -47,17 +56,16 @@ void GuiOnlineProfile::drawCard(OnlineCanvas& canvas)
 
 void GuiOnlineProfile::drawAvatars(OnlineCanvas& canvas)
 {
-	constexpr size_t columns = 4;
 	for (size_t i = 0; i < mAvatars.size(); i++)
 	{
-		const OnlineArea area = { 720 + static_cast<float>(i % columns) * 284, 150 + static_cast<float>(i / columns) * 234, 268, 220 };
+		const OnlineArea area = toArea(es_online_profile_avatar_area(i));
 		const bool isChosen = i == mDraft.avatar;
 		const bool isHere = isChosen && mPlace == Place::Avatars;
 		canvas.card(area, isHere ? OnlineColor::AMBER : (isChosen ? OnlineColor::LIGHT : OnlineColor::CARD));
 		OnlineProfile shown;
 		shown.avatar = i;
-		canvas.sprite(shown.avatarFile(), { area.x, area.y + 14, area.w, 152 });
-		canvas.text(mAvatars[i], { area.x + 10, area.y + 168, area.w - 20, 46 }, { 28, isChosen ? OnlineColor::GROUND : OnlineColor::LIGHT, ALIGN_CENTER, true });
+		canvas.sprite(shown.avatarFile(), toArea(es_online_profile_avatar_sprite(i)));
+		canvas.text(mAvatars[i], toArea(es_online_profile_avatar_label(i)), { 28, isChosen ? OnlineColor::GROUND : OnlineColor::LIGHT, ALIGN_CENTER, true });
 		onClick(area, [this, i]
 		    {
 			    mDraft.avatar = i;
@@ -72,10 +80,12 @@ void GuiOnlineProfile::drawColors(OnlineCanvas& canvas)
 	{
 		OnlineProfile shown;
 		shown.color = i;
-		const OnlineArea area = { 890 + static_cast<float>(i) * 100, 866, 80, 64 };
-		if (i == mDraft.color)
-			canvas.fill(area.inside(-6), mPlace == Place::Colors ? OnlineColor::AMBER : OnlineColor::LIGHT);
-		canvas.fill(area.inside(i == mDraft.color ? 2 : 0), shown.background());
+		const bool isChosen = i == mDraft.color;
+		const OnlineArea area = toArea(es_online_profile_color_area(i));
+		const EsOnlineColorAreas areas = es_online_profile_color_areas(i, isChosen);
+		if (isChosen)
+			canvas.fill(toArea(areas.frame), mPlace == Place::Colors ? OnlineColor::AMBER : OnlineColor::LIGHT);
+		canvas.fill(toArea(areas.inner), shown.background());
 		onClick(area, [this, i]
 		    {
 			    mDraft.color = i;

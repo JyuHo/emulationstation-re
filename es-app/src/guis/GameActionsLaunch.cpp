@@ -6,9 +6,11 @@
 #include "LocaleES.h"
 #include "SystemConf.h"
 #include "components/SwitchComponent.h"
+#include "es_rust_ui_more.h"
 #include "guis/GuiMsgBox.h"
 #include "guis/GuiSaveState.h"
 #include "guis/GuiSettings.h"
+#include "utils/RustText.h"
 #include "views/ViewController.h"
 
 void GameActions::openSaveStates(Window* window, FileData* game)
@@ -32,7 +34,7 @@ void GameActions::openNetplay(Window* window, FileData* game)
 	msgBox->addGroup(_("START GAME"));
 	msgBox->addEntry(_U("\uF144 ") + _("HOST A NETPLAY GAME"), false, [window, msgBox, game]
 	    {
-		if (ApiSystem::getInstance()->getIpAddress() == "NOT CONNECTED")
+		if (!es_game_actions_netplay_connected(Utils::RustText::view(ApiSystem::getInstance()->getIpAddress())))
 		{
 			window->pushGui(new GuiMsgBox(window, _("YOU ARE NOT CONNECTED TO A NETWORK"), _("OK"), nullptr));
 			return;

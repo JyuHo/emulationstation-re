@@ -7,6 +7,7 @@
 #include "SystemData.h"
 #include "ThemeData.h"
 #include "Window.h"
+#include "es_rust_ui_more.h"
 #include "guis/GuiChallengesSettings.h"
 #include "guis/GuiMenu.h"
 #include "guis/GuiNetPlaySettings.h"
@@ -15,6 +16,7 @@
 #include "guis/GuiRommSettings.h"
 #include "guis/GuiScraperAccounts.h"
 #include "online/ServiceState.h"
+#include "utils/RustText.h"
 #include "views/UIModeController.h"
 
 namespace
@@ -23,8 +25,10 @@ namespace
 	std::string shownInMainMenu()
 	{
 		Settings* settings = Settings::getInstance();
-		const bool hasAchievements = settings->getBool("RetroachievementsMenuitem") && SystemConf::getInstance()->getBool("global.retroachievements");
-		return std::string(settings->getBool("OnlineMenuitem") ? "o" : "") + (hasAchievements ? SystemConf::getInstance()->get("global.retroachievements.username") : "");
+		std::string marker;
+		es_online_main_menu_marker(settings->getBool("OnlineMenuitem"), settings->getBool("RetroachievementsMenuitem"), SystemConf::getInstance()->getBool("global.retroachievements"),
+		    Utils::RustText::view(SystemConf::getInstance()->get("global.retroachievements.username")), &marker, Utils::RustText::append);
+		return marker;
 	}
 
 	void rebuildMainMenu(Window* window)
@@ -42,7 +46,7 @@ namespace
 bool GuiOnlineServices::isAllowed()
 {
 	UIModeController* mode = UIModeController::getInstance();
-	return !mode->isUIModeKid() && !mode->isUIModeKiosk();
+	return es_online_services_allowed(mode->isUIModeKid(), mode->isUIModeKiosk());
 }
 
 std::string GuiOnlineServices::icon(const std::string& name)
@@ -68,11 +72,12 @@ void GuiOnlineServices::addServices()
 		{ mWindow->pushGui(new Page(mWindow)); };
 	};
 	ApiSystem* api = ApiSystem::getInstance();
+	const uint8_t services = es_online_services_mask(api->isScriptingSupported(ApiSystem::RETROACHIVEMENTS), api->isScriptingSupported(ApiSystem::NETPLAY), SystemData::isNetplayActivated());
 	addService({ "ES-ONLINE", icon("iconOnline"), ServiceState::online, page(std::type_identity<GuiOnlineSettings>()) });
 	addService({ _("CHALLENGES"), "iconGames", ServiceState::challenges, page(std::type_identity<GuiChallengesSettings>()) });
-	if (api->isScriptingSupported(ApiSystem::RETROACHIVEMENTS))
+	if (services & ES_ONLINE_SERVICE_ACHIEVEMENTS)
 		addService({ _("RETROACHIEVEMENTS"), "iconRetroachievements", ServiceState::achievements, page(std::type_identity<GuiRetroAchievementsSettings>()) });
-	if (SystemData::isNetplayActivated() && api->isScriptingSupported(ApiSystem::NETPLAY))
+	if (services & ES_ONLINE_SERVICE_NETPLAY)
 		addService({ _("NETPLAY"), "iconNetwork", ServiceState::netplay, page(std::type_identity<GuiNetPlaySettings>()) });
 	addService({ _("ROMM"), icon(), ServiceState::romm, page(std::type_identity<GuiRommSettings>()) });
 	addService({ _("SCRAPER"), "iconScraper", GuiScraperAccounts::state, page(std::type_identity<GuiScraperAccounts>()) });

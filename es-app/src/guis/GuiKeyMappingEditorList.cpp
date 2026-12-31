@@ -6,6 +6,8 @@
 #include "guis/GuiKeyboardLayout.h"
 #include "LocaleES.h"
 #include "ThemeData.h"
+#include "es_rust_ui_more.h"
+#include "guis/SettingsRow.h"
 #include "utils/RustText.h"
 #include "utils/StringUtil.h"
 
@@ -55,7 +57,7 @@ static KeyMappingEditorSigns signsOf(const EsKeyRow& row)
 
 void GuiKeyMappingEditor::addRow(const EsKeyRow& row, bool& hasCombinations)
 {
-	if (row.count > 1 && mEditable && !hasCombinations)
+	if (es_key_starts_combinations(row.count, mEditable, hasCombinations))
 	{
 		mList->addGroup(_("COMBINATIONS"));
 		hasCombinations = true;
@@ -100,7 +102,8 @@ void GuiKeyMappingEditor::follow(bool isChanged)
 void GuiKeyMappingEditor::addMouseRow()
 {
 	const std::string stick = mMapping.getMouseMapping(mPlayer);
-	if (!mEditable && stick.empty())
+	const EsKeyMouseRow mode = es_key_mouse_row(mEditable, Utils::RustText::view(stick));
+	if (mode == EsKeyMouseRow::Hidden)
 		return;
 
 	mList->addGroup(_("MOUSE CURSOR"));
@@ -109,13 +112,11 @@ void GuiKeyMappingEditor::addMouseRow()
 	ComponentListRow row;
 	row.addElement(std::make_shared<TextComponent>(mWindow, _("EMULATE MOUSE CURSOR"), theme->Text.font, theme->Text.color), true);
 
-	if (mEditable)
+	if (mode == EsKeyMouseRow::Choice)
 	{
 		auto choice = std::make_shared<OptionListComponent<std::string>>(mWindow, _("EMULATE MOUSE CURSOR"));
-		choice->addRange({ { _("NO"), "" },
-		                     { _("LEFT ANALOG STICK"), "joystick1" },
-		                     { _("RIGHT ANALOG STICK"), "joystick2" } },
-		    stick);
+		es_key_mouse_choices(Utils::RustText::view(stick), choice.get(), [](void* out, EsRowLabel label, EsText value, bool isChosen)
+		    { static_cast<OptionListComponent<std::string>*>(out)->add(settingsRowText(label), Utils::RustText::text(value), isChosen); });
 		row.addElement(choice, false);
 		mList->addRow(row);
 		choice->setSelectedChangedCallback([this](const std::string& name)
@@ -130,7 +131,7 @@ void GuiKeyMappingEditor::addMouseRow()
 		return;
 	}
 
-	auto name = std::make_shared<TextComponent>(mWindow, stick == "joystick1" ? _("LEFT ANALOG STICK") : _("RIGHT ANALOG STICK"), theme->Text.font, theme->Text.color);
+	auto name = std::make_shared<TextComponent>(mWindow, settingsRowText(es_key_mouse_text(Utils::RustText::view(stick))), theme->Text.font, theme->Text.color);
 	name->setPadding(Vector4f(0, 0, Renderer::getScreenWidth() * 0.01f, 0));
 	row.addElement(name, false);
 	mList->addRow(row);

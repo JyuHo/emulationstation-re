@@ -2,37 +2,30 @@
 
 #include "LocaleES.h"
 #include "ThemeData.h"
+#include "es_rust_ui_more.h"
+#include "guis/SettingsRow.h"
+#include "utils/RustText.h"
+#include "utils/RustTexts.h"
 #include "views/gamelist/IGameListView.h"
+
+#include <vector>
 
 // The list exists even when its row is not shown: the style is read again when the page closes
 void GuiGamelistOptions::setupViewStyles()
 {
 	// GameList view style
 	mViewMode = std::make_shared<OptionListComponent<std::string>>(mWindow, _("GAMELIST VIEW STYLE"), false);
-	std::vector<std::pair<std::string, std::string>> styles;
-	styles.push_back(std::pair<std::string, std::string>("automatic", _("automatic")));
 
-	auto mViews = mSystem->getTheme()->getViewsOfTheme();
+	const auto mViews = mSystem->getTheme()->getViewsOfTheme();
+	std::vector<EsGameListViewText> views;
+	views.reserve(mViews.size());
+	for (const auto& [name, label] : mViews)
+		views.push_back({ Utils::RustText::view(name), Utils::RustText::view(label) });
 
-	for (auto it = mViews.cbegin(); it != mViews.cend(); ++it)
-	{
-		if (it->first == "basic" || it->first == "detailed" || it->first == "grid")
-			styles.push_back(std::pair<std::string, std::string>(it->first, _(it->first.c_str())));
-		else
-			styles.push_back(*it);
-	}
-
-	std::string viewMode = mSystem->getSystemViewMode();
-
-	bool found = false;
-	for (auto it = styles.cbegin(); it != styles.cend(); it++)
-	{
-		bool sel = (viewMode.empty() && it->first == "automatic") || viewMode == it->first;
-		if (sel)
-			found = true;
-
-		mViewMode->add(it->second, it->first, sel);
-	}
+	const std::string viewMode = mSystem->getSystemViewMode();
+	const bool found = es_game_list_styles(views.data(), views.size(), Utils::RustText::view(viewMode), mViewMode.get(),
+	    [](void* out, const EsGameListStyle* style)
+	    { static_cast<OptionListComponent<std::string>*>(out)->add(settingsRowText(style->label), Utils::RustText::text(style->value), style->isChosen); });
 
 	if (!found)
 		mViewMode->selectFirstItem();

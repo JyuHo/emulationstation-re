@@ -1,6 +1,7 @@
 #include "challenges/Challenge.h"
 
 #include "es_rust.h"
+#include "es_rust_ui_more.h"
 #include "utils/RustText.h"
 
 #include <format>
@@ -78,10 +79,9 @@ Challenge::State Challenge::state(int64_t& days) const
 
 std::string Challenge::show(int64_t score) const
 {
-	if (!isTimed)
-		return std::to_string(score);
-
-	return std::format("{}'{:02}\"{:02}", score / 6000, score / 100 % 60, score % 100);
+	std::string result;
+	es_challenge_show_text(isTimed, score, &result, RustText::append);
+	return result;
 }
 
 std::vector<ChallengeRun> ChallengeHistory::runs(const std::string& challengeId, bool isTimed) const

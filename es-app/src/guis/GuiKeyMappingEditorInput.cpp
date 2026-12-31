@@ -5,7 +5,10 @@
 #include "guis/GuiTextEditPopup.h"
 #include "guis/GuiTextEditPopupKeyboard.h"
 #include "LocaleES.h"
+#include "guis/SettingsRow.h"
+#include "utils/RustText.h"
 #include "views/ViewController.h"
+#include "es_rust_ui_more.h"
 
 bool GuiKeyMappingEditor::input(InputConfig* config, Input input)
 {
@@ -65,14 +68,7 @@ void GuiKeyMappingEditor::editDescription(const std::string& buttons)
 std::vector<HelpPrompt> GuiKeyMappingEditor::getHelpPrompts()
 {
 	std::vector<HelpPrompt> prompts;
-	prompts.push_back(HelpPrompt(BUTTON_BACK, _("BACK")));
-	prompts.push_back(HelpPrompt("start", _("SAVE")));
-
-	if (mList->size() > 0 && !mList->getSelected().empty())
-	{
-		prompts.push_back(HelpPrompt("x", _("DELETE MAPPING")));
-		prompts.push_back(HelpPrompt("y", _("EDIT DESCRIPTION")));
-	}
-
+	es_key_help_prompts(mList->size() > 0 && !mList->getSelected().empty(), &prompts, [](void* out, EsText button, EsRowLabel label)
+	    { static_cast<std::vector<HelpPrompt>*>(out)->emplace_back(Utils::RustText::text(button), settingsRowText(label)); });
 	return prompts;
 }

@@ -4,6 +4,7 @@
 #include "InputConfig.h"
 #include "LocaleES.h"
 #include "Window.h"
+#include "es_rust_ui_more.h"
 #include "guis/GuiVersus.h"
 #include "versus/VersusWait.h"
 
@@ -18,14 +19,20 @@ GuiVersusSearch::GuiVersusSearch(Window* window, const std::shared_ptr<const Ver
 	          return result; },
           [window, versus, game](const Result& result)
           {
-	          if (result.match != nullptr)
-		          GuiVersus::play(window, game, result.match);
-	          else if (!result.error.empty())
-		          GuiVersus::showError(window, result.error);
-	          else if (result.isRefused)
+	          switch (es_versus_search_outcome(result.match != nullptr, !result.error.empty(), result.isRefused))
 	          {
+	          case EsVersusSearchOutcome::Play:
+		          GuiVersus::play(window, game, result.match);
+		          break;
+	          case EsVersusSearchOutcome::Error:
+		          GuiVersus::showError(window, result.error);
+		          break;
+	          case EsVersusSearchOutcome::Refused:
 		          window->displayNotificationMessage(_("The other player did not accept. ES looks for another one."));
 		          VersusWait::start(window, versus, game);
+		          break;
+	          case EsVersusSearchOutcome::None:
+		          break;
 	          } }),
       mIsCancelled(isCancelled)
 {
@@ -38,7 +45,7 @@ void GuiVersusSearch::open(Window* window, const std::shared_ptr<const Versus>& 
 
 bool GuiVersusSearch::input(InputConfig* config, Input input)
 {
-	if (input.value != 0 && config->isMappedTo(BUTTON_BACK, input))
+	if (es_versus_search_cancels(config->isMappedTo(BUTTON_BACK, input), input.value != 0))
 	{
 		setText(_("PLEASE WAIT"));
 		mIsCancelled->store(true);   // the page closes when the search has stopped

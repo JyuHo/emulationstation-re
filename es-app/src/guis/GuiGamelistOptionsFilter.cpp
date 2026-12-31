@@ -4,6 +4,7 @@
 #include "LocaleES.h"
 #include "Settings.h"
 #include "ThemeData.h"
+#include "es_rust_ui_more.h"
 #include "components/ImageComponent.h"
 #include "components/TextComponent.h"
 #include "guis/GuiGamelistFilter.h"
@@ -56,7 +57,7 @@ void GuiGamelistOptions::addTextFilterToMenu()
 			mFiltersChanged = true;
 
 			index->setTextFilter(newVal);
-			if (!index->isFiltered())
+			if (es_gamelist_filter_removes_index(index->isFiltered()))
 				mSystem->deleteIndex();
 
 			delete this;

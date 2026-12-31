@@ -2,11 +2,14 @@
 
 #include "CollectionSystemManager.h"
 #include "LocaleES.h"
+#include "es_rust_collections_page.h"
 #include "Settings.h"
 #include "guis/GuiGamelistFilter.h"
 #include "guis/GuiMsgBox.h"
 #include "guis/GuiTextEditPopup.h"
 #include "guis/GuiTextEditPopupKeyboard.h"
+#include "utils/RustText.h"
+#include "utils/RustTexts.h"
 #include "utils/StringUtil.h"
 #include "views/ViewController.h"
 #include "Window.h"
@@ -45,8 +48,8 @@ void GuiGamelistOptions::createCollection(const std::string& inName)
 {
 	std::string name = CollectionSystemManager::get()->getValidNewCollectionName(inName);
 
-	std::string setting = Settings::getInstance()->getString("CollectionSystemsCustom");
-	setting = setting.empty() ? name : setting + "," + name;
+	std::string setting;
+	es_collections_appended(Utils::RustText::view(Settings::getInstance()->getString("CollectionSystemsCustom")), Utils::RustText::view(name), &setting, Utils::RustText::append);
 	Settings::getInstance()->setString("CollectionSystemsCustom", setting);
 
 	CollectionFilter cf;

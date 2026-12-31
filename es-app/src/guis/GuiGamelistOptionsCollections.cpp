@@ -2,7 +2,8 @@
 
 #include "CollectionSystemManager.h"
 #include "LocaleES.h"
-#include "SystemData.h"
+#include "es_rust_ui_more.h"
+#include "utils/RustText.h"
 #include "views/gamelist/IGameListView.h"
 
 // The entry says which filters make the collection
@@ -24,17 +25,14 @@ void GuiGamelistOptions::addCollectionFilters()
 std::string GuiGamelistOptions::getCustomCollectionName()
 {
 	std::string editingSystem = mSystem->getName();
-
-	// need to check if we're editing the collections bundle, as we will want to edit the selected collection within
 	if (editingSystem == CollectionSystemManager::get()->getCustomCollectionsBundle()->getName())
 	{
 		FileData* file = getGamelist()->getCursor();
-		// do we have the cursor on a specific collection?
-		if (file->getType() == FOLDER)
-			return file->getName();
-
-		return file->getSystem()->getName();
+		const bool folder = file->getType() == FOLDER;
+		std::string result;
+		es_custom_collection_name(Utils::RustText::view(editingSystem), Utils::RustText::view(CollectionSystemManager::get()->getCustomCollectionsBundle()->getName()), folder,
+		    Utils::RustText::view(file->getName()), Utils::RustText::view(folder ? "" : file->getSystem()->getName()), &result, Utils::RustText::append);
+		return result;
 	}
-
 	return editingSystem;
 }

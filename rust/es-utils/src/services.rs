@@ -246,6 +246,15 @@ pub fn keyboard_setting<'a>(text: &'a [u8], name: &[u8]) -> &'a [u8] {
     &value[..position(value, b',').unwrap_or(value.len())]
 }
 
+/// The chosen row of a list of services after it is made again: its place if it still exists, else none.
+pub fn kept_cursor(cursor: i32, count: usize) -> i32 {
+    if cursor >= 0 && (cursor as usize) < count {
+        cursor
+    } else {
+        -1
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -302,5 +311,19 @@ mod tests {
             keyboard_setting(b"  X11 Layout: fr,us\n", b"X11 Layout"),
             b"fr"
         );
+    }
+}
+
+#[cfg(test)]
+mod list_cursor_tests {
+    use super::*;
+
+    #[test]
+    fn the_chosen_service_stays_chosen() {
+        assert_eq!(kept_cursor(0, 1), 0);
+        assert_eq!(kept_cursor(2, 4), 2);
+        assert_eq!(kept_cursor(4, 4), -1);
+        assert_eq!(kept_cursor(-1, 4), -1);
+        assert_eq!(kept_cursor(0, 0), -1);
     }
 }

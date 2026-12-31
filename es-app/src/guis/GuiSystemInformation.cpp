@@ -6,6 +6,7 @@
 #include "ThemeData.h"
 #include "components/ComponentList.h"
 #include "components/TextComponent.h"
+#include "es_rust_ui_more.h"
 #include "guis/SystemInformationRows.h"
 #include "renderers/Renderer.h"
 #include "resources/Font.h"
@@ -23,7 +24,7 @@ namespace
 
 		// A long value has its own lines, or it would cover the name
 		const float width = font->sizeText(name + "  " + value).x();
-		if (width > page.getMenu().getSize().x() - COMPONENT_LIST_ROW_PADDING)
+		if (es_system_information_own_lines(width, page.getMenu().getSize().x()))
 			page.addWithDescription(name, value, nullptr);
 		else
 			page.addWithLabel(name, std::make_shared<TextComponent>(window, value, font, isWarning ? 0xFF0000FF : theme->Text.color));

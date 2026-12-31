@@ -2,6 +2,7 @@
 #include "guis/GuiKeyMappingEditorMetrics.h"
 #include "components/MenuComponent.h"
 #include "renderers/Renderer.h"
+#include "es_rust_ui_more.h"
 
 void GuiKeyMappingEditor::onSizeChanged()
 {
@@ -13,28 +14,21 @@ void GuiKeyMappingEditor::onSizeChanged()
 
 	const float titleHeight = mTitle->getFont()->getLetterHeight();
 	const float subtitleHeight = mSubtitle->getFont()->getLetterHeight();
-	const float titleSubtitleSpacing = mSize.y() * 0.03f;
+	const EsKeyPageRows rows = es_key_page_rows(Renderer::getScreenHeight(), mSize.y(), titleHeight, subtitleHeight,
+	    mTabs->size() != 0, mButtonGrid->getSize().y());
 
-	mGrid.setRowHeight(0, titleHeight + titleSubtitleSpacing + subtitleHeight + TITLE_VERT_PADDING);
+	mGrid.setRowHeight(0, rows.first);
+	mGrid.setRowHeight(1, rows.tabs);
+	mGrid.setRowHeight(3, rows.buttons);
 
-	if (mTabs->size() == 0)
-		mGrid.setRowHeight(1, 0.00001f);
-	else
-		mGrid.setRowHeight(1, titleHeight + titleSubtitleSpacing);
-
-	mGrid.setRowHeight(3, mButtonGrid->getSize().y());
-
-	mHeaderGrid->setRowHeight(1, titleHeight);
-	mHeaderGrid->setRowHeight(2, titleSubtitleSpacing);
-	mHeaderGrid->setRowHeight(3, subtitleHeight);
+	mHeaderGrid->setRowHeight(1, rows.title);
+	mHeaderGrid->setRowHeight(2, rows.spacing);
+	mHeaderGrid->setRowHeight(3, rows.subtitle);
 }
 
 void GuiKeyMappingEditor::centerWindow()
 {
-	if (Renderer::ScreenSettings::fullScreenMenus())
-		setSize(Renderer::getScreenWidth(), Renderer::getScreenHeight());
-	else
-		setSize(WINDOW_WIDTH, Renderer::getScreenHeight() * 0.875f);
-
-	setPosition((Renderer::getScreenWidth() - getSize().x()) / 2, (Renderer::getScreenHeight() - getSize().y()) / 2);
+	const EsKeyPage page = es_key_page(Renderer::getScreenWidth(), Renderer::getScreenHeight(), Renderer::ScreenSettings::fullScreenMenus());
+	setSize(page.width, page.height);
+	setPosition(page.x, page.y);
 }

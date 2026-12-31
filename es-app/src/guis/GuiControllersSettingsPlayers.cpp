@@ -6,6 +6,7 @@
 #include "Settings.h"
 #include "components/OptionListComponent.h"
 #include "es_rust.h"
+#include "es_rust_ui_more.h"
 #include "utils/RustText.h"
 #include "utils/StringUtil.h"
 
@@ -26,7 +27,9 @@ namespace
 
 	std::string settingOf(int player, const char* field)
 	{
-		return "INPUT P" + std::to_string(player + 1) + field;
+		std::string key;
+		es_controller_pad_setting_key(player, Utils::RustText::view(std::string_view(field)), &key, Utils::RustText::append);
+		return key;
 	}
 
 	Pad chosenPad(int player)
@@ -43,7 +46,11 @@ namespace
 		settings->setString(settingOf(player, "GUID"), pad.guid);
 	}
 
-	const Pad NO_PAD = { "", "DEFAULT", "" };
+	Pad noPad()
+	{
+		return { "", Utils::RustText::text(es_controller_default_pad_name()), "" };
+	}
+
 	constexpr int IS_DEFAULT = 0, IS_MISSING = -1;   // or the place of the pad, from 1
 
 	// The place of the pad that each player chose, or -1: the same as the ones a game gets
@@ -73,7 +80,9 @@ void GuiControllersSettings::addPlayers()
 	for (InputConfig* config : InputManager::getInstance()->getInputConfigs())
 	{
 		pads.push_back({ config->getSortDevicePath(), config->getDeviceName(), config->getDeviceGUIDString() });
-		labels.push_back("#" + std::to_string(config->getDeviceIndex()) + " " + config->getDeviceName());
+		std::string label;
+		es_controller_pad_label(config->getDeviceIndex(), Utils::RustText::view(config->getDeviceName()), &label, Utils::RustText::append);
+		labels.push_back(label);
 	}
 	const auto places = placesOf(pads);
 
@@ -83,12 +92,15 @@ void GuiControllersSettings::addPlayers()
 	{
 		const std::string label = Utils::String::format(_("P%i'S CONTROLLER").c_str(), player + 1);
 		const std::string chosen = chosenPad(player).name;
-		const bool isMissing = places[player] < 0 && !chosen.empty() && chosen != NO_PAD.name;
+		const bool isMissing = es_controller_player_missing(places[player], Utils::RustText::view(chosen));
 
 		auto list = std::make_shared<OptionListComponent<int>>(mWindow, label, false);
-		list->add(_("default"), IS_DEFAULT, places[player] < 0 && !isMissing);
+		list->add(_("default"), IS_DEFAULT, es_controller_player_default_selected(places[player], isMissing));
 		for (int place = 0; place < static_cast<int>(pads.size()); ++place)
-			list->add(labels[place], place + 1, place == places[player]);
+		{
+			const bool selected = es_controller_player_pad_selected(places[player], place);
+			list->add(labels[place], place + 1, selected);
+		}
 		if (isMissing)   // it stays the one of the player until another is chosen
 			list->add(chosen + " (" + _("NOT CONNECTED") + ")", IS_MISSING, true);
 		addWithLabel(label, list);
@@ -98,7 +110,11 @@ void GuiControllersSettings::addPlayers()
 	addSaveFunc([pads, lists]
 	    {
 		for (int player = 0; player < MAX_PLAYERS; ++player)
-			if (lists[player]->changed() && lists[player]->getSelected() != IS_MISSING)
-				choosePad(player, lists[player]->getSelected() == IS_DEFAULT ? NO_PAD : pads[lists[player]->getSelected() - 1]);
+		{
+			const EsControllerPadSave choice = es_controller_pad_save(lists[player]->changed(), lists[player]->getSelected(), pads.size());
+			if (choice.kind == EsControllerPadSaveKind::Unchanged)
+				continue;
+			choosePad(player, choice.kind == EsControllerPadSaveKind::Default ? noPad() : pads[choice.pad]);
+		}
 		InputManager::getInstance()->computeLastKnownPlayersDeviceIndexes(); });
 }

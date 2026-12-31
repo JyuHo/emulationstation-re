@@ -4,6 +4,9 @@
 #include "components/MenuComponent.h"
 #include "LocaleES.h"
 #include "ThemeData.h"
+#include "es_rust_ui_more.h"
+#include "guis/SettingsRow.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
 
 void GuiKeyMappingEditor::setupUI()
@@ -81,16 +84,12 @@ void GuiKeyMappingEditor::setupUI()
 
 		return false; });
 
-	mTabs->addTab(_("PLAYER 1"), "0", true);
-
-	if (mEditable || !mMapping.getPlayer(1).mappings.empty())
-		mTabs->addTab(_("PLAYER 2"), "1");
-
-	if (mEditable || !mMapping.getPlayer(2).mappings.empty())
-		mTabs->addTab(_("PLAYER 3"), "2");
-
-	if (mEditable || !mMapping.getPlayer(3).mappings.empty())
-		mTabs->addTab(_("PLAYER 4"), "3");
+	es_key_tabs(mEditable, !mMapping.getPlayer(1).mappings.empty(), !mMapping.getPlayer(2).mappings.empty(), !mMapping.getPlayer(3).mappings.empty(), this,
+	    [](void* out, EsRowLabel label, EsText id, bool isFirst)
+	    {
+		    auto* page = static_cast<GuiKeyMappingEditor*>(out);
+		    page->mTabs->addTab(settingsRowText(label), Utils::RustText::text(id), isFirst);
+	    });
 
 	mTabs->setCursorChangedCallback([this](const CursorState&)
 	    {

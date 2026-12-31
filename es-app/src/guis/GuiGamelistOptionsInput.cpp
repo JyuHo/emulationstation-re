@@ -1,10 +1,11 @@
 #include "guis/GuiGamelistOptions.h"
 
 #include "LocaleES.h"
+#include "es_rust_ui_more.h"
 
 bool GuiGamelistOptions::input(InputConfig* config, Input input)
 {
-	if ((config->isMappedTo(BUTTON_BACK, input) || config->isMappedTo("select", input)) && input.value)
+	if (es_list_options_input(config->isMappedTo(BUTTON_BACK, input) || config->isMappedTo("select", input), input.value != 0))
 	{
 		delete this;
 		return true;

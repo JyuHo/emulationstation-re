@@ -7,7 +7,9 @@
 #include "ThreadedHasher.h"
 #include "guis/GuiMsgBox.h"
 #include "scrapers/Scraper.h"
+#include "es_rust_ui_more.h"
 #include "scrapers/ThreadedScraper.h"
+#include "utils/RustText.h"
 #include "views/ViewController.h"
 #include "views/gamelist/IGameListView.h"
 
@@ -20,12 +22,12 @@ std::string GuiGameOptions::getCustomCollectionName()
 	{
 		FileData* file = getGamelist()->getCursor();
 		// do we have the cursor on a specific collection?
-		if (file->getType() == FOLDER)
-			return file->getName();
-
-		return file->getSystem()->getName();
+		const bool folder = file->getType() == FOLDER;
+		std::string result;
+		es_custom_collection_name(Utils::RustText::view(editingSystem), Utils::RustText::view(CollectionSystemManager::get()->getCustomCollectionsBundle()->getName()), folder,
+		    Utils::RustText::view(file->getName()), Utils::RustText::view(folder ? "" : file->getSystem()->getName()), &result, Utils::RustText::append);
+		return result;
 	}
-
 	return editingSystem;
 }
 

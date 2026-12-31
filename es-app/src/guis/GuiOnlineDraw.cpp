@@ -1,81 +1,62 @@
 #include "guis/GuiOnline.h"
 
-#include <cmath>
-#include <numeric>
-
 // How the home of ES-ONLINE looks
 namespace
 {
-	constexpr float LABEL = 690;   // where the names start
-
-	float between(float closed, float open, float openness)
+	OnlineArea toArea(const EsOnlineArea& area)
 	{
-		return closed + (open - closed) * openness;
-	}
-
-	float smooth(float value)
-	{
-		return value * value * (3 - 2 * value);
-	}
-
-	// Darker when the panel is closed
-	unsigned int shade(unsigned int color, float openness)
-	{
-		return Renderer::mixColors(color, OnlineColor::GROUND, between(0.45F, 0, openness));
+		return { area.x, area.y, area.w, area.h };
 	}
 }   // namespace
 
 void GuiOnline::draw(OnlineCanvas& canvas)
 {
 	const OnlineArea screen = canvas.screen();
-	// while one opens and another one closes, they still fill the screen
-	std::vector<float> widths;
-	widths.reserve(mOpenness.size());
-	for (const float openness : mOpenness)
-		widths.push_back(between(360, 840, smooth(openness)));
-	const float ratio = screen.w / std::accumulate(widths.cbegin(), widths.cend(), 0.0F);
+	const EsOnlineArea esScreen = { screen.x, screen.y, screen.w, screen.h };
 
-	float left = screen.x;
-	for (size_t i = 0; i < mPanels.size(); i++)
+	std::vector<uint32_t> colors;
+	colors.reserve(mPanels.size());
+	for (const Panel& panel : mPanels)
+		colors.push_back(panel.color);
+
+	std::vector<EsOnlineHomePanel> layouts;
+	layouts.reserve(mPanels.size());
+	es_online_home_layout(esScreen, colors.data(), mOpenness.data(), std::min(colors.size(), mOpenness.size()), !mWaiting.empty(), &layouts,
+	    [](void* out, size_t, const EsOnlineHomePanel* panel)
+	    { static_cast<std::vector<EsOnlineHomePanel>*>(out)->push_back(*panel); });
+
+	for (size_t i = 0; i < mPanels.size() && i < layouts.size(); i++)
 	{
-		const float width = widths[i] * ratio;
-		const OnlineArea area = { left, screen.y, width, screen.h };
-		drawPanel(canvas, mPanels[i], area, smooth(mOpenness[i]));
+		const OnlineArea area = toArea(layouts[i].area);
+		drawPanel(canvas, mPanels[i], layouts[i]);
 		onClick(area, [this, i]
 		    {
 			    if (mCursor == i)
 				    choose();
 			    else
 				    mCursor = i; });
-		left += width;
 	}
 	drawHeader(canvas, "ES-ONLINE");
 }
 
-void GuiOnline::drawPanel(OnlineCanvas& canvas, const Panel& panel, const OnlineArea& area, float openness)
+void GuiOnline::drawPanel(OnlineCanvas& canvas, const Panel& panel, const EsOnlineHomePanel& layout)
 {
-	const float floor = LABEL - 30;
-	canvas.fill({ area.x, area.y, area.w, floor - area.y }, shade(panel.color, openness));
-	canvas.stripes({ area.x, area.y, area.w, floor - area.y }, 90);
-	const float width = between(270, 640, openness);
-	const float height = between(260, 400, openness);
-	panel.drawPicture(canvas, { area.x + (area.w - width) / 2, floor - height, width, height });
+	const OnlineArea body = toArea(layout.body);
+	canvas.fill(body, layout.shade);
+	canvas.stripes(body, 90);
+	panel.drawPicture(canvas, toArea(layout.picture));
 
-	const float margin = between(30, 80, openness);
-	const float room = area.w - 2 * margin;
-	const bool isOpen = openness > 0.5F;
-	// steps, so that the letters are not made again for each frame
-	const float size = isOpen ? 110 : 46;
-	canvas.text(panel.name, { area.x + margin, LABEL, room, isOpen ? 130.0F : 60.0F }, { size, isOpen ? OnlineColor::LIGHT : OnlineColor::GREY, ALIGN_LEFT, true });
-	if (openness == 0)
-		canvas.paragraph(panel.details, { area.x + margin, LABEL + 64, room, 90 }, { 29, OnlineColor::GREY });
-	else if (openness == 1)
+	const unsigned int nameColor = layout.isOpen ? OnlineColor::LIGHT : OnlineColor::GREY;
+	canvas.text(panel.name, toArea(layout.name), { layout.nameSize, nameColor, ALIGN_LEFT, true });
+	if (layout.detailsKind == EsOnlineDetailsKind::Closed)
+		canvas.paragraph(panel.details, toArea(layout.details), { layout.detailsSize, OnlineColor::GREY });
+	else if (layout.detailsKind == EsOnlineDetailsKind::Open)
 	{
-		canvas.text(panel.details, { area.x + margin, LABEL + 138, room, 50 }, { 38, OnlineColor::LIGHT });
-		if (&panel == &mPanels.front() && !mWaiting.empty())
+		canvas.text(panel.details, toArea(layout.details), { layout.detailsSize, OnlineColor::LIGHT });
+		if (layout.waitingShown)
 		{
-			canvas.fill({ area.x + margin, LABEL + 208, 20, 20 }, OnlineColor::GREEN);
-			canvas.text(mWaiting, { area.x + margin + 36, LABEL + 196, room - 36, 44 }, { 32, OnlineColor::LIGHT });
+			canvas.fill(toArea(layout.waitingDot), OnlineColor::GREEN);
+			canvas.text(mWaiting, toArea(layout.waitingText), { 32, OnlineColor::LIGHT });
 		}
 	}
 }

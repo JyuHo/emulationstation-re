@@ -4,8 +4,10 @@
 #include "FileData.h"
 #include "LocaleES.h"
 #include "Window.h"
+#include "es_rust_ui_more.h"
 #include "guis/GuiLoading.h"
 #include "guis/GuiMsgBox.h"
+#include "utils/RustText.h"
 #include "versus/VersusAgreement.h"
 #include "versus/VersusGames.h"
 #include "versus/VersusJoin.h"
@@ -43,7 +45,7 @@ namespace
 		const VersusProgress progress = { []
 			{ return false; }, [](const std::string&) {} };
 		VersusJoin found = VersusAgreement::join(code, patience, progress);
-		if (found.match == nullptr && found.error.empty())
+		if (es_versus_join_needs_no_match_error(found.match != nullptr, !found.error.empty()))
 			found.error = _("There is no match with this code. Your friend must start the game first, then wait a few seconds.");
 		return found;
 	}
@@ -76,7 +78,7 @@ void GuiVersusJoin::show(Window* window, const std::string& typed)
 		    {
 			    VersusAgreement::accept(*found.match);
 			    GuiVersus::play(window, found.game, found.match); };
-		    if (found.question.empty())
+		    if (!es_versus_join_asks_question(Utils::RustText::view(found.question)))
 			    play();
 		    else
 			    window->pushGui(new GuiMsgBox(window, found.question,

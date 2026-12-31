@@ -1,52 +1,49 @@
 #include "guis/GuiGameOptions.h"
 
 #include "CollectionSystemManager.h"
-#include "LocaleES.h"
-#include "guis/GuiSettings.h"
-#include "utils/StringUtil.h"
+#include "es_rust_ui_more.h"
+#include "guis/SettingsRow.h"
+#include "utils/RustText.h"
 
 #include <cstdio>
+#include <vector>
 
 // Adds the favorites shortcut and the custom-collection shortcuts: games can be toggled in
 // Favorites and in every enabled custom collection that is not a dynamic (filtered) collection.
 void GuiGameOptions::addCollections()
 {
 	FileData* game = mGame;
-	char trstring[1024];
+	const auto customCollections = CollectionSystemManager::get()->getCustomCollectionSystems();
+	std::vector<EsGameCollectionInfo> collections;
+	collections.reserve(customCollections.size());
+	for (const auto& [name, collection] : customCollections)
+		collections.push_back({ Utils::RustText::view(name), collection.filteredIndex != nullptr, collection.isEnabled,
+		    CollectionSystemManager::get()->inInCustomCollection(game, name) });
 
-	snprintf(trstring, 1024, std::string(game->getFavorite() ? _("REMOVE FROM %s") : _("ADD TO %s")).c_str(), _("FAVORITES").c_str());
-	mMenu.addEntry(trstring, false, [this, game]
+	struct Context
+	{
+		GuiGameOptions* page;
+		FileData* game;
+	} context = { this, game };
+
+	es_game_collection_entries(game->getFavorite(), collections.data(), collections.size(), &context,
+	    [](void* out, const EsGameCollectionEntry* entry)
 	    {
-		CollectionSystemManager::get()->toggleGameInCollection(game, "Favorites");
-		close(); });
-
-	// With several targets, offer a picker instead of one entry per
-	// collection.
-	int addToCollectionCount = 0;
-	for (const auto& customCollection : CollectionSystemManager::get()->getCustomCollectionSystems())
-		if (customCollection.second.filteredIndex == nullptr && customCollection.second.isEnabled && !CollectionSystemManager::get()->inInCustomCollection(game, customCollection.first))
-			addToCollectionCount++;
-
-	if (addToCollectionCount > 1)
-	{
-		mMenu.addEntry(_("ADD TO CUSTOM COLLECTION..."), false, [this, game]
-		    { addToCustomCollectionDialog(game); });
-	}
-
-	for (const auto& customCollection : CollectionSystemManager::get()->getCustomCollectionSystems())
-	{
-		if (customCollection.second.filteredIndex != nullptr || !customCollection.second.isEnabled)
-			continue;
-
-		std::string collectionName = customCollection.first;
-		bool exists = CollectionSystemManager::get()->inInCustomCollection(game, collectionName);
-		if (!exists && addToCollectionCount > 1)
-			continue;
-
-		snprintf(trstring, 1024, std::string(exists ? _("REMOVE FROM %s") : _("ADD TO %s")).c_str(), Utils::String::toUpper(collectionName).c_str());
-		mMenu.addEntry(trstring, false, [this, game, collectionName]
+		    auto* context = static_cast<Context*>(out);
+		    GuiGameOptions* page = context->page;
+		    if (entry->kind == EsGameCollectionEntryKind::Picker)
 		    {
-			CollectionSystemManager::get()->toggleGameInCollection(game, collectionName);
-			close(); });
-	}
+			    page->mMenu.addEntry(settingsRowText(entry->label), false, [page, game = context->game]
+			        { page->addToCustomCollectionDialog(game); });
+			    return;
+		    }
+
+		    char trstring[1024];
+		    snprintf(trstring, 1024, settingsRowText(entry->label).c_str(), settingsRowText(entry->target).c_str());
+		    const std::string collection = Utils::RustText::text(entry->collection);
+		    page->mMenu.addEntry(trstring, false, [page, game = context->game, collection]
+		        {
+			        CollectionSystemManager::get()->toggleGameInCollection(game, collection);
+			        page->close(); });
+	    });
 }

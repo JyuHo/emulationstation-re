@@ -4,6 +4,7 @@
 #include "SystemData.h"
 #include "Window.h"
 #include "components/MenuComponent.h"
+#include "es_rust_ui_more.h"
 #include "views/ViewController.h"
 
 // The first game of each number
@@ -43,12 +44,8 @@ void AchievementPages::launch(Window* window, FileData* game)
 
 void AchievementPages::center(MenuComponent& menu)
 {
-	const float width = Renderer::getScreenWidth();
-	const float height = Renderer::getScreenHeight();
-	if (Renderer::ScreenSettings::fullScreenMenus())
-		menu.setSize(width, height);
-	else
-		menu.setSize(Math::min(height * 1.125f, width * 0.90f), height * 0.901f);
-
-	menu.setPosition((width - menu.getSize().x()) / 2, (height - menu.getSize().y()) / 2);
+	const EsAchievementPagesPlacement place =
+	    es_achievement_pages_center(Renderer::getScreenWidth(), Renderer::getScreenHeight(), Renderer::ScreenSettings::fullScreenMenus());
+	menu.setSize(place.width, place.height);
+	menu.setPosition(place.x, place.y);
 }

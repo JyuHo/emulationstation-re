@@ -430,6 +430,22 @@ pub fn split_emulator_choice(selected: &[u8]) -> (&[u8], &[u8]) {
     (emulator, core)
 }
 
+/// The systems whose games the page of the hashes shows: the one of the list of games, or those of its group.
+pub fn hash_open_systems(
+    is_game_list: bool,
+    system_name: Option<&[u8]>,
+    is_group: bool,
+    children: &[&[u8]],
+) -> Vec<Vec<u8>> {
+    let Some(name) = system_name.filter(|_| is_game_list) else {
+        return Vec::new();
+    };
+    if !is_group {
+        return vec![name.to_vec()];
+    }
+    children.iter().map(|child| child.to_vec()).collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -723,5 +739,30 @@ mod choice_rows_tests {
             .collect();
         assert_eq!(selected, [0]);
         assert!(auto_choice_rows(&[], b"x")[0].is_chosen);
+    }
+}
+
+#[cfg(test)]
+mod hash_choices_tests {
+    use super::*;
+
+    #[test]
+    fn the_hash_page_opens_the_system_of_the_list_or_its_group() {
+        assert!(hash_open_systems(false, Some(b"nes"), false, &[]).is_empty());
+        assert!(hash_open_systems(true, None, false, &[]).is_empty());
+        assert_eq!(
+            hash_open_systems(true, Some(b"nes"), false, &[b"ignored".as_slice()]),
+            vec![b"nes".to_vec()]
+        );
+        assert_eq!(
+            hash_open_systems(
+                true,
+                Some(b"sega"),
+                true,
+                &[b"megadrive".as_slice(), b"mastersystem"]
+            ),
+            vec![b"megadrive".to_vec(), b"mastersystem".to_vec()]
+        );
+        assert!(hash_open_systems(true, Some(b"empty"), true, &[]).is_empty());
     }
 }

@@ -4,9 +4,12 @@
 #include "LocaleES.h"
 #include "Window.h"
 #include "es_rust.h"
+#include "es_rust_ui_more.h"
 #include "guis/GuiChallengeText.h"
 #include "guis/GuiLoading.h"
 #include "guis/GuiMsgBox.h"
+#include "guis/SettingsRow.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
 #include "views/ViewController.h"
 
@@ -25,26 +28,26 @@ void GuiChallenge::show(Window* window, const std::shared_ptr<const Challenge>& 
 
 std::string GuiChallenge::describe(const Challenge& challenge, const EsChallengeSession& session)
 {
-	if (!session.readable)
+	const EsChallengeSessionResult result = es_challenge_session_text(session.readable, session.saved, session.valid, session.runs, challenge.isTimed, session.best);
+	if (result.kind == EsChallengeSessionText::NotReadable)
 		return _("The score could not be read: the core does not give the memory of this game.");
-	if (!session.saved)
+	if (result.kind == EsChallengeSessionText::NotSaved)
 		return _("Your score could not be saved: check the free space.");
-	if (session.valid > 0)
-		return Utils::String::format((challenge.isTimed ? _("Your time: %s") : _("Your score: %s")).c_str(), challenge.show(session.best).c_str());
-	if (session.runs > 0)
+	if (result.kind == EsChallengeSessionText::Score)
+		return Utils::String::format((result.timed ? _("Your time: %s") : _("Your score: %s")).c_str(), challenge.show(result.score).c_str());
+	if (result.kind == EsChallengeSessionText::DoesNotCount)
 		return _("This game does not count: it was continued, or its settings were not the right ones.");
-	return challenge.isTimed ? _("No time: only a finished race counts.") : _("No score this time.");
+	return result.kind == EsChallengeSessionText::NoTime ? _("No time: only a finished race counts.") : _("No score this time.");
 }
 
 GuiChallenge::GuiChallenge(Window* window, const std::shared_ptr<const Challenge>& challenge, const Challenges::Ranking& ranking, const std::string& news)
     // "F-Zero, Big Blue" is too long for a title, and the rules below tell the course
-    : GuiSettings(window, challenge->name.substr(0, challenge->name.find(", "))), mChallenge(challenge), mRanking(ranking)
+    : GuiSettings(window, Utils::RustText::text(es_challenge_title(Utils::RustText::view(challenge->name)))), mChallenge(challenge), mRanking(ranking)
 {
-	std::vector<std::string> lines;
-	for (const std::string& line : { news, GuiChallengeText::rules(*challenge), GuiChallengeText::describe(*challenge) })
-		if (!line.empty())
-			lines.push_back(line);
-	setSubTitle(Utils::String::join(lines, "\n"));
+	const std::string rules = GuiChallengeText::rules(*challenge), describe = GuiChallengeText::describe(*challenge);
+	std::string subtitle;
+	es_challenge_subtitle(Utils::RustText::view(news), Utils::RustText::view(rules), Utils::RustText::view(describe), &subtitle, Utils::RustText::append);
+	setSubTitle(subtitle);
 
 	addPlay();
 	addRuns();
@@ -60,13 +63,16 @@ void GuiChallenge::addPlay()
 
 	if (FileData* game = Challenges::findGame(*mChallenge))
 	{
-		addWithDescription(_("PLAY"), mChallenge->isTimed ? _("Without save states, cheats or rewind.") : _("One credit, without save states, cheats or rewind."), nullptr, [this, game]
+		addWithDescription(_("PLAY"), settingsRowText(es_challenge_play_description(mChallenge->isTimed)), nullptr, [this, game]
 		    { play(mWindow, mChallenge, game, mRanking); });
 		return;
 	}
 
 	const auto games = mChallenge->games();
-	addWithDescription(_("YOU DO NOT HAVE THIS GAME"), GuiChallengeText::systemName(*mChallenge) + ": " + games.front(), nullptr);
+	const std::string systemName = GuiChallengeText::systemName(*mChallenge);
+	std::string description;
+	es_challenge_missing_game(Utils::RustText::view(systemName), Utils::RustText::view(games.front()), &description, Utils::RustText::append);
+	addWithDescription(_("YOU DO NOT HAVE THIS GAME"), description, nullptr);
 }
 
 void GuiChallenge::play(Window* window, const std::shared_ptr<const Challenge>& challenge, FileData* game, const Challenges::Ranking& ranking)
@@ -74,11 +80,11 @@ void GuiChallenge::play(Window* window, const std::shared_ptr<const Challenge>& 
 	LaunchGameOptions options;
 	options.challenge = challenge;
 	options.versionSelected = true;
-	for (const ChallengeScore& score : ranking.scores)
-		options.challengeScores.push_back(score.score);
-	if (options.challengeScores.empty())
-		if (const auto best = GuiChallengeText::bestRun(*challenge))
-			options.challengeScores.push_back(best->score);
+	const auto best = ranking.scores.empty() ? GuiChallengeText::bestRun(*challenge) : std::nullopt;
+	auto rankingScores = const_cast<std::vector<ChallengeScore>*>(&ranking.scores);
+	es_challenge_launch_scores(ranking.scores.size(), rankingScores, [](void* out, size_t index)
+	    { return static_cast<const std::vector<ChallengeScore>*>(out)->at(index).score; }, best.has_value(), best ? best->score : 0, &options.challengeScores, [](void* out, int64_t score)
+	    { static_cast<std::vector<int64_t>*>(out)->push_back(score); });
 
 	window->pushGui(new GuiLoading<bool>(window, _("PLEASE WAIT"), [challenge, game](IGuiLoadingHandler*)
 	    { return Challenges::isRightVersion(*challenge, game); }, [window, game, options](bool isRight)

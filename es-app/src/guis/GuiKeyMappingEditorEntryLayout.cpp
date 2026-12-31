@@ -1,45 +1,31 @@
 #include "guis/GuiKeyMappingEditorEntry.h"
 #include "guis/GuiKeyMappingEditorMetrics.h"
+#include "es_rust_ui_more.h"
 
 void GuiKeyMappingEditorEntry::layoutColumns()
 {
 	// Icons use the text height as reference and keep their aspect ratio.
 	float h = mText->getSize().y();
-	mImage->setMaxSize(h, h * 0.80f);
+	const EsKeyEntryLayout layout = es_key_entry_layout(h, mImageCombi != nullptr, WINDOW_WIDTH);
+
+	mImage->setMaxSize(layout.iconMaxWidth, layout.iconMaxHeight);
 	mImage->setPadding(Vector4f(8, 8, 8, 8));
+	setColWidthPerc(0, layout.iconPercent, false);
 
-	// Accumulate the fixed columns (icons and spacer) before giving the rest of
-	// the width to the action label.
-	int titleCol = 2;
-	float w = h * 1.15f / WINDOW_WIDTH;
-	setColWidthPerc(0, h * 1.15f / WINDOW_WIDTH, false);
-
+	// A combination inserts a narrow column for its second icon and shifts the labels one column to the right.
 	if (mImageCombi != nullptr)
 	{
-		mImageCombi->setMaxSize(h, h * 0.80f);
+		mImageCombi->setMaxSize(layout.iconMaxWidth, layout.iconMaxHeight);
 		mImageCombi->setPadding(Vector4f(8, 8, 8, 8));
-
-		w += h * 1.15f / WINDOW_WIDTH;
-		setColWidthPerc(1, h * 1.15f / WINDOW_WIDTH, false);
-
-		w += 0.015f;
-		setColWidthPerc(2, 0.015f, false);
-
-		titleCol++;
+		setColWidthPerc(1, layout.iconPercent, false);
+		setColWidthPerc(2, layout.spacerPercent, false);
 	}
 	else
-	{
-		w += 0.015f;
-		setColWidthPerc(1, 0.015f, false);
-	}
+		setColWidthPerc(1, layout.spacerPercent, false);
 
-	// The label gets 42% of the row minus the fixed columns; the last column
-	// keeps a constant share for the current targets.
-	float ww = WINDOW_WIDTH;
-	float titleWidth = (ww * (0.42f - w)) / ww;
-	setColWidthPerc(titleCol, titleWidth, false);
+	// The label gets 42% of the row minus the fixed columns; the last column keeps a constant share for the current targets.
+	setColWidthPerc(layout.titleColumn, layout.titlePercent, false);
+	setColWidthPerc(layout.titleColumn + 2, layout.targetsPercent, false);
 
-	setColWidthPerc(titleCol + 2, 0.32f, false);
-
-	setSize(0, mText->getSize().y() * 1.0f);
+	setSize(0, layout.rowHeight);
 }

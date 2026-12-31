@@ -232,9 +232,32 @@ pub fn games_list(names: &[&[u8]]) -> Vec<u8> {
     text
 }
 
+/// Whether the collection shown in an options page can be deleted: not the bundle that lists them all.
+pub fn can_delete_collection(name: &[u8], bundle_name: &[u8]) -> bool {
+    name != bundle_name
+}
+
 /// Whether the genre can have an automatic collection of its own.
 pub fn genre_decl(parent_id: i32, genre_id: i32) -> bool {
     parent_id == 0 && !matches!(genre_id, 32..=35)
+}
+
+/// The collection that an options page edits: the system itself, or the item chosen in the collections bundle.
+pub fn custom_collection_name(
+    editing_system: &[u8],
+    bundle_name: &[u8],
+    cursor_is_folder: bool,
+    cursor_name: &[u8],
+    cursor_system_name: &[u8],
+) -> Vec<u8> {
+    if editing_system != bundle_name {
+        return editing_system.to_vec();
+    }
+    if cursor_is_folder {
+        cursor_name.to_vec()
+    } else {
+        cursor_system_name.to_vec()
+    }
 }
 
 /// The number of games to keep when a collection is limited to `limit`.
@@ -357,5 +380,37 @@ mod tests {
     fn a_collection_is_added_to_the_shown_list() {
         assert_eq!(appended(b"", b"RPG"), b"RPG");
         assert_eq!(appended(b"RPG", b"Shmups"), b"RPG,Shmups");
+    }
+}
+
+#[cfg(test)]
+mod custom_name_tests {
+    use super::*;
+
+    #[test]
+    fn the_bundle_cannot_be_deleted() {
+        assert!(!can_delete_collection(b"collections", b"collections"));
+        assert!(can_delete_collection(b"RPG", b"collections"));
+        assert!(can_delete_collection(b"", b"collections"));
+    }
+
+    #[test]
+    fn the_bundle_edits_the_chosen_collection() {
+        assert_eq!(
+            custom_collection_name(b"nes", b"collections", true, b"RPG", b"nes"),
+            b"nes"
+        );
+        assert_eq!(
+            custom_collection_name(b"collections", b"collections", true, b"RPG", b"nes"),
+            b"RPG"
+        );
+        assert_eq!(
+            custom_collection_name(b"collections", b"collections", false, b"My Game", b"RPG"),
+            b"RPG"
+        );
+        assert_eq!(
+            custom_collection_name(b"", b"collections", false, b"x", b"y"),
+            b""
+        );
     }
 }

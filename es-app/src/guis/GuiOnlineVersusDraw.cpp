@@ -4,6 +4,7 @@
 #include "LocaleES.h"
 #include "SystemData.h"
 #include "es_rust_online_versus.h"
+#include "es_rust_ui_more.h"
 #include "guis/SettingsRow.h"
 #include "utils/RustText.h"
 #include "utils/StringUtil.h"
@@ -12,11 +13,13 @@
 namespace
 {
 	constexpr float TOP = 170;
-	constexpr float CARD_WIDTH = 352;
-	constexpr float CARD_HEIGHT = 362;
-	constexpr float GAP = 20;
 	constexpr size_t COLUMNS = 3;
 	constexpr size_t ROWS = 2;
+
+	OnlineArea toArea(const EsOnlineArea& area)
+	{
+		return { area.x, area.y, area.w, area.h };
+	}
 
 	// What the player who does not have the game must look for
 	std::string fileName(const Versus& versus)
@@ -44,11 +47,7 @@ void GuiOnlineVersus::draw(OnlineCanvas& canvas)
 	drawFilter(canvas, mFilter);
 	const size_t first = es_online_versus_first(mGame);
 	for (size_t i = first; i < std::min(mGames.size(), first + ROWS * COLUMNS); i++)
-	{
-		const auto column = static_cast<float>((i - first) % COLUMNS);
-		const auto line = static_cast<float>((i - first) / COLUMNS);
-		drawGame(canvas, i, { 80 + column * (CARD_WIDTH + GAP), TOP + line * (CARD_HEIGHT + GAP), CARD_WIDTH, CARD_HEIGHT });
-	}
+		drawGame(canvas, i, toArea(es_online_versus_card_area(i - first)));
 	drawDetails(canvas);
 }
 
@@ -99,10 +98,10 @@ void GuiOnlineVersus::drawDetails(OnlineCanvas& canvas)
 	}
 
 	const auto list = actions();
-	top = area.y + area.h - 24 - static_cast<float>(list.size()) * 111;
+	const EsOnlineArea esDetails = { area.x, area.y, area.w, area.h };
 	for (size_t i = 0; i < list.size(); i++)
 	{
-		const OnlineArea place = { left, top + static_cast<float>(i) * 111, width, 101 };
+		const OnlineArea place = toArea(es_online_versus_action_area(esDetails, i, list.size()));
 		drawAction(canvas, place, list[i].name, list[i].details, mIsInActions && i == mAction);
 		onClick(place, [this, i]
 		    {
