@@ -2,6 +2,7 @@
 
 // Frontend music and navigation sound settings. Rust describes the rows (rust/es-utils/src/settings_page/sound.rs),
 // except these two.
+#include "es_rust_ui_finish.h"
 namespace
 {
 	void addSystemVolume(Window* window, GuiSettings* s)
@@ -28,17 +29,17 @@ namespace
 			auto favorites = FavoriteMusicManager::loadFavoriteSongs(favoritesFile);
 			hasFavorites = !favorites.empty();
 		}
-		bool shouldUseFavorites = Settings::getInstance()->getBool("audio.useFavoriteMusic") && hasFavorites;
-		if (Settings::getInstance()->getBool("audio.useFavoriteMusic") && !hasFavorites)
+		const EsFavoritesMusic music = es_favorites_music(Settings::getInstance()->getBool("audio.useFavoriteMusic"), hasFavorites);
+		if (music.resetSetting)
 		{
 			Settings::getInstance()->setBool("audio.useFavoriteMusic", false);
 			Settings::getInstance()->saveFile();
 		}
-		favoriteSwitch->setState(shouldUseFavorites);
+		favoriteSwitch->setState(music.shouldUse);
 		s->addWithDescription(_("PLAY ONLY SONGS FROM YOUR FAVORITES PLAYLIST"), "", favoriteSwitch, nullptr);
 		s->addSaveFunc([favoriteSwitch, hasFavorites]()
 		    {
-	        const bool useFavorite = favoriteSwitch->getState() && hasFavorites;
+	        const bool useFavorite = es_favorites_music_saved(favoriteSwitch->getState(), hasFavorites);
 	        Settings::getInstance()->setBool("audio.useFavoriteMusic", useFavorite);
 	        Settings::getInstance()->saveFile();
 	        AudioManager::getInstance()->playRandomMusic(useFavorite); });

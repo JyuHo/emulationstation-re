@@ -41,6 +41,7 @@
 #include "VolumeControl.h"
 #include "guis/GuiNetPlay.h"
 #include "Gamelist.h"
+#include "es_rust_ui_finish.h"
 
 void ViewController::removeGameListView(SystemData* system)
 {
@@ -74,29 +75,31 @@ void ViewController::preload()
 	mWindow->renderSplashScreen(_("Preloading UI"), 0);
 	getSystemListView();
 
-	int i = 1;
-	int max = SystemData::sSystemVector.size() + 1;
 	bool splash = preloadUI && Settings::getInstance()->getBool("SplashScreen") && Settings::getInstance()->getBool("SplashScreenProgress");
 
-	for (auto it = SystemData::sSystemVector.cbegin(); it != SystemData::sSystemVector.cend(); it++)
+	std::vector<EsPreloadSystem> systems;
+	systems.reserve(SystemData::sSystemVector.size());
+	for (auto system : SystemData::sSystemVector)
+		systems.push_back({ system->isGroupChildSystem(), system->isVisible() });
+
+	struct PreloadContext
 	{
-		if ((*it)->isGroupChildSystem() || !(*it)->isVisible())
-		{
-			i++;
-			continue;
-		}
+		ViewController* self;
+		Window* window;
+	} context = { this, mWindow };
 
-		if (splash)
-		{
-			i++;
+	es_view_preload_plan(systems.data(), systems.size(), splash, &context, [](void* out, size_t index, bool load, bool hasProgress, float progress)
+	    {
+		auto* page = static_cast<PreloadContext*>(out);
+		if (!load)
+			return;
 
-			if ((i % 4) == 0)
-				mWindow->renderSplashScreen(_("Preloading UI"), (float)i / (float)max);
-		}
+		if (hasProgress)
+			page->window->renderSplashScreen(_("Preloading UI"), progress);
 
-		(*it)->resetFilters();
-		getGameListView(*it);
-	}
+		SystemData* system = SystemData::sSystemVector[index];
+		system->resetFilters();
+		page->self->getGameListView(system); });
 }
 
 void ViewController::reloadSystemListViewTheme(SystemData* system)

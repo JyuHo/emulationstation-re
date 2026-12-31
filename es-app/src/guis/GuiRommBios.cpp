@@ -9,6 +9,7 @@
 #include "SystemData.h"
 #include "Window.h"
 #include "es_rust_romm_pages.h"
+#include "es_rust_ui_finish.h"
 #include "guis/GuiLoading.h"
 #include "guis/GuiMsgBox.h"
 #include "guis/RommPageText.h"
@@ -37,7 +38,8 @@ namespace
 
 void GuiRommBios::checkThenRun(Window* window, FileData* game, const std::function<void()>& onReady)
 {
-	if (game == nullptr || !Romm::shouldCheckBiosAtLaunch(game))
+	const bool hasGame = game != nullptr;
+	if (!es_romm_bios_should_check(hasGame, hasGame && Romm::shouldCheckBiosAtLaunch(game)))
 	{
 		onReady();
 		return;

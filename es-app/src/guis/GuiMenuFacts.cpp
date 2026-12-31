@@ -3,6 +3,8 @@
 #include "guis/GuiMenuInternal.h"
 
 #include "es_rust_option_menus.h"
+#include "es_rust_ui_finish.h"
+#include "utils/RustText.h"
 
 namespace
 {
@@ -13,14 +15,18 @@ namespace
 
 	bool hasAchievements()
 	{
-		return hasScript(ApiSystem::RETROACHIVEMENTS) && SystemConf::getInstance()->getBool("global.retroachievements") &&
-		    Settings::getInstance()->getBool("RetroachievementsMenuitem") && !SystemConf::getInstance()->get("global.retroachievements.username").empty();
+		if (!hasScript(ApiSystem::RETROACHIVEMENTS))
+			return false;
+		const std::string username = SystemConf::getInstance()->get("global.retroachievements.username");
+		return es_main_achievements(true, SystemConf::getInstance()->getBool("global.retroachievements"), Settings::getInstance()->getBool("RetroachievementsMenuitem"),
+		    Utils::RustText::view(username));
 	}
 
 	bool hasKodi()
 	{
 #ifdef _ENABLE_KODI_
-		return SystemConf::getInstance()->getBool("kodi.enabled", true) && hasScript(ApiSystem::KODI);
+		const bool enabled = SystemConf::getInstance()->getBool("kodi.enabled", true);
+		return es_main_kodi(enabled, enabled && hasScript(ApiSystem::KODI));
 #else
 		return false;
 #endif
@@ -29,8 +35,12 @@ namespace
 	// A system with several emulators, or an emulator with several cores
 	bool hasEmulatorChoice(SystemData* system)
 	{
+		if (system->isCollection())
+			return es_main_emulator_choice(true, 0, 0);
 		const auto& emulators = system->getEmulators();
-		return !system->isCollection() && !emulators.empty() && (emulators.size() > 1 || emulators.front().cores.size() > 1);
+		if (emulators.empty())
+			return es_main_emulator_choice(false, 0, 0);
+		return es_main_emulator_choice(false, emulators.size(), emulators.front().cores.size());
 	}
 }   // namespace
 
@@ -39,18 +49,13 @@ uint32_t GuiMenu::facts()
 	const auto settings = Settings::getInstance();
 	const auto mode = UIModeController::getInstance();
 	const auto& systems = SystemData::sSystemVector;
-	const std::pair<uint32_t, bool> facts[] = {
-		{ ES_MAIN_KODI, hasKodi() },
-		{ ES_MAIN_ACHIEVEMENTS, hasAchievements() },
-		{ ES_MAIN_ONLINE, settings->getBool("OnlineMenuitem") },
-		{ ES_MAIN_FULL, !mode->isUIModeKid() && !mode->isUIModeKiosk() },
-		{ ES_MAIN_GAME_SETTINGS, hasScript(ApiSystem::GAMESETTINGS) },
-		{ ES_MAIN_EMULATORS, std::any_of(systems.cbegin(), systems.cend(), hasEmulatorChoice) },
-		{ ES_MAIN_THEMES, hasScript(ApiSystem::THEMESDOWNLOADER) },
-		{ ES_MAIN_CAN_UNLOCK, !settings->getBool("ForceKiosk") && !settings->getBool("ForceKid") },
-	};
-	uint32_t result = 0;
-	for (const auto& [fact, isTrue] : facts)
-		result |= isTrue ? fact : 0;
-	return result;
+	const bool kodi = hasKodi();
+	const bool achievements = hasAchievements();
+	const bool online = settings->getBool("OnlineMenuitem");
+	const bool full = !mode->isUIModeKid() && !mode->isUIModeKiosk();
+	const bool gameSettings = hasScript(ApiSystem::GAMESETTINGS);
+	const bool emulators = std::any_of(systems.cbegin(), systems.cend(), hasEmulatorChoice);
+	const bool themes = hasScript(ApiSystem::THEMESDOWNLOADER);
+	const bool canUnlock = !settings->getBool("ForceKiosk") && !settings->getBool("ForceKid");
+	return es_main_facts(kodi, achievements, online, full, gameSettings, emulators, themes, canUnlock);
 }

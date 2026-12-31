@@ -2,7 +2,10 @@
 #include "guis/GuiCollectionSystemsOptions.h"
 
 #include "LocaleES.h"
+#include "es_rust_ui_finish.h"
 #include "guis/CollectionsPageLists.h"
+#include "utils/RustText.h"
+#include "utils/RustTexts.h"
 #include "utils/StringUtil.h"
 
 #include <algorithm>
@@ -55,10 +58,11 @@ void GuiCollectionSystemsOptions::addGroupedSystems()
 			continue;
 
 		grouped->addGroup(Utils::String::toUpper(parent != nullptr ? parent->getFullName() : group));
+		const bool groupUngrouped = isUngrouped(group);
 		for (const std::string& name : systems)
 		{
 			SystemData* system = SystemData::getSystem(name);
-			grouped->add(system != nullptr ? system->getFullName() : name, name, !isUngrouped(group) && !isUngrouped(name), false);
+			grouped->add(system != nullptr ? system->getFullName() : name, name, es_grouped_system_checked(groupUngrouped, !groupUngrouped && isUngrouped(name)), false);
 			listed.push_back(name);
 		}
 	}
@@ -66,22 +70,19 @@ void GuiCollectionSystemsOptions::addGroupedSystems()
 		return;
 
 	addWithLabel(_("GROUPED SYSTEMS"), grouped);
-	addSaveFunc([this, grouped, groups, listed, isUngrouped]
+	addSaveFunc([this, grouped, groups, listed]
 	    {
 		// each system has its own setting
-		for (const std::string& group : groups)
-			if (isUngrouped(group) && std::ranges::find(listed, group) == listed.cend())
-				Settings::getInstance()->setBool(group + ".ungroup", false);
-
 		const auto chosen = grouped->getSelectedObjects();
-		for (const std::string& name : listed)
-		{
-			const bool isAlone = std::ranges::find(chosen, name) == chosen.cend();
-			if (isUngrouped(name) == isAlone)
-				continue;
-			Settings::getInstance()->setBool(name + ".ungroup", isAlone);
-			setVariable("reloadSystems", true);
-		} });
+		const auto groupViews = Utils::RustText::views(groups);
+		const auto listedViews = Utils::RustText::views(listed);
+		const auto chosenViews = Utils::RustText::views(chosen);
+		if (es_collection_grouped_saves({ groupViews.data(), groupViews.size() }, { listedViews.data(), listedViews.size() }, { chosenViews.data(), chosenViews.size() }, nullptr,
+		        [](void*, EsText name)
+		        { return Settings::getInstance()->getBool(Utils::RustText::text(name) + ".ungroup"); },
+		        [](void*, EsText name, bool value)
+		        { Settings::getInstance()->setBool(Utils::RustText::text(name) + ".ungroup", value); }))
+			setVariable("reloadSystems", true); });
 }
 
 // It only affects the next start

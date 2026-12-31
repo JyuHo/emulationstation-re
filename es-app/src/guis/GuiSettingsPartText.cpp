@@ -4,6 +4,7 @@
 #include "Settings.h"
 #include "ThemeData.h"
 #include "Window.h"
+#include "es_rust_ui_finish.h"
 #include "guis/GuiFileBrowser.h"
 #include "guis/GuiTextEditPopup.h"
 #include "guis/GuiTextEditPopupKeyboard.h"
@@ -16,9 +17,10 @@ namespace
 
 	void openEditor(Window* window, bool isFolder, const std::string& label, const std::string& value, const Accept& accept)
 	{
-		if (isFolder)
+		const EsTextEditorKind editor = es_text_editor_kind(false, isFolder, !isFolder && Settings::getInstance()->getBool("UseOSK"));
+		if (editor == EsTextEditorKind::FileBrowser)
 			window->pushGui(new GuiFileBrowser(window, Utils::FileSystem::getParent(value), value, GuiFileBrowser::DIRECTORY, accept, label));
-		else if (Settings::getInstance()->getBool("UseOSK"))
+		else if (editor == EsTextEditorKind::OnScreenKeyboard)
 			window->pushGui(new GuiTextEditPopupKeyboard(window, label, value, accept, false));
 		else
 			window->pushGui(new GuiTextEditPopup(window, label, value, accept, false));

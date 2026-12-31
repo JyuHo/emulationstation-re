@@ -6,6 +6,7 @@
 // selection and the back button cancels. The SVG is recoloured on every move to show the active
 // keys and the current position. The keys, the moves and the colours are in screen_keyboard.rs.
 
+#include "es_rust_ui_finish.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/RustText.h"
 #include "LocaleES.h"
@@ -38,16 +39,11 @@ GuiKeyboardLayout::GuiKeyboardLayout(Window* window, const std::function<void(co
 
 	mOkCallback = okCallback;
 
-	std::string sel = "KEY_ENTER";
-
 	if (activeKeys != nullptr)
-	{
 		mActiveKeys = *activeKeys;
-		if (mActiveKeys.size() > 0)
-			sel = *mActiveKeys.begin();
-	}
 
-	mPlace = es_keyboard_find(Utils::RustText::view(sel));
+	const std::vector<EsText> activeViews = views(mActiveKeys);
+	mPlace = es_keyboard_initial_place({ activeViews.data(), activeViews.size() });
 
 	setSize(Renderer::getScreenWidth(), Renderer::getScreenHeight());
 
@@ -97,10 +93,10 @@ bool GuiKeyboardLayout::input(InputConfig* config, Input input)
 	{
 		if (mOkCallback)
 		{
-			std::set<std::string> set = mSelectedKeys;
-			set.insert(keyAt(mPlace));
-			if (keyAt(mPlace) == "KEY_NONE")
-				set.clear();
+			const std::vector<EsText> selected = views(mSelectedKeys);
+			std::set<std::string> set;
+			es_keyboard_accepted({ selected.data(), selected.size() }, Utils::RustText::view(keyAt(mPlace)), &set, [](void* out, EsText key)
+			    { static_cast<std::set<std::string>*>(out)->insert(Utils::RustText::text(key)); });
 
 			mOkCallback(set);
 		}
@@ -111,12 +107,10 @@ bool GuiKeyboardLayout::input(InputConfig* config, Input input)
 
 	if (input.value != 0 && (config->isMappedTo("x", input)))
 	{
-		const std::string currCell = keyAt(mPlace);
-
-		if (mSelectedKeys.find(currCell) == mSelectedKeys.cend())
-			mSelectedKeys.insert(currCell);
-		else
-			mSelectedKeys.erase(currCell);
+		const std::vector<EsText> selected = views(mSelectedKeys);
+		mSelectedKeys.clear();
+		es_keyboard_toggled({ selected.data(), selected.size() }, Utils::RustText::view(keyAt(mPlace)), &mSelectedKeys, [](void* out, EsText key)
+		    { static_cast<std::set<std::string>*>(out)->insert(Utils::RustText::text(key)); });
 
 		paint();
 		return true;

@@ -10,6 +10,7 @@
 #include "guis/GuiTextEditPopup.h"
 #include "guis/GuiTextEditPopupKeyboard.h"
 #include "es_rust_network_pages.h"
+#include "es_rust_ui_finish.h"
 #include "utils/RustText.h"
 
 namespace
@@ -87,7 +88,8 @@ void GuiWifi::type()
 	const auto onTyped = [this](const std::string& ssid)
 	{ save(ssid); };
 
-	if (Settings::getInstance()->getBool("UseOSK"))
+	const EsTextEditorKind editor = es_text_editor_kind(false, false, Settings::getInstance()->getBool("UseOSK"));
+	if (editor == EsTextEditorKind::OnScreenKeyboard)
 		mWindow->pushGui(new GuiTextEditPopupKeyboard(mWindow, mTitle, mSsid, onTyped, false));
 	else
 		mWindow->pushGui(new GuiTextEditPopup(mWindow, mTitle, mSsid, onTyped, false));

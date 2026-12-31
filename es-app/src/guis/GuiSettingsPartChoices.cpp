@@ -2,6 +2,7 @@
 #include "guis/GuiSettings.h"
 
 #include "components/OptionListComponent.h"
+#include "es_rust_ui_finish.h"
 #include "guis/SettingsRow.h"
 #include "utils/RustText.h"
 
@@ -25,12 +26,17 @@ namespace
 		}
 
 		// The value can come from an older version, or from a file changed by hand
-		if (choices->hasSelection() || row.unknown == EsRowUnknown::Nothing)
-			return choices;
-		if (row.unknown == EsRowUnknown::Added && Utils::String::toInteger(value) > 0)
+		switch (es_settings_unknown_action(choices->hasSelection(), static_cast<uint8_t>(row.unknown), Utils::RustText::view(value)))
+		{
+		case EsUnknownChoiceAction::Keep:
+			break;
+		case EsUnknownChoiceAction::AddValue:
 			choices->add(value, value, true);
-		else
+			break;
+		case EsUnknownChoiceAction::SelectFirst:
 			choices->selectFirstItem();
+			break;
+		}
 		return choices;
 	}
 }   // namespace

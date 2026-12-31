@@ -1,9 +1,8 @@
 #include "views/gamelist/GameBadges.h"
 
 #include "components/ImageComponent.h"
+#include "es_rust_ui_finish.h"
 #include "views/gamelist/GameFacts.h"
-
-#include <map>
 
 std::vector<GameBadge> GameBadge::all()
 {
@@ -16,15 +15,7 @@ std::vector<GameBadge> GameBadge::all()
 
 void GameBadges::update(const std::vector<GameBadge>& badges, FileData* game)
 {
-	std::map<EsGameFact, EsGameAnswer> answers;   // most themes have few badges: only those are asked for
-	for (const GameBadge& badge : badges)
-	{
-		if (badge.component == nullptr)
-			continue;
-
-		const EsGameFact fact = badge.kind.fact;
-		if (!answers.contains(fact))
-			answers[fact] = GameFacts::ask(game, fact);
-		badge.component->setVisible(es_game_badge_is_visible(badge.kind.when, answers[fact]));
-	}
+	es_game_badges_update(reinterpret_cast<const EsGameBadgeData*>(badges.data()), badges.size(), game, [](void* context, EsGameFact fact)
+	    { return GameFacts::ask(static_cast<FileData*>(context), fact); }, &badges, [](const void* context, size_t index, bool visible)
+	    { static_cast<const std::vector<GameBadge>*>(context)->at(index).component->setVisible(visible); });
 }

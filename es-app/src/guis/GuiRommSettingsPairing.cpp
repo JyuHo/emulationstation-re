@@ -11,6 +11,7 @@
 #include "Settings.h"
 #include "Window.h"
 #include "es_rust_romm_pages.h"
+#include "es_rust_ui_finish.h"
 #include "utils/RustText.h"
 
 #include "romm/RommAuth.h"
@@ -40,27 +41,26 @@ void GuiRommSettings::pairDevice()
 	window->pushGui(new GuiLoading<ServerInfo>(window, _("CONTACTING THE SERVER..."), [url, insecure](IGuiLoadingHandler*)
 	    { return probeServer(url, insecure); }, [this, window, config](const ServerInfo& info)
 	    {
-			if (!info.reachable)
+			switch (es_romm_pairing_plan(info.reachable, info.supportsDevicePairing))
 			{
+			case EsRommPairingPlan::Unreachable:
 				window->pushGui(new GuiMsgBox(window, _("UNABLE TO REACH THE ROMM SERVER") + "\n" + info.error,
 					_("OK"), nullptr, ICON_ERROR));
 				return;
-			}
-
-			if (!info.supportsDevicePairing)
-			{
+			case EsRommPairingPlan::Code:
 				enterPairingCode();
 				return;
-			}
-
-			window->pushGui(new GuiRommPairing(window, config, [this](bool paired)
-			{
-				if (paired)
+			case EsRommPairingPlan::Pairing:
+				window->pushGui(new GuiRommPairing(window, config, [this](bool paired)
 				{
-					RommSync::requestSync(true);
-					reopen();
-				}
-			})); }));
+					if (paired)
+					{
+						RommSync::requestSync(true);
+						reopen();
+					}
+				}));
+				return;
+			} }));
 }
 
 // Exchange a web-generated code in the background. A successful exchange
@@ -98,7 +98,8 @@ void GuiRommSettings::enterPairingCode()
 			    reopen(); }));
 	};
 
-	if (Settings::getInstance()->getBool("UseOSK"))
+	const EsTextEditorKind editor = es_text_editor_kind(false, false, Settings::getInstance()->getBool("UseOSK"));
+	if (editor == EsTextEditorKind::OnScreenKeyboard)
 		window->pushGui(new GuiTextEditPopupKeyboard(window, _("ROMM PAIRING CODE"), "", onCode, false));
 	else
 		window->pushGui(new GuiTextEditPopup(window, _("ROMM PAIRING CODE"), "", onCode, false));

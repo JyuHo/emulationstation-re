@@ -147,14 +147,14 @@ class DetailedContainerHost
 	template <typename List>
 	void follow(List& list, FileData* selected)
 	{
-		const bool isClearing = list.size() == 0 && list.getCursorIndex() == 0 && list.getScrollingVelocity() == 0;
-		updateControls(list.isScrolling() ? nullptr : selected, isClearing, list.getCursorIndex() - list.getLastCursor());
+		updateForList(list.size(), list.getCursorIndex(), list.getLastCursor(), list.getScrollingVelocity(), list.isScrolling(), selected);
 	}
 	void updateControls(FileData* file, bool isClearing, int moveBy = 0);
 	void refreshMedia(FileData* file, const std::string& changedFile);
 	void update(int deltaTime);
 
   private:
+	void updateForList(size_t size, int cursorIndex, int lastCursor, int scrollingVelocity, bool isScrolling, FileData* selected);
 	void replace(int moveBy);
 
 	FileData* mActiveFile;

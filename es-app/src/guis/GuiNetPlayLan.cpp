@@ -2,6 +2,7 @@
 #include "guis/GuiNetPlay.h"
 
 #include "SystemConf.h"
+#include "es_rust_ui_finish.h"
 #include "utils/RustText.h"
 #include "utils/Sockets.h"
 #include "utils/StringUtil.h"
@@ -11,7 +12,6 @@
 
 // from RetroArch network/netplay
 static constexpr uint32_t DISCOVERY_QUERY_MAGIC = 0x52414E51;   // RANQ
-static constexpr int NETPLAY_PORT = 55435;
 
 void GuiNetPlay::askLan()
 {
@@ -24,10 +24,11 @@ void GuiNetPlay::askLan()
 			return;
 	}
 
-	const int port = Utils::String::toInteger(SystemConf::getInstance()->get("global.netplay.port"));
+	const std::string portSetting = SystemConf::getInstance()->get("global.netplay.port");
+	const int port = es_netplay_lan_port(Utils::RustText::view(portSetting));
 	sockaddr_in everyone = {};
 	everyone.sin_family = AF_INET;
-	everyone.sin_port = htons(port > 0 ? port : NETPLAY_PORT);
+	everyone.sin_port = htons(port);
 	everyone.sin_addr.s_addr = htonl(INADDR_BROADCAST);
 
 	const uint32_t question = htonl(DISCOVERY_QUERY_MAGIC);
@@ -36,7 +37,9 @@ void GuiNetPlay::askLan()
 
 static bool isSame(const NetPlayGame& a, const NetPlayGame& b)
 {
-	return a.found.isLan && b.found.isLan && a.ip == b.ip && a.port == b.port && a.user == b.user && a.crc == b.crc;
+	const EsLanGame first = { a.found.isLan, a.port, Utils::RustText::view(a.ip), Utils::RustText::view(a.user), Utils::RustText::view(a.crc) };
+	const EsLanGame second = { b.found.isLan, b.port, Utils::RustText::view(b.ip), Utils::RustText::view(b.user), Utils::RustText::view(b.crc) };
+	return es_netplay_same_lan_game(&first, &second);
 }
 
 void GuiNetPlay::readLan()

@@ -1,7 +1,10 @@
 #include "guis/GuiMenuInternal.h"
 
 #include "es_rust.h"
+#include "es_rust_ui_finish.h"
+#include "guis/SettingsRow.h"
 #include "utils/RustText.h"
+#include "utils/RustTexts.h"
 
 // The option lists that the computer fills: the video modes, and the shaders and filters that are installed.
 // The global settings, the systems and the games share them; "configName" is the start of their keys.
@@ -29,11 +32,10 @@ void GuiMenuPages::addInstalledOption(Window* window, GuiSettings* page, const s
 
 	const std::string current = SystemConf::getInstance()->get(key);
 	auto choices = std::make_shared<OptionListComponent<std::string>>(window, label, false);
-	choices->add(_("AUTO"), "auto", current.empty() || current == "auto");
-	choices->add(_("NONE"), "none", current == "none");
-	for (const auto& name : names)
-		choices->add(_(Utils::String::toUpper(name).c_str()), name, current == name);
-	if (!choices->hasSelection())
+	const auto views = Utils::RustText::views(names);
+	if (es_installed_choices(Utils::RustText::view(current), { views.data(), views.size() }, choices.get(),
+	        [](void* out, EsRowLabel choiceLabel, EsText value, bool isChosen)
+	        { static_cast<OptionListComponent<std::string>*>(out)->add(settingsRowText(choiceLabel), Utils::RustText::text(value), isChosen); }))
 		choices->selectFirstItem();
 
 	page->addWithLabel(label, choices);

@@ -1,6 +1,7 @@
 // What a page of the settings does when the value of a row that Rust describes has changed.
 #include "guis/GuiSettings.h"
 
+#include "es_rust_ui_finish.h"
 #include "guis/SettingsRow.h"
 #include "utils/RustText.h"
 
@@ -8,17 +9,8 @@
 void GuiSettings::onValueChanged(EsRowAfter after, uint8_t marks)
 {
 	followSettingsChange(after);
-
-	static constexpr std::pair<uint8_t, const char*> VARIABLES[] = {
-		{ ES_ROW_RELOAD_ALL, "reloadAll" },
-		{ ES_ROW_RELOAD_COLLECTIONS, "reloadCollections" },
-		{ ES_ROW_RELOAD_GAMES, "reloadGames" },
-		{ ES_ROW_REBOOT, "reboot" },
-		{ ES_ROW_RELOAD_SYSTEMS, "reloadSystems" },
-	};
-	for (const auto& [mark, variable] : VARIABLES)
-		if (marks & mark)
-			setVariable(variable, true);
+	es_settings_row_variables(marks, this, [](void* out, EsText name)
+	    { static_cast<GuiSettings*>(out)->setVariable(Utils::RustText::text(name), true); });
 }
 
 // For a row that does not wait for the end of the page: what to do each time it moves

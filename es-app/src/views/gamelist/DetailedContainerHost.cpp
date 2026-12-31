@@ -1,5 +1,6 @@
 #include "DetailedContainer.h"
 
+#include "es_rust_ui_finish.h"
 #include "animations/LambdaAnimation.h"
 #include "views/ViewController.h"
 #include "FileData.h"
@@ -82,6 +83,12 @@ void DetailedContainerHost::update(int deltaTime)
 Vector3f DetailedContainerHost::getLaunchTarget(Vector2f* size)
 {
 	return mContainer->getLaunchTarget(size);
+}
+
+void DetailedContainerHost::updateForList(size_t size, int cursorIndex, int lastCursor, int scrollingVelocity, bool isScrolling, FileData* selected)
+{
+	const EsDetailsFollow follow = es_details_follow(size, cursorIndex, lastCursor, scrollingVelocity, isScrolling);
+	updateControls(follow.showsSelected ? selected : nullptr, follow.isClearing, follow.moveBy);
 }
 
 void DetailedContainerHost::updateControls(FileData* file, bool isClearing, int moveBy)

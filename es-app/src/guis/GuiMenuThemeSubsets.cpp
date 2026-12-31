@@ -1,7 +1,9 @@
 #include "guis/GuiMenuInternal.h"
 
 #include "es_rust.h"
+#include "es_rust_ui_finish.h"
 #include "utils/RustText.h"
+#include "utils/RustTexts.h"
 
 // Theme subset rows (colors, icons, menus and views).
 //
@@ -54,115 +56,93 @@ void GuiMenuPages::addThemeSubsetOptions(ThemeConfigurationContext& context)
 
 		if (themeColorSets.size() > 0)
 		{
-			auto selectedColorSet = themeColorSets.end();
-			auto selectedName = !perSystemSettingName.empty() ? Settings::getInstance()->getString(perSystemSettingName) : Settings::getInstance()->getString(settingName);
+			std::string labelText;
+			const bool labelIsTranslated = es_theme_subset_label(choice, Utils::RustText::view(themeColorSets.cbegin()->subSetDisplayName), &labelText, Utils::RustText::append);
+			const std::string rowLabel = labelIsTranslated ? _(labelText.c_str()) : labelText;
 
-			if (!perSystemSettingName.empty() && selectedName.empty())
-				selectedName = Settings::getInstance()->getString(settingName);
+			const std::string perSystemSettingValue = !perSystemSettingName.empty() ? Settings::getInstance()->getString(perSystemSettingName) : "";
+			const std::string commonSettingValue = Settings::getInstance()->getString(settingName);
+			std::vector<std::string> itemNames;
+			itemNames.reserve(themeColorSets.size());
+			for (const auto& set : themeColorSets)
+				itemNames.push_back(set.name);
+			const auto nameViews = Utils::RustText::views(itemNames);
+			const int32_t selectedIndex = es_theme_subset_choice_index(!perSystemSettingName.empty(), Utils::RustText::view(perSystemSettingValue), Utils::RustText::view(commonSettingValue),
+			    { nameViews.data(), nameViews.size() });
 
-			for (auto it = themeColorSets.begin(); it != themeColorSets.end() && selectedColorSet == themeColorSets.end(); it++)
-				if (it->name == selectedName)
-					selectedColorSet = it;
-
-			std::string displayName;
-			if (!themeColorSets.empty())
-				displayName = themeColorSets.cbegin()->subSetDisplayName;
-
-			std::shared_ptr<OptionListComponent<std::string>> item = std::make_shared<OptionListComponent<std::string>>(mWindow, displayName.empty() ? _(("THEME " + Utils::String::toUpper(subset)).c_str()) : displayName, false);
+			std::shared_ptr<OptionListComponent<std::string>> item = std::make_shared<OptionListComponent<std::string>>(mWindow, rowLabel, false);
 			item->setTag(!perSystemSettingName.empty() ? perSystemSettingName : settingName);
 
-			std::string defaultName;
-			for (auto it = themeColorSets.begin(); it != themeColorSets.end(); it++)
+			std::string commonSetting, themeDefault;
+			if (!systemTheme.empty())
 			{
-				std::string displayName = it->displayName;
-
-				if (!systemTheme.empty())
-				{
-					std::string defaultValue = Settings::getInstance()->getString(settingName);
-					if (defaultValue.empty())
-						defaultValue = system->getTheme()->getDefaultSubSetValue(subset);
-
-					if (it->name == defaultValue)
-					{
-						defaultName = Utils::String::toUpper(displayName);
-						// displayName = displayName + " (" + _("DEFAULT") + ")";
-					}
-				}
-
-				item->add(displayName, it->name, it == selectedColorSet);
+				commonSetting = Settings::getInstance()->getString(settingName);
+				if (commonSetting.empty())
+					themeDefault = system->getTheme()->getDefaultSubSetValue(subset);
 			}
 
-			if (selectedColorSet == themeColorSets.end())
+			std::string defaultName;
+			for (size_t at = 0; at < themeColorSets.size(); ++at)
+			{
+				const auto& set = themeColorSets[at];
+				const std::string& itemDisplayName = set.displayName;
+				if (!systemTheme.empty())
+				{
+					std::string defaultText;
+					if (es_theme_subset_default_name(true, Utils::RustText::view(commonSetting), Utils::RustText::view(themeDefault), Utils::RustText::view(set.name),
+					        Utils::RustText::view(itemDisplayName), &defaultText, Utils::RustText::append))
+						defaultName = defaultText;
+				}
+				item->add(itemDisplayName, set.name, static_cast<int32_t>(at) == selectedIndex);
+			}
+
+			if (selectedIndex < 0)
 				item->selectFirstItem();
 
 			if (!themeColorSets.empty())
 			{
-				if (!displayName.empty())
+				const std::string& displayName = themeColorSets.cbegin()->subSetDisplayName;
+				const bool hasDisplayName = !displayName.empty();
+				const bool hasApplyToSubset = themeColorSets.cbegin()->appliesTo.size() > 0;
+				std::string prefix;
+				if (hasDisplayName && systemTheme.empty())
 				{
-					bool hasApplyToSubset = themeColorSets.cbegin()->appliesTo.size() > 0;
+					std::vector<std::string> viewNames;
+					for (const auto& subsetName : themeColorSets.cbegin()->appliesTo)
+						viewNames.push_back(theme->getViewDisplayName(subsetName));
+					const auto viewNameViews = Utils::RustText::views(viewNames);
+					es_theme_subset_prefix({ viewNameViews.data(), viewNameViews.size() }, &prefix, Utils::RustText::append);
+				}
 
-					std::string prefix;
+				const EsThemeSubsetGroup group = es_theme_subset_group(hasDisplayName, hasApplyToSubset, &hasThemeOptionGroup, &hasApplyToGroup);
+				if (group == EsThemeSubsetGroup::GamelistThemeOptions)
+					themeconfig->addGroup(_("GAMELIST THEME OPTIONS"));
+				else if (group == EsThemeSubsetGroup::ThemeOptions)
+					themeconfig->addGroup(_("THEME OPTIONS"));
 
-					if (systemTheme.empty())
-					{
-						for (const auto& subsetName : themeColorSets.cbegin()->appliesTo)
-						{
-							std::string pfx = theme->getViewDisplayName(subsetName);
-							if (!pfx.empty())
-							{
-								if (prefix.empty())
-									prefix = pfx;
-								else
-								{
-									prefix += ", ";
-									prefix += pfx;
-								}
-							}
-						}
+				const EsThemeSubsetRowKind rowKind =
+				    es_theme_subset_row_kind(Utils::RustText::view(displayName), Utils::RustText::view(prefix), Utils::RustText::view(defaultName), item->size());
+				if (rowKind == EsThemeSubsetRowKind::Spacer)
+				{
+					ComponentListRow row;
+					row.selectable = false;
 
-						prefix = Utils::String::toUpper(prefix);
-					}
+					auto font = ThemeData::getMenuTheme()->TextSmall.font;
+					auto text = std::make_shared<TextComponent>(mWindow, "", font, 0);
+					text->setLineSpacing(1.0f);
+					row.addElement(text, true);
 
-					if (hasApplyToSubset && !hasApplyToGroup)
-					{
-						hasApplyToGroup = true;
-						themeconfig->addGroup(_("GAMELIST THEME OPTIONS"));
-					}
-					else if (!hasApplyToSubset && !hasThemeOptionGroup)
-					{
-						hasThemeOptionGroup = true;
-						themeconfig->addGroup(_("THEME OPTIONS"));
-					}
-
-					if (displayName == "-" && item->size() <= 1)
-					{
-						ComponentListRow row;
-						row.selectable = false;
-
-						auto font = ThemeData::getMenuTheme()->TextSmall.font;
-						auto text = std::make_shared<TextComponent>(mWindow, "", font, 0);
-						text->setLineSpacing(1.0f);
-						row.addElement(text, true);
-
-						themeconfig->addRow(row);
-					}
-					else if (!prefix.empty())
-						themeconfig->addWithDescription(displayName, prefix, item);
-					else if (!defaultName.empty())
-						themeconfig->addWithDescription(displayName, _("DEFAULT VALUE") + " : " + defaultName, item);
+					themeconfig->addRow(row);
+				}
+				else if (rowKind == EsThemeSubsetRowKind::Description)
+				{
+					if (!prefix.empty())
+						themeconfig->addWithDescription(rowLabel, prefix, item);
 					else
-						themeconfig->addWithLabel(displayName + prefix, item);
+						themeconfig->addWithDescription(rowLabel, _("DEFAULT VALUE") + " : " + defaultName, item);
 				}
 				else
-				{
-					if (!hasThemeOptionGroup)
-					{
-						hasThemeOptionGroup = true;
-						themeconfig->addGroup(_("THEME OPTIONS"));
-					}
-
-					themeconfig->addWithLabel(_(("THEME " + Utils::String::toUpper(subset)).c_str()), item);
-				}
+					themeconfig->addWithLabel(rowLabel, item);
 			}
 
 			ThemeConfigOption opt;
