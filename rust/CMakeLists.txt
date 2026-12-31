@@ -1999,6 +1999,14 @@ if(ES_TESTS)
     target_link_libraries(es-rust-ui-mode-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-ui-mode-parity-tests COMMAND es-rust-ui-mode-parity-tests)
 
+    add_executable(es-rust-core-audio-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/core_audio_parity_tests.cpp)
+    target_include_directories(es-rust-core-audio-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests)
+    target_link_libraries(es-rust-core-audio-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-core-audio-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-core-audio-parity-tests COMMAND es-rust-core-audio-parity-tests)
+
     add_executable(es-rust-screensaver-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/screensaver_parity_tests.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonDocument.cpp
@@ -2023,4 +2031,5 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests)
     target_link_libraries(es-rust-theme-page-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-theme-page-parity-tests COMMAND es-rust-theme-page-parity-tests)
+
 endif()
