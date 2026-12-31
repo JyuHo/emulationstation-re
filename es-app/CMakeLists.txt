@@ -179,6 +179,7 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommMedia.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommPlatforms.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommCatalog.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommCatalogConvert.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommWork.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommMediaCache.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommMediaCacheInternal.h
@@ -751,6 +752,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommMedia.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommPlatforms.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommCatalog.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommCatalogConvert.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommCatalogPrepare.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommCatalogSnapshot.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommCatalogInject.cpp
@@ -759,12 +761,14 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommMediaCacheViewed.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommMediaCachePlan.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommMediaCacheDemand.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommMediaCacheDemandPlan.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommMediaCacheApply.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommMediaCacheWorker.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSync.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSyncData.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSyncFetch.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSyncMedia.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSyncMediaSelect.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSyncRecord.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSyncSnapshot.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSyncStoredMedia.cpp
@@ -773,6 +777,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommDownloaderState.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommDownloaderBatocera.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommDownloaderGame.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommDownloaderPlace.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommCollections.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommCollectionsData.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommFirmwareList.cpp

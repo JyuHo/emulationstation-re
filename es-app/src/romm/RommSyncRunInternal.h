@@ -6,6 +6,7 @@
 #include "romm/RommSyncInternal.h"
 #include "utils/RustText.h"
 
+#include <set>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -45,6 +46,27 @@ namespace Romm
 			backing.native.mediaUrl = { backing.mediaUrl.data(), backing.mediaUrl.size() };
 			backing.native.mediaFiles = { backing.mediaFiles.data(), backing.mediaFiles.size() };
 		}
+
+		inline bool mediaChanged(const CatalogRecord& a, const CatalogRecord& b)
+		{
+			std::vector<EsText> urlsA, filesA, urlsB, filesB;
+			for (size_t i = 0; i < static_cast<size_t>(Media::Count); i++)
+			{
+				urlsA.push_back(Utils::RustText::view(a.mediaUrl[i]));
+				filesA.push_back(Utils::RustText::view(a.mediaFile[i]));
+				urlsB.push_back(Utils::RustText::view(b.mediaUrl[i]));
+				filesB.push_back(Utils::RustText::view(b.mediaFile[i]));
+			}
+			return es_romm_sync_media_changed({ urlsA.data(), urlsA.size() }, { filesA.data(), filesA.size() },
+			    { urlsB.data(), urlsB.size() }, { filesB.data(), filesB.size() });
+		}
+
+		// Drops the cached medias whose URL changed and picks the games whose medias the cache may hold.
+		void removeStaleMedia(const std::unordered_map<int, CatalogRecord>& previous,
+		    const std::unordered_map<int, CatalogRecord>& records, const std::string& baseUrl);
+		void selectMediaGames(const std::unordered_map<int, CatalogRecord>& records,
+		    const std::set<std::string>& hiddenSystems, const std::set<std::string>& collections,
+		    const std::string& snapshotPath, std::vector<const CatalogRecord*>& games, std::set<int>& pinned);
 
 		inline std::vector<EsRommSyncSnapshotRecord> nativeRecords(const std::unordered_map<int, CatalogRecord>& records,
 		    std::vector<RecordBacking>& backing)

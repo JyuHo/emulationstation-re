@@ -55,55 +55,13 @@ namespace Romm
 		if (!sCancel)
 		{
 			// A file replaced on the server comes with a new URL (its ts changes): drop the cached copy
-			std::vector<SyncRun::RecordBacking> previousBacking, recordBacking;
-			const std::vector<EsRommSyncSnapshotRecord> previousNative = SyncRun::nativeRecords(previous, previousBacking);
-			const std::vector<EsRommSyncSnapshotRecord> recordNative = SyncRun::nativeRecords(records, recordBacking);
+			SyncRun::removeStaleMedia(previous, records, baseUrl);
 
-			std::vector<std::string> mediaDirs;
-			for (auto& m : allMedia())
-				mediaDirs.push_back(getMediaCacheDir(baseUrl, m.type));
-			const std::vector<EsText> dirViews = Utils::RustText::views(mediaDirs);
-			std::vector<std::string> stale;
-			es_romm_sync_stale_media(previousNative.data(), previousNative.size(), recordNative.data(), recordNative.size(), { dirViews.data(), dirViews.size() }, [](EsText path) noexcept
-			    { return Utils::FileSystem::isDirectory(Utils::RustText::text(path)); }, &stale, [](void* out, EsText path)
-			    { static_cast<std::vector<std::string>*>(out)->emplace_back(Utils::RustText::text(path)); });
-			for (const auto& file : stale)
-				Utils::FileSystem::removeFile(file);
-
-			std::vector<int> gameIds;
-			std::set<int> pinned;
 			// The games whose media the cache may hold, and the pinned ones
-			std::vector<EsText> hiddenViews;
-			hiddenViews.reserve(config.hiddenSystems.size());
-			for (const auto& system : config.hiddenSystems)
-				hiddenViews.push_back(Utils::RustText::view(system));
-			std::vector<EsText> collectionViews;
-			collectionViews.reserve(config.collections.size());
-			for (const auto& key : config.collections)
-				collectionViews.push_back(Utils::RustText::view(key));
-
-			std::pair<std::vector<int>*, std::set<int>*> candidateOut{ &gameIds, &pinned };
-			const std::string snapshotPath = getCollectionsSnapshotPath(baseUrl);
-			es_romm_sync_candidates(recordNative.data(), recordNative.size(), { hiddenViews.data(), hiddenViews.size() }, { collectionViews.data(), collectionViews.size() }, Utils::RustText::view(snapshotPath), nullptr, [](void* /*ctx*/, EsText system, void* out, EsAppend append) noexcept
-			    {
-				    const std::string path = RommCatalog::getSystemPath(Utils::RustText::text(system));
-				    append(out, reinterpret_cast<const uint8_t*>(path.data()), path.size()); }, [](EsText path) noexcept
-			    { return Utils::FileSystem::exists(Utils::RustText::text(path), false); }, &candidateOut, [](void* out, int32_t rom, bool isPinned)
-			    {
-				    auto& [gamesOut, pinnedOut] = *static_cast<std::pair<std::vector<int>*, std::set<int>*>*>(out);
-				    if (isPinned)
-					    pinnedOut->insert(rom);
-				    else
-					    gamesOut->push_back(rom); });
-
 			std::vector<const CatalogRecord*> games;
-			games.reserve(gameIds.size());
-			for (int rom : gameIds)
-			{
-				auto found = records.find(rom);
-				if (found != records.cend())
-					games.push_back(&found->second);
-			}
+			std::set<int> pinned;
+			SyncRun::selectMediaGames(records, config.hiddenSystems, config.collections, getCollectionsSnapshotPath(baseUrl),
+			    games, pinned);
 
 			saveViewed();
 			plan = planMediaCache(config, games, pinned);

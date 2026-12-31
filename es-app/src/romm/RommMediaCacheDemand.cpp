@@ -5,13 +5,10 @@
 #include "romm/RommMediaCacheInternal.h"
 
 #include "FileData.h"
-#include "es_rust.h"
 #include "Log.h"
 #include "romm/RommCatalog.h"
 #include "romm/RommConfig.h"
 #include "utils/FileSystemUtil.h"
-#include "utils/RustText.h"
-#include "utils/RustTexts.h"
 
 #include <algorithm>
 #include <string>
@@ -19,6 +16,13 @@
 
 namespace Romm
 {
+	namespace detail
+	{
+		std::vector<Media> fetchedTypes(const RommConfig& config, int image);
+		void missingTypes(const std::vector<Media>& types, const RemoteGame& remote, const std::string& baseUrl,
+		    std::vector<Media>& missing);
+	}   // namespace detail
+
 	namespace detail
 	{
 		DemandState& demandState()
@@ -41,12 +45,7 @@ namespace Romm
 		state.types.clear();
 
 		state.image = shownImage(config);
-
-		uint8_t wanted[(size_t)Media::Count] = {};
-		for (auto& m : allMedia())
-			wanted[mediaIndex(m.type)] = config.fetchesFromLibrary(m.type) ? 1 : 0;
-		es_romm_media_wanted_types(wanted, state.image, &state.types, [](void* out, int32_t kind)
-		    { static_cast<std::vector<Media>*>(out)->push_back(static_cast<Media>(kind)); });
+		state.types = detail::fetchedTypes(config, state.image);
 
 		if (!state.baseUrl.empty())
 		{
@@ -85,25 +84,7 @@ namespace Romm
 			if (state.baseUrl.empty())
 				return;
 
-			std::vector<std::string> directories;
-			std::vector<std::string> files;
-			std::vector<int32_t> typeValues;
-			directories.reserve(state.types.size());
-			files.reserve(state.types.size());
-			typeValues.reserve(state.types.size());
-			for (auto type : state.types)
-			{
-				const size_t i = mediaIndex(type);
-				directories.push_back(getMediaCacheDir(state.baseUrl, type));
-				files.push_back(remote.mediaFile[i]);
-				typeValues.push_back(static_cast<int32_t>(type));
-			}
-			const std::vector<EsText> dirViews = Utils::RustText::views(directories);
-			const std::vector<EsText> fileViews = Utils::RustText::views(files);
-			es_romm_media_missing_types(typeValues.data(), typeValues.size(), { dirViews.data(), dirViews.size() }, { fileViews.data(), fileViews.size() }, [](EsText path) noexcept
-			    { return Utils::FileSystem::exists(Utils::RustText::text(path), false); }, &request.types, [](void* out, int32_t kind)
-			    { static_cast<std::vector<Media>*>(out)->push_back(static_cast<Media>(kind)); });
-
+			detail::missingTypes(state.types, remote, state.baseUrl, request.types);
 			if (request.types.empty())
 				return;
 
