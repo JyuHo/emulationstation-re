@@ -6,6 +6,7 @@
 #include "guis/GuiTextEditPopupKeyboard.h"
 #include "LocaleES.h"
 #include "views/ViewController.h"
+#include "es_rust_ui_more.h"
 
 bool GuiKeyMappingEditor::input(InputConfig* config, Input input)
 {
@@ -65,14 +66,23 @@ void GuiKeyMappingEditor::editDescription(const std::string& buttons)
 std::vector<HelpPrompt> GuiKeyMappingEditor::getHelpPrompts()
 {
 	std::vector<HelpPrompt> prompts;
-	prompts.push_back(HelpPrompt(BUTTON_BACK, _("BACK")));
-	prompts.push_back(HelpPrompt("start", _("SAVE")));
-
-	if (mList->size() > 0 && !mList->getSelected().empty())
-	{
-		prompts.push_back(HelpPrompt("x", _("DELETE MAPPING")));
-		prompts.push_back(HelpPrompt("y", _("EDIT DESCRIPTION")));
-	}
-
+	es_key_help_actions(mList->size() > 0 && !mList->getSelected().empty(), &prompts, [](void* out, EsKeyHelpAction action)
+	    {
+		    auto* prompts = static_cast<std::vector<HelpPrompt>*>(out);
+		    switch (action)
+		    {
+		    case EsKeyHelpAction::Back:
+			    prompts->emplace_back(BUTTON_BACK, _("BACK"));
+			    break;
+		    case EsKeyHelpAction::Save:
+			    prompts->emplace_back("start", _("SAVE"));
+			    break;
+		    case EsKeyHelpAction::Delete:
+			    prompts->emplace_back("x", _("DELETE MAPPING"));
+			    break;
+		    case EsKeyHelpAction::EditDescription:
+			    prompts->emplace_back("y", _("EDIT DESCRIPTION"));
+			    break;
+		    } });
 	return prompts;
 }

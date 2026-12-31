@@ -1,6 +1,7 @@
 //! The page that gives keys of the keyboard to the buttons of a pad: its rows, and what changes in the mappings of a player.
 
 use crate::keyboard::Mapping;
+use crate::settings_page::{tr, Label};
 use crate::text::{split_any, trim};
 use std::collections::BTreeSet;
 
@@ -231,6 +232,236 @@ pub fn set_mouse(mappings: &mut Vec<Mapping>, stick: &[u8]) -> bool {
     true
 }
 
+/// A tab of the page: a player, which the row names by its number.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Tab {
+    pub label: Label,
+    pub id: &'static str,
+}
+
+const PLAYERS: [Tab; 4] = [
+    Tab {
+        label: tr("PLAYER 1"),
+        id: "0",
+    },
+    Tab {
+        label: tr("PLAYER 2"),
+        id: "1",
+    },
+    Tab {
+        label: tr("PLAYER 3"),
+        id: "2",
+    },
+    Tab {
+        label: tr("PLAYER 4"),
+        id: "3",
+    },
+];
+
+/// The tabs: player one always, then the other players who have keys, or all of them when the page can be changed.
+pub fn tabs(is_editable: bool, has_mappings: [bool; 3]) -> Vec<Tab> {
+    let mut list = vec![PLAYERS[0]];
+    for (place, has) in has_mappings.into_iter().enumerate() {
+        if is_editable || has {
+            list.push(PLAYERS[place + 1]);
+        }
+    }
+    list
+}
+
+/// The columns of one row of the page, from the height of its text and the width shared by the page.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[repr(C)]
+pub struct EntryLayout {
+    pub has_combinations: bool,
+    pub icon_max_width: f32,
+    pub icon_max_height: f32,
+    pub icon_percent: f32,
+    pub spacer_percent: f32,
+    pub title_column: i32,
+    pub title_percent: f32,
+    pub targets_percent: f32,
+    pub row_height: f32,
+}
+
+/// The columns are fractions of the window width, so that the targets and descriptions line up on every row. A
+/// combination inserts a narrow column for its second icon and shifts the labels one column to the right.
+pub fn entry_layout(text_height: f32, has_combinations: bool, window_width: f32) -> EntryLayout {
+    let h = text_height;
+    let icon = h * 1.15 / window_width;
+    let mut width = icon;
+    let title_column = if has_combinations {
+        width += icon;
+        width += 0.015_f32;
+        3
+    } else {
+        width += 0.015_f32;
+        2
+    };
+    let title_percent = (window_width * (0.42_f32 - width)) / window_width;
+    EntryLayout {
+        has_combinations,
+        icon_max_width: h,
+        icon_max_height: h * 0.80,
+        icon_percent: icon,
+        spacer_percent: 0.015,
+        title_column,
+        title_percent,
+        targets_percent: 0.32,
+        row_height: h,
+    }
+}
+
+/// The size and the place of the page. Full-screen menus keep the screen width; the others use the width shared with
+/// the rows and 87.5 % of the height.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[repr(C)]
+pub struct Page {
+    pub width: f32,
+    pub height: f32,
+    pub x: f32,
+    pub y: f32,
+    pub window_width: f32,
+}
+
+pub fn window_width(screen_width: f32, screen_height: f32) -> f32 {
+    let across = (screen_width * 0.73) as i32;
+    (screen_height as i32).max(across) as f32
+}
+
+pub fn page(screen_width: f32, screen_height: f32, full_screen: bool) -> Page {
+    let shared = window_width(screen_width, screen_height);
+    let (width, height) = if full_screen {
+        (screen_width, screen_height)
+    } else {
+        (shared, screen_height * 0.875)
+    };
+    Page {
+        width,
+        height,
+        x: (screen_width - width) / 2.0,
+        y: (screen_height - height) / 2.0,
+        window_width: shared,
+    }
+}
+
+/// The heights of the rows of the page and of its header.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[repr(C)]
+pub struct Rows {
+    pub title: f32,
+    pub subtitle: f32,
+    pub spacing: f32,
+    pub first: f32,
+    pub tabs: f32,
+    pub buttons: f32,
+}
+
+pub fn page_rows(
+    screen_height: f32,
+    size_height: f32,
+    title_height: f32,
+    subtitle_height: f32,
+    has_tabs: bool,
+    buttons_height: f32,
+) -> Rows {
+    let spacing = size_height * 0.03;
+    Rows {
+        title: title_height,
+        subtitle: subtitle_height,
+        spacing,
+        first: title_height + spacing + subtitle_height + screen_height * 0.0637,
+        tabs: if has_tabs {
+            title_height + spacing
+        } else {
+            0.00001
+        },
+        buttons: buttons_height,
+    }
+}
+
+/// What the row of the mouse can be: a choice when the page can be changed, the chosen stick as a text when it is
+/// known, or nothing.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
+pub enum MouseRow {
+    Hidden,
+    Choice,
+    Text,
+}
+
+pub fn mouse_row(is_editable: bool, stick: &[u8]) -> MouseRow {
+    if is_editable {
+        MouseRow::Choice
+    } else if stick.is_empty() {
+        MouseRow::Hidden
+    } else {
+        MouseRow::Text
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MouseChoice {
+    pub label: Label,
+    pub value: &'static str,
+}
+
+pub fn mouse_choices(stick: &[u8]) -> Vec<(MouseChoice, bool)> {
+    [
+        (MouseChoice {
+            label: tr("NO"),
+            value: "",
+        }),
+        (MouseChoice {
+            label: tr("LEFT ANALOG STICK"),
+            value: "joystick1",
+        }),
+        (MouseChoice {
+            label: tr("RIGHT ANALOG STICK"),
+            value: "joystick2",
+        }),
+    ]
+    .into_iter()
+    .map(|choice| {
+        let selected = choice.value.as_bytes() == stick;
+        (choice, selected)
+    })
+    .collect()
+}
+
+/// The name of the stick that moves the mouse, as the page reads it without choices: only the left one is named.
+pub fn mouse_text(stick: &[u8]) -> Label {
+    if stick == b"joystick1" {
+        tr("LEFT ANALOG STICK")
+    } else {
+        tr("RIGHT ANALOG STICK")
+    }
+}
+
+/// An action of the help bar of the page.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
+pub enum HelpAction {
+    Back,
+    Save,
+    Delete,
+    EditDescription,
+}
+
+pub fn help_actions(has_selection: bool) -> Vec<HelpAction> {
+    let mut actions = vec![HelpAction::Back, HelpAction::Save];
+    if has_selection {
+        actions.push(HelpAction::Delete);
+        actions.push(HelpAction::EditDescription);
+    }
+    actions
+}
+
+/// True when a row starts the group of the combinations.
+pub fn starts_combinations(buttons: usize, is_editable: bool, has_combinations: bool) -> bool {
+    buttons > 1 && is_editable && !has_combinations
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -315,5 +546,115 @@ mod tests {
         assert!(!change(&mut mappings, b" + ", keys("KEY_B")));
         assert!(change(&mut mappings, b"hotkey + b", nothing));
         assert!(mappings.is_empty());
+    }
+    #[test]
+    fn the_tabs_show_the_players_with_keys_or_all_of_them() {
+        let labels = |tabs: Vec<Tab>| -> Vec<&'static str> {
+            tabs.into_iter().map(|tab| tab.label.text).collect()
+        };
+        assert_eq!(labels(tabs(false, [false; 3])), ["PLAYER 1"]);
+        assert_eq!(
+            labels(tabs(false, [true, false, true])),
+            ["PLAYER 1", "PLAYER 2", "PLAYER 4"]
+        );
+        assert_eq!(
+            labels(tabs(true, [false; 3])),
+            ["PLAYER 1", "PLAYER 2", "PLAYER 3", "PLAYER 4"]
+        );
+        assert!(tabs(false, [false; 3])[0].label.is_translated);
+        assert_eq!(tabs(false, [true, true, true])[3].id, "3");
+    }
+
+    #[test]
+    fn the_columns_shift_for_a_combination() {
+        let single = entry_layout(20.0, false, 1000.0);
+        assert_eq!(single.icon_max_width, 20.0);
+        assert_eq!(single.icon_max_height, 16.0);
+        let icon = 20.0_f32 * 1.15 / 1000.0;
+        assert!((single.icon_percent - icon).abs() < 1e-9);
+        assert_eq!(single.spacer_percent, 0.015);
+        assert_eq!(single.title_column, 2);
+        let title = (1000.0_f32 * (0.42 - (icon + 0.015))) / 1000.0;
+        assert!((single.title_percent - title).abs() < 1e-6);
+        assert_eq!(single.targets_percent, 0.32);
+        assert_eq!(single.row_height, 20.0);
+
+        let combi = entry_layout(20.0, true, 1000.0);
+        assert_eq!(combi.title_column, 3);
+        let title = (1000.0_f32 * (0.42 - (icon + icon + 0.015))) / 1000.0;
+        assert!((combi.title_percent - title).abs() < 1e-6);
+        assert!(combi.title_percent < single.title_percent);
+    }
+
+    #[test]
+    fn the_page_keeps_the_shared_width() {
+        assert_eq!(window_width(1920.0, 1080.0), 1401.0);
+        assert_eq!(window_width(1000.0, 1080.0), 1080.0);
+        assert_eq!(window_width(100.0, 400.0), 400.0);
+        let full = page(1920.0, 1080.0, true);
+        assert_eq!(
+            (full.width, full.height, full.x, full.y),
+            (1920.0, 1080.0, 0.0, 0.0)
+        );
+        let window = page(1920.0, 1080.0, false);
+        assert_eq!(window.width, 1401.0);
+        assert_eq!(window.height, 945.0);
+        assert_eq!(window.x, 259.5);
+        assert_eq!(window.y, 67.5);
+        assert_eq!(window.window_width, 1401.0);
+    }
+
+    #[test]
+    fn the_rows_of_the_page() {
+        let rows = page_rows(1080.0, 945.0, 30.0, 20.0, true, 50.0);
+        let spacing = 945.0_f32 * 0.03;
+        assert_eq!(rows.spacing, spacing);
+        assert!((rows.first - (30.0 + spacing + 20.0 + 1080.0 * 0.0637)).abs() < 1e-3);
+        assert_eq!(rows.tabs, 30.0 + spacing);
+        assert_eq!(rows.buttons, 50.0);
+        let no_tabs = page_rows(1080.0, 945.0, 30.0, 20.0, false, 50.0);
+        assert_eq!(no_tabs.tabs, 0.00001);
+    }
+
+    #[test]
+    fn the_mouse_row_follows_the_edition_and_the_stick() {
+        assert_eq!(mouse_row(true, b""), MouseRow::Choice);
+        assert_eq!(mouse_row(true, b"joystick2"), MouseRow::Choice);
+        assert_eq!(mouse_row(false, b""), MouseRow::Hidden);
+        assert_eq!(mouse_row(false, b"joystick1"), MouseRow::Text);
+        let choices = mouse_choices(b"joystick1");
+        assert_eq!(choices.len(), 3);
+        assert_eq!(choices[0].0.value, "");
+        assert_eq!(choices[1].0.value, "joystick1");
+        assert_eq!(choices[2].0.value, "joystick2");
+        assert_eq!(
+            choices
+                .iter()
+                .map(|(_, chosen)| *chosen)
+                .collect::<Vec<_>>(),
+            [false, true, false]
+        );
+        assert!(mouse_choices(b"other").iter().all(|(_, chosen)| !chosen));
+        assert_eq!(mouse_text(b"joystick1").text, "LEFT ANALOG STICK");
+        assert_eq!(mouse_text(b"joystick2").text, "RIGHT ANALOG STICK");
+        assert_eq!(mouse_text(b"other").text, "RIGHT ANALOG STICK");
+    }
+
+    #[test]
+    fn the_help_actions_and_the_combinations_group() {
+        assert_eq!(help_actions(false), [HelpAction::Back, HelpAction::Save]);
+        assert_eq!(
+            help_actions(true),
+            [
+                HelpAction::Back,
+                HelpAction::Save,
+                HelpAction::Delete,
+                HelpAction::EditDescription
+            ]
+        );
+        assert!(starts_combinations(2, true, false));
+        assert!(!starts_combinations(2, true, true));
+        assert!(!starts_combinations(2, false, false));
+        assert!(!starts_combinations(1, true, false));
     }
 }
