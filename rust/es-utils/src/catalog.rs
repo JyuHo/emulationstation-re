@@ -274,6 +274,86 @@ pub fn write_installed(items: &[Installed]) -> Vec<u8> {
     text
 }
 
+/// The type name that `installed.json` and `es_systems_*.cfg` use for a build.
+pub fn type_name(kind: Kind) -> &'static [u8] {
+    match kind {
+        Kind::AppImage => b"appimage",
+        Kind::Archive => b"archive",
+        Kind::Flatpak => b"flatpak",
+    }
+}
+
+/// The place of the build ES would install: the first one this machine can handle.
+pub fn preferred_build(kinds: &[Kind], flatpak_available: bool) -> Option<usize> {
+    kinds
+        .iter()
+        .position(|kind| *kind != Kind::Flatpak || flatpak_available)
+}
+
+/// The machine architecture as `uname -m` reports it, in the names of the catalog.
+pub fn normalize_architecture(machine: &[u8]) -> Vec<u8> {
+    match machine {
+        b"arm64" => b"aarch64".to_vec(),
+        b"amd64" => b"x86_64".to_vec(),
+        _ => machine.to_vec(),
+    }
+}
+
+/// What ES can do with an emulator of the catalog.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
+pub enum State {
+    Available,
+    Installed,
+    UpdateAvailable,
+    System,
+}
+
+/// The state of an emulator. `builds` are its builds for this machine, most preferred first; `installed`
+/// is its type and version in `installed.json`. `found_in_path`: one of its programs is installed by the system.
+pub fn emulator_state(
+    builds: &[(Kind, &[u8])],
+    installed: Option<(&[u8], &[u8])>,
+    flatpak_available: bool,
+    found_in_path: bool,
+) -> State {
+    let Some((installed_type, installed_version)) = installed else {
+        return if found_in_path {
+            State::System
+        } else {
+            State::Available
+        };
+    };
+    // Flatpak updates its own applications
+    if installed_type == b"flatpak" {
+        return State::Installed;
+    }
+    let preferred = preferred_build(
+        &builds.iter().map(|(kind, _)| *kind).collect::<Vec<_>>(),
+        flatpak_available,
+    );
+    if let Some((kind, version)) = preferred.and_then(|index| builds.get(index)) {
+        if type_name(*kind) == installed_type && *version != installed_version {
+            return State::UpdateAvailable;
+        }
+    }
+    State::Installed
+}
+
+/// The state of a core. `installed_version` is what `installed.json` has for it, when ES installed it.
+pub fn core_state(
+    installed_version: Option<&[u8]>,
+    core_version: &[u8],
+    found_in_system: bool,
+) -> State {
+    match installed_version {
+        None if found_in_system => State::System,
+        None => State::Available,
+        Some(version) if version != core_version => State::UpdateAvailable,
+        Some(_) => State::Installed,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -301,6 +381,71 @@ mod tests {
         assert_eq!(full("http://b.org/a.png").unwrap(), "");
         assert_eq!(full("../a.png").unwrap(), "");
         assert_eq!(full("").unwrap(), "");
+    }
+
+    #[test]
+    fn build_choice_and_states() {
+        let appimage = Build {
+            kind: Kind::AppImage,
+            url: b"https://a",
+            version: b"1",
+            sha256: b"x",
+            size: 1,
+            program: b"",
+            portable_mark: b"",
+            reference: b"",
+            remote: b"",
+        };
+        let flatpak = Build {
+            kind: Kind::Flatpak,
+            url: b"",
+            version: b"",
+            sha256: b"",
+            size: 0,
+            program: b"",
+            portable_mark: b"",
+            reference: b"org.a",
+            remote: b"flathub",
+        };
+        assert_eq!(
+            preferred_build(&[Kind::Flatpak, Kind::AppImage], false),
+            Some(1)
+        );
+        assert_eq!(preferred_build(&[Kind::Flatpak], true), Some(0));
+        assert_eq!(preferred_build(&[Kind::Flatpak], false), None);
+        assert_eq!(type_name(Kind::AppImage), b"appimage");
+        assert_eq!(type_name(Kind::Archive), b"archive");
+        assert_eq!(type_name(Kind::Flatpak), b"flatpak");
+        assert_eq!(normalize_architecture(b"arm64"), b"aarch64");
+        assert_eq!(normalize_architecture(b"amd64"), b"x86_64");
+        assert_eq!(normalize_architecture(b"riscv64"), b"riscv64");
+
+        let builds = [
+            (flatpak.kind, flatpak.version),
+            (appimage.kind, appimage.version),
+        ];
+        assert_eq!(emulator_state(&builds, None, true, false), State::Available);
+        assert_eq!(emulator_state(&builds, None, true, true), State::System);
+        assert_eq!(
+            emulator_state(&builds, Some((b"flatpak", b"")), false, false),
+            State::Installed
+        );
+        assert_eq!(
+            emulator_state(&builds, Some((b"appimage", b"1")), false, false),
+            State::Installed
+        );
+        assert_eq!(
+            emulator_state(&builds, Some((b"appimage", b"0")), false, false),
+            State::UpdateAvailable
+        );
+        assert_eq!(
+            emulator_state(&builds, Some((b"archive", b"0")), false, false),
+            State::Installed
+        );
+        assert_eq!(core_state(None, b"1", false), State::Available);
+        assert_eq!(core_state(None, b"1", true), State::System);
+        assert_eq!(core_state(Some(b"1"), b"1", false), State::Installed);
+        assert_eq!(core_state(Some(b"1"), b"2", false), State::UpdateAvailable);
     }
 
     #[test]

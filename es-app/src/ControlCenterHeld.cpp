@@ -1,6 +1,7 @@
 // Tells if a button is held on a pad: the game under the control center only stops when none is, since a stopped
 // game would not see its release.
 #include "ControlCenterInternal.h"
+#include "es_rust_control_center.h"
 
 #include <SDL3/SDL.h>
 
@@ -13,7 +14,7 @@ namespace
 	{
 		Sint16 rest = 0;
 		SDL_GetJoystickAxisInitialState(joystick, axis, &rest);
-		return std::abs(SDL_GetJoystickAxis(joystick, axis) - rest) > 16000;
+		return es_control_center_axis_held(SDL_GetJoystickAxis(joystick, axis), rest);
 	}
 
 	bool isHeld(SDL_Joystick* joystick)

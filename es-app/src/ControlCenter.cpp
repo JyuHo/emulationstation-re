@@ -4,6 +4,7 @@
 #include "ControlCenter.h"
 #include "ControlCenterInternal.h"
 #include "GamePads.h"
+#include "es_rust_control_center.h"
 
 #include "Log.h"
 #include "Settings.h"
@@ -114,12 +115,12 @@ void ControlCenter::poll()
 	}
 
 	// two polls in a row: a glitch in one reading does not open the menu
-	mPressedPolls = pressed ? mPressedPolls + 1 : 0;
-	if (mPressedPolls < 2)
+	const EsControlCenterPoll state = { mPressedPolls, mIgnoreUntilRelease };
+	const EsControlCenterPollResult result = es_control_center_poll(pressed, &state);
+	mPressedPolls = result.state.pressed_polls;
+	mIgnoreUntilRelease = result.state.ignore_until_release;
+	if (!result.opens)
 		return;
-
-	mPressedPolls = 0;
-	mIgnoreUntilRelease = true;
 
 	try
 	{

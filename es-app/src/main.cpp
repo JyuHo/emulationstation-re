@@ -62,6 +62,8 @@
 
 #include "MainInternal.h"
 #include "SystemStart.h"
+#include "es_rust_main_window.h"
+#include "utils/RustText.h"
 #if defined(_WIN32)
 #include "windows/WindowsLayout.h"
 #endif
@@ -124,15 +126,13 @@ int main(int argc, char* argv[])
 	// SDL3 prefers Wayland. The in-game control center relies on X11's activation and
 	// always-on-top handling to take focus from a fullscreen game and cover the KDE panel.
 	// Keep the historical X11 path on KDE unless the user explicitly selects a driver.
-	if (std::getenv("SDL_VIDEODRIVER") == nullptr && std::getenv("ES_WAYLAND") == nullptr &&
-	    Settings::getInstance()->getBool("ControlCenter"))
-	{
-		const char* desktop = std::getenv("XDG_CURRENT_DESKTOP");
-		const char* session = std::getenv("XDG_SESSION_TYPE");
-		if (desktop != nullptr && std::strstr(desktop, "KDE") != nullptr && session != nullptr &&
-		    std::strcmp(session, "wayland") == 0)
-			SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "x11,wayland");
-	}
+	const char* desktop = std::getenv("XDG_CURRENT_DESKTOP");
+	const char* session = std::getenv("XDG_SESSION_TYPE");
+	const std::string desktopText = desktop != nullptr ? desktop : "";
+	const std::string sessionText = session != nullptr ? session : "";
+	if (es_main_prefer_x11(std::getenv("SDL_VIDEODRIVER") != nullptr, std::getenv("ES_WAYLAND") != nullptr,
+	        Settings::getInstance()->getBool("ControlCenter"), Utils::RustText::view(desktopText), Utils::RustText::view(sessionText)))
+		SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "x11,wayland");
 
 	if (Settings::getInstance()->getBool("EcoMode"))
 	{

@@ -1,5 +1,7 @@
 #include "NetworkThread.h"
 #include "ApiSystem.h"
+#include "es_rust.h"
+#include "utils/RustText.h"
 #include "SystemConf.h"
 #include "guis/GuiMsgBox.h"
 #include "LocaleES.h"
@@ -49,10 +51,14 @@ bool CheckPadsBatteryLevelComponent::check()
 	{
 		for (int i = 0; i < (int)padsInfo.size(); i++)
 		{
-			if (padsInfo[i].status == "Charging")
-				padsInfo[i].battery = -1;
+			padsInfo[i].battery = es_network_pad_battery(Utils::RustText::view(padsInfo[i].status), padsInfo[i].battery);
 
-			if (mPadsInfo[i].battery != padsInfo[i].battery || mPadsInfo[i].status != padsInfo[i].status || mPadsInfo[i].id != padsInfo[i].id || mPadsInfo[i].name != padsInfo[i].name || mPadsInfo[i].path != padsInfo[i].path || mPadsInfo[i].device != padsInfo[i].device)
+			using Utils::RustText::view;
+			const EsNetworkPad oldPad = { mPadsInfo[i].id, view(mPadsInfo[i].name), view(mPadsInfo[i].device), view(mPadsInfo[i].status),
+				view(mPadsInfo[i].path), mPadsInfo[i].battery };
+			const EsNetworkPad newPad = { padsInfo[i].id, view(padsInfo[i].name), view(padsInfo[i].device), view(padsInfo[i].status),
+				view(padsInfo[i].path), padsInfo[i].battery };
+			if (es_network_pad_changed(&oldPad, &newPad))
 			{
 				changed = true;
 				break;
@@ -83,7 +89,8 @@ bool CheckCheevosTokenComponent::check()
 	std::string tokenOrError;
 	if (RetroAchievements::testAccount(cheevosUsername, cheevosPassword, tokenOrError))
 	{
-		if (tokenOrError == SystemConf::getInstance()->get("global.retroachievements.token"))
+		const std::string savedToken = SystemConf::getInstance()->get("global.retroachievements.token");
+		if (!es_network_token_changed(Utils::RustText::view(tokenOrError), Utils::RustText::view(savedToken)))
 		{
 			LOG(LogInfo) << "[CheckCheevosTokenComponent] Cheevos token is unchanged.";
 		}
@@ -117,7 +124,7 @@ bool CheckSelfUpdateComponent::check()
 		return false;
 
 	auto current = ApiSystem::getInstance()->getVersion();
-	if (selfupdate::compareVersions(release->version, current) <= 0)
+	if (!es_self_update_should_notify(Utils::RustText::view(release->version), Utils::RustText::view(current), Utils::RustText::view(mNotifiedVersion)))
 		return false;
 
 	LOG(LogInfo) << "Updates: version " << release->version << " is available (running " << current << ")";

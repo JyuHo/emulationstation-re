@@ -28,6 +28,28 @@ extern "C"
 	int32_t es_melonds_free_slot(const int32_t* used, size_t count);   // or 0
 	bool es_emulator_saves_with_hotkey(EsText emulator);   // hotkey + Y, that the player presses
 	bool es_azahar_make_newest(EsText file, uint64_t now);   // for its shortcut, that loads the newest state. False if it is not one
+
+	// The debounce of the hotkey chord, the axis that is held and the save state features of the panel
+	struct EsControlCenterPoll
+	{
+		int32_t pressed_polls;
+		bool ignore_until_release;
+	};
+	struct EsControlCenterPollResult
+	{
+		bool opens;
+		EsControlCenterPoll state;
+	};
+	EsControlCenterPollResult es_control_center_poll(bool pressed, const EsControlCenterPoll* state);
+	int32_t es_control_center_pressed_polls(int32_t count, bool pressed);   // for HotkeyExitWatcher
+	bool es_control_center_axis_held(int16_t value, int16_t rest);
+	struct EsControlCenterSaveStates
+	{
+		bool available;
+		bool creatable;
+		bool via_hotkey;
+	};
+	EsControlCenterSaveStates es_control_center_save_states(EsText emulator, bool has_save_button, bool repository_enabled);
 }
 
 #endif   // ES_RUST_CONTROL_CENTER_H

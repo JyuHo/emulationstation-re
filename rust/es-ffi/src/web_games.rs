@@ -1,7 +1,7 @@
 //! What the web API tells and receives about the games.
 
 use crate::text::{append_to_vec, sink, Append, Text};
-use es_utils::web_games::{media, read, Game, Games};
+use es_utils::web_games::{self, media, read, Game, Games};
 use std::ffi::c_void;
 
 /// `EsWebGame` of `es_rust_web_games.h`.
@@ -98,4 +98,16 @@ pub unsafe extern "C" fn es_web_game_media(
         }
         None => -1,
     }
+}
+
+/// Gives the capabilities of the web API as JSON.
+///
+/// # Safety
+/// The text is valid, and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_web_caps(version: Text, out: *mut c_void, append: Append) {
+    // SAFETY: guaranteed by the caller
+    let version = unsafe { version.get() };
+    // SAFETY: guaranteed by the caller
+    unsafe { sink(out, append)(&web_games::caps(version)) }
 }

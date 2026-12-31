@@ -27,6 +27,7 @@ extern "C"
 
 	void es_web_game_read(EsText json, void* out, void (*set)(void* out, uint8_t field, EsText value));   // the fields that a client sent
 	int32_t es_web_game_media(EsText key, EsText contentType, void* out, EsAppend append);   // the field of a media and its extension, or -1
+	void es_web_caps(EsText version, void* out, EsAppend append);   // the capabilities of the web API, as JSON
 }
 
 #endif   // ES_RUST_WEB_GAMES_H

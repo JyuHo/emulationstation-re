@@ -210,6 +210,21 @@ pub fn pause(limit: i32, is_drawn: bool, spent: i32) -> i32 {
     }
 }
 
+/// Whether ES keeps the X11 driver on KDE Wayland for the control center (the panel needs X11 activation).
+pub fn prefer_x11_on_kde(
+    has_video_driver: bool,
+    has_es_wayland: bool,
+    control_center: bool,
+    desktop: &[u8],
+    session: &[u8],
+) -> bool {
+    !has_video_driver
+        && !has_es_wayland
+        && control_center
+        && desktop.windows(3).any(|part| part == b"KDE")
+        && session == b"wayland"
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -290,5 +305,16 @@ mod tests {
         assert_eq!(pause(0, false, 5), 11);
         assert_eq!(pause(5, true, 5), 0);
         assert_eq!(pause(60, true, 20), 0);
+    }
+
+    #[test]
+    fn x11_on_kde_wayland() {
+        assert!(prefer_x11_on_kde(false, false, true, b"KDE", b"wayland"));
+        assert!(!prefer_x11_on_kde(true, false, true, b"KDE", b"wayland"));
+        assert!(!prefer_x11_on_kde(false, true, true, b"KDE", b"wayland"));
+        assert!(!prefer_x11_on_kde(false, false, false, b"KDE", b"wayland"));
+        assert!(!prefer_x11_on_kde(false, false, true, b"GNOME", b"wayland"));
+        assert!(!prefer_x11_on_kde(false, false, true, b"KDE", b"x11"));
+        assert!(!prefer_x11_on_kde(false, false, true, b"", b""));
     }
 }

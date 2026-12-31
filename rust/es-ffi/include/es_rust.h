@@ -2107,6 +2107,20 @@ extern "C"
 	void es_installed_read(EsText json, void* out, void (*add)(void* out, const EsInstalledItem* item));
 	void es_installed_write(EsInstalledItems items, void* out, EsAppend append);
 
+	// What ES can do with an item of the catalog
+	enum class EsCatalogState : uint8_t
+	{
+		Available,
+		Installed,
+		UpdateAvailable,
+		System,
+	};
+	int32_t es_catalog_preferred_build(EsBuilds builds, bool flatpakAvailable);   // -1 when there is none
+	EsText es_catalog_type_name(int32_t kind);   // of an EsBuildKind, static
+	void es_catalog_architecture(EsText machine, void* out, EsAppend append);   // as uname -m reports it
+	EsCatalogState es_catalog_emulator_state(EsBuilds builds, bool hasInstalled, EsText installedType, EsText installedVersion, bool flatpakAvailable, bool foundInPath);
+	EsCatalogState es_catalog_core_state(bool hasInstalled, EsText installedVersion, EsText coreVersion, bool foundInSystem);
+
 	// The folder of an emulator. "mark": what makes it keep its settings there, empty if nothing does.
 	bool es_emulator_folder_prepare(EsText folder, EsText mark);   // what was just extracted
 	// The settings of the emulator are kept. "isKnown": it is in the list of what ES installed
@@ -2488,6 +2502,93 @@ extern "C"
 	void es_game_key_mapping_path(EsText path, bool isDirectory, void* out, EsAppend append);
 	void es_game_p2k_path(EsText path, bool isDirectory, void* out, EsAppend append);
 	EsText es_game_current_setting(EsText game, EsText system, EsText global);
+	// The notifications of the content installer
+	// Gives the text before ">>>" and writes the percentage. False when there is no ">>>"
+	bool es_content_installer_progress(EsText info, int32_t* percent, void* out, EsAppend append);
+	void es_content_installer_counter(int32_t current, int32_t size, void* out, EsAppend append);   // " 1/3"
+
+	// The background hasher: the bits of ThreadedHasher::HasherType
+	int32_t es_hasher_progress(size_t remaining, size_t total);   // before the game at the front is taken
+	uint32_t es_hasher_game_work(uint32_t kind, bool force, bool isRemote, EsText crc32, EsText cheevosHash, EsText path);   // 1 CRC32, 2 cheevos hash
+	bool es_hasher_system_selected(uint32_t kind, bool netplaySupported, bool cheevosSupported, bool passesFilter, bool isGroup, bool isCollection,
+	    bool isGameSystem, bool hasRoot, bool isGroupChild, bool isHidden, bool isVisible);
+	void es_hasher_format_name(EsText system, EsText name, void* out, EsAppend append);
+
+	// Zaparoo: the health answer and the JSON-RPC request that writes a card
+	bool es_zaparoo_health_answer(EsText answer);
+	void es_zaparoo_write_body(EsText uuid, EsText name, void* out, EsAppend append);
+
+	// Installing an update of ES
+	bool es_self_update_can_install(EsText platform, bool hasPkexec);
+	void es_self_update_platform_command(EsText helper, void* out, EsAppend append);
+	void es_self_update_install_command(EsText helper, EsText channel, void* out, EsAppend append);
+	void es_self_update_platform(EsText output, void* out, EsAppend append);   // its first non-empty line, trimmed
+	bool es_self_update_unauthorized(int32_t code);
+	bool es_self_update_should_notify(EsText releaseVersion, EsText current, EsText notified);
+
+	// The RetroAchievements progress of the running game
+	struct EsRaRunningAchievement
+	{
+		EsText id;
+		EsText title;
+		EsText description;
+		EsText points;
+		EsText badgeName;
+		EsText dateEarned;
+		EsText dateEarnedHardcore;
+	};
+	// Gives { "hardcore": ..., "won": ..., "total": ..., "achievements": [...] } with the unlocked ones first, or {}
+	void es_ra_running_json(bool hasProgress, bool hardcore, int32_t wonSoftcore, int32_t wonHardcore, int32_t total, const EsRaRunningAchievement* achievements,
+	    size_t count, void* out, EsAppend append);
+	bool es_ra_cheevos_active(EsText username, EsText setting, EsText cheevosId, bool supported);
+	bool es_ra_running_refresh_due(int32_t id, int32_t cachedId, double elapsedSeconds);
+	bool es_ra_running_keep_cache(int32_t newId, int32_t requestedId, int32_t cachedId);
+	bool es_ra_running_can_show(int32_t cachedId, int32_t requestedId, size_t achievementCount, int32_t total);
+
+	// The emulator and core of a launch, chosen for es-launcher
+	struct EsGameSelection
+	{
+		EsText emulator;   // points into the arguments or is static
+		EsText core;
+	};
+	EsGameSelection es_game_base_selection(EsText gameEmulator, EsText gameCore, bool hasChallenge, EsText challengeCore, bool hasVersus, bool versusFlycast, EsText versusCore);
+	int32_t es_game_netplay_core(EsText selectedCore, EsText requestedCore, EsTexts cores);   // -1 when none
+	enum class EsLauncherAction : uint8_t
+	{
+		Continue,
+		Disable,
+		Use,
+	};
+	EsLauncherAction es_game_eslauncher_action(EsText value, bool isLocked);
+	struct EsSaveStateChoice
+	{
+		bool autoSave;
+		bool hasSlot;
+		int32_t slot;
+		bool hasFile;
+	};
+	EsSaveStateChoice es_game_save_state(bool valid, int32_t slot);
+	int32_t es_game_latest_save_slot(bool enabled, const int32_t* slots, size_t count);   // -1 when save states are disabled
+	bool es_save_state_active(EsText configEmulator, EsText configCore, EsText defaultEmulator, EsText defaultCore);
+
+	// Pure parts of the system API: the screen backlight and the name of the application
+	int32_t es_brightness_percent(int32_t value, int32_t max);   // of a backlight that goes from 0 to max
+	bool es_brightness_value(int32_t percent, int32_t max, void* out, EsAppend append);   // false when max is 0
+	void es_application_name(EsText aboutInfo, EsText version, void* out, EsAppend append);
+
+	// The checks of the network thread
+	struct EsNetworkPad
+	{
+		int32_t id;
+		EsText name;
+		EsText device;
+		EsText status;
+		EsText path;
+		int32_t battery;
+	};
+	int32_t es_network_pad_battery(EsText status, int32_t battery);   // -1 while charging
+	bool es_network_pad_changed(const EsNetworkPad* oldPad, const EsNetworkPad* newPad);
+	bool es_network_token_changed(EsText token, EsText saved);
 }
 
 #endif   // ES_RUST_H

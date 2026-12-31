@@ -137,10 +137,13 @@ void ControlCenter::show()
 		if (source != nullptr)
 		{
 			const std::string emulator = source->getEmulator();
-			saveStatesViaHotkey = es_emulator_saves_with_hotkey(Utils::RustText::view(emulator)) && std::ranges::any_of(mPads, [](const Pad& pad)
-			                                                                                            { return pad.saveState.id >= 0; });
-			saveStatesAvailable = emulator == "melonds" || saveStatesViaHotkey || SaveStateRepository::isEnabled(source);
-			saveStatesCreatable = emulator == "melonds";
+			const bool hasSaveButton = std::ranges::any_of(mPads, [](const Pad& pad)
+			    { return pad.saveState.id >= 0; });
+			const EsControlCenterSaveStates states =
+			    es_control_center_save_states(Utils::RustText::view(emulator), hasSaveButton, SaveStateRepository::isEnabled(source));
+			saveStatesViaHotkey = states.via_hotkey;
+			saveStatesAvailable = states.available;
+			saveStatesCreatable = states.creatable;
 		}
 	}
 
