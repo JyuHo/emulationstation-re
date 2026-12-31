@@ -44,6 +44,15 @@ extern "C"
 	};
 	EsDeviceChoices es_device_choices(bool isConnected);
 	size_t es_wifi_selected_index(int32_t cursor, size_t slotCount);
+	// What the pages of the Wi-Fi and Bluetooth show
+	EsRowLabel es_wifi_empty_label();
+	bool es_wifi_already_connected(EsText ssid, EsText connected);
+	void es_bluetooth_device_name(EsText name, bool connected, EsText connectedSuffix, void* out, EsAppend append);
+	void es_bluetooth_icon(EsText icon, void* out, EsAppend append);
+	EsRowLabel es_bluetooth_empty_label();
+	EsRowLabel es_bluetooth_removed_label(bool isDone);
+	void es_device_question(EsText textTemplate, EsText name, void* out, EsAppend append);
+
 }
 
 #endif   // ES_RUST_NETWORK_PAGES_H

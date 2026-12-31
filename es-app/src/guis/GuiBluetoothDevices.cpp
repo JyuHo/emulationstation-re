@@ -7,6 +7,17 @@
 #include "guis/GuiLoading.h"
 #include "guis/GuiMsgBox.h"
 #include "system/SystemServices.h"
+#include "es_rust_network_pages.h"
+#include "utils/RustText.h"
+
+namespace
+{
+	std::string networkLabel(EsRowLabel label)
+	{
+		const std::string words = Utils::RustText::text(label.text);
+		return label.isTranslated ? _(words.c_str()) : words;
+	}
+}   // namespace
 
 GuiBluetoothDevices::GuiBluetoothDevices(Window* window)
     : MenuComponent(window, _("BLUETOOTH DEVICE LIST")), mHasDevices(false)
@@ -41,16 +52,20 @@ void GuiBluetoothDevices::load()
 
 	clear();
 	if (devices.empty())
-		addEntry(_("NO BLUETOOTH DEVICES FOUND"), false);
+		addEntry(networkLabel(es_bluetooth_empty_label()), false);
 
 	for (const auto& device : devices)
 	{
-		const std::string name = device.connected ? device.name + _(" (Connected)") : device.name;
+		const std::string connectedSuffix = _(" (Connected)");
+		std::string name;
+		es_bluetooth_device_name(Utils::RustText::view(device.name), device.connected, Utils::RustText::view(connectedSuffix), &name, Utils::RustText::append);
+		std::string icon;
+		es_bluetooth_icon(Utils::RustText::view(device.icon), &icon, Utils::RustText::append);
 		addWithDescription(
 		    name, device.address, nullptr, [this, device]
 		    { mWindow->pushGui(new GuiBluetoothDeviceOptions(mWindow, device, [this]
 			      { reload(); })); },
-		    device.icon.empty() ? "unknown" : device.icon);
+		    icon);
 	}
 
 	updateSize();
@@ -77,7 +92,7 @@ void GuiBluetoothDevices::removeAll()
 	    {
 		    Window* window = mWindow;
 		    delete this;
-		    window->pushGui(new GuiMsgBox(window, isDone ? _("BLUETOOTH DEVICES HAVE BEEN DELETED.") : _("AN ERROR OCCURRED"), _("OK")));
+		    window->pushGui(new GuiMsgBox(window, networkLabel(es_bluetooth_removed_label(isDone)), _("OK")));
 	    }));
 }
 

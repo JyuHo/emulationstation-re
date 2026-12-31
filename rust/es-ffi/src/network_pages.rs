@@ -272,3 +272,81 @@ pub unsafe extern "C" fn es_wifi_label(
 pub extern "C" fn es_wifi_selected_index(cursor: i32, slot_count: usize) -> usize {
     pages::wifi_selected_index(cursor, slot_count)
 }
+
+/// Gives the label of the empty list of networks.
+#[no_mangle]
+pub extern "C" fn es_wifi_empty_label() -> Label {
+    Shown::from(pages::wifi_empty()).into()
+}
+
+/// Whether the chosen network is already the one in use.
+///
+/// # Safety
+/// The texts are valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_wifi_already_connected(ssid: Text, connected: Text) -> bool {
+    // SAFETY: guaranteed by the caller
+    let (ssid, connected) = unsafe { (ssid.get(), connected.get()) };
+    pages::wifi_already_connected(ssid, connected)
+}
+
+/// The name of a paired device, with its state when it is connected.
+///
+/// # Safety
+/// The texts are valid, and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_bluetooth_device_name(
+    name: Text,
+    connected: bool,
+    connected_suffix: Text,
+    out: *mut c_void,
+    append: Append,
+) {
+    // SAFETY: guaranteed by the caller
+    let (name, suffix) = unsafe { (name.get(), connected_suffix.get()) };
+    let label = pages::bluetooth_device_name(name, connected, suffix);
+    // SAFETY: guaranteed by the caller
+    unsafe { sink(out, append)(&label) }
+}
+
+/// The icon of a device, or `unknown`.
+///
+/// # Safety
+/// The text is valid, and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_bluetooth_icon(icon: Text, out: *mut c_void, append: Append) {
+    // SAFETY: guaranteed by the caller
+    let icon = unsafe { icon.get() };
+    // SAFETY: guaranteed by the caller
+    unsafe { sink(out, append)(pages::bluetooth_icon(icon)) }
+}
+
+/// Gives the label of the empty list of paired devices.
+#[no_mangle]
+pub extern "C" fn es_bluetooth_empty_label() -> Label {
+    Shown::from(pages::bluetooth_empty()).into()
+}
+
+/// Gives what the window says after all devices were forgotten.
+#[no_mangle]
+pub extern "C" fn es_bluetooth_removed_label(is_done: bool) -> Label {
+    Shown::from(pages::bluetooth_removed(is_done)).into()
+}
+
+/// The question of a choice of a device, with `%s` replaced by the name.
+///
+/// # Safety
+/// The texts are valid, and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_device_question(
+    template: Text,
+    name: Text,
+    out: *mut c_void,
+    append: Append,
+) {
+    // SAFETY: guaranteed by the caller
+    let (template, name) = unsafe { (template.get(), name.get()) };
+    let question = pages::device_question(template, name);
+    // SAFETY: guaranteed by the caller
+    unsafe { sink(out, append)(&question) }
+}

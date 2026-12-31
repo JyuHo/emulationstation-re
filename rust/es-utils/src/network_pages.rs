@@ -130,6 +130,68 @@ pub fn wifi_selected_index(cursor: i32, slot_count: usize) -> usize {
     usize::try_from(cursor).unwrap_or(0).min(slot_count)
 }
 
+/// Whether the network that is chosen is the one in use: nothing to save then.
+pub fn wifi_already_connected(ssid: &[u8], connected: &[u8]) -> bool {
+    !ssid.is_empty() && ssid == connected
+}
+
+/// What the list of the networks says when there are none.
+pub fn wifi_empty() -> Label {
+    tr("NO WI-FI NETWORKS FOUND")
+}
+
+/// What the name of a paired device shows, with its state when it is connected.
+pub fn bluetooth_device_name(name: &[u8], connected: bool, connected_suffix: &[u8]) -> Vec<u8> {
+    if connected {
+        [name, connected_suffix].concat()
+    } else {
+        name.to_vec()
+    }
+}
+
+/// The icon of a device, or the usual one when it has none.
+pub fn bluetooth_icon(icon: &[u8]) -> &[u8] {
+    if icon.is_empty() {
+        b"unknown"
+    } else {
+        icon
+    }
+}
+
+/// What the list of the paired devices says when there are none.
+pub fn bluetooth_empty() -> Label {
+    tr("NO BLUETOOTH DEVICES FOUND")
+}
+
+/// What the window says after all the devices were forgotten.
+pub fn bluetooth_removed(is_done: bool) -> Label {
+    if is_done {
+        tr("BLUETOOTH DEVICES HAVE BEEN DELETED.")
+    } else {
+        tr("AN ERROR OCCURRED")
+    }
+}
+
+/// The question of a choice of a device, with the name of the device in the `%s` of its template.
+pub fn device_question(template: &[u8], name: &[u8]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(template.len() + name.len());
+    let mut at = 0;
+    while at < template.len() {
+        let rest = &template[at..];
+        if rest.starts_with(b"%s") {
+            out.extend_from_slice(name);
+            at += 2;
+        } else if rest.starts_with(b"%%") {
+            out.push(b'%');
+            at += 2;
+        } else {
+            out.push(rest[0]);
+            at += 1;
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -211,5 +273,39 @@ mod tests {
         );
         assert_eq!(wifi_label(b"Work", b"Home", b"CONNECTED"), b"Work");
         assert_eq!(wifi_label(b"", b"", b"CONNECTED"), b"");
+    }
+    #[test]
+    fn wifi_page_rules() {
+        assert!(wifi_already_connected(b"Home", b"Home"));
+        assert!(!wifi_already_connected(b"", b""));
+        assert!(!wifi_already_connected(b"Work", b"Home"));
+        assert_eq!(wifi_empty().text, "NO WI-FI NETWORKS FOUND");
+        assert!(wifi_empty().is_translated);
+    }
+
+    #[test]
+    fn bluetooth_page_rules() {
+        assert_eq!(
+            bluetooth_device_name(b"Pad", true, b" (Connected)"),
+            b"Pad (Connected)"
+        );
+        assert_eq!(
+            bluetooth_device_name(b"Pad", false, b" (Connected)"),
+            b"Pad"
+        );
+        assert_eq!(bluetooth_icon(b""), b"unknown");
+        assert_eq!(bluetooth_icon(b"joystick"), b"joystick");
+        assert_eq!(bluetooth_empty().text, "NO BLUETOOTH DEVICES FOUND");
+        assert_eq!(
+            bluetooth_removed(true).text,
+            "BLUETOOTH DEVICES HAVE BEEN DELETED."
+        );
+        assert_eq!(bluetooth_removed(false).text, "AN ERROR OCCURRED");
+        assert_eq!(
+            device_question(b"FORGET '%s' ?", b"Pad 1"),
+            b"FORGET 'Pad 1' ?"
+        );
+        assert_eq!(device_question(b"100%% %s", b"Pad"), b"100% Pad");
+        assert_eq!(device_question(b"%d %s", b"Pad"), b"%d Pad");
     }
 }

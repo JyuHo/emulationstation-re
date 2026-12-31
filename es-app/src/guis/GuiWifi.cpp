@@ -9,6 +9,17 @@
 #include "guis/GuiMsgBox.h"
 #include "guis/GuiTextEditPopup.h"
 #include "guis/GuiTextEditPopupKeyboard.h"
+#include "es_rust_network_pages.h"
+#include "utils/RustText.h"
+
+namespace
+{
+	std::string networkLabel(EsRowLabel label)
+	{
+		const std::string words = Utils::RustText::text(label.text);
+		return label.isTranslated ? _(words.c_str()) : words;
+	}
+}   // namespace
 
 GuiWifi::GuiWifi(Window* window, const std::string& title, const std::string& ssid, const std::function<void(std::string)>& onSave)
     : MenuComponent(window, title), mTitle(title), mSsid(ssid), mOnSave(onSave)
@@ -50,7 +61,7 @@ void GuiWifi::load(const std::vector<std::string>& ssids)
 
 	clear();
 	if (ssids.empty())
-		addEntry(_("NO WI-FI NETWORKS FOUND"), false, [this]
+		addEntry(networkLabel(es_wifi_empty_label()), false, [this]
 		    { search(); });
 
 	const std::string connected = ssids.empty() ? "" : ApiSystem::getInstance()->getConnectedWifiSsid();
@@ -84,7 +95,8 @@ void GuiWifi::type()
 
 void GuiWifi::save(const std::string& ssid)
 {
-	if (!ssid.empty() && ssid == ApiSystem::getInstance()->getConnectedWifiSsid())
+	const std::string connected = ssid.empty() ? "" : ApiSystem::getInstance()->getConnectedWifiSsid();
+	if (es_wifi_already_connected(Utils::RustText::view(ssid), Utils::RustText::view(connected)))
 	{
 		mWindow->pushGui(new GuiMsgBox(mWindow, _("ALREADY CONNECTED")));
 		return;
