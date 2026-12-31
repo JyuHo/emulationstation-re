@@ -118,6 +118,51 @@ pub fn choose<T>(results: Vec<(bool, T)>, keeps_others: bool, count: usize) -> V
     results.map(|(_, result)| result).collect()
 }
 
+/// The game of a Steam result.
+pub struct ResultGame<'a> {
+    pub name: &'a [u8],
+    pub description: &'a [u8],
+    pub developer: &'a [u8],
+    pub publisher: &'a [u8],
+    pub genre: &'a [u8],
+    pub release_date: &'a [u8],
+    pub players: &'a [u8],
+    pub rating: f32,
+}
+
+/// The metadata of a Steam result: the rating is `-1` when it is not scraped or unknown.
+pub fn result_fields(
+    game: &ResultGame,
+    scrape_ratings: bool,
+) -> Vec<(crate::metadata::Id, Vec<u8>)> {
+    use crate::metadata::Id;
+    let rating = if scrape_ratings && game.rating >= 0.0 {
+        format!("{:.6}", game.rating).into_bytes()
+    } else {
+        b"-1".to_vec()
+    };
+    let mut fields = vec![
+        (Id::Name, game.name.to_vec()),
+        (Id::Desc, game.description.to_vec()),
+        (Id::Developer, game.developer.to_vec()),
+        (Id::Publisher, game.publisher.to_vec()),
+        (Id::Players, game.players.to_vec()),
+        (Id::Rating, rating),
+    ];
+    if !game.release_date.is_empty() {
+        fields.push((Id::ReleaseDate, game.release_date.to_vec()));
+    }
+    if !game.genre.is_empty() {
+        fields.push((Id::Genre, game.genre.to_vec()));
+    }
+    fields
+}
+
+/// The video of a Steam result, when the settings ask for it and the store has one.
+pub fn result_video(video: &[u8], scrape_videos: bool) -> Option<&[u8]> {
+    (scrape_videos && !video.is_empty()).then_some(video)
+}
+
 /// The pictures of a game on Steam and SteamGridDB.
 pub struct Artwork<'a> {
     pub screenshot: &'a [u8],
@@ -249,6 +294,60 @@ mod tests {
                 == 1
         );
     }
+    #[test]
+    fn result_follows_the_settings() {
+        let game = ResultGame {
+            name: b"Game",
+            description: b"Desc",
+            developer: b"Dev",
+            publisher: b"Pub",
+            genre: b"Action",
+            release_date: b"20200101T000000",
+            players: b"1-4",
+            rating: 0.85,
+        };
+        let fields = result_fields(&game, true);
+        let ids: Vec<_> = fields.iter().map(|(id, _)| *id).collect();
+        assert_eq!(
+            ids,
+            [
+                crate::metadata::Id::Name,
+                crate::metadata::Id::Desc,
+                crate::metadata::Id::Developer,
+                crate::metadata::Id::Publisher,
+                crate::metadata::Id::Players,
+                crate::metadata::Id::Rating,
+                crate::metadata::Id::ReleaseDate,
+                crate::metadata::Id::Genre
+            ]
+        );
+        assert_eq!(fields[5].1, b"0.850000");
+        let unknown = ResultGame {
+            genre: b"",
+            release_date: b"",
+            rating: -1.0,
+            ..game
+        };
+        let fields = result_fields(&unknown, true);
+        assert_eq!(fields.len(), 6);
+        assert_eq!(fields[5].1, b"-1");
+        assert_eq!(result_fields(&unknown, true)[5].1, b"-1");
+        assert_eq!(
+            result_fields(
+                &ResultGame {
+                    rating: 0.5,
+                    ..game
+                },
+                false
+            )[5]
+            .1,
+            b"-1"
+        );
+        assert_eq!(result_video(b"v.mp4", true), Some(&b"v.mp4"[..]));
+        assert_eq!(result_video(b"v.mp4", false), None);
+        assert_eq!(result_video(b"", true), None);
+    }
+
     #[test]
     fn launchers() {
         assert_eq!(app_id(b"620", b""), 620);
