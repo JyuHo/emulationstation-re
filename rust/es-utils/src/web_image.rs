@@ -144,6 +144,7 @@ impl WebImage {
     ) -> Choice {
         self.wait_loaded = true;
         if !address.starts_with(b"http://") && !address.starts_with(b"https://") {
+            self.url_to_load.clear();
             return Choice::NotRemote;
         }
         let Some(local_file) = cache_file(address, cache_root) else {
@@ -163,6 +164,8 @@ impl WebImage {
                 }
             }
             if keep_local {
+                self.local_file = local_file;
+                self.url_to_load.clear();
                 return Choice::Local;
             }
         }
@@ -263,7 +266,7 @@ mod tests {
         let mut image = WebImage::new(10.0);
         let address = b"http://host/pic";
 
-        // Fresh enough: the cached picture is shown, and the pending fields stay untouched
+        // Fresh enough: the cached picture is shown and becomes the one of the component
         image.url_to_load = b"/old".to_vec();
         image.local_file = b"/oldfile".to_vec();
         assert_eq!(
@@ -271,7 +274,9 @@ mod tests {
             Choice::Local
         );
         assert!(image.wait_loaded());
-        assert_eq!(image.local_file(), b"/oldfile");
+        assert_eq!(image.local_file(), b"cache/tmp/host/pic");
+        assert!(image.url_to_load().is_empty());
+        assert!(!image.has_pending());
         assert!(files.removed.borrow().is_empty());
 
         // Too old: it is removed and queued
@@ -306,10 +311,30 @@ mod tests {
             transient.set_image(b"/local/file", b"cache", 100, &files),
             Choice::NotRemote
         );
+        assert!(transient.url_to_load().is_empty());
         assert_eq!(
             transient.set_image(b"http://host", b"cache", 100, &files),
             Choice::Ignore
         );
+    }
+
+    #[test]
+    fn remembers_the_cached_picture_of_the_new_address() {
+        let files = Fake::default();
+        files.add(b"cache/tmp/host/one.png", 100);
+        files.add(b"cache/tmp/host/two.png", 100);
+        let mut image = WebImage::new(-1.0);
+        for (address, local) in [
+            (&b"http://host/one.png"[..], &b"cache/tmp/host/one.png"[..]),
+            (&b"http://host/two.png"[..], &b"cache/tmp/host/two.png"[..]),
+        ] {
+            assert_eq!(
+                image.set_image(address, b"cache", 100, &files),
+                Choice::Local
+            );
+            assert_eq!(image.local_file(), local);
+            assert!(!image.has_pending());
+        }
     }
 
     #[test]
