@@ -5,8 +5,6 @@
 #endif
 
 #include <algorithm>
-#include <set>
-#include <mutex>
 #include "romm/RommCatalog.h"
 #include "romm/RommClient.h"
 #include "romm/RommConfig.h"
@@ -20,57 +18,30 @@
 #include "HttpReq.h"
 #include "LocaleES.h"
 #include "Log.h"
+#include "es_rust.h"
 #include "scrapers/Scraper.h"
 #include "views/ViewController.h"
 #include "views/gamelist/IGameListView.h"
 #include "utils/FileSystemUtil.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
 #include <vector>
 
 namespace Romm
 {
-	static std::mutex sDownloadedMutex;
-
 	std::string getDownloadedRecordPath()
 	{
 		return getConfigDirectory() + "/downloaded.txt";
 	}
 
-	static std::set<std::string> readDownloaded()
-	{
-		std::set<std::string> paths;
-		std::string file = getDownloadedRecordPath();
-		if (Utils::FileSystem::exists(file, false))
-			for (auto& line : Utils::String::split(Utils::FileSystem::readAllText(file), '\n', true))
-				paths.insert(line);
-
-		return paths;
-	}
-
-	static void writeDownloaded(const std::set<std::string>& paths)
-	{
-		std::string text;
-		for (auto& path : paths)
-			text += path + "\n";
-
-		Utils::FileSystem::createDirectory(getConfigDirectory());
-		writeFileAtomic(getDownloadedRecordPath(), text);
-	}
-
 	void recordDownloaded(const std::string& path, bool downloaded)
 	{
-		std::unique_lock<std::mutex> lock(sDownloadedMutex);
-
-		std::set<std::string> paths = readDownloaded();
-		bool changed = downloaded ? paths.insert(path).second : paths.erase(path) > 0;
-		if (changed)
-			writeDownloaded(paths);
+		es_romm_downloaded_record(Utils::RustText::view(getDownloadedRecordPath()), Utils::RustText::view(path), downloaded);
 	}
 
 	bool isDownloadedFromRomm(const std::string& path)
 	{
-		std::unique_lock<std::mutex> lock(sDownloadedMutex);
-		return readDownloaded().count(path) > 0;
+		return es_romm_downloaded_has(Utils::RustText::view(getDownloadedRecordPath()), Utils::RustText::view(path));
 	}
 
 	// Every list showing the game, including the custom collections bundle the broadcast does not reach
