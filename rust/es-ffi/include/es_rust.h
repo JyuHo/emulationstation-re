@@ -1698,6 +1698,10 @@ extern "C"
 	void es_romm_viewed_load(EsText file);
 	void es_romm_viewed_save();
 
+	// Games downloaded from the server (downloaded.txt)
+	bool es_romm_downloaded_record(EsText file, EsText path, bool downloaded);
+	bool es_romm_downloaded_has(EsText file, EsText path);
+
 	// The play sessions that wait
 	struct EsRommSession
 	{
