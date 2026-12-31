@@ -1977,6 +1977,14 @@ if(ES_TESTS)
     target_link_libraries(es-rust-theme-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-theme-parity-tests COMMAND es-rust-theme-parity-tests)
 
+    add_executable(es-rust-core-input-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/core_input_parity_tests.cpp)
+    target_include_directories(es-rust-core-input-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-core-input-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-core-input-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-core-input-parity-tests COMMAND es-rust-core-input-parity-tests)
+
     add_executable(es-rust-resource-manager-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/resource_manager_parity_tests.cpp)
     target_include_directories(es-rust-resource-manager-parity-tests PRIVATE
@@ -2023,4 +2031,5 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests)
     target_link_libraries(es-rust-theme-page-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-theme-page-parity-tests COMMAND es-rust-theme-page-parity-tests)
+
 endif()
