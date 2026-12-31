@@ -253,12 +253,11 @@ impl ConfigRef {
 /// Whether a state names another emulator than the one of the game.
 ///
 /// # Safety
-/// The reference is valid, or null.
+/// The text is valid.
 #[no_mangle]
-pub unsafe extern "C" fn es_state_selection_has_explicit(config: Option<&ConfigRef>) -> bool {
+pub unsafe extern "C" fn es_state_selection_has_explicit(emulator: Text) -> bool {
     // SAFETY: guaranteed by the caller
-    let emulator = config.map(|config| unsafe { config.emulator.get() });
-    state_config::has_explicit(emulator)
+    state_config::has_explicit(Some(unsafe { emulator.get() }))
 }
 
 /// The emulator to launch a game with, from the one of a state.
@@ -266,15 +265,10 @@ pub unsafe extern "C" fn es_state_selection_has_explicit(config: Option<&ConfigR
 /// # Safety
 /// The texts are valid, and the result points into them.
 #[no_mangle]
-pub unsafe extern "C" fn es_state_selection_emulator(
-    current: Text,
-    config: Option<&ConfigRef>,
-) -> Text {
+pub unsafe extern "C" fn es_state_selection_emulator(current: Text, config: ConfigRef) -> Text {
     // SAFETY: guaranteed by the caller
-    let current = unsafe { current.get() };
-    // SAFETY: guaranteed by the caller
-    let emulator = config.map(|config| unsafe { config.emulator.get() });
-    state_config::emulator_for(current, emulator).into()
+    let (current, emulator) = unsafe { (current.get(), config.emulator.get()) };
+    state_config::emulator_for(current, Some(emulator)).into()
 }
 
 /// The core to launch a game with, from the layout of a state.
@@ -282,13 +276,8 @@ pub unsafe extern "C" fn es_state_selection_emulator(
 /// # Safety
 /// The texts are valid, and the result points into them.
 #[no_mangle]
-pub unsafe extern "C" fn es_state_selection_core(
-    current: Text,
-    config: Option<&ConfigRef>,
-) -> Text {
+pub unsafe extern "C" fn es_state_selection_core(current: Text, config: ConfigRef) -> Text {
     // SAFETY: guaranteed by the caller
-    let current = unsafe { current.get() };
-    // SAFETY: guaranteed by the caller
-    let config = config.map(|config| unsafe { config.values() });
-    state_config::core_for(current, config).into()
+    let (current, config) = unsafe { (current.get(), config.values()) };
+    state_config::core_for(current, Some(config)).into()
 }

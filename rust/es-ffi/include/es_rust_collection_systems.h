@@ -46,10 +46,6 @@ extern "C"
 
 	bool es_setting_without(EsText setting, EsText name, void* out, EsAppend append);   // false if the name is not in the list
 
-	// The folders and files of the collections
-	void es_collection_folder(EsText data, void* out, EsAppend append);   // the folder of the collections of the user
-	void es_collection_filtered_path(EsText data, EsText name, void* out, EsAppend append);   // <folder>/<name>.xcc
-	void es_collection_custom_path(EsText data, EsText name, void* out, EsAppend append);   // <folder>/custom-<name>.cfg
 	bool es_collection_is_enabled(EsText setting, EsText name);   // whether a comma-separated setting lists it
 
 	enum EsCollectionView : uint8_t

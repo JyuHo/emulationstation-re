@@ -5,7 +5,6 @@ use crate::game_filters::{players, Trait};
 use crate::genre::Genres;
 use crate::metadata::{Id, Metadata};
 use crate::numbers::to_integer;
-use crate::path::generic;
 use crate::text::{replace, split, trim};
 
 /// The automatic collections, in the order of `CollectionSystemType`.
@@ -149,23 +148,6 @@ pub fn games(file: &[u8]) -> impl Iterator<Item = &[u8]> {
     lines.map(trim)
 }
 
-/// The folder of the collections of the user, from the data folder of ES.
-pub fn collections_folder(data: &[u8]) -> Vec<u8> {
-    generic(&[data, b"/collections"].concat()).into_owned()
-}
-
-/// The file of a dynamic collection: `<folder>/<name>.xcc`.
-pub fn filtered_collection_path(data: &[u8], name: &[u8]) -> Vec<u8> {
-    let folder = collections_folder(data);
-    [&folder[..], b"/", name, b".xcc"].concat()
-}
-
-/// The file of the settings of a custom collection: `<folder>/custom-<name>.cfg`.
-pub fn custom_collection_config_path(data: &[u8], name: &[u8]) -> Vec<u8> {
-    let folder = collections_folder(data);
-    [&folder[..], b"/custom-", name, b".cfg"].concat()
-}
-
 /// Whether a setting like `a,b,c` lists this collection (`CollectionSystemsAuto` and `CollectionSystemsCustom`).
 pub fn is_enabled(setting: &[u8], name: &[u8]) -> bool {
     let mut is_listed = false;
@@ -302,20 +284,7 @@ mod tests {
     }
 
     #[test]
-    fn paths_and_enabled_settings() {
-        assert_eq!(
-            collections_folder(b"/home/me/.emulationstation"),
-            b"/home/me/.emulationstation/collections"
-        );
-        assert_eq!(collections_folder(b"/data\\es"), b"/data/es/collections");
-        assert_eq!(
-            filtered_collection_path(b"/data", b"Mine"),
-            b"/data/collections/Mine.xcc"
-        );
-        assert_eq!(
-            custom_collection_config_path(b"/data", b"Mine"),
-            b"/data/collections/custom-Mine.cfg"
-        );
+    fn enabled_settings() {
         assert!(is_enabled(b"favorites,recent", b"favorites"));
         assert!(is_enabled(b"favorites,recent", b"recent"));
         assert!(!is_enabled(b"favorites,recent", b"all"));

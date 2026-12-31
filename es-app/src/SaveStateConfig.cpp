@@ -1,8 +1,5 @@
 #include "SaveStateConfigFile.h"
 
-#include "es_rust.h"
-#include "utils/RustText.h"
-
 SaveStateConfig::SaveStateConfig()
 {
 	nofileextension = true;
@@ -14,13 +11,4 @@ SaveStateConfig::SaveStateConfig()
 	incremental = false;
 	autosave = false;
 	racommands = false;
-}
-
-bool SaveStateConfig::equals(const std::shared_ptr<SaveStateConfig>& other)
-{
-	using Utils::RustText::view;
-
-	const EsStateConfigKey own = { view(directory), view(emulator), view(core), view(file) };
-	const EsStateConfigKey theirs = { view(other->directory), view(other->emulator), view(other->core), view(other->file) };
-	return es_state_same(&own, &theirs);
 }

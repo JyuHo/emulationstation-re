@@ -1350,11 +1350,11 @@ extern "C"
 	uint8_t es_state_game_key_kind(EsText gameKey);   // as EsStateGameKey
 	// The place of the layout of the automatic state, or -1 when there is none
 	int32_t es_state_choose_auto_save(const EsStateLayoutName* layouts, size_t count, EsText emulator, EsText core);
-	// The emulator and core of a state, or the current ones when the state has no explicit emulator. config can be null
-	bool es_state_selection_has_explicit(const EsStateConfigRef* config);
+	// The emulator and core of a state, or the current ones when the state has no explicit emulator
+	bool es_state_selection_has_explicit(EsText emulator);
 	// The results point into the given texts
-	EsText es_state_selection_emulator(EsText current, const EsStateConfigRef* config);
-	EsText es_state_selection_core(EsText current, const EsStateConfigRef* config);
+	EsText es_state_selection_emulator(EsText current, EsStateConfigRef config);
+	EsText es_state_selection_core(EsText current, EsStateConfigRef config);
 
 	// The buttons and axes of the pads in ES
 	struct EsInput

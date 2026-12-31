@@ -1,9 +1,6 @@
 #include "CollectionSystemManager.h"
 #include "CollectionSystemInternal.h"
 
-#include "es_rust_collection_systems.h"
-#include "utils/RustText.h"
-
 #include "guis/GuiInfoPopup.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/StringUtil.h"
@@ -27,23 +24,17 @@
 
 std::string getFilteredCollectionPath(const std::string& collectionName)
 {
-	std::string path;
-	es_collection_filtered_path(Utils::RustText::view(Paths::getDataPath()), Utils::RustText::view(collectionName), &path, Utils::RustText::append);
-	return path;
+	return getCollectionsFolder() + "/" + collectionName + ".xcc";
 }
 
 std::string getCustomCollectionConfigPath(const std::string& collectionName)
 {
-	std::string path;
-	es_collection_custom_path(Utils::RustText::view(Paths::getDataPath()), Utils::RustText::view(collectionName), &path, Utils::RustText::append);
-	return path;
+	return getCollectionsFolder() + "/custom-" + collectionName + ".cfg";
 }
 
 std::string getCollectionsFolder()
 {
-	std::string folder;
-	es_collection_folder(Utils::RustText::view(Paths::getDataPath()), &folder, Utils::RustText::append);
-	return folder;
+	return Utils::FileSystem::getGenericPath(Paths::getDataPath() + "/collections");
 }
 
 bool CollectionSystemManager::isCustomCollection(const std::string& collectionName)
