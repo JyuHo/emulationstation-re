@@ -4,7 +4,7 @@ use crate::case::{lower, make_upper};
 use crate::numbers::to_integer;
 use crate::platforms::{self, Platform};
 use crate::text::split_any;
-use crate::xml_tree::{elements, Tree, ROOT};
+use crate::xml_tree::{children, elements, Tree, ROOT};
 use std::cmp::Ordering;
 use std::collections::BTreeSet;
 
@@ -284,6 +284,21 @@ pub fn order(
     places
 }
 
+/// The full names of the systems of a `<systemList>`.
+pub fn full_names(tree: &Tree, list: u32) -> Vec<&[u8]> {
+    children(tree, Some(list), "system")
+        .into_iter()
+        .map(|system| child_text(tree, system, "fullname"))
+        .collect()
+}
+
+fn child_text<'a>(tree: &'a Tree, node: u32, name: &str) -> &'a [u8] {
+    match tree.child(node, name.as_bytes()) {
+        ROOT => b"",
+        child => tree.text(child),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -367,5 +382,11 @@ mod tests {
             order(&systems, b"hardware", false, false),
             [0, 5, 3, 1, 4, 2]
         );
+    }
+    #[test]
+    fn names_of_the_systems() {
+        let tree = tree("<systemList><system><name>a</name><fullname>First</fullname></system><system><name>b</name></system></systemList>");
+        let list = tree.first_child(ROOT);
+        assert_eq!(full_names(&tree, list), [&b"First"[..], b""]);
     }
 }

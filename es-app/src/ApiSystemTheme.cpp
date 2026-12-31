@@ -25,6 +25,7 @@
 #include "utils/Platform.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/RustText.h"
+#include "es_rust.h"
 #include "es_rust_downloads.h"
 #include "utils/StringUtil.h"
 #include "utils/ThreadPool.h"
@@ -50,22 +51,22 @@
 #include "ApiSystemScripts.h"
 */
 
+using Utils::RustText::append;
 using Utils::RustText::text;
 using Utils::RustText::view;
 
 std::string ApiSystem::getThemesUrl()
 {
-	auto systemsetting = SystemConf::getInstance()->get("global.themes.url");
-	if (!systemsetting.empty())
-		return systemsetting;
-
-	// Published by the es-re-catalog repository, next to the emulator catalog; override with global.themes.url
-	return "https://raw.githubusercontent.com/JyuHo/es-re-catalog/main/themes.json";
+	const std::string systemsetting = SystemConf::getInstance()->get("global.themes.url");
+	std::string url;
+	es_api_themes_url(view(systemsetting), &url, append);
+	return url;
 }
 
 bool ApiSystem::isThemeInstalled(const std::string& themeName, const std::string& url)
 {
-	std::string themeUrl = Utils::FileSystem::getFileName(url);
+	std::vector<std::string> names;
+	es_api_theme_folder_names(view(themeName), view(url), &names, Utils::RustText::addItem);
 
 	std::vector<std::string> paths = { Paths::getUserThemesPath(), Paths::getThemesPath() };
 	for (const auto& dir : Paths::getSystemDataPaths())
@@ -77,17 +78,14 @@ bool ApiSystem::isThemeInstalled(const std::string& themeName, const std::string
 		if (path.empty())
 			continue;
 
-		// NOLINTNEXTLINE(performance-inefficient-string-concatenation)
-		if (Utils::FileSystem::isDirectory(path + "/" + themeUrl))
-			return true;
-
-		// NOLINTNEXTLINE(performance-inefficient-string-concatenation)
-		if (Utils::FileSystem::isDirectory(path + "/" + themeUrl + "-master"))
-			return true;
-
-		// NOLINTNEXTLINE(performance-inefficient-string-concatenation)
-		if (Utils::FileSystem::isDirectory(path + "/" + themeName))
-			return true;
+		for (const std::string& name : names)
+		{
+			std::string candidate = path;
+			candidate += "/";
+			candidate += name;
+			if (Utils::FileSystem::isDirectory(candidate))
+				return true;
+		}
 	}
 
 	return false;
@@ -132,11 +130,11 @@ std::pair<std::string, int> ApiSystem::installBatoceraTheme(std::string thname, 
 		if (theme.name != thname)
 			continue;
 
-		std::string installFolder = Paths::getUserThemesPath();
-		if (installFolder.empty())
-			installFolder = Paths::getThemesPath();
-		if (installFolder.empty())
-			installFolder = Paths::getMediaPath() + "/themes";
+		const std::string userThemes = Paths::getUserThemesPath();
+		const std::string themes = Paths::getThemesPath();
+		const std::string mediaThemes = Paths::getMediaPath();
+		std::string installFolder;
+		es_api_theme_install_folder(view(userThemes), view(themes), view(mediaThemes), &installFolder, append);
 
 		std::string themeFileName = Utils::FileSystem::getFileName(theme.url);
 		std::string extractionDirectory = installFolder + "/.tmp";
@@ -155,17 +153,16 @@ std::pair<std::string, int> ApiSystem::installBatoceraTheme(std::string thname, 
 
 			unzipFile(zipFile, extractionDirectory);
 
-			// NOLINTNEXTLINE(performance-inefficient-string-concatenation)
-			std::string folderName = extractionDirectory + "/" + themeFileName + "-" + branch;
+			std::string folderName;
+			es_api_theme_extracted_folder(view(extractionDirectory), view(themeFileName), view(branch), true, &folderName, append);
 			if (!Utils::FileSystem::exists(folderName))
-				// NOLINTNEXTLINE(performance-inefficient-string-concatenation)
-				folderName = extractionDirectory + "/" + themeFileName;
+				es_api_theme_extracted_folder(view(extractionDirectory), view(themeFileName), view(branch), false, &folderName, append);
 
 			const bool isThere = Utils::FileSystem::exists(folderName);
 			if (isThere)
 			{
-				// NOLINTNEXTLINE(performance-inefficient-string-concatenation)
-				std::string finalfolderName = installFolder + "/" + themeFileName;
+				std::string finalfolderName;
+				es_api_theme_extracted_folder(view(installFolder), view(themeFileName), view(branch), false, &finalfolderName, append);
 				if (Utils::FileSystem::exists(finalfolderName))
 					Utils::FileSystem::deleteDirectoryFiles(finalfolderName, true);
 
@@ -196,19 +193,18 @@ std::pair<std::string, int> ApiSystem::uninstallBatoceraTheme(std::string thname
 		if (!theme.isInstalled || theme.name != thname)
 			continue;
 
-		std::string installFolder = Paths::getUserThemesPath();
-		if (installFolder.empty())
-			installFolder = Paths::getThemesPath();
-		if (installFolder.empty())
-			installFolder = Paths::getMediaPath() + "/themes";
+		const std::string userThemes = Paths::getUserThemesPath();
+		const std::string themes = Paths::getThemesPath();
+		const std::string mediaThemes = Paths::getMediaPath();
+		std::string installFolder;
+		es_api_theme_install_folder(view(userThemes), view(themes), view(mediaThemes), &installFolder, append);
 
 		std::string themeFileName = Utils::FileSystem::getFileName(theme.url);
 
-		// NOLINTNEXTLINE(performance-inefficient-string-concatenation)
-		std::string folderName = installFolder + "/" + themeFileName;
+		std::string folderName;
+		es_api_theme_uninstall_folder(view(installFolder), view(themeFileName), false, &folderName, append);
 		if (!Utils::FileSystem::exists(folderName))
-			// NOLINTNEXTLINE(performance-inefficient-string-concatenation)
-			folderName = folderName + "-master";
+			es_api_theme_uninstall_folder(view(installFolder), view(themeFileName), true, &folderName, append);
 
 		if (Utils::FileSystem::exists(folderName))
 		{

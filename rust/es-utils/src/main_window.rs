@@ -225,6 +225,12 @@ pub fn prefer_x11_on_kde(
         && session == b"wayland"
 }
 
+/// Whether a video that has been playing for `total` milliseconds reaches its duration. The setting is in tenths of
+/// a second.
+pub fn video_should_stop(total: i32, duration: i32) -> bool {
+    duration > 0 && i64::from(total) > i64::from(duration) * 100
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -316,5 +322,12 @@ mod tests {
         assert!(!prefer_x11_on_kde(false, false, true, b"GNOME", b"wayland"));
         assert!(!prefer_x11_on_kde(false, false, true, b"KDE", b"x11"));
         assert!(!prefer_x11_on_kde(false, false, true, b"", b""));
+    }
+    #[test]
+    fn video_duration() {
+        assert!(!video_should_stop(1000, 0));
+        assert!(!video_should_stop(1000, 10));
+        assert!(video_should_stop(1001, 10));
+        assert!(!video_should_stop(100, 10));
     }
 }

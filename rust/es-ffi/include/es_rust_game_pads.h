@@ -48,6 +48,7 @@ extern "C"
 	size_t es_pad_keys_count(const EsPadKeys* keys, size_t* sticks);   // the actions, and the sticks that move the mouse
 	void es_pad_keys_poll(EsPadKeys* keys, void* context, EsPadState state, EsSendPadEvent send);
 	void es_pad_keys_stop(EsPadKeys* keys, void* context, EsSendPadEvent send);   // releases what is held
+	bool es_pad_keys_enabled(bool hasKeyboard, bool hasMouse, bool hasPads);
 }
 
 #endif   // ES_RUST_GAME_PADS_H

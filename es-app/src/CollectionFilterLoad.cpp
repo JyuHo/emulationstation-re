@@ -3,7 +3,8 @@
 
 #include "Genres.h"
 #include "Log.h"
-#include "es_rust.h"
+#include "es_rust_collection_systems.h"
+#include "utils/RustText.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/XmlDocument.h"
 
@@ -31,7 +32,9 @@ bool CollectionFilter::load(const std::string& file)
 		return false;
 	}
 
-	mName = root.hasAttribute("name") ? root.attribute("name") : Utils::FileSystem::getStem(file);
+	const bool hasName = root.hasAttribute("name");
+	const std::string attribute = hasName ? root.attribute("name") : std::string();
+	es_collection_filter_name(hasName, Utils::RustText::view(attribute), Utils::RustText::view(file), &mName, Utils::RustText::append);
 	es_filters_load(mFilters.get(), root.document(), root.index(), Genres::names());
 	return true;
 }

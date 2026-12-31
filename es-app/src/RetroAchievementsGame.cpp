@@ -35,9 +35,8 @@ std::string Achievement::getBadgeUrl()
 // title so that the caller can show it instead of an empty game.
 GameInfoAndUserProgress RetroAchievements::getGameInfoAndUserProgress(int gameId, const std::string& userName)
 {
-	auto usrName = userName;
-	if (usrName.empty())
-		usrName = SystemConf::getInstance()->get("global.retroachievements.username");
+	const std::string settingName = userName.empty() ? SystemConf::getInstance()->get("global.retroachievements.username") : std::string();
+	const std::string usrName = Utils::RustText::text(es_ra_username(view(userName), view(settingName)));
 
 	GameInfoAndUserProgress ret;
 	ret.ID = 0;

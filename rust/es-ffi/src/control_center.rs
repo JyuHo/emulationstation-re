@@ -166,3 +166,35 @@ pub unsafe extern "C" fn es_control_center_save_states(
         via_hotkey: options.via_hotkey,
     }
 }
+
+/// Whether a save state is listed in the control center.
+///
+/// # Safety
+/// The text is valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_control_center_state_listed(
+    slot: i32,
+    slot_valid: bool,
+    config_emulator: Text,
+    config_active: bool,
+) -> bool {
+    // SAFETY: guaranteed by the caller
+    let config_emulator = unsafe { config_emulator.get() };
+    rules::state_listed(slot, slot_valid, config_emulator, config_active)
+}
+
+#[no_mangle]
+pub extern "C" fn es_control_center_is_auto_slot(slot: i32) -> bool {
+    rules::is_auto_slot(slot)
+}
+
+#[no_mangle]
+pub extern "C" fn es_control_center_melonds_slot_valid(slot: i32) -> bool {
+    rules::melonds_slot_valid(slot)
+}
+
+/// Whether the exit chord was pressed twice in a row; updates `polls`.
+#[no_mangle]
+pub extern "C" fn es_control_center_exit_poll(pressed: bool, polls: &mut i32) -> bool {
+    rules::exit_poll(polls, pressed)
+}

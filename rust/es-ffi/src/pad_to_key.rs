@@ -163,3 +163,9 @@ pub unsafe extern "C" fn es_pad_keys_stop(keys: &mut PadToKey, context: *mut c_v
     // SAFETY: guaranteed by the caller
     keys.stop(|event| unsafe { send(context, &event.into()) });
 }
+
+/// Whether the virtual devices can replay the mappings.
+#[no_mangle]
+pub extern "C" fn es_pad_keys_enabled(has_keyboard: bool, has_mouse: bool, has_pads: bool) -> bool {
+    es_utils::pad_to_key::enabled(has_keyboard, has_mouse, has_pads)
+}

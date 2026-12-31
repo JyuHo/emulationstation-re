@@ -44,6 +44,7 @@
 #include <algorithm>
 #include <chrono>
 #include <filesystem>
+#include <memory>
 #include <mutex>
 #include "LangParser.h"
 #include "resources/ResourceManager.h"
@@ -56,8 +57,10 @@
 #include "Paths.h"
 #include "views/gamelist/GameNameFormatter.h"
 #include "watchers/WatchersManager.h"
+#include "es_rust.h"
 
 using namespace Utils::Platform;
+using Utils::RustText::view;
 
 // Filters and sorts the folder children for the current view mode. Hidden
 // entries are removed unless the current mode explicitly shows them, and the
@@ -69,30 +72,17 @@ const std::vector<FileData*> FolderData::getChildrenListToDisplay()
 
 	std::string showFoldersMode = getSystem()->getFolderViewMode();
 
-	bool showHiddenFiles = Settings::ShowHiddenFiles();
-
-	auto shv = Settings::getInstance()->getString(getSystem()->getName() + ".ShowHiddenFiles");
-	if (shv == "1")
-		showHiddenFiles = true;
-	else if (shv == "0")
-		showHiddenFiles = false;
-
-	bool filterKidGame = false;
-
-	if (!Settings::getInstance()->getBool("ForceDisableFilters"))
-	{
-		if (UIModeController::getInstance()->isUIModeKiosk())
-			showHiddenFiles = false;
-
-		if (UIModeController::getInstance()->isUIModeKid())
-			filterKidGame = true;
-	}
+	const std::string shv = Settings::getInstance()->getString(getSystem()->getName() + ".ShowHiddenFiles");
+	const std::string hiddenSetting = (mSystem->isGameSystem() && !mSystem->isCollection())
+	    ? Settings::getInstance()->getString(mSystem->getName() + ".HiddenExt")
+	    : std::string();
+	std::unique_ptr<EsFolderFilter, decltype(&es_folder_filter_close)> filter(
+	    es_folder_filter_view(Settings::ShowHiddenFiles(), view(shv), Settings::getInstance()->getBool("ForceDisableFilters"),
+	        UIModeController::getInstance()->isUIModeKiosk(), UIModeController::getInstance()->isUIModeKid(), mSystem->isGameSystem(),
+	        mSystem->isCollection(), view(hiddenSetting)),
+	    es_folder_filter_close);
 
 	auto sys = CollectionSystemManager::get()->getSystemToView(mSystem);
-
-	std::vector<std::string> hiddenExts;
-	if (mSystem->isGameSystem() && !mSystem->isCollection())
-		hiddenExts = Utils::String::split(Utils::String::toLower(Settings::getInstance()->getString(mSystem->getName() + ".HiddenExt")), ';');
 
 	FileFilterIndex* idx = sys->getIndex(false);
 	if (idx != nullptr && !idx->isFiltered())
@@ -107,21 +97,12 @@ const std::vector<FileData*> FolderData::getChildrenListToDisplay()
 
 	for (auto it = items.cbegin(); it != items.cend(); it++)
 	{
-		if (!showHiddenFiles && (*it)->getHidden())
-			continue;
-
-		if (filterKidGame && (*it)->getType() == GAME && !(*it)->getKidGame())
+		const bool isGame = (*it)->getType() == GAME;
+		if (filter && es_folder_filter_hides_view(filter.get(), (*it)->getHidden(), isGame && (*it)->getKidGame(), isGame, view((*it)->getFileName())))
 			continue;
 
 		if ((*it)->getType() == GAME && hiddenVersions.count((*it)->getSourceFileData()))
 			continue;
-
-		if (hiddenExts.size() > 0 && (*it)->getType() == GAME)
-		{
-			std::string extlow = Utils::String::toLower(Utils::FileSystem::getExtension((*it)->getFileName(), false));
-			if (std::find(hiddenExts.cbegin(), hiddenExts.cend(), extlow) != hiddenExts.cend())
-				continue;
-		}
 
 		if (idx != nullptr)
 		{
@@ -150,10 +131,7 @@ const std::vector<FileData*> FolderData::getChildrenListToDisplay()
 				if (idx != nullptr && !idx->showFile(fd))
 					continue;
 
-				if (!showHiddenFiles && fd->getHidden())
-					continue;
-
-				if (filterKidGame && !fd->getKidGame())
+				if (filter && es_folder_filter_hides_view(filter.get(), fd->getHidden(), fd->getKidGame(), true, view(fd->getFileName())))
 					continue;
 
 				ret.push_back(fd);
@@ -209,41 +187,17 @@ std::shared_ptr<std::vector<FileData*>> FolderData::findChildrenListToDisplayAtC
 FileData* FolderData::findUniqueGameForFolder()
 {
 	auto games = this->getFilesRecursive(GAME);
+	if (games.empty())
+		return nullptr;
 
-	FileData* found = nullptr;
+	const std::string shv = Settings::getInstance()->getString(getSystem()->getName() + ".ShowHiddenFiles");
+	const bool showHidden = es_folder_show_hidden(Settings::ShowHiddenFiles(), view(shv), UIModeController::getInstance()->isUIModeKiosk());
+	std::unique_ptr<bool[]> hidden(new bool[games.size()]);
+	for (size_t i = 0; i < games.size(); ++i)
+		hidden[i] = games[i]->getHidden();
 
-	int count = 0;
-	for (const auto& game : games)
-	{
-		if (game->getHidden())
-		{
-			bool showHiddenFiles = Settings::ShowHiddenFiles() && !UIModeController::getInstance()->isUIModeKiosk();
-
-			auto shv = Settings::getInstance()->getString(getSystem()->getName() + ".ShowHiddenFiles");
-			if (shv == "1")
-				showHiddenFiles = true;
-			else if (shv == "0")
-				showHiddenFiles = false;
-
-			if (!showHiddenFiles)
-				continue;
-		}
-
-		found = game;
-		count++;
-		if (count > 1)
-			break;
-	}
-
-	if (count == 1)
-		return found;
-	/*{
-	    auto it = games.cbegin();
-	    if ((*it)->getType() == GAME)
-	        return (*it);
-	}
-	*/
-	return nullptr;
+	const int place = es_folder_unique_game(hidden.get(), games.size(), showHidden);
+	return place >= 0 && static_cast<size_t>(place) < games.size() ? games[place] : nullptr;
 }
 
 // A virtual folder shows the games of a child system. The installers of Windows are given as a folder, not one by one.

@@ -1,7 +1,7 @@
 #include "CollectionSystemManager.h"
 #include "CollectionSystemInternal.h"
 
-#include "es_rust.h"
+#include "es_rust_collection_systems.h"
 #include "guis/GuiInfoPopup.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/RustText.h"
@@ -60,9 +60,16 @@ void CollectionSystemManager::updateCollectionFolderMetadata(SystemData* sys)
 
 	if (games.size() > 0)
 	{
-		std::string games_list = "\n";
+		std::vector<std::string> gameNames;
+		gameNames.reserve(std::min<size_t>(games.size(), 4));
 		for (size_t i = 0; i < std::min<size_t>(games.size(), 4); i++)
-			games_list += (i > 0 ? "\n- " : "- ") + games[i]->getName();
+			gameNames.push_back(games[i]->getName());
+		std::vector<EsText> nameViews;
+		nameViews.reserve(gameNames.size());
+		for (const std::string& gameName : gameNames)
+			nameViews.push_back(Utils::RustText::view(gameName));
+		std::string games_list;
+		es_collection_games_list({ nameViews.data(), nameViews.size() }, &games_list, Utils::RustText::append);
 
 		const int games_counter = static_cast<int>(games.size());
 		char trstring[1024];

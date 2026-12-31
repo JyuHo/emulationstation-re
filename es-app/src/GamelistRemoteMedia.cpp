@@ -1,8 +1,9 @@
 #include "GamelistRemoteMedia.h"
 
 #include "FileData.h"
+#include "es_rust.h"
 #include "romm/RommConfig.h"
-#include "utils/StringUtil.h"
+#include "utils/RustText.h"
 
 // A RomM game not on the device gets its media from RomM's cache at every load: a path saved in
 // gamelist.xml may point to a cached file that is gone, or that the server replaced since.
@@ -23,8 +24,8 @@ void restoreRemoteMedia(MetaDataList& mdl, const std::map<MetaDataId, std::strin
 	if (media.empty())
 		return;
 
-	std::string cache = Romm::getCacheRoot() + "/";
+	const std::string cache = Romm::getCacheRoot();
 	for (auto& m : media)
-		if (Utils::String::startsWith(mdl.get(m.first), cache))
+		if (es_gamelist_media_is_cached(Utils::RustText::view(mdl.get(m.first)), Utils::RustText::view(cache)))
 			mdl.set(m.first, m.second);
 }

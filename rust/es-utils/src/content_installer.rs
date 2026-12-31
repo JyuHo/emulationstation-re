@@ -1,6 +1,7 @@
 //! The progress that the notifications of the content installer show.
 
 use crate::text::trim;
+use std::collections::VecDeque;
 
 /// Reads a line such as `Downloading theme>>> 42%`: the text before the mark, trimmed, and its percentage.
 /// None when there is no `>>>`.
@@ -45,6 +46,52 @@ pub fn counter(current: i32, size: i32) -> Vec<u8> {
     format!(" {current}/{size}").into_bytes()
 }
 
+/// A thing to install or remove.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Item {
+    pub kind: i32,
+    pub name: Vec<u8>,
+}
+
+/// The queue of the content installer: what waits and what is being installed. The same item is never queued twice.
+#[derive(Default)]
+pub struct Queue {
+    waiting: VecDeque<Item>,
+    processing: VecDeque<Item>,
+}
+
+impl Queue {
+    pub fn enqueue(&mut self, kind: i32, name: &[u8]) -> bool {
+        if self.is_queued(kind, name) {
+            return false;
+        }
+        self.waiting.push_back(Item {
+            kind,
+            name: name.to_vec(),
+        });
+        true
+    }
+
+    pub fn is_queued(&self, kind: i32, name: &[u8]) -> bool {
+        self.waiting
+            .iter()
+            .chain(&self.processing)
+            .any(|item| item.kind == kind && item.name == name)
+    }
+
+    /// Takes the first item that waits, and keeps it as being processed until it is finished.
+    pub fn take_next(&mut self) -> Option<Item> {
+        let item = self.waiting.pop_front()?;
+        self.processing.push_back(item.clone());
+        Some(item)
+    }
+
+    pub fn finish(&mut self, kind: i32, name: &[u8]) {
+        self.processing
+            .retain(|item| !(item.kind == kind && item.name == name));
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -76,5 +123,37 @@ mod tests {
     fn counters() {
         assert_eq!(counter(1, 3), b" 1/3");
         assert_eq!(counter(0, 0), b" 0/0");
+    }
+    #[test]
+    fn queue_keeps_each_item_once() {
+        let mut queue = Queue::default();
+        assert!(queue.enqueue(0, b"theme"));
+        assert!(!queue.enqueue(0, b"theme"));
+        assert!(queue.is_queued(0, b"theme"));
+        assert!(!queue.is_queued(1, b"theme"));
+        assert!(queue.enqueue(1, b"other"));
+        assert_eq!(
+            queue.take_next(),
+            Some(Item {
+                kind: 0,
+                name: b"theme".to_vec()
+            })
+        );
+        assert!(queue.is_queued(0, b"theme"));
+        assert!(!queue.enqueue(0, b"theme"));
+        assert_eq!(
+            queue.take_next(),
+            Some(Item {
+                kind: 1,
+                name: b"other".to_vec()
+            })
+        );
+        queue.finish(0, b"theme");
+        assert!(queue.is_queued(1, b"other"));
+        assert!(!queue.is_queued(0, b"theme"));
+        assert!(queue.enqueue(0, b"theme"));
+        queue.finish(1, b"other");
+        assert_eq!(queue.take_next().map(|item| item.kind), Some(0));
+        assert_eq!(queue.take_next(), None);
     }
 }

@@ -5,82 +5,78 @@
 #include "es_rust_network_pages.h"
 #include "utils/RustTexts.h"
 
-#include <utility>
-
-using Utils::RustText::views;
+using Utils::RustText::addItem;
+using Utils::RustText::append;
+using Utils::RustText::text;
+using Utils::RustText::view;
 
 namespace WifiSlots
 {
-	static std::string ssidOf(const std::string& slot)
+	namespace
 	{
-		return SystemConf::getInstance()->get(slot + ".ssid");
-	}
+		void get(void*, EsText key, void* out, EsAppend append) noexcept
+		{
+			const std::string value = SystemConf::getInstance()->get(text(key));
+			append(out, view(value).data, value.size());
+		}
 
-	static void set(const std::string& slot, const std::string& ssid, const std::string& key)
-	{
-		SystemConf::getInstance()->set(slot + ".ssid", ssid);
-		SystemConf::getInstance()->set(slot + ".key", key);
-	}
+		void set(void*, EsText key, EsText value) noexcept
+		{
+			SystemConf::getInstance()->set(text(key), text(value));
+		}
+
+		void keys(void*, EsText prefix, void* out, void (*add)(void* out, EsText key)) noexcept
+		{
+			for (const std::string& key : SystemConf::getInstance()->getKeysStartingWith(text(prefix)))
+				add(out, view(key));
+		}
+
+		const EsWifiHost& host()
+		{
+			static const EsWifiHost instance = { nullptr, get, set, keys };
+			return instance;
+		}
+	}   // namespace
 
 	std::vector<std::string> all()
 	{
-		std::vector<std::string> filled;
-		for (const auto& setting : SystemConf::getInstance()->getKeysStartingWith("wifi"))
-			if (!SystemConf::getInstance()->get(setting).empty())
-				filled.push_back(setting);
-
-		const std::vector<EsText> texts = views(filled);
 		std::vector<std::string> slots;
-		es_wifi_slots({ texts.data(), texts.size() }, &slots, Utils::RustText::addItem);
+		es_wifi_all(&host(), &slots, addItem);
 		return slots;
 	}
 
 	std::string firstFree()
 	{
-		const auto used = all();
-		const std::vector<EsText> texts = views(used);
 		std::string slot;
-		es_free_wifi_slot({ texts.data(), texts.size() }, &slot, Utils::RustText::append);
+		es_wifi_first_free(&host(), &slot, append);
 		return slot;
 	}
 
 	std::string keyOf(const std::string& ssid)
 	{
-		for (const auto& slot : all())
-			if (ssidOf(slot) == ssid)
-				return SystemConf::getInstance()->get(slot + ".key");
-
+		std::string key;
+		if (es_wifi_key_of(&host(), view(ssid), &key, append))
+			return key;
 		return "";
 	}
 
 	std::string state()
 	{
 		std::string state;
-		for (const auto& slot : all())
-			state += slot + "=" + ssidOf(slot) + "/" + SystemConf::getInstance()->get(slot + ".key") + "\n";
-
+		es_wifi_state(&host(), &state, append);
 		return state;
 	}
 
 	void compact()
 	{
-		std::vector<std::pair<std::string, std::string>> networks;
-		for (const auto& slot : all())
-		{
-			networks.push_back({ ssidOf(slot), SystemConf::getInstance()->get(slot + ".key") });
-			set(slot, "", "");
-		}
-
-		for (size_t place = 0; place < networks.size(); ++place)
-		{
-			std::string slot;
-			es_wifi_slot(place, &slot, Utils::RustText::append);
-			set(slot, networks[place].first, networks[place].second);
-		}
+		es_wifi_compact(&host());
 	}
 
 	std::string labelOf(const std::string& ssid, const std::string& connectedSsid)
 	{
-		return !ssid.empty() && ssid == connectedSsid ? ssid + " (" + _("CONNECTED") + ")" : ssid;
+		const std::string connected = _("CONNECTED");
+		std::string label;
+		es_wifi_label(view(ssid), view(connectedSsid), view(connected), &label, append);
+		return label;
 	}
 }   // namespace WifiSlots

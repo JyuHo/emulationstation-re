@@ -107,50 +107,43 @@ void SystemData::loadTheme()
 	{
 		// build map with system variables for theme to use,
 		std::map<std::string, std::string> sysData;
-
-		// Global variables
-		sysData["global.help"] = Settings::getInstance()->getBool("ShowHelpPrompts") ? "true" : "false";
-		sysData["global.clock"] = Settings::DrawClock() ? "true" : "false";
-		sysData["global.architecture"] = Utils::Platform::getArchString();
-
-		sysData["global.cheevos"] = SystemConf::getInstance()->getBool("global.retroachievements") ? "true" : "false";
-		sysData["global.cheevos.username"] = SystemConf::getInstance()->getBool("global.retroachievements") ? SystemConf::getInstance()->get("global.retroachievements.username") : "";
-
-		sysData["global.netplay"] = SystemConf::getInstance()->getBool("global.netplay") ? "true" : "false";
-		sysData["global.netplay.username"] = SystemConf::getInstance()->getBool("global.netplay") ? SystemConf::getInstance()->get("global.netplay.nickname") : "";
-
-		// Screen
-		sysData["screen.width"] = std::to_string(Renderer::getScreenWidth());
-		sysData["screen.height"] = std::to_string(Renderer::getScreenHeight());
-		sysData["screen.ratio"] = Renderer::getAspectRatio();
-		sysData["screen.vertical"] = Renderer::isVerticalScreen() ? "true" : "false";
-
-		// Retrocompatibility
-		sysData["cheevos.username"] = SystemConf::getInstance()->getBool("global.retroachievements") ? SystemConf::getInstance()->get("global.retroachievements.username") : "";
-
-		// System variables
-		sysData["system.cheevos"] = SystemConf::getInstance()->getBool("global.retroachievements") && (isCheevosSupported() || isCollection()) ? "true" : "false";
-		sysData["system.netplay"] = SystemConf::getInstance()->getBool("global.netplay") && isNetplaySupported() ? "true" : "false";
-		sysData["system.savestates"] = isCurrentFeatureSupported(EmulatorFeatures::autosave) ? "true" : "false";
-
-		if (Settings::getInstance()->getString("SortSystems") == "hardware" || Settings::getInstance()->getString("SortSystems") == "hardware-year")
-			sysData["system.sortedBy"] = Utils::String::proper(getSystemMetadata().hardwareType);
-		else
-			sysData["system.sortedBy"] = getSystemMetadata().manufacturer;
-
-		auto showSystemName = (!isGameSystem() || isCollection()) && Settings::getInstance()->getBool("CollectionShowSystemInfo");
-		if (showSystemName && !isGameSystem() && getFolderViewMode() != "never")
-			showSystemName = false;
-
-		sysData["system.showSystemName"] = showSystemName ? "true" : "false";
-
-		if (getSystemMetadata().releaseYear > 0)
-		{
-			sysData["system.releaseYearOrNull"] = std::to_string(getSystemMetadata().releaseYear);
-			sysData["system.releaseYear"] = std::to_string(getSystemMetadata().releaseYear);
-		}
-		else
-			sysData["system.releaseYear"] = _("Unknown");
+		const auto& meta = getSystemMetadata();
+		const bool cheevos = SystemConf::getInstance()->getBool("global.retroachievements");
+		const bool netplay = SystemConf::getInstance()->getBool("global.netplay");
+		const std::string sortSystems = Settings::getInstance()->getString("SortSystems");
+		const std::string architecture = Utils::Platform::getArchString();
+		const std::string cheevosUsername = cheevos ? SystemConf::getInstance()->get("global.retroachievements.username") : std::string();
+		const std::string netplayUsername = netplay ? SystemConf::getInstance()->get("global.netplay.nickname") : std::string();
+		const std::string ratio = Renderer::getAspectRatio();
+		const std::string folderViewMode = getFolderViewMode();
+		const std::string unknownYear = _("Unknown");
+		const EsSystemThemeVariables values = {
+			Settings::getInstance()->getBool("ShowHelpPrompts"),
+			Settings::DrawClock(),
+			Utils::RustText::view(architecture),
+			cheevos,
+			Utils::RustText::view(cheevosUsername),
+			netplay,
+			Utils::RustText::view(netplayUsername),
+			static_cast<int32_t>(Renderer::getScreenWidth()),
+			static_cast<int32_t>(Renderer::getScreenHeight()),
+			Utils::RustText::view(ratio),
+			Renderer::isVerticalScreen(),
+			isCheevosSupported(),
+			isCollection(),
+			isNetplaySupported(),
+			isCurrentFeatureSupported(EmulatorFeatures::autosave),
+			sortSystems == "hardware" || sortSystems == "hardware-year",
+			Utils::RustText::view(meta.hardwareType),
+			Utils::RustText::view(meta.manufacturer),
+			isGameSystem(),
+			Settings::getInstance()->getBool("CollectionShowSystemInfo"),
+			Utils::RustText::view(folderViewMode),
+			meta.releaseYear,
+			Utils::RustText::view(unknownYear),
+		};
+		es_system_theme_variables(&values, &sysData, [](void* out, EsText name, EsText value) noexcept
+		    { (*static_cast<std::map<std::string, std::string>*>(out))[Utils::RustText::text(name)] = Utils::RustText::text(value); });
 
 		for (const auto& property : properties)
 		{
@@ -158,38 +151,6 @@ void SystemData::loadTheme()
 			if (sysData.find(name) == sysData.cend())
 				sysData.insert(std::pair<std::string, std::string>("system." + property.first, property.second(this).toString()));
 		}
-
-		// Variables
-		/*
-		global.architecture
-		global.help					( bool )
-		global.clock				( bool )
-		global.cheevos				( bool )
-		global.cheevos.username
-		global.netplay				( bool )
-		global.netplay.username
-		global.language
-		screen.width				( float )
-		screen.height				( float )
-		screen.ratio
-		screen.vertical             ( bool )
-		system.cheevos				( bool )
-		system.netplay				( bool )
-		system.savestates			( bool )
-		system.fullName
-		system.group
-		system.hardwareType
-		system.manufacturer
-		system.name
-		system.releaseYear
-		system.releaseYearOrNull
-		system.sortedBy
-		system.theme
-		system.command
-
-		lang
-		cheevos.username		-> retrocompat
-		*/
 
 		mTheme->loadFile(getThemeFolder(), sysData, path);
 	}

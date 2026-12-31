@@ -1,40 +1,32 @@
 #include "CollectionSystemManager.h"
 #include "CollectionSystemInternal.h"
 
-#include "guis/GuiInfoPopup.h"
-#include "utils/FileSystemUtil.h"
-#include "utils/StringUtil.h"
-#include "views/gamelist/IGameListView.h"
-#include "views/ViewController.h"
-#include "FileData.h"
-#include "FileSorts.h"
-#include "FileFilterIndex.h"
-#include "Log.h"
-#include "Settings.h"
-#include "SystemData.h"
-#include "ThemeData.h"
-#include "LocaleES.h"
-#include <fstream>
-#include "Gamelist.h"
-#include "views/gamelist/ISimpleGameListView.h"
-#include "PlatformId.h"
-#include "utils/ThreadPool.h"
-#include "Genres.h"
 #include "Paths.h"
+#include "es_rust_collection_systems.h"
+#include "utils/RustText.h"
+
+using Utils::RustText::append;
+using Utils::RustText::view;
 
 std::string getFilteredCollectionPath(const std::string& collectionName)
 {
-	return getCollectionsFolder() + "/" + collectionName + ".xcc";
+	std::string path;
+	es_collection_filtered_path(view(Paths::getDataPath()), view(collectionName), &path, append);
+	return path;
 }
 
 std::string getCustomCollectionConfigPath(const std::string& collectionName)
 {
-	return getCollectionsFolder() + "/custom-" + collectionName + ".cfg";
+	std::string path;
+	es_collection_custom_config_path(view(Paths::getDataPath()), view(collectionName), &path, append);
+	return path;
 }
 
 std::string getCollectionsFolder()
 {
-	return Utils::FileSystem::getGenericPath(Paths::getDataPath() + "/collections");
+	std::string path;
+	es_collections_folder(view(Paths::getDataPath()), &path, append);
+	return path;
 }
 
 bool CollectionSystemManager::isCustomCollection(const std::string& collectionName)

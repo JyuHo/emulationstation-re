@@ -2,6 +2,7 @@
 #include "CollectionSystemInternal.h"
 
 #include "es_rust.h"
+#include "es_rust_collection_systems.h"
 #include "guis/GuiInfoPopup.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/RustText.h"
@@ -70,8 +71,8 @@ SystemData* CollectionSystemManager::createNewCollectionEntry(const std::string&
 	md.releaseYear = 0;
 
 	// we parse the auto collection settings list
-	std::vector<std::string> selected = Utils::String::split(Settings::getInstance()->getString(sysDecl.isCustom ? "CollectionSystemsCustom" : "CollectionSystemsAuto"), ',', true);
-	bool loadThemeIfEnabled = (name == myCollectionsName || (std::find(selected.cbegin(), selected.cend(), name) != selected.cend()));
+	const std::string selected = Settings::getInstance()->getString(sysDecl.isCustom ? "CollectionSystemsCustom" : "CollectionSystemsAuto");
+	const bool loadThemeIfEnabled = name == myCollectionsName || es_collection_is_enabled(Utils::RustText::view(selected), Utils::RustText::view(name));
 
 	SystemData* newSys = new SystemData(md, mCollectionEnvData, nullptr, true, false, loadThemeIfEnabled);
 
@@ -112,8 +113,8 @@ void CollectionSystemManager::populateCustomCollection(CollectionSystemData* sys
 	sysData->isPopulated = true;
 	CollectionSystemDecl sysDecl = sysData->decl;
 
-	auto hiddenSystems = Utils::String::split(Settings::getInstance()->getString("HiddenSystems"), ';');
-	auto hiddenSystemsShowGames = Settings::HiddenSystemsShowGames();
+	const std::string hiddenSystems = Settings::getInstance()->getString("HiddenSystems");
+	const bool hiddenSystemsShowGames = Settings::HiddenSystemsShowGames();
 
 	if (sysData->filteredIndex != nullptr)
 	{
@@ -135,7 +136,7 @@ void CollectionSystemManager::populateCustomCollection(CollectionSystemData* sys
 
 				if (sysData->filteredIndex->showFile(game))
 				{
-					if (!hiddenSystemsShowGames && std::find(hiddenSystems.cbegin(), hiddenSystems.cend(), game->getSystemName()) != hiddenSystems.cend())
+					if (es_collection_hidden_system(Utils::RustText::view(hiddenSystems), hiddenSystemsShowGames, Utils::RustText::view(game->getSystemName())))
 						continue;
 
 					CollectionFileData* newGame = new CollectionFileData(game, newSys);
@@ -179,7 +180,7 @@ void CollectionSystemManager::populateCustomCollection(CollectionSystemData* sys
 		std::unordered_map<std::string, FileData*>::const_iterator it = pMap->find(gameKey);
 		if (it != pMap->cend())
 		{
-			if (!hiddenSystemsShowGames && std::find(hiddenSystems.cbegin(), hiddenSystems.cend(), it->second->getSystemName()) != hiddenSystems.cend())
+			if (es_collection_hidden_system(Utils::RustText::view(hiddenSystems), hiddenSystemsShowGames, Utils::RustText::view(it->second->getSystemName())))
 				continue;
 
 			CollectionFileData* newGame = new CollectionFileData(it->second, newSys);

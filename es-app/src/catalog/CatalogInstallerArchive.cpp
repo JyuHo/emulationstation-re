@@ -1,6 +1,8 @@
 #include "catalog/CatalogInstallerUtils.h"
 
+#include "es_rust.h"
 #include "utils/FileSystemUtil.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
 #include "utils/ZipFile.h"
 
@@ -19,7 +21,7 @@ namespace CatalogInstallerUtils
 		for (auto& name : zip.namelist())
 		{
 			// Refuse entries that would land outside the destination
-			if (name.empty() || name[0] == '/' || !Utils::Zip::ZipFile::staysInFolder(name))
+			if (!es_catalog_zip_entry_allowed(Utils::RustText::view(name)))
 				continue;
 
 			if (Utils::String::endsWith(name, "/"))

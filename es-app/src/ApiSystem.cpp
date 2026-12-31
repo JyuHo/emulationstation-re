@@ -81,27 +81,17 @@ std::string ApiSystem::getFreeSpaceInfo(const std::string mountpoint)
 {
 	LOG(LogDebug) << "ApiSystem::getFreeSpaceInfo";
 
-	std::ostringstream oss;
-
 	std::error_code error;
 	const std::filesystem::space_info space = std::filesystem::space(mountpoint, error);
 	if (error)
 		return "";
 
-	unsigned long long total = space.capacity;
-	unsigned long long free = space.free;
-	unsigned long long used = total - free;
-	unsigned long percent = 0;
-
-	if (total != 0)
-	{   // for small SD card ;) with share < 1GB
-		percent = used * 100 / total;
-		oss << Utils::FileSystem::megaBytesToString(used / (1024L * 1024L)) << "/" << Utils::FileSystem::megaBytesToString(total / (1024L * 1024L)) << " (" << percent << "%)";
-	}
-	else
-		oss << "N/A";
-
-	return oss.str();
+	const unsigned long long total = space.capacity;
+	const unsigned long long free = space.free;
+	const unsigned long long used = total - free;
+	std::string text;
+	es_api_free_space_info(used, total, &text, Utils::RustText::append);
+	return text;
 }
 
 bool ApiSystem::isAlmostFull(const std::string& mountpoint)
@@ -133,9 +123,10 @@ std::string ApiSystem::getVersion(bool extra)
 
 	if (Utils::FileSystem::exists(localVersionFile))
 	{
-		std::string localVersion = Utils::FileSystem::readAllText(localVersionFile);
-		localVersion = Utils::String::replace(Utils::String::replace(localVersion, "\r", ""), "\n", "");
-		return localVersion;
+		const std::string localVersion = Utils::FileSystem::readAllText(localVersionFile);
+		std::string version;
+		es_api_version_text(Utils::RustText::view(localVersion), &version, Utils::RustText::append);
+		return version;
 	}
 
 	return PROGRAM_VERSION_STRING;

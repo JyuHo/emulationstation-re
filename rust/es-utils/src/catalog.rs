@@ -4,6 +4,7 @@
 use crate::emulator_folder::is_portable_mark;
 use crate::json::{Json, Value};
 use crate::json_view::View;
+use crate::path::{file_name, generic};
 
 const FORMAT: i64 = 1;
 
@@ -354,6 +355,173 @@ pub fn core_state(
     }
 }
 
+/// The catalog that ES uses when the setting is empty.
+pub const DEFAULT_CATALOG_URL: &[u8] =
+    b"https://raw.githubusercontent.com/JyuHo/es-re-catalog/main/catalog.json";
+/// The repository that Flatpak installs come from.
+pub const FLATHUB_REPO: &[u8] = b"https://dl.flathub.org/repo/flathub.flatpakrepo";
+
+/// The address of the catalog: the setting when it is not empty.
+pub fn catalog_url(setting: &[u8]) -> Vec<u8> {
+    if setting.is_empty() {
+        DEFAULT_CATALOG_URL.to_vec()
+    } else {
+        setting.to_vec()
+    }
+}
+
+/// The name of a file downloaded from an address, without its query.
+pub fn file_name_of_url(url: &[u8]) -> Vec<u8> {
+    let name = file_name(url);
+    match name.iter().position(|byte| *byte == b'?') {
+        Some(query) => name[..query].to_vec(),
+        None => name.to_vec(),
+    }
+}
+
+/// The file where ES records what it installed.
+pub fn installed_path(emulators: &[u8]) -> Vec<u8> {
+    [emulators, b"/installed.json"].concat()
+}
+
+/// The folder of an installed emulator in the given folder.
+pub fn installed_emulator_path(emulators: &[u8], id: &[u8]) -> Vec<u8> {
+    [emulators, b"/", id].concat()
+}
+
+/// The command of an installed emulator when its folder was moved: the old folder is replaced by the new one.
+pub fn moved_command(command: &[u8], old_path: &[u8], new_path: &[u8]) -> Option<Vec<u8>> {
+    let prefix = [old_path, b"/"].concat();
+    let rest = command.strip_prefix(prefix.as_slice())?;
+    Some([new_path, b"/", rest].concat())
+}
+
+/// The cache folder of the catalog downloads.
+pub fn downloads_path(cache: &[u8]) -> Vec<u8> {
+    [cache, b"/catalog"].concat()
+}
+
+/// The folder that Flatpak uses for the user.
+pub fn flatpak_user_path(data_home: &[u8], home: &[u8]) -> Vec<u8> {
+    if data_home.is_empty() {
+        [home, b"/.local/share/flatpak"].concat()
+    } else {
+        [data_home, b"/flatpak"].concat()
+    }
+}
+
+/// The folder of a Flatpak application.
+pub fn flatpak_app_path(root: &[u8], reference: &[u8]) -> Vec<u8> {
+    [root, b"/app/", reference].concat()
+}
+
+/// The archive of a core in the downloads folder.
+pub fn core_download_path(downloads: &[u8], file: &[u8]) -> Vec<u8> {
+    [downloads, b"/", file, b".zip"].concat()
+}
+
+/// The staging folder where a core is extracted.
+pub fn core_staging_path(downloads: &[u8], id: &[u8]) -> Vec<u8> {
+    [downloads, b"/", id, b".core"].concat()
+}
+
+/// Where a core library is installed.
+pub fn core_target_path(cores: &[u8], file: &[u8]) -> Vec<u8> {
+    [cores, b"/", file].concat()
+}
+
+/// The `.info` file of a core.
+pub fn core_info_path(cores: &[u8], id: &[u8]) -> Vec<u8> {
+    [cores, b"/info/", id, b"_libretro.info"].concat()
+}
+
+/// The archive of the core information files.
+pub fn core_info_archive(downloads: &[u8]) -> Vec<u8> {
+    [downloads, b"/info.zip"].concat()
+}
+
+/// Whether an entry of the archive of a core is the library of that core.
+pub fn core_archive_entry(name: &[u8], file: &[u8]) -> bool {
+    name == file
+}
+
+/// Whether an entry of the core information archive is kept.
+pub fn core_info_entry(name: &[u8]) -> bool {
+    name.ends_with(b".info") && !name.contains(&b'/')
+}
+
+/// The extra libretro folder of a distribution triplet (Debian, Armbian).
+pub fn core_extra_dir(path: &[u8]) -> Option<Vec<u8>> {
+    if file_name(path).ends_with(b"-linux-gnu") {
+        Some([path, b"/libretro"].concat())
+    } else {
+        None
+    }
+}
+
+/// Whether a core is in one of these folders.
+pub fn core_found(file: &[u8], dirs: &[&[u8]], exists: impl Fn(&[u8]) -> bool) -> bool {
+    dirs.iter()
+        .any(|dir| exists(&[*dir, b"/".as_slice(), file].concat()))
+}
+
+/// Whether an emulator is found outside ES: a program in PATH or a Flatpak that is installed.
+pub fn found_system(binaries_found: &[bool], flatpaks_found: &[bool]) -> bool {
+    binaries_found.iter().any(|found| *found) || flatpaks_found.iter().any(|found| *found)
+}
+
+/// The archive where an emulator is downloaded.
+pub fn emulator_download_path(downloads: &[u8], id: &[u8], url: &[u8]) -> Vec<u8> {
+    [downloads, b"/", id, b"-", &file_name_of_url(url)].concat()
+}
+
+/// The staging folder of an emulator, next to the current one.
+pub fn emulator_staging_path(emulators: &[u8], id: &[u8]) -> Vec<u8> {
+    [emulators, b"/", id, b".new"].concat()
+}
+
+/// Where an emulator is installed.
+pub fn emulator_target_path(emulators: &[u8], id: &[u8]) -> Vec<u8> {
+    [emulators, b"/", id].concat()
+}
+
+/// The pattern that finds the program of an emulator in its folder.
+pub fn program_pattern(is_archive: bool, archive_program: &[u8]) -> &[u8] {
+    if is_archive {
+        archive_program
+    } else {
+        b"\\.AppImage$"
+    }
+}
+
+/// The command of an installed emulator: its folder and the relative path of its program.
+pub fn emulator_program_path(target: &[u8], relative: &[u8]) -> Vec<u8> {
+    generic(&[target, b"/", relative].concat()).into_owned()
+}
+
+/// The folders where the emulators and cores may be configured.
+pub fn system_roots<'a>(
+    config_dir: &'a [u8],
+    es_path: &'a [u8],
+    config_paths: &[&'a [u8]],
+    data_paths: &[&'a [u8]],
+) -> Vec<Vec<u8>> {
+    let mut roots = vec![config_dir.to_vec(), es_path.to_vec()];
+    roots.extend(config_paths.iter().map(|path| path.to_vec()));
+    roots.extend(data_paths.iter().map(|path| path.to_vec()));
+    roots
+}
+
+/// Whether the installer of the Microsoft Visual C++ libraries succeeded, or they were already there or need a restart.
+pub fn visual_cpp_succeeded(code: i32) -> bool {
+    matches!(code, 0 | 1638 | 3010)
+}
+
+/// Whether an entry of a ZIP archive can be extracted into a folder: it has a name and does not lead out of it.
+pub fn zip_entry_allowed(name: &[u8]) -> bool {
+    !name.is_empty() && name[0] != b'/' && crate::path::stays_in_folder(name)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -462,5 +630,91 @@ mod tests {
         let items = [item(false, b"dolphin"), item(true, b"snes9x")];
         let json = Json::parse(&write_installed(&items)).unwrap();
         assert_eq!(read_installed(View::root(&json)), items);
+    }
+    #[test]
+    fn paths_and_sources() {
+        assert_eq!(
+            catalog_url(b""),
+            b"https://raw.githubusercontent.com/JyuHo/es-re-catalog/main/catalog.json"
+        );
+        assert_eq!(catalog_url(b"https://a/c.json"), b"https://a/c.json");
+        assert_eq!(file_name_of_url(b"https://a/b/c.zip?x=1"), b"c.zip");
+        assert_eq!(file_name_of_url(b"https://a/b/c.zip"), b"c.zip");
+        assert_eq!(installed_path(b"/e"), b"/e/installed.json");
+        assert_eq!(
+            moved_command(
+                b"/old/mupen64plus/core",
+                b"/old/mupen64plus",
+                b"/new/mupen64plus"
+            ),
+            Some(b"/new/mupen64plus/core".to_vec())
+        );
+        assert_eq!(
+            moved_command(b"/other/core", b"/old/mupen64plus", b"/new"),
+            None
+        );
+        assert_eq!(downloads_path(b"/cache"), b"/cache/catalog");
+        assert_eq!(
+            flatpak_user_path(b"", b"/home/me"),
+            b"/home/me/.local/share/flatpak"
+        );
+        assert_eq!(flatpak_user_path(b"/data", b"/home/me"), b"/data/flatpak");
+        assert_eq!(flatpak_app_path(b"/r", b"org.a"), b"/r/app/org.a");
+        assert_eq!(core_download_path(b"/d", b"snes9x"), b"/d/snes9x.zip");
+        assert_eq!(core_staging_path(b"/d", b"snes9x"), b"/d/snes9x.core");
+        assert_eq!(core_target_path(b"/c", b"snes9x.so"), b"/c/snes9x.so");
+        assert_eq!(
+            core_info_path(b"/c", b"snes9x"),
+            b"/c/info/snes9x_libretro.info"
+        );
+        assert_eq!(core_info_archive(b"/d"), b"/d/info.zip");
+        assert!(core_archive_entry(b"snes9x.so", b"snes9x.so"));
+        assert!(!core_archive_entry(b"other.so", b"snes9x.so"));
+        assert!(core_info_entry(b"snes9x_libretro.info"));
+        assert!(!core_info_entry(b"dir/a.info"));
+        assert!(!core_info_entry(b"a.txt"));
+        assert_eq!(
+            core_extra_dir(b"/usr/lib/aarch64-linux-gnu"),
+            Some(b"/usr/lib/aarch64-linux-gnu/libretro".to_vec())
+        );
+        assert_eq!(core_extra_dir(b"/usr/lib/other"), None);
+        assert!(core_found(b"snes9x.so", &[b"/a", b"/b"], |p| p == b"/b/snes9x.so"));
+        assert!(!core_found(b"snes9x.so", &[b"/a"], |_| false));
+        assert!(found_system(&[false, true], &[]));
+        assert!(found_system(&[], &[true]));
+        assert!(!found_system(&[false], &[false]));
+        assert_eq!(
+            emulator_download_path(b"/d", b"dolphin", b"https://a/dolphin.AppImage?x"),
+            b"/d/dolphin-dolphin.AppImage"
+        );
+        assert_eq!(emulator_staging_path(b"/e", b"dolphin"), b"/e/dolphin.new");
+        assert_eq!(emulator_target_path(b"/e", b"dolphin"), b"/e/dolphin");
+        assert_eq!(program_pattern(false, b"bin/x"), b"\\.AppImage$");
+        assert_eq!(program_pattern(true, b"bin/x"), b"bin/x");
+        assert_eq!(
+            emulator_program_path(b"/e/dolphin", b"usr/bin/dolphin"),
+            b"/e/dolphin/usr/bin/dolphin"
+        );
+        assert_eq!(
+            system_roots(b"/config", b"/es", &[b"/a"], &[b"/b"]),
+            [
+                b"/config".to_vec(),
+                b"/es".to_vec(),
+                b"/a".to_vec(),
+                b"/b".to_vec()
+            ]
+        );
+    }
+    #[test]
+    fn installer_states() {
+        assert!(visual_cpp_succeeded(0));
+        assert!(visual_cpp_succeeded(1638));
+        assert!(visual_cpp_succeeded(3010));
+        assert!(!visual_cpp_succeeded(1));
+        assert!(zip_entry_allowed(b"a/b"));
+        assert!(!zip_entry_allowed(b""));
+        assert!(!zip_entry_allowed(b"/etc/passwd"));
+        assert!(!zip_entry_allowed(b"../x"));
+        assert!(!zip_entry_allowed(b"a/../b"));
     }
 }

@@ -3,6 +3,8 @@
 #include <atomic>
 #include "ApiSystem.h"
 #include "ApiSystemInternal.h"
+#include "es_rust.h"
+#include "utils/RustText.h"
 #include "Settings.h"
 #include "Log.h"
 #include "HttpReq.h"
@@ -41,7 +43,7 @@
 bool ApiSystem::isLEDEnabled()
 {
 	// Check batocera.conf for "led.enabled" setting, default to "1" (true) if not found
-	return SystemConf::getInstance()->get("led.enabled") != "0";
+	return es_api_led_enabled(Utils::RustText::view(SystemConf::getInstance()->get("led.enabled")));
 }
 
 void ApiSystem::setLEDMode(const std::string& mode)
@@ -90,15 +92,10 @@ void ApiSystem::setLEDEnabled(bool enabled)
 		}
 		else
 		{
-			std::string lastColorStr = SystemConf::getInstance()->get("led.colour");
-			if (lastColorStr.empty())
-				lastColorStr = "255 0 165";
-
-			std::stringstream ss(lastColorStr);
-			int r, g, b;
-			ss >> r >> g >> b;
-
-			setLEDColours(r, g, b);
+			const std::string lastColorStr = SystemConf::getInstance()->get("led.colour");
+			int32_t color[3];
+			es_api_led_setting_color(Utils::RustText::view(lastColorStr), &color);
+			setLEDColours(color[0], color[1], color[2]);
 		}
 	}
 

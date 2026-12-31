@@ -215,6 +215,11 @@ pub fn find(key: &[u8]) -> Option<&'static Field> {
     FIELDS.iter().find(|field| field.key.as_bytes() == key)
 }
 
+/// Whether the field with this number is a path to a media.
+pub fn is_path(id: usize) -> bool {
+    from_number(id).is_some_and(|field| field.kind == Kind::Path)
+}
+
 /// The scrapers whose dates are kept. Their places are their numbers.
 const SCRAPERS: [&str; 7] = [
     "ScreenScraper",
@@ -752,5 +757,13 @@ mod tests {
         ] {
             assert_eq!(game.get(id), value.as_bytes(), "{id:?}");
         }
+    }
+    #[test]
+    fn media_path_fields() {
+        assert!(is_path(Id::Image as usize));
+        assert!(is_path(Id::Manual as usize));
+        assert!(!is_path(Id::Name as usize));
+        assert!(!is_path(Id::Desc as usize));
+        assert!(!is_path(COUNT));
     }
 }

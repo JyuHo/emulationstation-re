@@ -20,86 +20,83 @@
 #include "utils/JsonDocument.h"
 #include "utils/RustText.h"
 #include "utils/StringUtil.h"
-#include "utils/md5.h"
 #include "scrapers/Scraper.h"
 #include <unordered_map>
+#include <vector>
 
-// Spaces for each level of the answers
-static const int INDENTATION = 4;
+using Utils::RustText::addItem;
+using Utils::RustText::append;
+using Utils::RustText::view;
 
-void HttpApi::getSystemDataJson(const Utils::Json::Value& json, SystemData* sys, bool localpaths)
+namespace
 {
-	json.getOrAdd("name").setText(sys->getName());
-	json.getOrAdd("fullname").setText(sys->getFullName());
-
-	json.getOrAdd("hardwareType").setText(sys->getSystemMetadata().hardwareType);
-	json.getOrAdd("manufacturer").setText(sys->getSystemMetadata().manufacturer);
-
-	if (sys->getSystemMetadata().releaseYear != 0)
+	struct SystemHolder
 	{
-		json.getOrAdd("releaseYear").setInteger(sys->getSystemMetadata().releaseYear);
-	}
+		std::vector<EsText> extensions;
+		std::string logo;
+		EsWebSystem data;
+	};
 
-	json.getOrAdd("theme").setText(sys->getThemeFolder());
-
-	auto exts = sys->getExtensions();
-	if (exts.size() > 0)
+	void fillSystem(SystemData* sys, SystemHolder& holder)
 	{
-		const Utils::Json::Value extensions = json.getOrAdd("extensions");
-		for (const auto& ext : exts)
-			extensions.append().setText(ext);
-	}
+		holder.extensions.clear();
+		holder.extensions.reserve(sys->getExtensions().size());
+		for (const auto& extension : sys->getExtensions())
+			holder.extensions.push_back(view(extension));
 
-	json.getOrAdd("visible").setText(sys->isVisible() ? "true" : "false");
-
-	if (!sys->getSystemEnvData()->mGroup.empty())
-	{
-		json.getOrAdd("group").setText(sys->getSystemEnvData()->mGroup);
-	}
-
-	json.getOrAdd("collection").setText(sys->isCollection() ? "true" : "false");
-	json.getOrAdd("gamesystem").setText(sys->isGameSystem() ? "true" : "false");
-	json.getOrAdd("groupsystem").setText(sys->isGroupSystem() ? "true" : "false");
-
-	GameCountInfo* info = sys->getGameCountInfo();
-
-	json.getOrAdd("totalGames").setInteger(info->totalGames);
-	json.getOrAdd("visibleGames").setInteger(info->visibleGames);
-	json.getOrAdd("favoriteGames").setInteger(info->favoriteCount);
-	json.getOrAdd("playedGames").setInteger(info->gamesPlayed);
-	json.getOrAdd("hiddenGames").setInteger(info->hiddenCount);
-	json.getOrAdd("mostPlayedGame").setText(info->mostPlayed);
-
-	auto theme = sys->getTheme();
-	if (theme != nullptr)
-	{
-		const ThemeData::ThemeElement* elem = theme->getElement("system", "logo", "image");
-		if (elem && elem->has("path")) {
-		  if(localpaths) {
-			  json.getOrAdd("logo").setText(elem->get<std::string>("path"));
-		  } else {
-			  json.getOrAdd("logo").setText(("/systems/" + sys->getName() + "/logo"));
-		  }
+		holder.logo.clear();
+		bool hasLogo = false;
+		auto theme = sys->getTheme();
+		if (theme != nullptr)
+		{
+			const ThemeData::ThemeElement* elem = theme->getElement("system", "logo", "image");
+			if (elem && elem->has("path"))
+			{
+				hasLogo = true;
+				holder.logo = elem->get<std::string>("path");
+			}
 		}
+
+		const SystemMetadata& meta = sys->getSystemMetadata();
+		GameCountInfo* info = sys->getGameCountInfo();
+		holder.data = { view(sys->getName()), view(sys->getFullName()), view(meta.hardwareType), view(meta.manufacturer),
+			meta.releaseYear, view(sys->getThemeFolder()), { holder.extensions.data(), holder.extensions.size() }, sys->isVisible(),
+			view(sys->getSystemEnvData()->mGroup), sys->isCollection(), sys->isGameSystem(), sys->isGroupSystem(), info->totalGames,
+			info->visibleGames, info->favoriteCount, info->gamesPlayed, info->hiddenCount, view(info->mostPlayed), hasLogo, view(holder.logo) };
 	}
-}
+
+	std::string systemDescription(SystemData* sys, bool localpaths)
+	{
+		SystemHolder holder;
+		fillSystem(sys, holder);
+		std::string text;
+		es_web_system_json(&holder.data, localpaths, &text, append);
+		return text;
+	}
+}   // namespace
 
 std::string HttpApi::getSystemList()
 {
-	Utils::Json::Document doc;
-	doc.root().setArray();
-	for (auto sys : SystemData::sSystemVector)
-		getSystemDataJson(doc.root().append(), sys);
+	std::vector<SystemData*> systems(SystemData::sSystemVector.cbegin(), SystemData::sSystemVector.cend());
+	std::vector<SystemHolder> holders(systems.size());
+	std::vector<EsWebSystem> data;
+	data.reserve(systems.size());
+	for (size_t i = 0; i < systems.size(); ++i)
+	{
+		fillSystem(systems[i], holders[i]);
+		data.push_back(holders[i].data);
+	}
 
-	return doc.toString(INDENTATION);
+	std::string text;
+	es_web_system_list_json(data.data(), data.size(), false, &text, append);
+	return text;
 }
 
 std::string HttpApi::getFileDataId(FileData* game)
 {
-	MD5 md5;
-	md5.update(game->getPath().c_str(), game->getPath().size());
-	md5.finalize();
-	return md5.hexdigest();
+	std::string id;
+	es_md5_text(view(game->getPath()), &id, append);
+	return id;
 }
 
 FileData* HttpApi::findFileData(SystemData* system, const std::string& id)
@@ -203,9 +200,7 @@ std::string HttpApi::ToJson(FileData* file, bool localpaths)
 
 std::string HttpApi::ToJson(SystemData* system, bool localpaths)
 {
-	Utils::Json::Document doc;
-	getSystemDataJson(doc.root(), system, localpaths);
-	return doc.toString(INDENTATION);
+	return systemDescription(system, localpaths);
 }
 
 std::string HttpApi::getSystemGames(SystemData* system)

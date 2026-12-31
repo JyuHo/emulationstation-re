@@ -135,3 +135,14 @@ pub unsafe extern "C" fn es_keyboard_describe(
     // SAFETY: guaranteed by the caller
     unsafe { sink(out, append)(&keyboard::describe(kind.get(), &set(&targets))) }
 }
+
+/// Whether the mappings have at least one complete action.
+///
+/// # Safety
+/// The list and its texts are valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_keyboard_is_valid(mappings: List<MappingData>) -> bool {
+    // SAFETY: guaranteed by the caller
+    let players = unsafe { read_all(&mappings) };
+    keyboard::is_valid(&players)
+}

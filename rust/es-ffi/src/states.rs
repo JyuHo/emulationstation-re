@@ -3,7 +3,7 @@
 use crate::list::List;
 use crate::text::{sink, Append, Text};
 use es_utils::state_config::{self, GameKey, Key};
-use es_utils::states::{next_slot, renumber, Patterns, State};
+use es_utils::states::{next_free_slot, next_slot, renumber, screenshot, Patterns, State};
 use std::ffi::c_void;
 
 /// `EsStatePatterns` of `es_rust.h`.
@@ -280,4 +280,69 @@ pub unsafe extern "C" fn es_state_selection_core(current: Text, config: ConfigRe
     // SAFETY: guaranteed by the caller
     let (current, config) = unsafe { (current.get(), config.values()) };
     state_config::core_for(current, Some(config)).into()
+}
+
+/// The slot after the last one, or -99 when save states are disabled or there are only automatic states.
+///
+/// # Safety
+/// The list is valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_state_next_free_slot(
+    enabled: bool,
+    slots: List<i32>,
+    first: i32,
+) -> i32 {
+    // SAFETY: guaranteed by the caller
+    next_free_slot(enabled, unsafe { slots.get() }, first)
+}
+
+/// Gives the place in the list and the new slot of each state to move, in the order to do it, if save states are
+/// enabled. True if the states were looked at.
+///
+/// # Safety
+/// The list is valid, and `change` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_state_renumber_if(
+    enabled: bool,
+    slots: List<i32>,
+    first: i32,
+    out: *mut c_void,
+    change: unsafe extern "C" fn(out: *mut c_void, state: usize, slot: i32),
+) -> bool {
+    if !enabled {
+        return false;
+    }
+    // SAFETY: guaranteed by the caller
+    for (state, slot) in renumber(unsafe { slots.get() }, first) {
+        // SAFETY: guaranteed by the caller
+        unsafe { change(out, state, slot) }
+    }
+    true
+}
+
+/// The screenshot of a state: the file beside it, or the image that its layout names.
+///
+/// # Safety
+/// The texts are valid, and `exists` accepts `context`.
+#[no_mangle]
+pub unsafe extern "C" fn es_state_screenshot(
+    file: Text,
+    folder: Text,
+    image: Text,
+    context: *mut c_void,
+    exists: unsafe extern "C" fn(context: *mut c_void, path: Text) -> bool,
+    out: *mut c_void,
+    append: Append,
+) -> bool {
+    // SAFETY: guaranteed by the caller
+    let (file, folder, image) = unsafe { (file.get(), folder.get(), image.get()) };
+    let found = screenshot(file, folder, image, |path| {
+        // SAFETY: guaranteed by the caller
+        unsafe { exists(context, path.into()) }
+    });
+    if let Some(path) = &found {
+        // SAFETY: guaranteed by the caller
+        unsafe { sink(out, append)(path) }
+    }
+    found.is_some()
 }

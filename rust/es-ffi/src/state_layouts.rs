@@ -2,7 +2,7 @@
 
 use crate::list::List;
 use crate::text::{sink, Append, Text, Texts};
-use es_utils::state_layouts::{self as layouts, Emulator, Start, System};
+use es_utils::state_layouts::{self as layouts, Emulator, Layout as StateLayout, Start, System};
 use es_utils::xml_tree::Tree;
 use std::ffi::c_void;
 
@@ -66,27 +66,81 @@ pub unsafe extern "C" fn es_state_layouts(
         }
     };
     for layout in layouts::layouts(&system, file.map(|tree| (tree, list))) {
-        let layout = Layout {
-            emulator: layout.emulator[..].into(),
-            core: layout.core[..].into(),
-            game_key: layout.game_key[..].into(),
-            directory: layout.directory[..].into(),
-            file: layout.file[..].into(),
-            image: layout.image[..].into(),
-            autosave_file: layout.autosave_file[..].into(),
-            autosave_image: layout.autosave_image[..].into(),
-            rom_group: layout.rom_group,
-            slot_group: layout.slot_group,
-            extra_group: layout.extra_group,
-            first_slot: layout.first_slot,
-            without_extension: layout.without_extension,
-            autosave: layout.autosave,
-            incremental: layout.incremental,
-            is_retroarch: layout.is_retroarch,
-        };
         // SAFETY: guaranteed by the caller; `add` copies the texts
-        unsafe { add(out, &layout) }
+        unsafe { add(out, &layout_data(&layout)) }
     }
+}
+
+fn layout_data(layout: &StateLayout) -> Layout {
+    Layout {
+        emulator: layout.emulator[..].into(),
+        core: layout.core[..].into(),
+        game_key: layout.game_key[..].into(),
+        directory: layout.directory[..].into(),
+        file: layout.file[..].into(),
+        image: layout.image[..].into(),
+        autosave_file: layout.autosave_file[..].into(),
+        autosave_image: layout.autosave_image[..].into(),
+        rom_group: layout.rom_group,
+        slot_group: layout.slot_group,
+        extra_group: layout.extra_group,
+        first_slot: layout.first_slot,
+        without_extension: layout.without_extension,
+        autosave: layout.autosave,
+        incremental: layout.incremental,
+        is_retroarch: layout.is_retroarch,
+    }
+}
+
+/// The built-in layouts of an emulator, except RetroArch.
+///
+/// # Safety
+/// The text is valid, and `add` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_state_layouts_builtin(
+    emulator: Text,
+    out: *mut c_void,
+    add: unsafe extern "C" fn(out: *mut c_void, layout: &Layout),
+) {
+    // SAFETY: guaranteed by the caller
+    for layout in layouts::built_in(unsafe { emulator.get() }) {
+        // SAFETY: guaranteed by the caller
+        unsafe { add(out, &layout_data(&layout)) }
+    }
+}
+
+#[repr(C)]
+pub struct LayoutFlags {
+    autosave: bool,
+    incremental: bool,
+}
+
+/// Whether any of the layouts supports the feature.
+///
+/// # Safety
+/// The list is valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_state_layouts_support(
+    flags: *const LayoutFlags,
+    count: usize,
+    incremental: bool,
+) -> bool {
+    if count == 0 {
+        return false;
+    }
+    // SAFETY: guaranteed by the caller
+    let flags = unsafe { std::slice::from_raw_parts(flags, count) };
+    if incremental {
+        layouts::supports_incremental(&flags.iter().map(|f| f.incremental).collect::<Vec<_>>())
+    } else {
+        layouts::supports_auto_save(&flags.iter().map(|f| f.autosave).collect::<Vec<_>>())
+    }
+}
+
+/// Whether save states are enabled for a system.
+#[no_mangle]
+pub extern "C" fn es_state_repository_enabled(has_imageviewer: bool, layout_count: usize) -> bool {
+    layouts::repository_enabled(has_imageviewer, layout_count)
 }
 
 #[repr(C)]

@@ -79,3 +79,21 @@ pub unsafe extern "C" fn es_hasher_format_name(
     // SAFETY: guaranteed by the caller
     unsafe { sink(out, append)(&hasher::format_name(system, name)) }
 }
+
+/// The hash of a game in upper case.
+///
+/// # Safety
+/// The text is valid, and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_hasher_uppercase_hash(hash: Text, out: *mut c_void, append: Append) {
+    // SAFETY: guaranteed by the caller
+    let hash = hasher::uppercase_hash(unsafe { hash.get() });
+    // SAFETY: guaranteed by the caller
+    unsafe { sink(out, append)(&hash) }
+}
+
+/// The number of threads that hash the games.
+#[no_mangle]
+pub extern "C" fn es_hasher_thread_count(hardware: u32) -> u32 {
+    hasher::thread_count(hardware)
+}

@@ -342,6 +342,15 @@ pub fn describe(kind: &[u8], targets: &BTreeSet<Vec<u8>>) -> Vec<u8> {
     }
 }
 
+/// Whether the file has at least one complete mapping.
+pub fn is_valid(players: &[Vec<Mapping>]) -> bool {
+    !players.is_empty()
+        && players
+            .iter()
+            .flatten()
+            .any(|mapping| !mapping.targets.is_empty() && !mapping.triggers.is_empty())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -386,5 +395,22 @@ mod tests {
         let targets = set(&["KEY_RIGHTCTRL", "KEY_A", "BTN_LEFT", "KEY_LEFT"]);
         assert_eq!(describe(b"key", &targets), b"RIGHTCTRL+MOUSE LEFT+A+LEFT");
         assert_eq!(describe(b"exec", &set(&["ls"])), b"(exec) ls");
+    }
+    #[test]
+    fn validity_and_mouse() {
+        let complete = Mapping {
+            triggers: set(&["a"]),
+            kind: b"key".to_vec(),
+            targets: set(&["KEY_A"]),
+            ..Mapping::default()
+        };
+        let mouse = Mapping {
+            triggers: set(&["joystick1"]),
+            kind: b"mouse".to_vec(),
+            ..Mapping::default()
+        };
+        assert!(!is_valid(&[]));
+        assert!(!is_valid(&[vec![mouse]]));
+        assert!(is_valid(&[vec![complete]]));
     }
 }

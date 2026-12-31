@@ -3,7 +3,8 @@
 use crate::list::List;
 use crate::text::{sink, Append, Text, Texts};
 use es_utils::collections::{
-    games, genre_name, has, is_enabled, name_of_file, new_name, Kind, Summary, SUMMARY_COUNT,
+    games, games_list, genre_decl, genre_name, has, is_enabled, is_favorites, kept_games,
+    name_of_file, new_name, toggled_favorite, Kind, Summary, LAST_PLAYED_MAX, SUMMARY_COUNT,
 };
 use es_utils::game_filters::Trait;
 use es_utils::genre::Genres;
@@ -130,4 +131,54 @@ pub unsafe extern "C" fn es_collection_is_enabled(setting: Text, name: Text) -> 
     // SAFETY: guaranteed by the caller
     let (setting, name) = unsafe { (setting.get(), name.get()) };
     is_enabled(setting, name)
+}
+
+/// The new value of the favorite flag of a game after a toggle.
+///
+/// # Safety
+/// The text is valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_collection_toggled_favorite(current: Text) -> bool {
+    // SAFETY: guaranteed by the caller
+    toggled_favorite(unsafe { current.get() })
+}
+
+/// Whether a collection is the favorites one.
+///
+/// # Safety
+/// The text is valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_collection_is_favorites(name: Text) -> bool {
+    // SAFETY: guaranteed by the caller
+    is_favorites(unsafe { name.get() })
+}
+
+/// The names of the first games of a collection, one per line.
+///
+/// # Safety
+/// The texts are valid, and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_collection_games_list(names: Texts, out: *mut c_void, append: Append) {
+    // SAFETY: guaranteed by the caller
+    let text = games_list(&unsafe { names.get() });
+    // SAFETY: guaranteed by the caller
+    unsafe { sink(out, append)(&text) }
+}
+
+/// Whether a genre can have its own automatic collection.
+#[no_mangle]
+pub extern "C" fn es_collection_genre_decl(parent_id: i32, genre_id: i32) -> bool {
+    genre_decl(parent_id, genre_id)
+}
+
+/// The largest number of games of the last played collection.
+#[no_mangle]
+pub extern "C" fn es_collection_last_played_max() -> i32 {
+    LAST_PLAYED_MAX
+}
+
+/// The number of games to keep when a collection is limited.
+#[no_mangle]
+pub extern "C" fn es_collection_kept_games(size: usize, limit: i32) -> usize {
+    kept_games(size, limit)
 }

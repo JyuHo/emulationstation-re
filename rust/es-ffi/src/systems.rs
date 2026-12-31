@@ -1,7 +1,7 @@
 //! What `es_systems.cfg` says of the systems, and their order in the menu.
 
 use crate::list::List;
-use crate::text::{Text, Texts};
+use crate::text::{sink, Append, Text, Texts};
 use es_utils::systems::{cores, emulators, order, Sorted, System};
 use es_utils::xml_tree::Tree;
 use std::ffi::c_void;
@@ -157,4 +157,22 @@ pub unsafe extern "C" fn es_system_order(
     let sorted = order(&systems, sort, has_manufacturers, has_all_systems);
     // SAFETY: guaranteed by the caller
     unsafe { std::ptr::copy_nonoverlapping(sorted.as_ptr(), places, sorted.len()) };
+}
+
+/// Gives the full name of each system of a `<systemList>`.
+///
+/// # Safety
+/// `add` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_system_full_names(
+    tree: &Tree,
+    list: u32,
+    out: *mut c_void,
+    add: Append,
+) {
+    // SAFETY: guaranteed by the caller
+    let mut add = unsafe { sink(out, add) };
+    for name in es_utils::systems::full_names(tree, list) {
+        add(name);
+    }
 }

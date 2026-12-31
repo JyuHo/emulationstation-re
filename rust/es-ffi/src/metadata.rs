@@ -112,6 +112,12 @@ pub extern "C" fn es_metadata_kind(id: usize) -> u8 {
     metadata::from_number(id).map_or(0, |field| field.kind as u8)
 }
 
+/// Whether the field with this number is a path to a media.
+#[no_mangle]
+pub extern "C" fn es_metadata_is_path(id: usize) -> bool {
+    metadata::is_path(id)
+}
+
 #[no_mangle]
 pub extern "C" fn es_metadata_new() -> *mut Metadata {
     Box::into_raw(Box::default())

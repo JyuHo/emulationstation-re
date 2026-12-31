@@ -1,6 +1,7 @@
 #include "UinputKeyboard.h"
 
 #include "Log.h"
+#include "es_rust.h"
 
 #include <fcntl.h>
 #include <linux/input-event-codes.h>
@@ -10,6 +11,7 @@
 
 #include <cerrno>
 #include <cstring>
+#include <vector>
 
 UinputKeyboard::~UinputKeyboard()
 {
@@ -35,11 +37,10 @@ bool UinputKeyboard::open()
 		return false;
 	}
 
-	for (const int key : { KEY_LEFTSHIFT, KEY_LEFTCTRL })
-		ioctl(mFd, UI_SET_KEYBIT, key);
-	for (int key = KEY_F1; key <= KEY_F12; ++key)
-		ioctl(mFd, UI_SET_KEYBIT, key);
-	for (int key = KEY_A; key <= KEY_Z; ++key)
+	const size_t keyCount = es_uinput_key_bits(nullptr, 0);
+	std::vector<int32_t> keys(keyCount);
+	es_uinput_key_bits(keys.data(), keys.size());
+	for (int32_t key : keys)
 		ioctl(mFd, UI_SET_KEYBIT, key);
 
 	uinput_setup setup;
@@ -63,30 +64,30 @@ bool UinputKeyboard::open()
 
 void UinputKeyboard::press(int code)
 {
-	send(code, 1);
-	usleep(30000);
-	send(code, 0);
+	sendSteps(code, 0);
 }
 
 void UinputKeyboard::pressWithShift(int code)
 {
 	// Qt shortcuts only see the modifier if it is already down
-	send(KEY_LEFTSHIFT, 1);
-	usleep(100000);
-	send(code, 1);
-	usleep(30000);
-	send(code, 0);
-	send(KEY_LEFTSHIFT, 0);
+	sendSteps(code, 1);
 }
 
 void UinputKeyboard::pressWithCtrl(int code)
 {
-	send(KEY_LEFTCTRL, 1);
-	usleep(100000);
-	send(code, 1);
-	usleep(30000);
-	send(code, 0);
-	send(KEY_LEFTCTRL, 0);
+	sendSteps(code, 2);
+}
+
+void UinputKeyboard::sendSteps(int code, int modifier)
+{
+	EsUinputStep steps[4];
+	const size_t count = es_uinput_press_steps(code, modifier, steps, 4);
+	for (size_t i = 0; i < count; ++i)
+	{
+		send(steps[i].code, steps[i].value);
+		if (steps[i].delayUs > 0)
+			usleep(steps[i].delayUs);
+	}
 }
 
 void UinputKeyboard::send(int code, int value)

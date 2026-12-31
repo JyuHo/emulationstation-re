@@ -1,4 +1,6 @@
 #include "CollectionSystemManager.h"    // toggle
+#include "es_rust_collection_systems.h"
+#include "utils/RustText.h"
 #include "CollectionSystemInternal.h"   // toggle
 
 #include "guis/GuiInfoPopup.h"
@@ -29,23 +31,19 @@ bool CollectionSystemManager::toggleGameInCollection(FileData* file, const std::
 
 	bool adding = true;
 
-	std::string name = file->getName();                                                                 // toggle
-	bool isFavoriteCollection = (Utils::String::compareIgnoreCase(collectionName, "favorites") == 0);   // toggle
-	if (isFavoriteCollection)                                                                           // toggle
+	std::string name = file->getName();
+	bool isFavoriteCollection = es_collection_is_favorites(Utils::RustText::view(collectionName));
+	if (isFavoriteCollection)
 	{
-		auto sourceFile = file->getSourceFileData();   // toggle
+		auto sourceFile = file->getSourceFileData();
 
-		SystemData* sourceSystem = sourceFile->getSystem();   // toggle
-		sourceSystem->removeFromIndex(sourceFile);            // toggle
+		SystemData* sourceSystem = sourceFile->getSystem();
+		sourceSystem->removeFromIndex(sourceFile);
 
-		std::string value = sourceFile->getMetadata(MetaDataId::Favorite);   // toggle
-		if (value != "true")                                                 // toggle
-			sourceFile->setMetadata(MetaDataId::Favorite, "true");           // toggle
-		else
-		{
-			adding = false;
-			sourceFile->setMetadata(MetaDataId::Favorite, "false");   // toggle
-		}
+		const std::string value = sourceFile->getMetadata(MetaDataId::Favorite);
+		const bool favorite = es_collection_toggled_favorite(Utils::RustText::view(value));
+		adding = favorite;
+		sourceFile->setMetadata(MetaDataId::Favorite, favorite ? "true" : "false");
 
 		sourceSystem->addToIndex(sourceFile);   // toggle
 		saveToGamelistRecovery(sourceFile);     // toggle

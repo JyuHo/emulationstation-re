@@ -1,4 +1,5 @@
 #include "FileData.h"
+#include "es_rust.h"
 #include "FileDataInternal.h"
 #include "ControlCenter.h"
 #include "GameLauncher.h"
@@ -12,6 +13,7 @@
 #include "bezel/GameBezel.h"
 
 #include "utils/FileSystemUtil.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
 #include "utils/TimeUtil.h"
 #include "AudioManager.h"
@@ -70,13 +72,13 @@ bool prepareGameLaunch(FileData* file, Window* window, LaunchGameOptions& option
 		{
 			es::launcher::Command prepared = launch->prepare();
 			bezelOverlay = prepared.bezelOverlay;
-			launchId = std::to_string(::getpid()) + "-" +
-			    std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
+			es_game_launch_id(static_cast<int32_t>(::getpid()), std::chrono::steady_clock::now().time_since_epoch().count(), &launchId,
+			    Utils::RustText::append);
 			prepared.env["ES_RE_LAUNCH_ID"] = launchId;
 
 			const char* videoDriver = SDL_GetCurrentVideoDriver();
-			if (Settings::getInstance()->getBool("ControlCenter") && videoDriver != nullptr &&
-			    std::strcmp(videoDriver, "x11") == 0 && std::getenv("DISPLAY") != nullptr)
+			if (es_game_use_x11_env(Settings::getInstance()->getBool("ControlCenter"),
+			        Utils::RustText::view(videoDriver != nullptr ? videoDriver : ""), std::getenv("DISPLAY") != nullptr))
 			{
 				prepared.env["SDL_VIDEODRIVER"] = "x11";
 				prepared.env["QT_QPA_PLATFORM"] = "xcb";

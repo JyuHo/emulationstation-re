@@ -112,6 +112,34 @@ pub fn renumber(slots: &[i32], first: i32) -> Vec<(usize, i32)> {
     states
 }
 
+/// The slot that `next_slot` gives, or -99 when there is none or save states are disabled.
+pub const NO_SLOT: i32 = -99;
+
+pub fn next_free_slot(enabled: bool, slots: &[i32], first: i32) -> i32 {
+    if !enabled {
+        return NO_SLOT;
+    }
+    next_slot(slots, first).unwrap_or(NO_SLOT)
+}
+
+/// The screenshots of a state: the file beside the state, or the image that its layout names.
+pub fn screenshot(
+    file: &[u8],
+    folder: &[u8],
+    image: &[u8],
+    exists: impl Fn(&[u8]) -> bool,
+) -> Option<Vec<u8>> {
+    let beside = [file, b".png"].concat();
+    if exists(&beside) {
+        return Some(beside);
+    }
+    if image.is_empty() {
+        return None;
+    }
+    let named = crate::path::combine(folder, image);
+    exists(&named).then_some(named)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -155,5 +183,19 @@ mod tests {
         assert_eq!(renumber(&[0, 1, 3], 1), [(2, 2)]);
         // two versions of a game
         assert_eq!(renumber(&[1, 1, 2, 4], 1), [(3, 3)]);
+    }
+    #[test]
+    fn capabilities_and_screenshots() {
+        assert_eq!(next_free_slot(false, &[], 0), NO_SLOT);
+        assert_eq!(next_free_slot(true, &[], 1), 1);
+        assert_eq!(next_free_slot(true, &[-1], 1), NO_SLOT);
+        let found = screenshot(b"/s/a.state", b"/s", b"a.png", |path| {
+            path == b"/s/a.state.png"
+        });
+        assert_eq!(found.unwrap(), b"/s/a.state.png");
+        let found = screenshot(b"/s/a.state", b"/s", b"a.png", |path| path == b"/s/a.png");
+        assert_eq!(found.unwrap(), b"/s/a.png");
+        assert!(screenshot(b"/s/a.state", b"/s", b"", |_| false).is_none());
+        assert!(screenshot(b"/s/a.state", b"/s", b"a.png", |_| false).is_none());
     }
 }

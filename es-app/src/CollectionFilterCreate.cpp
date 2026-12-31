@@ -3,6 +3,8 @@
 
 #include "CollectionSystemManager.h"
 #include "SystemData.h"
+#include "es_rust_collection_systems.h"
+#include "utils/RustText.h"
 
 // The file is written at once, so that it exists before the list adds games to it
 bool CollectionFilter::create(const std::string& name)
@@ -20,7 +22,7 @@ bool CollectionFilter::createFromSystem(const std::string& name, SystemData* sys
 		return false;
 
 	resetSystemFilter();
-	if (!system->isCollection() && system->isGameSystem() && system->getName() != "all")
+	if (es_collection_selects_system(Utils::RustText::view(system->getName()), system->isCollection(), system->isGameSystem()))
 		setSystemSelected(system->getName(), true);
 
 	resetIndex();

@@ -68,6 +68,5 @@ bool HotkeyExitWatcher::exitRequested()
 		pressed = pressed || (GamePads::isPressed(pad.joystick, pad.hotkey) && GamePads::isPressed(pad.joystick, pad.start));
 
 	// two polls in a row: a glitch in one reading does not close the game
-	mPressedPolls = es_control_center_pressed_polls(mPressedPolls, pressed);
-	return mPressedPolls >= 2;
+	return es_control_center_exit_poll(pressed, &mPressedPolls);
 }

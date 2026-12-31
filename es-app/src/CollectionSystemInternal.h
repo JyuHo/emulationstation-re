@@ -2,8 +2,6 @@
 
 #include <string>
 
-#define LAST_PLAYED_MAX 50
-
 // Puts the systems of the menu in the order of the settings, first without the automatic collections, then with them all
 void sortSystems(bool hasAllSystems);
 

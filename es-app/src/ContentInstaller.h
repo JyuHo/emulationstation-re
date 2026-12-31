@@ -8,6 +8,7 @@
 
 class Window;
 class AsyncNotificationComponent;
+struct EsContentQueue;
 
 class IContentInstalledNotify
 {
@@ -59,8 +60,8 @@ private:
 private:
 	static ContentInstaller*					  mInstance;
 	static std::mutex							  mLock;
-	static std::list<std::pair<int, std::string>> mQueue;
-	static std::list<std::pair<int, std::string>> mProcessingQueue;
+	static EsContentQueue* mQueue;
+	static EsContentQueue* queue();
 
 	static std::list<IContentInstalledNotify*>	  mNotification;
 

@@ -80,3 +80,25 @@ pub unsafe extern "C" fn es_system_choice_setting(global: Text, scoped: Text) ->
     let (global, scoped) = unsafe { (global.get(), scoped.get()) };
     system_settings::choice_setting(global, scoped)
 }
+
+/// Normalizes a view mode: `automatic` is the empty mode.
+///
+/// # Safety
+/// The text is valid, and the result points into it.
+#[no_mangle]
+pub unsafe extern "C" fn es_system_view_mode(mode: Text) -> Text {
+    // SAFETY: guaranteed by the caller
+    es_utils::system_view_settings::view_mode(unsafe { mode.get() }).into()
+}
+
+/// The grid size setting, without trailing zeros and without `0 0`.
+///
+/// # Safety
+/// The text is valid, and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_system_grid_size_setting(text: Text, out: *mut c_void, append: Append) {
+    // SAFETY: guaranteed by the caller
+    let result = es_utils::system_view_settings::grid_size_setting(unsafe { text.get() });
+    // SAFETY: guaranteed by the caller
+    unsafe { sink(out, append)(&result) }
+}

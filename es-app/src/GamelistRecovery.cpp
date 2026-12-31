@@ -35,9 +35,9 @@ bool saveToGamelistRecovery(FileData* file)
 	if (!Settings::HiddenSystemsShowGames() && !system->isVisible())
 		return false;
 
-	std::string fp = file->getFullPath();
-	fp = Utils::FileSystem::createRelativePath(file->getFullPath(), system->getRootFolder()->getFullPath(), true);
-	fp = Utils::FileSystem::getParent(fp) + "/" + Utils::FileSystem::getStem(fp) + ".xml";
+	std::string fp;
+	es_gamelist_recovery_relative(Utils::RustText::view(file->getFullPath()), Utils::RustText::view(system->getRootFolder()->getFullPath()),
+	    Utils::RustText::view(Paths::getHomePath()), &fp, Utils::RustText::append);
 
 	std::string path = Utils::FileSystem::getAbsolutePath(fp, getGamelistRecoveryPath(system));
 	path = Utils::FileSystem::getCanonicalPath(path);
@@ -51,9 +51,9 @@ bool removeFromGamelistRecovery(FileData* file)
 	if (system == nullptr)
 		return false;
 
-	std::string fp = file->getFullPath();
-	fp = Utils::FileSystem::createRelativePath(file->getFullPath(), system->getRootFolder()->getFullPath(), true);
-	fp = Utils::FileSystem::getParent(fp) + "/" + Utils::FileSystem::getStem(fp) + ".xml";
+	std::string fp;
+	es_gamelist_recovery_relative(Utils::RustText::view(file->getFullPath()), Utils::RustText::view(system->getRootFolder()->getFullPath()),
+	    Utils::RustText::view(Paths::getHomePath()), &fp, Utils::RustText::append);
 
 	std::string path = Utils::FileSystem::getAbsolutePath(fp, getGamelistRecoveryPath(system));
 	path = Utils::FileSystem::getCanonicalPath(path);

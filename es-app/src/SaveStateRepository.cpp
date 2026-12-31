@@ -1,13 +1,9 @@
 #include "SaveStateRepository.h"
-#include "SystemData.h"
-#include "FileData.h"
-#include "utils/StringUtil.h"
-#include "Log.h"
 
-#include <time.h>
+#include <vector>
 #include "Paths.h"
-#include "utils/VectorEx.h"
 #include "SaveStateConfigFile.h"
+#include "es_rust.h"
 #include "N64Identity.h"
 
 SaveState* SaveStateRepository::_empty = new SaveState(-99);
@@ -36,20 +32,24 @@ void SaveStateRepository::clear()
 	mStates.clear();
 }
 
+static std::vector<EsStateLayoutFlags> layoutFlags(SystemData* system)
+{
+	std::vector<EsStateLayoutFlags> flags;
+	const auto configs = SaveStateConfigFile::getSaveStateConfigs(system);
+	flags.reserve(configs.size());
+	for (const auto& config : configs)
+		flags.push_back({ config->autosave, config->incremental });
+	return flags;
+}
+
 bool SaveStateRepository::supportsAutoSave()
 {
-	for (const auto& rs : SaveStateConfigFile::getSaveStateConfigs(mSystem))
-		if (rs->autosave)
-			return true;
-
-	return false;
+	const auto flags = layoutFlags(mSystem);
+	return es_state_layouts_support(flags.data(), flags.size(), false);
 }
 
 bool SaveStateRepository::supportsIncrementalSaveStates()
 {
-	for (const auto& rs : SaveStateConfigFile::getSaveStateConfigs(mSystem))
-		if (rs->incremental)
-			return true;
-
-	return false;
+	const auto flags = layoutFlags(mSystem);
+	return es_state_layouts_support(flags.data(), flags.size(), true);
 }

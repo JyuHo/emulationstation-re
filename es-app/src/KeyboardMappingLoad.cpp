@@ -4,6 +4,7 @@
 #include "KeyboardMappingViews.h"
 
 #include "Log.h"
+#include "es_rust.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/RustText.h"
 
@@ -30,15 +31,10 @@ KeyMappingFile KeyMappingFile::load(const std::string& fileName)
 
 bool KeyMappingFile::isValid()
 {
-	if (players.size() == 0)
-		return false;
-
-	for (const auto& p : players)
-		for (const auto& m : p.mappings)
-			if (m.targets.size() > 0 && m.triggers.size() > 0)
-				return true;
-
-	return false;
+	KeyMappingViews mappings;
+	for (size_t player = 0; player < players.size(); ++player)
+		mappings.add(player, players[player]);
+	return es_keyboard_is_valid(mappings.get());
 }
 
 KeyMappingFile KeyMappingFile::fromP2k(const std::string& fileName)

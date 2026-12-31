@@ -226,6 +226,7 @@ extern "C"
 	bool es_metadata_field(size_t index, EsMetadataField* field);   // in the order of the editor. False after the last one
 	int32_t es_metadata_find(EsText key);                           // -1 if there is none
 	uint8_t es_metadata_kind(size_t id);
+	bool es_metadata_is_path(size_t id);   // whether the field is a path to a media
 	EsMetadata* es_metadata_new();
 	void es_metadata_close(EsMetadata* game);
 	void es_metadata_copy(EsMetadata* game, const EsMetadata* other);
@@ -285,6 +286,13 @@ extern "C"
 	bool es_gamelist_pack(EsXml* document, uint32_t list, EsTexts files, EsText folder, const EsGamelistHost* host);   // whether the list changed
 	bool es_gamelist_clean(EsXml* document, uint32_t list, EsGamelistGames games, EsText folder, const EsGamelistHost* host, void* out, EsAppend keep);   // the same. Gives the path of each game and media in use
 	bool es_gamelist_is_media(EsText path, EsText folder);   // whether ES removes this file if no game has it
+
+	// Remote medias and recovery files of a gamelist
+	bool es_gamelist_media_is_cached(EsText current, EsText cacheRoot);
+	bool es_gamelist_restore_media(EsText current, EsText saved, EsText cacheRoot, void* out, EsAppend append);   // true if the saved value replaces the current one
+	void es_gamelist_recovery_folder(EsText dataPath, EsText systemName, void* out, EsAppend append);
+	void es_gamelist_recovery_relative(EsText path, EsText root, EsText home, void* out, EsAppend append);
+	void es_gamelist_damaged_path(EsText path, void* out, EsAppend append);
 
 	// The order of the games in the lists (FileSorts). The sort is a FileSorts::SortId
 	struct EsSortedGame
@@ -1289,6 +1297,7 @@ extern "C"
 	size_t es_keyboard_read_old(EsText text, void* out, EsAddKeyMapping add);   // a .p2k file
 	void es_keyboard_write(EsKeyMappings mappings, void* out, EsAppend append);
 	void es_keyboard_describe(EsText kind, EsTexts targets, void* out, EsAppend append);
+	bool es_keyboard_is_valid(EsKeyMappings mappings);
 
 	// The page that changes them (es-utils/src/key_editor.rs). The mappings are those of one player
 	struct EsKeyButton   // constants
@@ -1500,6 +1509,14 @@ extern "C"
 
 	// "file" is null without es_savestates.cfg, and "list" its element <savestates>
 	void es_state_layouts(const EsStateSystem* system, const EsXml* file, uint32_t list, void* out, EsAddStateLayout add);
+	struct EsStateLayoutFlags
+	{
+		bool autosave;
+		bool incremental;
+	};
+	void es_state_layouts_builtin(EsText emulator, void* out, EsAddStateLayout add);
+	bool es_state_layouts_support(const EsStateLayoutFlags* flags, size_t count, bool incremental);
+	bool es_state_repository_enabled(bool hasImageviewer, size_t layoutCount);
 
 	struct EsStateStart
 	{
@@ -1551,6 +1568,9 @@ extern "C"
 	};
 	bool es_state_read(const EsStatePatterns* patterns, EsText file, void* out, void (*set)(void* out, const EsState* state));   // false if it is not the file of a state
 	int32_t es_state_next_slot(EsStateSlots slots, int32_t first);   // -99 if there are only automatic states
+	int32_t es_state_next_free_slot(bool enabled, EsStateSlots slots, int32_t first);   // -99 if disabled or there are only automatic states
+	bool es_state_renumber_if(bool enabled, EsStateSlots slots, int32_t first, void* out, void (*change)(void* out, size_t state, int32_t slot));
+	bool es_state_screenshot(EsText file, EsText folder, EsText image, void* context, bool (*exists)(void* context, EsText path), void* out, EsAppend append);
 	// Gives the states to move so that their slots follow each other, in the order to do it. None replaces another
 	void es_state_renumber(EsStateSlots slots, int32_t first, void* out, void (*change)(void* out, size_t state, int32_t slot));
 
@@ -1885,6 +1905,8 @@ extern "C"
 	void es_system_read(const EsXml* document, uint32_t system, void* out, void (*add)(void* out, const EsSystem* system));
 	// Each emulator is followed by its cores
 	void es_system_emulators(const EsXml* document, uint32_t system, void* out, void (*add)(void* out, const EsSystemEmulator* emulator), void (*addCore)(void* out, const EsSystemCore* core));
+	void es_system_full_names(const EsXml* document, uint32_t list, void* out, EsAppend add);
+	void es_system_full_names(const EsXml* document, uint32_t list, void* out, EsAppend add);
 
 	// The collections of games (CollectionSystem*.cpp). `kind` is a CollectionSystemType, `arcadeSystem` the one that the
 	// collection shows, and `isArcade` tells if the system of the game is an arcade one
@@ -2367,6 +2389,34 @@ extern "C"
 	};
 
 	bool es_catalog_read(EsText json, EsText architecture, EsText url, const EsCatalogReader* reader);
+	// Paths and rules of the installer
+	void es_catalog_url(EsText setting, void* out, EsAppend append);
+	bool es_catalog_visual_cpp_succeeded(int32_t code);
+	bool es_catalog_zip_entry_allowed(EsText name);
+	void es_catalog_flathub_repo(void* out, EsAppend append);
+	void es_catalog_file_name_of_url(EsText url, void* out, EsAppend append);
+	void es_catalog_installed_path(EsText emulators, void* out, EsAppend append);
+	void es_catalog_installed_emulator_path(EsText emulators, EsText id, void* out, EsAppend append);
+	bool es_catalog_moved_command(EsText command, EsText oldPath, EsText newPath, void* out, EsAppend append);
+	void es_catalog_downloads_path(EsText cache, void* out, EsAppend append);
+	void es_catalog_flatpak_user_path(EsText dataHome, EsText home, void* out, EsAppend append);
+	void es_catalog_flatpak_app_path(EsText root, EsText reference, void* out, EsAppend append);
+	void es_catalog_core_download_path(EsText downloads, EsText file, void* out, EsAppend append);
+	void es_catalog_core_staging_path(EsText downloads, EsText id, void* out, EsAppend append);
+	void es_catalog_core_target_path(EsText cores, EsText file, void* out, EsAppend append);
+	void es_catalog_core_info_path(EsText cores, EsText id, void* out, EsAppend append);
+	void es_catalog_core_info_archive(EsText downloads, void* out, EsAppend append);
+	bool es_catalog_core_archive_entry(EsText name, EsText file);
+	bool es_catalog_core_info_entry(EsText name);
+	bool es_catalog_core_extra_dir(EsText path, void* out, EsAppend append);
+	bool es_catalog_core_found(EsText file, EsTexts dirs, void* context, bool (*exists)(void* context, EsText path));
+	bool es_catalog_found_system(const uint8_t* binariesFound, size_t binariesCount, const uint8_t* flatpaksFound, size_t flatpaksCount);
+	void es_catalog_emulator_download_path(EsText downloads, EsText id, EsText url, void* out, EsAppend append);
+	void es_catalog_emulator_staging_path(EsText emulators, EsText id, void* out, EsAppend append);
+	void es_catalog_emulator_target_path(EsText emulators, EsText id, void* out, EsAppend append);
+	void es_catalog_program_pattern(bool isArchive, EsText archiveProgram, void* out, EsAppend append);
+	void es_catalog_emulator_program_path(EsText target, EsText relative, void* out, EsAppend append);
+	void es_catalog_system_roots(EsText configDir, EsText esPath, EsTexts configPaths, EsTexts dataPaths, void* out, EsAppend add);
 	bool es_catalog_is_safe_id(EsText id);
 
 	// What ES installed
@@ -2788,6 +2838,13 @@ extern "C"
 	// The notifications of the content installer
 	// Gives the text before ">>>" and writes the percentage. False when there is no ">>>"
 	bool es_content_installer_progress(EsText info, int32_t* percent, void* out, EsAppend append);
+	struct EsContentQueue;
+	EsContentQueue* es_content_queue_new();
+	void es_content_queue_free(EsContentQueue* queue);
+	bool es_content_queue_enqueue(EsContentQueue* queue, int32_t kind, EsText name);
+	bool es_content_queue_is_queued(const EsContentQueue* queue, int32_t kind, EsText name);
+	bool es_content_queue_next(EsContentQueue* queue, int32_t* kind, void* out, EsAppend append);
+	void es_content_queue_finish(EsContentQueue* queue, int32_t kind, EsText name);
 	void es_content_installer_counter(int32_t current, int32_t size, void* out, EsAppend append);   // " 1/3"
 
 	// The background hasher: the bits of ThreadedHasher::HasherType
@@ -2796,10 +2853,17 @@ extern "C"
 	bool es_hasher_system_selected(uint32_t kind, bool netplaySupported, bool cheevosSupported, bool passesFilter, bool isGroup, bool isCollection,
 	    bool isGameSystem, bool hasRoot, bool isGroupChild, bool isHidden, bool isVisible);
 	void es_hasher_format_name(EsText system, EsText name, void* out, EsAppend append);
+	void es_hasher_uppercase_hash(EsText hash, void* out, EsAppend append);
+	uint32_t es_hasher_thread_count(uint32_t hardware);
+	uint32_t es_hasher_startup_kind(bool cheevosCheck, bool netplayEnabled, bool netplayCheck);
+	bool es_system_can_load_threaded(uint32_t hardwareThreads, bool threadedLoading);
 
 	// Zaparoo: the health answer and the JSON-RPC request that writes a card
 	bool es_zaparoo_health_answer(EsText answer);
 	void es_zaparoo_write_body(EsText uuid, EsText name, void* out, EsAppend append);
+	EsText es_zaparoo_health_url();
+	EsText es_zaparoo_write_url();
+	EsText es_zaparoo_write_header();
 
 	// Installing an update of ES
 	bool es_self_update_can_install(EsText platform, bool hasPkexec);
@@ -2827,6 +2891,19 @@ extern "C"
 	bool es_ra_running_refresh_due(int32_t id, int32_t cachedId, double elapsedSeconds);
 	bool es_ra_running_keep_cache(int32_t newId, int32_t requestedId, int32_t cachedId);
 	bool es_ra_running_can_show(int32_t cachedId, int32_t requestedId, size_t achievementCount, int32_t total);
+	int32_t es_ra_console_for_platforms(const uint32_t* platforms, size_t count);
+	enum EsRaHashPlan : uint8_t
+	{
+		ES_RA_HASH_FILE,
+		ES_RA_HASH_MD5,
+		ES_RA_HASH_ARCHIVE
+	};
+	EsRaHashPlan es_ra_hash_plan(int32_t console, bool fromZipContents, EsText extension);
+	bool es_ra_archive_content_file(EsTexts files, void* out, EsAppend append);
+	void es_ra_archive_temp_folder(EsText temp, EsText file, void* out, EsAppend append);
+	bool es_ra_user_agent(EsText login, EsText version, void* out, EsAppend append);
+	void es_ra_api_url(EsText method, EsText login, EsText parameters, void* out, EsAppend append);
+	EsText es_ra_username(EsText given, EsText setting);
 
 	// The emulator and core of a launch, chosen for es-launcher
 	struct EsGameSelection
@@ -2853,11 +2930,49 @@ extern "C"
 	EsSaveStateChoice es_game_save_state(bool valid, int32_t slot);
 	int32_t es_game_latest_save_slot(bool enabled, const int32_t* slots, size_t count);   // -1 when save states are disabled
 	bool es_save_state_active(EsText configEmulator, EsText configCore, EsText defaultEmulator, EsText defaultCore);
+	void es_game_path_or_default(EsText path, EsText fallback, void* out, EsAppend append);
+	void es_game_subpath(EsText folder, EsText name, void* out, EsAppend append);
+	void es_game_non_empty_paths(EsTexts paths, void* out, EsAppend add);
+	struct EsGameNetplay
+	{
+		uint8_t mode;   // 1 host, 2 client, 3 spectator
+		EsText host;
+		int32_t port;   // 0: keep the default
+		EsText password;
+		EsText session;
+	};
+	bool es_game_netplay(int32_t mode, EsText ip, int32_t port, EsText password, EsText session, EsGameNetplay* out);
+	bool es_game_use_x11_env(bool controlCenter, EsText videoDriver, bool hasDisplay);
+	void es_game_launch_id(int32_t pid, int64_t tick, void* out, EsAppend append);
 
 	// Pure parts of the system API: the screen backlight and the name of the application
 	int32_t es_brightness_percent(int32_t value, int32_t max);   // of a backlight that goes from 0 to max
 	bool es_brightness_value(int32_t percent, int32_t max, void* out, EsAppend append);   // false when max is 0
 	void es_application_name(EsText aboutInfo, EsText version, void* out, EsAppend append);
+	void es_api_ip_address(EsText result, void* out, EsAppend append);
+	bool es_api_ip_connected(EsText address);
+
+	// Pure rules of the system API: versions, free space, lists and themes
+	void es_api_version_text(EsText text, void* out, EsAppend append);
+	void es_api_free_space_info(uint64_t used, uint64_t total, void* out, EsAppend append);
+	void es_api_hosts_name(EsText setting, void* out, EsAppend append);
+	struct EsApiPair
+	{
+		EsText first;
+		EsText second;
+	};
+	void es_api_shader_list(const EsApiPair* pairs, size_t count, void* out, EsAppend add);
+	void es_api_media_list(EsTexts files, EsText extension, void* out, EsAppend add);
+	void es_api_script_executables(int32_t script, void* out, EsAppend add);
+	void es_api_themes_url(EsText setting, void* out, EsAppend append);
+	void es_api_theme_folder_names(EsText themeName, EsText url, void* out, EsAppend add);
+	void es_api_theme_install_folder(EsText user, EsText themes, EsText media, void* out, EsAppend append);
+	void es_api_theme_extracted_folder(EsText base, EsText themeFileName, EsText branch, bool withBranch, void* out, EsAppend append);
+	void es_api_theme_uninstall_folder(EsText installFolder, EsText themeFileName, bool withMaster, void* out, EsAppend append);
+	bool es_api_wifi_needs_connect(EsText ssid, EsText connected);
+	bool es_api_led_colors_allowed(EsText mode, int32_t red, int32_t green, int32_t blue);
+	bool es_api_led_enabled(EsText setting);
+	void es_api_led_setting_color(EsText text, int32_t (*color)[3]);
 
 	// The checks of the network thread
 	struct EsNetworkPad
@@ -2872,6 +2987,85 @@ extern "C"
 	int32_t es_network_pad_battery(EsText status, int32_t battery);   // -1 while charging
 	bool es_network_pad_changed(const EsNetworkPad* oldPad, const EsNetworkPad* newPad);
 	bool es_network_token_changed(EsText token, EsText saved);
+	bool es_network_pads_changed(const EsNetworkPad* oldPads, size_t oldCount, const EsNetworkPad* newPads, size_t newCount);
+	bool es_network_cheevos_check_enabled(bool enabled, EsText username, EsText password);
+	// The filters of a folder listing
+	struct EsFolderFilter;
+	EsFolderFilter* es_folder_filter_recursive(bool globalShowHidden, EsText scopedShowHidden, bool isKiosk, bool isKid, bool wantsOnlyGames,
+	    bool isGameSystem, bool isCollection, EsText hiddenExtensions);
+	EsFolderFilter* es_folder_filter_view(bool globalShowHidden, EsText scopedShowHidden, bool forceDisableFilters, bool isKiosk, bool isKid,
+	    bool isGameSystem, bool isCollection, EsText hiddenExtensions);
+	void es_folder_filter_close(EsFolderFilter* filter);   // accepts null
+	bool es_folder_show_hidden(bool global, EsText scoped, bool isKiosk);
+	bool es_folder_filter_hides_recursive(const EsFolderFilter* filter, bool hidden, bool kidGame, EsText fileName);
+	bool es_folder_filter_hides_view(const EsFolderFilter* filter, bool hidden, bool kidGame, bool isGame, EsText fileName);
+	int32_t es_folder_unique_game(const bool* hidden, size_t count, bool showHidden);   // -1 when there is not exactly one
+
+	// The features that es_features*.cfg gives to emulators, cores and systems
+	struct EsFeatureContribution
+	{
+		EsText emulator;
+		EsText core;     // empty for the emulator itself
+		EsText system;   // empty for the emulator or core itself
+		uint32_t flags;
+		const void* custom;   // a CustomFeatures* that C++ copies when it is applied
+	};
+	struct EsRuntimeFeatureCore
+	{
+		size_t emulator;
+		EsText name;
+	};
+	struct EsSystemFeaturesHost
+	{
+		void* context;
+		void (*setEmulator)(void* context, size_t emulator, uint32_t flags, const void* const* customs, size_t count);
+		void (*setCore)(void* context, size_t emulator, size_t core, uint32_t flags, bool netplay, const void* const* customs, size_t count);
+	};
+	void es_system_features_apply(EsText systemName, EsTexts emulatorNames, const EsRuntimeFeatureCore* cores, size_t coreCount,
+	    const EsFeatureContribution* contributions, size_t contributionCount, const EsSystemFeaturesHost* host);
+
+	// The variables of the theme of a system
+	struct EsSystemThemeVariables
+	{
+		bool showHelp;
+		bool drawClock;
+		EsText architecture;
+		bool cheevos;
+		EsText cheevosUsername;
+		bool netplay;
+		EsText netplayUsername;
+		int32_t screenWidth;
+		int32_t screenHeight;
+		EsText screenRatio;
+		bool screenVertical;
+		bool cheevosSupported;
+		bool isCollection;
+		bool netplaySupported;
+		bool autosaveSupported;
+		bool sortByHardware;
+		EsText hardwareType;
+		EsText manufacturer;
+		bool isGameSystem;
+		bool collectionShowSystemInfo;
+		EsText folderViewMode;
+		int32_t releaseYear;
+		EsText unknownYear;
+	};
+	void es_system_theme_variables(const EsSystemThemeVariables* values, void* out, void (*add)(void* out, EsText name, EsText value));
+
+	// The view mode and grid size of a system
+	EsText es_system_view_mode(EsText mode);
+	void es_system_grid_size_setting(EsText text, void* out, EsAppend append);
+	// The virtual keyboard that sends state shortcuts
+	struct EsUinputStep
+	{
+		int32_t code;
+		int32_t value;
+		uint32_t delayUs;
+	};
+	size_t es_uinput_key_bits(int32_t* out, size_t capacity);
+	size_t es_uinput_press_steps(int32_t code, int32_t modifier, EsUinputStep* out, size_t capacity);
+
 }
 
 #endif   // ES_RUST_H

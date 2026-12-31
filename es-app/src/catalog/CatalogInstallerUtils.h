@@ -17,9 +17,6 @@ namespace CatalogInstallerUtils
 	void report(const CatalogInstaller::Progress& progress, const std::string& text);
 	bool download(const std::string& url, const std::string& file, const std::string& label, const CatalogInstaller::Progress& progress);
 
-	const char* defaultCatalogUrl();
-	const char* flathubRepo();
-
 	std::string downloadsPath();
 	int run(const std::vector<std::string>& argv, const std::function<void(const std::string&)>& onLine = nullptr);
 	bool findInPath(const std::string& binary);

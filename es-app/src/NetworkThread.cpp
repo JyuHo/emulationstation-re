@@ -7,6 +7,7 @@
 #include "LocaleES.h"
 #include "Log.h"
 #include <chrono>
+#include <vector>
 #include <SDL3/SDL.h>
 
 #include "watchers/BatteryLevelWatcher.h"
@@ -41,30 +42,24 @@ CheckPadsBatteryLevelComponent::CheckPadsBatteryLevelComponent()
 
 bool CheckPadsBatteryLevelComponent::check()
 {
-	bool changed = false;
-
+	using Utils::RustText::view;
 	auto padsInfo = ApiSystem::getInstance()->getPadsInfo();
 
-	if (mPadsInfo.size() != padsInfo.size())
-		changed = true;
-	else
-	{
-		for (int i = 0; i < (int)padsInfo.size(); i++)
-		{
-			padsInfo[i].battery = es_network_pad_battery(Utils::RustText::view(padsInfo[i].status), padsInfo[i].battery);
+	if (mPadsInfo.size() == padsInfo.size())
+		for (auto& pad : padsInfo)
+			pad.battery = es_network_pad_battery(view(pad.status), pad.battery);
 
-			using Utils::RustText::view;
-			const EsNetworkPad oldPad = { mPadsInfo[i].id, view(mPadsInfo[i].name), view(mPadsInfo[i].device), view(mPadsInfo[i].status),
-				view(mPadsInfo[i].path), mPadsInfo[i].battery };
-			const EsNetworkPad newPad = { padsInfo[i].id, view(padsInfo[i].name), view(padsInfo[i].device), view(padsInfo[i].status),
-				view(padsInfo[i].path), padsInfo[i].battery };
-			if (es_network_pad_changed(&oldPad, &newPad))
-			{
-				changed = true;
-				break;
-			}
-		}
-	}
+	const auto makePads = [](const std::vector<PadInfo>& pads)
+	{
+		std::vector<EsNetworkPad> views;
+		views.reserve(pads.size());
+		for (const PadInfo& pad : pads)
+			views.push_back({ pad.id, Utils::RustText::view(pad.name), Utils::RustText::view(pad.device), Utils::RustText::view(pad.status), Utils::RustText::view(pad.path), pad.battery });
+		return views;
+	};
+	const auto oldPads = makePads(mPadsInfo);
+	const auto newPads = makePads(padsInfo);
+	const bool changed = es_network_pads_changed(oldPads.data(), oldPads.size(), newPads.data(), newPads.size());
 
 	mPadsInfo = padsInfo;
 	return changed;
@@ -80,10 +75,10 @@ bool CheckCheevosTokenComponent::check()
 	if (!enabled())
 		return false;
 
-	std::string cheevosUsername = SystemConf::getInstance()->get("global.retroachievements.username");
-	std::string cheevosPassword = SystemConf::getInstance()->get("global.retroachievements.password");
-	
-	if (cheevosUsername.empty() || cheevosPassword.empty())
+	const std::string cheevosUsername = SystemConf::getInstance()->get("global.retroachievements.username");
+	const std::string cheevosPassword = SystemConf::getInstance()->get("global.retroachievements.password");
+
+	if (!es_network_cheevos_check_enabled(true, Utils::RustText::view(cheevosUsername), Utils::RustText::view(cheevosPassword)))
 		return false;
 
 	std::string tokenOrError;
@@ -116,7 +111,7 @@ bool CheckSelfUpdateComponent::enabled()
 
 bool CheckSelfUpdateComponent::check()
 {
-	if (ApiSystem::getInstance()->getIpAddress() == "NOT CONNECTED")
+	if (!es_api_ip_connected(Utils::RustText::view(ApiSystem::getInstance()->getIpAddress())))
 		return false;
 
 	auto release = SelfUpdater::fetchLatest(); // logs its errors, nothing is shown

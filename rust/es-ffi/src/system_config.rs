@@ -102,3 +102,22 @@ unsafe fn report(result: Result<(), String>, error: *mut c_void, append: Append)
     }
     result.is_ok()
 }
+
+/// Whether the systems can be loaded on several threads.
+#[no_mangle]
+pub extern "C" fn es_system_can_load_threaded(
+    hardware_threads: u32,
+    threaded_loading: bool,
+) -> bool {
+    system_config::can_load_threaded(hardware_threads, threaded_loading)
+}
+
+/// The hashes to check when ES starts.
+#[no_mangle]
+pub extern "C" fn es_hasher_startup_kind(
+    cheevos_check: bool,
+    netplay_enabled: bool,
+    netplay_check: bool,
+) -> u32 {
+    system_config::startup_hash_kind(cheevos_check, netplay_enabled, netplay_check)
+}

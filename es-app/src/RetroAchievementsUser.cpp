@@ -7,6 +7,8 @@
 #include "HttpReq.h"
 #include "LocaleES.h"
 #include "SystemConf.h"
+#include "es_rust.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
 
 #include <string>
@@ -16,9 +18,8 @@
 // the screen then shows whatever came back instead of failing the whole call.
 UserSummary RetroAchievements::getUserSummary(const std::string& userName, int gameCount)
 {
-	auto usrName = userName;
-	if (usrName.empty())
-		usrName = SystemConf::getInstance()->get("global.retroachievements.username");
+	const std::string settingName = userName.empty() ? SystemConf::getInstance()->get("global.retroachievements.username") : std::string();
+	const std::string usrName = Utils::RustText::text(es_ra_username(Utils::RustText::view(userName), Utils::RustText::view(settingName)));
 
 	UserSummary ret;
 

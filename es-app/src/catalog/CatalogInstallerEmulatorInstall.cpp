@@ -1,5 +1,6 @@
 #include "catalog/CatalogInstaller.h"
 #include "catalog/CatalogInstallerUtils.h"
+#include "catalog/CatalogPaths.h"
 
 #include "LocaleES.h"
 #include "Log.h"
@@ -16,6 +17,7 @@
 namespace fs = std::filesystem;
 using namespace catalog;
 using namespace CatalogInstallerUtils;
+using Utils::RustText::append;
 using Utils::RustText::view;
 
 namespace
@@ -26,7 +28,11 @@ namespace
 		report(progress, _("Installing") + " " + emulator.name + " (Flatpak)");
 
 		if (build.remote == "flathub")
-			run({ "flatpak", "remote-add", "--user", "--if-not-exists", "flathub", flathubRepo() });
+		{
+			std::string repo;
+			es_catalog_flathub_repo(&repo, append);
+			run({ "flatpak", "remote-add", "--user", "--if-not-exists", "flathub", repo });
+		}
 
 		const int code = run({ "flatpak", "install", "--user", "--noninteractive", "-y", build.remote, build.ref },
 		    [&](const std::string& line)
@@ -75,7 +81,7 @@ namespace
 
 		try
 		{
-			program = findProgram(folder, build.type == BuildType::Archive ? build.exec : "\\.AppImage$");
+			program = findProgram(folder, programPattern(build.type == BuildType::Archive, build.exec));
 		}
 		catch (const std::regex_error&)
 		{
@@ -89,7 +95,7 @@ namespace
 	std::string installFiles(const Emulator& emulator, const Build& build, const CatalogInstaller::Progress& progress, InstalledItem& item)
 	{
 		const std::string& id = emulator.id;
-		const std::string file = downloadsPath() + "/" + id + "-" + fileNameOf(build.url);
+		const std::string file = emulatorDownload(downloadsPath(), id, build.url);
 		if (!download(build.url, file, emulator.name, progress))
 			return _("Download failed");
 
@@ -101,8 +107,8 @@ namespace
 		}
 
 		// Install next to the current version, then swap, so a failure leaves it untouched
-		const fs::path target = fs::path(CatalogInstaller::emulatorsPath()) / id;
-		const fs::path staging = fs::path(CatalogInstaller::emulatorsPath()) / (id + ".new");
+		const fs::path target(emulatorTarget(CatalogInstaller::emulatorsPath(), id));
+		const fs::path staging(emulatorStaging(CatalogInstaller::emulatorsPath(), id));
 		std::error_code ec;
 		fs::remove_all(staging, ec);
 		fs::create_directories(staging, ec);
@@ -121,7 +127,7 @@ namespace
 		}
 
 		item.path = target.generic_string();
-		item.command = { (target / relativeProgram).generic_string() };
+		item.command = { emulatorProgram(item.path, relativeProgram.generic_string()) };
 		return "";
 	}
 }   // namespace

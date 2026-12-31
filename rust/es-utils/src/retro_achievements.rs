@@ -1,8 +1,11 @@
 //! The answers of the RetroAchievements API: reading the JSON of games, players, ranks and login.
 
+use crate::case::lower;
 use crate::json::Json;
 use crate::json_view::View;
 use crate::numbers;
+use crate::path::{extension, stem};
+use crate::platform_services;
 
 fn children(view: View<'_>) -> Vec<View<'_>> {
     if view.is_array() {
@@ -321,6 +324,106 @@ pub fn parse_login(json: &[u8], fallback: &[u8]) -> (bool, Vec<u8>) {
     }
 }
 
+/// The console at RetroAchievements of the first platform of a system that has one.
+pub fn console_for(platforms: &[u32]) -> i32 {
+    platforms
+        .iter()
+        .find_map(|platform| platform_services::console(*platform).filter(|id| *id != 0))
+        .unwrap_or(0)
+}
+
+/// `RC_CONSOLE_ARCADE`.
+const ARCADE_CONSOLE: i32 = 27;
+
+/// How the hash of a game file is computed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
+pub enum HashPlan {
+    /// The console algorithm hashes the file directly.
+    File = 0,
+    /// The MD5 of the file (or of the only file of its archive).
+    Md5 = 1,
+    /// Extract the archive, choose the only non-text file, then hash it.
+    Archive = 2,
+}
+
+/// The hash to compute for a console and a file.
+pub fn hash_plan(console_id: i32, from_zip_contents: bool, file_extension: &[u8]) -> HashPlan {
+    if console_id == ARCADE_CONSOLE {
+        return HashPlan::File;
+    }
+    if console_id == 0 || platform_services::uses_md5(console_id) {
+        return HashPlan::Md5;
+    }
+    let extension = lower(file_extension);
+    if extension != b".zip" && extension != b".7z" {
+        return HashPlan::File;
+    }
+    if from_zip_contents {
+        HashPlan::Archive
+    } else {
+        HashPlan::File
+    }
+}
+
+/// The only file of an extracted archive that is not a text file, when there is exactly one.
+pub fn archive_content_file<'a>(files: &[&'a [u8]]) -> Option<&'a [u8]> {
+    let mut found = None;
+    for file in files {
+        if extension(file, true) == b".txt" {
+            continue;
+        }
+        if found.is_some() {
+            return None;
+        }
+        found = Some(*file);
+    }
+    found
+}
+
+/// The folder where an archive is extracted.
+pub fn archive_temp_folder(temp: &[u8], file: &[u8]) -> Vec<u8> {
+    crate::path::combine(temp, stem(file))
+}
+
+/// The user agent of the RetroAchievements API, from the login of the developer or of the user.
+pub fn user_agent(login: &[u8], version: &[u8]) -> Option<Vec<u8>> {
+    if login.is_empty() {
+        return None;
+    }
+    let mut key = Vec::new();
+    crate::text::extract(login, b"z=", b"&", false, |part| {
+        if key.is_empty() {
+            key = part.to_vec();
+        }
+    });
+    Some([key.as_slice(), b"/", version].concat())
+}
+
+/// The address of a RetroAchievements API method.
+pub fn api_url(method: &[u8], login: &[u8], parameters: &[u8]) -> Vec<u8> {
+    let start = [
+        b"https://retroachievements.org/API/".as_slice(),
+        method,
+        b".php?",
+    ]
+    .concat();
+    if login.is_empty() {
+        [start, parameters.to_vec()].concat()
+    } else {
+        [start, login.to_vec(), b"&".to_vec(), parameters.to_vec()].concat()
+    }
+}
+
+/// The name of the player: the one given, or the one of the settings when it is empty.
+pub fn username<'a>(given: &'a [u8], setting: &'a [u8]) -> &'a [u8] {
+    if given.is_empty() {
+        setting
+    } else {
+        given
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -374,5 +477,42 @@ mod tests {
             parse_login(b"{}", b"old"),
             (false, b"Unable to parse response".to_vec())
         );
+    }
+    #[test]
+    fn hash_sources_and_api_addresses() {
+        let nintendo = crate::platforms::Platform::SuperNintendo as u32;
+        assert_eq!(console_for(&[0, nintendo]), 3);
+        assert_eq!(console_for(&[0]), 0);
+        assert_eq!(hash_plan(27, false, b".zip"), HashPlan::File);
+        assert_eq!(hash_plan(0, false, b".zip"), HashPlan::Md5);
+        assert_eq!(hash_plan(4, true, b".zip"), HashPlan::Md5);
+        assert_eq!(hash_plan(3, false, b".sfc"), HashPlan::File);
+        assert_eq!(hash_plan(3, false, b".ZIP"), HashPlan::File);
+        assert_eq!(hash_plan(3, true, b".ZIP"), HashPlan::Archive);
+        assert_eq!(hash_plan(3, true, b".7z"), HashPlan::Archive);
+        assert_eq!(hash_plan(3, true, b".sfc"), HashPlan::File);
+        assert_eq!(
+            archive_content_file(&[b"/a.txt", b"/b.bin", b"/c.txt"]),
+            Some(&b"/b.bin"[..])
+        );
+        assert_eq!(archive_content_file(&[b"/a.bin", b"/b.bin"]), None);
+        assert_eq!(archive_content_file(&[b"/a.txt"]), None);
+        assert_eq!(archive_temp_folder(b"/tmp", b"/roms/a.zip"), b"/tmp/a");
+        assert_eq!(user_agent(b"", b"1.0"), None);
+        assert_eq!(
+            user_agent(b"u=me&z=dev&a=1", b"1.0"),
+            Some(b"dev/1.0".to_vec())
+        );
+        assert_eq!(user_agent(b"u=me", b"1.0"), Some(b"/1.0".to_vec()));
+        assert_eq!(
+            api_url(b"M", b"z=d", b"u=x"),
+            b"https://retroachievements.org/API/M.php?z=d&u=x"
+        );
+        assert_eq!(
+            api_url(b"M", b"", b"u=x"),
+            b"https://retroachievements.org/API/M.php?u=x"
+        );
+        assert_eq!(username(b"", b"setting"), b"setting");
+        assert_eq!(username(b"given", b"setting"), b"given");
     }
 }

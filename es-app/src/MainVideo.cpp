@@ -7,6 +7,7 @@
 #include "Settings.h"
 #include "Window.h"
 #include "components/VideoVlcComponent.h"
+#include "es_rust_main_window.h"
 
 #include <SDL3/SDL_events.h>
 #include <SDL3/SDL_timer.h>
@@ -68,7 +69,7 @@ void playVideo()
 		{
 			totalTime += deltaTime;
 
-			if (gPlayVideoDuration > 0 && totalTime > gPlayVideoDuration * 100)
+			if (es_video_should_stop(totalTime, gPlayVideoDuration))
 				break;
 		}
 

@@ -50,6 +50,10 @@ extern "C"
 		bool via_hotkey;
 	};
 	EsControlCenterSaveStates es_control_center_save_states(EsText emulator, bool has_save_button, bool repository_enabled);
+	bool es_control_center_state_listed(int32_t slot, bool slotValid, EsText configEmulator, bool configActive);
+	bool es_control_center_is_auto_slot(int32_t slot);
+	bool es_control_center_melonds_slot_valid(int32_t slot);
+	bool es_control_center_exit_poll(bool pressed, int32_t* polls);   // updates the poll count
 }
 
 #endif   // ES_RUST_CONTROL_CENTER_H

@@ -12,17 +12,17 @@ WebAnswer::WebAnswer(EsWebAnswer* answer)
 
 void WebAnswer::json(const std::string& content, uint16_t status)
 {
-	es_web_reply(mAnswer, status, view("application/json"), view(content));
+	es_web_reply_type(mAnswer, status, 0, view(content));
 }
 
 void WebAnswer::html(uint16_t status, const std::string& content)
 {
-	es_web_reply(mAnswer, status, view("text/html"), view(content));
+	es_web_reply_type(mAnswer, status, 1, view(content));
 }
 
 void WebAnswer::text(uint16_t status, const std::string& content)
 {
-	es_web_reply(mAnswer, status, view("text/plain"), view(content));
+	es_web_reply_type(mAnswer, status, 2, view(content));
 }
 
 bool WebAnswer::file(const std::string& path)

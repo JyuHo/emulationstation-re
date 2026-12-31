@@ -1,4 +1,5 @@
 #include "ContentInstaller.h"
+#include <vector>
 #include "catalog/CatalogInstaller.h"
 #include "es_rust.h"
 #include "utils/RustText.h"
@@ -8,28 +9,28 @@
 #include "utils/StringUtil.h"
 #include "ApiSystem.h"
 #include "LocaleES.h"
+#include "utils/RustText.h"
 
 #define ICONINDEX _U("\uF019 ")
 
 ContentInstaller*						ContentInstaller::mInstance = nullptr;
 std::mutex								ContentInstaller::mLock;
-std::list<std::pair<int, std::string>>	ContentInstaller::mQueue;
-std::list<std::pair<int, std::string>>	ContentInstaller::mProcessingQueue;
+EsContentQueue* ContentInstaller::mQueue = nullptr;
 std::list<IContentInstalledNotify*>		ContentInstaller::mNotification;
+
+EsContentQueue* ContentInstaller::queue()
+{
+	if (mQueue == nullptr)
+		mQueue = es_content_queue_new();
+	return mQueue;
+}
 
 void ContentInstaller::Enqueue(Window* window, ContentType type, const std::string contentName)
 {
 	std::unique_lock<std::mutex> lock(mLock);
 
-	for (const auto& item : mProcessingQueue)
-		if (item.first == type && item.second == contentName)
-			return;
-
-	for (const auto& item : mQueue)
-		if (item.first == type && item.second == contentName)
-			return;
-
-	mQueue.push_back(std::pair<int, std::string>(type, contentName));
+	if (!es_content_queue_enqueue(queue(), type, Utils::RustText::view(contentName)))
+		return;
 
 	if (mInstance == nullptr)
 		mInstance = new ContentInstaller(window);
@@ -40,16 +41,7 @@ void ContentInstaller::Enqueue(Window* window, ContentType type, const std::stri
 bool ContentInstaller::IsInQueue(ContentType type, const std::string contentName)
 {
 	std::unique_lock<std::mutex> lock(mLock);
-
-	for (const auto& item : mProcessingQueue)
-		if (item.first == type && item.second == contentName)
-			return true;
-
-	for (const auto& item : mQueue)
-		if (item.first == type && item.second == contentName)
-			return true;
-
-	return false;
+	return es_content_queue_is_queued(queue(), type, Utils::RustText::view(contentName));
 }
 
 ContentInstaller::ContentInstaller(Window* window)
@@ -108,15 +100,12 @@ void ContentInstaller::threadUpdate()
 
 	while (true)
 	{
-		if (mQueue.empty())
+		std::pair<int, std::string> data;
+		if (!es_content_queue_next(queue(), &data.first, &data.second, Utils::RustText::append))
 			break;
 
 		mCurrent++;
 		updateNotificationComponentTitle(false);
-
-		auto data = mQueue.front();
-		mQueue.pop_front();
-		mProcessingQueue.push_back(data);
 
 		lock.unlock();
 
@@ -282,7 +271,7 @@ void ContentInstaller::threadUpdate()
 
 		// out of the queue before the pages look at it again
 		lock.lock();
-		mProcessingQueue.remove(data);
+		es_content_queue_finish(queue(), data.first, Utils::RustText::view(data.second));
 		lock.unlock();
 
 		OnContentInstalled(data.first, data.second, success);
@@ -290,6 +279,8 @@ void ContentInstaller::threadUpdate()
 		lock.lock();
 	}
 
+	es_content_queue_free(queue());
+	mQueue = nullptr;
 	delete this;
 	mInstance = nullptr;
 }

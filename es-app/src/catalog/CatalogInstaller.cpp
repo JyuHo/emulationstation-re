@@ -1,5 +1,6 @@
 #include "catalog/CatalogInstaller.h"
 #include "catalog/CatalogInstallerUtils.h"
+#include "es_rust.h"
 
 #include "HttpReq.h"
 #include "LocaleES.h"
@@ -23,8 +24,10 @@ std::optional<Catalog> CatalogInstaller::mCatalog;
 
 std::string CatalogInstaller::catalogUrl()
 {
-	auto url = SystemConf::getInstance()->get("global.catalog.url");
-	return url.empty() ? defaultCatalogUrl() : url;
+	const std::string url = SystemConf::getInstance()->get("global.catalog.url");
+	std::string result;
+	es_catalog_url(view(url), &result, append);
+	return result;
 }
 
 std::string CatalogInstaller::emulatorsPath()
@@ -37,7 +40,9 @@ std::string CatalogInstaller::coresPath()
 }
 std::string CatalogInstaller::installedPath()
 {
-	return emulatorsPath() + "/installed.json";
+	std::string path;
+	es_catalog_installed_path(view(emulatorsPath()), &path, append);
+	return path;
 }
 
 std::optional<Catalog> CatalogInstaller::fetchCatalog(std::string* error)
