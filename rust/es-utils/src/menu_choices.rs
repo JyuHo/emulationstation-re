@@ -310,6 +310,130 @@ pub fn decorations_available(
     }
 }
 
+/// The choices of the update channel, and the one that is selected.
+pub fn update_channel_choices(current: &[u8]) -> Vec<(NamedChoice, bool)> {
+    const CHANNELS: [NamedChoice; 2] = [
+        NamedChoice {
+            label: tr("STABLE"),
+            value: "stable",
+        },
+        NamedChoice {
+            label: tr("BETA"),
+            value: "beta",
+        },
+    ];
+    CHANNELS
+        .iter()
+        .map(|choice| (*choice, choice.value.as_bytes() == current))
+        .collect()
+}
+
+/// Whether the emulator is RetroArch, by its name in the settings.
+pub fn is_retroarch_emulator(emulator: &[u8]) -> bool {
+    matches!(emulator, b"libretro" | b"retroarch")
+}
+
+/// Whether the emulator draws its own bezels.
+pub fn is_standalone_bezel_emulator(emulator: &[u8]) -> bool {
+    matches!(emulator, b"pcsx2" | b"dolphin" | b"duckstation")
+}
+
+/// Whether an option of the features page offers the decorations of the emulator. The bezel backend is only asked
+/// when the emulator is one that has standalone bezels.
+pub fn feature_decorations_shown_with(
+    emulator: &[u8],
+    is_global: bool,
+    bezel_enabled: impl FnOnce() -> bool,
+) -> bool {
+    is_global
+        || is_retroarch_emulator(emulator)
+        || (is_standalone_bezel_emulator(emulator) && bezel_enabled())
+}
+
+/// Whether an option of the features page offers the decorations of the emulator.
+pub fn feature_decorations_shown(emulator: &[u8], is_global: bool, bezel_enabled: bool) -> bool {
+    feature_decorations_shown_with(emulator, is_global, || bezel_enabled)
+}
+
+/// The code and the label of a line of the keyboard layouts or variants, `code<tab>label`.
+pub fn keyboard_entry(entry: &[u8]) -> (&[u8], &[u8]) {
+    match entry.iter().position(|byte| *byte == b'\t') {
+        Some(tab) => (&entry[..tab], &entry[tab + 1..]),
+        None => (entry, entry),
+    }
+}
+
+/// A line of the choices of a keyboard layout or variant.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct KeyboardEntry<'a> {
+    pub code: &'a [u8],
+    pub label: &'a [u8],
+    pub selected: bool,
+}
+
+/// The keyboard layouts offered, with the current one added at the end when the system does not know it.
+pub fn keyboard_layouts<'a>(entries: &[&'a [u8]], current: &'a [u8]) -> Vec<KeyboardEntry<'a>> {
+    let mut found = false;
+    let mut choices: Vec<KeyboardEntry<'a>> = entries
+        .iter()
+        .map(|entry| {
+            let (code, label) = keyboard_entry(entry);
+            found |= code == current;
+            KeyboardEntry {
+                code,
+                label,
+                selected: code == current,
+            }
+        })
+        .collect();
+    if !found {
+        choices.push(KeyboardEntry {
+            code: current,
+            label: current,
+            selected: true,
+        });
+    }
+    choices
+}
+
+/// The choices of the variants of a layout. NONE is selected when the selected variant is not one of them.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct KeyboardVariants<'a> {
+    pub none_selected: bool,
+    pub entries: Vec<KeyboardEntry<'a>>,
+}
+
+pub fn keyboard_variants<'a>(entries: &[&'a [u8]], selected: &[u8]) -> KeyboardVariants<'a> {
+    let found = entries
+        .iter()
+        .any(|entry| keyboard_entry(entry).0 == selected);
+    let entries = entries
+        .iter()
+        .map(|entry| {
+            let (code, label) = keyboard_entry(entry);
+            KeyboardEntry {
+                code,
+                label,
+                selected: found && code == selected,
+            }
+        })
+        .collect();
+    KeyboardVariants {
+        none_selected: !found,
+        entries,
+    }
+}
+
+/// Whether a change of the keyboard layout or variant must be applied.
+pub fn keyboard_changed(
+    layout: &[u8],
+    variant: &[u8],
+    current_layout: &[u8],
+    current_variant: &[u8],
+) -> bool {
+    layout != current_layout || variant != current_variant
+}
+
 /// Whether an entry of a list that starts with AUTO is selected: the first matching value, or AUTO when none matches.
 /// `place` is -1 for AUTO, or the index in `values`.
 pub fn auto_choice_selected(values: &[&[u8]], current: &[u8], place: i32) -> bool {
@@ -764,5 +888,112 @@ mod hash_choices_tests {
             vec![b"megadrive".to_vec(), b"mastersystem".to_vec()]
         );
         assert!(hash_open_systems(true, Some(b"empty"), true, &[]).is_empty());
+    }
+}
+
+#[cfg(test)]
+mod final_guard_tests {
+    use super::*;
+
+    #[test]
+    fn the_update_channels_are_offered_with_the_current_one_selected() {
+        let channels = update_channel_choices(b"beta");
+        assert_eq!(channels.len(), 2);
+        assert_eq!(channels[0].0.label.text, "STABLE");
+        assert_eq!(channels[0].0.value, "stable");
+        assert!(!channels[0].1);
+        assert_eq!(channels[1].0.label.text, "BETA");
+        assert_eq!(channels[1].0.value, "beta");
+        assert!(channels[1].1);
+        assert!(channels[0].0.label.is_translated);
+        assert!(update_channel_choices(b"")
+            .iter()
+            .all(|(_, chosen)| !chosen));
+        assert!(update_channel_choices(b"unknown")
+            .iter()
+            .all(|(_, chosen)| !chosen));
+    }
+
+    #[test]
+    fn the_emulators_are_known_by_their_name() {
+        assert!(is_retroarch_emulator(b"libretro"));
+        assert!(is_retroarch_emulator(b"retroarch"));
+        assert!(!is_retroarch_emulator(b"RetroArch"));
+        assert!(!is_retroarch_emulator(b"mame"));
+        assert!(is_standalone_bezel_emulator(b"pcsx2"));
+        assert!(is_standalone_bezel_emulator(b"dolphin"));
+        assert!(is_standalone_bezel_emulator(b"duckstation"));
+        assert!(!is_standalone_bezel_emulator(b"retroarch"));
+
+        assert!(feature_decorations_shown(b"mame", true, false));
+        assert!(feature_decorations_shown(b"libretro", false, false));
+        assert!(feature_decorations_shown(b"retroarch", false, false));
+        assert!(feature_decorations_shown(b"dolphin", false, true));
+        assert!(!feature_decorations_shown(b"dolphin", false, false));
+        assert!(!feature_decorations_shown(b"mame", false, true));
+
+        let mut asked = false;
+        assert!(feature_decorations_shown_with(b"mame", true, || {
+            asked = true;
+            false
+        }));
+        assert!(!asked);
+        assert!(feature_decorations_shown_with(b"retroarch", false, || {
+            asked = true;
+            false
+        }));
+        assert!(!asked);
+        assert!(!feature_decorations_shown_with(b"pcsx2", false, || {
+            asked = true;
+            false
+        }));
+        assert!(asked);
+    }
+
+    #[test]
+    fn the_keyboard_layouts_and_variants() {
+        assert_eq!(keyboard_entry(b"fr\tFrench"), (&b"fr"[..], &b"French"[..]));
+        assert_eq!(keyboard_entry(b"us"), (&b"us"[..], &b"us"[..]));
+        assert_eq!(keyboard_entry(b"fr\t"), (&b"fr"[..], &b""[..]));
+        assert_eq!(keyboard_entry(b""), (&b""[..], &b""[..]));
+
+        let lines: [&[u8]; 2] = [b"az\tAZERTY", b"fr\tFrench"];
+        let layouts = keyboard_layouts(&lines, b"fr");
+        assert_eq!(layouts.len(), 2);
+        assert_eq!(
+            layouts[1],
+            KeyboardEntry {
+                code: b"fr",
+                label: b"French",
+                selected: true
+            }
+        );
+        assert!(!layouts[0].selected);
+        let fallback = keyboard_layouts(&lines, b"de");
+        assert_eq!(fallback.len(), 3);
+        assert_eq!(
+            fallback[2],
+            KeyboardEntry {
+                code: b"de",
+                label: b"de",
+                selected: true
+            }
+        );
+
+        let variants = keyboard_variants(&lines, b"fr");
+        assert!(!variants.none_selected);
+        assert_eq!(variants.entries.len(), 2);
+        assert!(variants.entries[1].selected);
+        assert!(!variants.entries[0].selected);
+        let none = keyboard_variants(&lines, b"");
+        assert!(none.none_selected);
+        assert!(none.entries.iter().all(|entry| !entry.selected));
+        let unknown = keyboard_variants(&lines, b"gone");
+        assert!(unknown.none_selected);
+        assert!(keyboard_variants(&[], b"").none_selected);
+
+        assert!(keyboard_changed(b"fr", b"", b"us", b""));
+        assert!(keyboard_changed(b"us", b"oss", b"us", b""));
+        assert!(!keyboard_changed(b"us", b"", b"us", b""));
     }
 }

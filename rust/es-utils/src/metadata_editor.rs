@@ -4,6 +4,7 @@
 use crate::metadata::{Field, Host, Id, Kind, FIELDS};
 use crate::numbers::to_float;
 use crate::path::{create_relative, file_name};
+use crate::text;
 use std::collections::BTreeSet;
 
 /// How a row is changed. The numbers are those of `EsMetadataEditor`.
@@ -88,6 +89,33 @@ pub fn is_changed(field: &Field, stored: &[u8], shown: &[u8], host: &impl Host) 
 fn list(names: &[u8]) -> BTreeSet<&[u8]> {
     let names = names.split(|byte| *byte == b',');
     names.filter(|name| !name.is_empty()).collect()
+}
+
+/// The known identifiers that are chosen in a comma list, and the names that ES does not know, in their order.
+pub fn list_choices<'a>(value: &'a [u8], known: &[&[u8]]) -> (Vec<bool>, Vec<&'a [u8]>) {
+    let mut left: Vec<&'a [u8]> = Vec::new();
+    for name in text::until_zero(value).split(|byte| *byte == b',') {
+        if !name.is_empty() {
+            left.push(name);
+        }
+    }
+    let chosen = known
+        .iter()
+        .map(|id| {
+            let before = left.len();
+            left.retain(|name| name != id);
+            left.len() != before
+        })
+        .collect();
+    (chosen, left)
+}
+
+/// The value of a comma list: the chosen names, then the ones that ES does not know.
+pub fn list_value(chosen: &[&[u8]], unknown: &[&[u8]]) -> Vec<u8> {
+    let mut names: Vec<&[u8]> = Vec::with_capacity(chosen.len() + unknown.len());
+    names.extend_from_slice(chosen);
+    names.extend_from_slice(unknown);
+    names.join(&b',')
 }
 
 /// A button of the page of the metadata.
@@ -287,5 +315,31 @@ mod tests {
             file_browser_kind(Editor::Parent, false),
             FileBrowserKind::Images
         );
+    }
+
+    #[test]
+    fn a_list_keeps_the_names_that_es_does_not_know() {
+        let known: [&[u8]; 3] = [b"257", b"3", b"7"];
+        let (chosen, unknown) = list_choices(b"3,homebrew,257,homebrew,other", &known);
+        assert_eq!(chosen, [true, true, false]);
+        assert_eq!(unknown, [b"homebrew".as_slice(), b"homebrew", b"other"]);
+        assert_eq!(
+            list_value(&[b"3", b"257"], &unknown),
+            b"3,257,homebrew,homebrew,other"
+        );
+
+        let (chosen, unknown) = list_choices(b"", &known);
+        assert_eq!(chosen, [false, false, false]);
+        assert!(unknown.is_empty());
+        assert_eq!(list_value(&[], &[]), b"");
+
+        let (chosen, unknown) = list_choices(b",3,,x,", &known);
+        assert_eq!(chosen, [false, true, false]);
+        assert_eq!(unknown, [b"x".as_slice()]);
+        assert_eq!(
+            list_choices(b"3,3", &[b"3"]),
+            (vec![true], Vec::<&[u8]>::new())
+        );
+        assert_eq!(list_value(&[b"only"], &[]), b"only");
     }
 }

@@ -59,6 +59,21 @@ pub enum Store {
     Page,
 }
 
+/// The value of a switch, with the store that keeps the opposite of what the row shows.
+pub fn row_bool(stored: bool, reversed: bool) -> bool {
+    stored != reversed
+}
+
+/// The number that a whole number of a slider shows.
+pub fn row_number(stored: i32, scale: i32) -> f32 {
+    (stored / scale) as f32
+}
+
+/// The whole number to keep for the number that a slider shows.
+pub fn row_set_number(number: f32, scale: i32) -> i32 {
+    ((number + 0.5) as i32) * scale
+}
+
 /// What a row or a page needs to be shown.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Need {
@@ -556,5 +571,23 @@ mod tests {
         assert_eq!(Part::Bios.rows(|need| need == Need::BiosScript).count(), 3);
         let shown = |has: bool| Part::Interface.rows(move |_| has).count();
         assert_eq!(shown(true), shown(false) + 1);
+    }
+
+    #[test]
+    fn the_values_of_a_row_follow_the_store() {
+        assert!(row_bool(true, false));
+        assert!(!row_bool(false, false));
+        assert!(!row_bool(true, true));
+        assert!(row_bool(false, true));
+
+        assert_eq!(row_number(150, 100), 1.0);
+        assert_eq!(row_number(-199, 100), -1.0);
+        assert_eq!(row_number(5, 1), 5.0);
+        assert_eq!(row_set_number(1.4, 100), 100);
+        assert_eq!(row_set_number(1.5, 100), 200);
+        assert_eq!(row_set_number(-1.4, 100), 0);
+        assert_eq!(row_set_number(-1.5, 100), -100);
+        assert_eq!(row_set_number(-1.6, 100), -100);
+        assert_eq!(row_set_number(3.0, 1), 3);
     }
 }

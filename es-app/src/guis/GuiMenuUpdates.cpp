@@ -1,6 +1,10 @@
 #include "guis/GuiMenuInternal.h"
 #include "guis/UpdateOffer.h"
 
+#include "es_rust_ui_final_guards.h"
+#include "guis/SettingsRow.h"
+#include "utils/RustText.h"
+
 // Application updates, downloads and the network availability check.
 //
 // Rows are created in display order. Each save callback writes the value it owns, so a page
@@ -27,8 +31,11 @@ void GuiMenuPages::openUpdatesSettings()
 // The channel, and the entry that looks for a version in it
 void GuiMenuPages::addUpdateChannel(GuiSettings* updateGui)
 {
+	std::vector<std::pair<std::string, std::string>> channels;
+	es_update_channel_choices(Utils::RustText::view(Settings::getInstance()->getString("UpdateChannel")), &channels, [](void* out, EsRowLabel label, EsText value, bool)
+	    { static_cast<std::vector<std::pair<std::string, std::string>>*>(out)->emplace_back(settingsRowText(label), Utils::RustText::text(value)); });
 	auto channel = updateGui->addOptionList(_("UPDATE CHANNEL"), _("Stable only offers the releases. Beta also offers the pre-releases, to try the new features first."),
-	    { { _("STABLE"), "stable" }, { _("BETA"), "beta" } }, "UpdateChannel", true, [window = mWindow]
+	    channels, "UpdateChannel", true, [window = mWindow]
 	    {
 		if (UpdateOffer::isBackPossible())
 			window->postToUiThread([window] { checkSelfUpdate(window); }); });

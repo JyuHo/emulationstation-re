@@ -4,7 +4,7 @@
 #include "Genres.h"
 #include "LocaleES.h"
 #include "components/OptionListComponent.h"
-#include "utils/StringUtil.h"
+#include "guis/MetadataListChoices.h"
 
 #include <memory>
 #include <string>
@@ -15,18 +15,14 @@ using NameList = OptionListComponent<std::string>;
 // Checks the names of the value, and gives those that ES does not know: the game keeps them
 static std::vector<std::string> fill(NameList& list, bool isGenres, const std::string& value)
 {
-	std::vector<std::string> left = Utils::String::split(value, ',', true);
-	const auto add = [&list, &left](const std::string& name, const std::string& id, bool isChild)
-	{ list.add(name, id, std::erase(left, id) > 0, false, isChild); };
-
-	list.clear();
+	std::vector<MetadataListChoice> choices;
 	if (isGenres)
 		for (const auto& genre : Genres::getGameGenres())
-			add(genre->getLocalizedName(), std::to_string(genre->id), genre->parentId > 0);
+			choices.push_back({ genre->getLocalizedName(), std::to_string(genre->id), genre->parentId > 0 });
 	else
 		for (const auto& tag : FileTag::Values())
-			add(tag.displayIcon + " " + _(tag.Name.c_str()), tag.Name, false);
-	return left;
+			choices.push_back({ tag.displayIcon + " " + _(tag.Name.c_str()), tag.Name, false });
+	return fillMetadataList(list, choices, value);
 }
 
 void GuiMetaDataEd::addList(ComponentListRow& row, const MetaDataDecl& decl, bool isGenres)
@@ -37,9 +33,12 @@ void GuiMetaDataEd::addList(ComponentListRow& row, const MetaDataDecl& decl, boo
 
 	const auto value = [list, unknown]
 	{
-		std::vector<std::string> names = list->getSelectedObjects();
-		names.insert(names.end(), unknown->cbegin(), unknown->cend());
-		return Utils::String::join(names, ",");
+		const auto chosen = list->getSelectedObjects();
+		const auto chosenViews = Utils::RustText::views(chosen);
+		const auto unknownViews = Utils::RustText::views(*unknown);
+		std::string names;
+		es_metadata_list_value({ chosenViews.data(), chosenViews.size() }, { unknownViews.data(), unknownViews.size() }, &names, Utils::RustText::append);
+		return names;
 	};
 	const auto show = [list, unknown, isGenres](const std::string& value)
 	{ *unknown = fill(*list, isGenres, value); };

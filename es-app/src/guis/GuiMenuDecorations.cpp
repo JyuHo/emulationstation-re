@@ -1,5 +1,9 @@
 #include "guis/GuiMenuInternal.h"
 
+#include "es_rust_ui_final_guards.h"
+#include "utils/RustText.h"
+#include "utils/RustTexts.h"
+
 // Decoration set discovery and its option list.
 //
 // Rows are created in display order. Each save callback writes the value it owns, so a page
@@ -11,22 +15,28 @@ void GuiMenuPages::addDecorationSetOptionListComponent(Window* window, GuiSettin
 	decorations->setRowTemplate([window, sets](const std::string& data, ComponentListRow& row)
 	    { createDecorationItemTemplate(window, sets, data, row); });
 
-	std::vector<std::string> items = { _("AUTO"), _("NONE") };
+	const std::string autoLabel = _("AUTO");
+	const std::string noneLabel = _("NONE");
+	std::vector<std::string> items = { autoLabel, noneLabel };
 	for (const auto& set : sets)
 		items.push_back(set.name);
 
-	std::string bezel = SystemConf::getInstance()->get(configName + ".bezel");
-
+	const std::string bezel = SystemConf::getInstance()->get(configName + ".bezel");
 	for (const auto& item : items)
-		decorations->add(item, item, (bezel == item) || (bezel == "none" && item == _("NONE")) || (bezel == "" && item == _("AUTO")));
+	{
+		const bool isSelected = es_decoration_selected(Utils::RustText::view(bezel), Utils::RustText::view(item), Utils::RustText::view(autoLabel), Utils::RustText::view(noneLabel));
+		decorations->add(item, item, isSelected);
+	}
 
 	if (!decorations->hasSelection())
 		decorations->selectFirstItem();
 
 	parentWindow->addWithLabel(_("DECORATION SET"), decorations);
-	parentWindow->addSaveFunc([decorations, configName]
-	    { SystemConf::getInstance()->set(configName + ".bezel", decorations->getSelected() == _("NONE") ? "none" : decorations->getSelected() == _("AUTO") ? ""
-		                                                                                                                                                   : decorations->getSelected()); });
+	parentWindow->addSaveFunc([decorations, configName, autoLabel, noneLabel]
+	    {
+		const std::string selected = decorations->getSelected();
+		const EsText saved = es_decoration_saved(Utils::RustText::view(selected), Utils::RustText::view(autoLabel), Utils::RustText::view(noneLabel));
+		SystemConf::getInstance()->set(configName + ".bezel", Utils::RustText::text(saved)); });
 }
 
 void GuiMenuPages::createDecorationItemTemplate(Window* window, const std::vector<DecorationSetInfo>& sets, const std::string& data, ComponentListRow& row)
@@ -44,13 +54,10 @@ void GuiMenuPages::createDecorationItemTemplate(Window* window, const std::vecto
 	spacer->setSize(IMGPADDING, 0);
 	row.addElement(spacer, false);
 
-	std::string label = data;
-	if (data.empty())
-		label = _("AUTO");
-	else if (data == "none")
-		label = _("NONE");
-	else
-		label = Utils::String::toUpper(Utils::String::replace(data, "_", " "));
+	const std::string autoLabel = _("AUTO");
+	const std::string noneLabel = _("NONE");
+	std::string label;
+	es_decoration_label(Utils::RustText::view(data), Utils::RustText::view(autoLabel), Utils::RustText::view(noneLabel), &label, Utils::RustText::append);
 
 	row.addElement(std::make_shared<TextComponent>(window, label, font, color, ALIGN_LEFT), true);
 
@@ -122,25 +129,18 @@ std::vector<DecorationSetInfo> GuiMenu::getDecorationsSets(SystemData* system)
 		}
 	}
 
-	struct
-	{
-		bool operator()(const DecorationSetInfo& a, const DecorationSetInfo& b) const
-		{
-			return a.name < b.name;
-		}
-	} compareByName;
-	struct
-	{
-		bool operator()(const DecorationSetInfo& a, const DecorationSetInfo& b) const
-		{
-			return a.name == b.name;
-		}
-	} nameEquals;
-
-	// sort and remove duplicates; a stable sort keeps the user's set before a
-	// system one with the same name
-	std::stable_sort(sets.begin(), sets.end(), compareByName);
-	sets.erase(std::unique(sets.begin(), sets.end(), nameEquals), sets.end());
-
-	return sets;
+	// sort and remove duplicates; the user's set keeps its place before a system one with the same name
+	std::vector<std::string> names;
+	names.reserve(sets.size());
+	for (const auto& set : sets)
+		names.push_back(set.name);
+	const auto nameViews = Utils::RustText::views(names);
+	std::vector<size_t> order;
+	es_decoration_order({ nameViews.data(), nameViews.size() }, &order, [](void* out, size_t place)
+	    { static_cast<std::vector<size_t>*>(out)->push_back(place); });
+	std::vector<DecorationSetInfo> sorted;
+	sorted.reserve(order.size());
+	for (const size_t place : order)
+		sorted.push_back(sets[place]);
+	return sorted;
 }

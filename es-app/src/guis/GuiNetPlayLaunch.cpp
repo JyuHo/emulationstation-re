@@ -2,7 +2,10 @@
 
 #include "FileData.h"
 #include "LocaleES.h"
+#include "es_rust_ui_final_guards.h"
 #include "guis/GuiSettings.h"
+#include "guis/SettingsRow.h"
+#include "utils/RustText.h"
 #include "views/ViewController.h"
 
 void GuiNetPlay::launchGame(const NetPlayGame& game)
@@ -17,7 +20,7 @@ void GuiNetPlay::launchGame(const NetPlayGame& game)
 	choices->setSubTitle(game.name);
 	choices->setTag("popup");
 
-	const auto add = [this, choices, options, file = game.file](const std::string& name, NetPlayMode mode)
+	auto add = [this, choices, options, file = game.file](const std::string& name, NetPlayMode mode)
 	{
 		choices->addEntry(name, false, [this, choices, options, file, mode]
 		    {
@@ -30,8 +33,8 @@ void GuiNetPlay::launchGame(const NetPlayGame& game)
 			choices->close();
 			delete page; });
 	};
-	add(_U("\uF144 ") + _("JOIN GAME"), NetPlayMode::CLIENT);
-	add(_U("\uF06E ") + _("WATCH GAME"), NetPlayMode::SPECTATOR);
+	es_netplay_launch_choices(&add, [](void* out, const EsNetplayLaunchChoice* choice)
+	    { (*static_cast<decltype(add)*>(out))(Utils::RustText::text(choice->icon) + settingsRowText(choice->label), choice->isWatch ? NetPlayMode::SPECTATOR : NetPlayMode::CLIENT); });
 
 	mWindow->pushGui(choices);
 }
