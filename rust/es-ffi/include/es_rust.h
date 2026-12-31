@@ -195,6 +195,13 @@ extern "C"
 	int32_t es_genres_find(const EsGenres* genres, EsText name);   // 0 if it is unknown
 	void es_genres_find_all(const EsGenres* genres, EsText names, void* out, EsAppend append);   // gives "1,2"
 
+	// The date of a result, as MetaDataList stores it: DateTime(stringToTime(text, format))
+	struct EsScraperDateHost
+	{
+		void* context;
+		void (*date)(void* context, EsText text, EsText format, void* out, EsAppend append, bool* isValid);
+	};
+
 	// The fields of a game, as gamelist.xml has them (MetaDataList). The numbers are MetaDataId and MetaDataType.
 	// The folder is the one of its system: null while the game has none
 	struct EsMetadata;
@@ -693,6 +700,8 @@ extern "C"
 	EsText es_steam_language(EsText locale);   // always valid
 	bool es_steam_is_same_title(EsText left, EsText right);
 	void es_steam_search(EsText json, EsText title, bool keepsOthers, size_t count, void* out, EsAddId add);
+	// Gives the ids of a search and the address that describes them. 0 without a search title, 1 without games, 2 with the address
+	uint8_t es_steam_search_dependencies(EsText json, EsText title, bool isManual, EsText locale, void* out, EsAddId add, void* urlOut, EsAppend urlAppend);
 	void es_steam_items_request(EsIds ids, EsText language, void* out, EsAppend append);
 	void es_steam_games(EsText json, EsIds ids, void* out, EsAddSteamGame add);
 
@@ -721,13 +730,15 @@ extern "C"
 	void es_steam_artwork(const EsSteamArtwork* artwork, const EsSteamArtworkSettings* settings, void* out, void (*add)(void* out, uint8_t id, EsText url, EsText format));
 
 	// "id" is a MetaDataId
-	void es_steam_result_fields(const EsSteamGame* game, bool scrapeRatings, void* out, void (*add)(void* out, uint8_t id, EsText value));
+	void es_steam_result_fields(const EsSteamGame* game, bool scrapeRatings, const EsGenres* genres, void* out, void (*add)(void* out, uint8_t id, EsText value));
 	void es_steam_result_video(EsText video, bool scrapeVideos, void* out, void (*add)(void* out, uint8_t id, EsText url, EsText format));
 
 	// The launcher files and the title of a Steam game
 	bool es_steam_launcher_supported(EsText extension);
 	uint64_t es_steam_launcher_max_size();
 	uint32_t es_steam_launcher_app_id(EsText extension, EsText stem, EsText content);
+	bool es_steam_supports_platform(bool hasPc, bool hasMoonlight);
+	bool es_steam_uses_items_dependency(EsText title);
 	// Gives the title to search and the app id
 	void es_steam_query(EsText nameOverride, EsText stem, EsText gameName, uint32_t appId, uint32_t* outAppId, void* out, EsAppend append);
 	void es_steam_search_url(EsText title, void* out, EsAppend append);
@@ -782,6 +793,29 @@ extern "C"
 	void es_steam_grid_app_reference(uint32_t appId, void* out, EsAppend append);
 	EsText es_steam_grid_kept_name(EsText currentName, EsText stem);   // a part of currentName
 	size_t es_steam_grid_search_count(bool isManual);
+	// Gives the ids and names of SteamGridDB search results: by search or by app reference
+	void es_steam_grid_games(EsText json, EsText appReference, EsText title, bool isManual, void* out, void (*add)(void* out, EsText reference, EsText name));
+	// Whether a Steam request describes the games from a dependency (a search by name)
+
+	struct EsSteamGridResultMedia
+	{
+		uint8_t id;   // a MetaDataId
+		EsText url;
+		EsText format;
+	};
+	struct EsSteamGridResult
+	{
+		bool hasName;
+		EsText name;
+		EsText keptName;
+		const EsSteamGridResultMedia* medias;
+		size_t mediaCount;
+	};
+	// Fills a result of SteamGridDB from its game and pictures. False when it has no media
+	bool es_steam_grid_result(EsText gameName, EsText currentName, EsText stem, const EsSteamArtwork* artwork, const EsSteamArtworkSettings* settings, void* out, void (*add)(void* out, const EsSteamGridResult* result));
+	void es_steam_grid_wanted_lookups(EsTexts references, const EsSteamArtworkSettings* settings, void* out, void (*add)(void* out, size_t game, uint8_t picture, EsText reference));
+	void es_steam_grid_store_lookups(EsIds ids, const EsSteamArtwork* artworks, size_t count, const EsSteamArtworkSettings* settings, bool preferred, void* out,
+		void (*add)(void* out, size_t game, uint8_t picture, EsSteamGridLookup lookup, EsText reference, EsText url));
 
 	// The scraper of TheGamesDB
 	struct EsGamesDbNames;
@@ -831,8 +865,6 @@ extern "C"
 		bool scrapeFanart;
 		bool scrapeBoxBack;
 	};
-	// "id" is a MetaDataId
-	void es_games_db_result_media(const EsGamesDbMedia* medias, size_t count, const EsGamesDbMediaSettings* settings, void* out, void (*add)(void* out, uint8_t id, EsText url));
 
 	void es_games_db_resources_dir(EsText cache, void* out, EsAppend append);
 	void es_games_db_resource_url(EsText endpoint, EsText apiKey, void* out, EsAppend append);
@@ -840,8 +872,19 @@ extern "C"
 	// Returns whether the search asks for a game by its number. cleanName is only used when nameOverride is empty
 	bool es_games_db_search_request(EsText apiKey, EsText nameOverride, EsText cleanName, EsTexts platforms, void* out, EsAppend append);
 	void es_games_db_dependencies(EsText json, EsText apiKey, void* out, void (*add)(void* out, EsText id, EsText url));
-	// "id" is a MetaDataId
-	void es_games_db_result_fields(const EsGamesDbGame* game, void* out, void (*add)(void* out, uint8_t id, EsText value));
+
+	struct EsGamesDbResource
+	{
+		uint8_t kind;
+		EsText file;
+		EsText endpoint;
+	};
+	bool es_games_db_resource(size_t index, EsGamesDbResource* resource);   // false after the last one
+	int32_t es_games_db_resource_wait_iterations();
+	int32_t es_games_db_resource_poll_ms();
+	// Fills a result from its game. False when it has no description and no media and is left out. "id" is a MetaDataId
+	bool es_games_db_result(const EsGamesDbGame* game, const EsGamesDbMedia* medias, size_t count, const EsGamesDbMediaSettings* settings, const EsGenres* genres, const EsScraperDateHost* dateHost, void* out,
+		void (*addField)(void* out, uint8_t id, EsText value), void (*addMedia)(void* out, uint8_t id, EsText url));
 
 	// The scraper of HfsDB. The texts are only valid during the call that gives the game
 	struct EsHfsDbGame
@@ -862,7 +905,7 @@ extern "C"
 	void es_hfs_db_token(EsText json, void* out, EsAppend append);
 	// 0: right, 1: cannot be read ("append" receives why), 2: no games, 3: wrong games
 	uint8_t es_hfs_db_check(EsText json, void* error, EsAppend append);
-	void es_hfs_db_games(EsText json, EsText language, void* out, EsAddHfsDbGame add);
+	void es_hfs_db_games(EsText json, EsText language, bool stopsAfterFirst, void* out, EsAddHfsDbGame add);
 
 	struct EsHfsDbMediaSettings
 	{
@@ -884,6 +927,10 @@ extern "C"
 	void es_hfs_db_language(EsText locale, void* out, EsAppend append);
 	bool es_hfs_db_stops_after_first(EsText url);
 	void es_hfs_db_authorization(EsText token, void* out, EsAppend append);
+	int32_t es_hfs_db_media_index(EsText source);   // -1 when the source is unknown
+	// Fills the fields and medias of a result. False when an arcade game belongs to a home computer and is left out
+	bool es_hfs_db_result(const EsHfsDbGame* game, bool arcadeGame, const EsHfsDbMediaSettings* settings, const EsScraperDateHost* dateHost, void* out,
+		void (*addField)(void* out, uint8_t id, EsText value), void (*addMedia)(void* out, uint8_t id, EsText url, EsText format));
 
 	// The scraper of ArcadeDB. The texts are only valid during the call that gives the game
 	struct EsArcadeDbGame
@@ -902,6 +949,7 @@ extern "C"
 	// 0: right, 1: cannot be read ("append" receives why), 2: too old, 3: no games
 	uint8_t es_arcade_db_check(EsText json, void* error, EsAppend append);
 	void es_arcade_db_games(EsText json, bool prefersShortNames, void* out, EsAddArcadeDbGame add);
+	bool es_arcade_db_supports_platform(bool hasSystem, EsText systemName, bool hasArcade, bool hasNeogeo, bool hasLcdGames);
 
 	struct EsArcadeDbMediaSettings
 	{
@@ -915,6 +963,19 @@ extern "C"
 	void es_arcade_db_result_media(const EsText* medias, size_t count, const EsArcadeDbMediaSettings* settings, void* out, void (*add)(void* out, uint8_t id, EsText url, EsText format));
 
 	void es_arcade_db_search_url(EsText nameOverride, EsText stem, void* out, EsAppend append);
+	int32_t es_arcade_db_media_index(EsText source);   // -1 when the source is unknown
+	// Fills the fields and medias of a result
+	void es_arcade_db_result(const EsArcadeDbGame* game, const EsArcadeDbMediaSettings* settings, const EsGenres* genres, const EsScraperDateHost* dateHost, void* out,
+		void (*addField)(void* out, uint8_t id, EsText value), void (*addMedia)(void* out, uint8_t id, EsText url, EsText format));
+
+	// What an answer of ScreenScraper is
+	enum class EsScreenScraperResponseKind : uint8_t
+	{
+		Empty,
+		Html,
+		Content,
+	};
+	EsScreenScraperResponseKind es_screen_scraper_response_kind(EsText response);
 
 	// The scraper of ScreenScraper. The texts are only valid during the call that gives the game
 	struct EsScreenScraperSearch
@@ -992,6 +1053,24 @@ extern "C"
 	void es_screen_scraper_hash_query(EsText md5, EsText crc, void* out, EsAppend append);
 	void es_screen_scraper_romtaille_suffix(uint64_t length, void* out, EsAppend append);
 	void es_screen_scraper_platform_suffix(uint16_t id, void* out, EsAppend append);
+	void es_screen_scraper_file_url(EsText devLogin, EsText softName, EsText displayName, EsText fileName, bool isDirectory, EsText user, EsText password, void* out, EsAppend append);
+	void es_screen_scraper_override_search_url(EsText devLogin, EsText softName, EsText nameOverride, EsText user, EsText password, void* out, EsAppend append);
+	// Adds the hash and the size of a file to its search address. True when md5Out received a new MD5
+	bool es_screen_scraper_file_query(EsText basePath, EsText fullPath, EsText md5, EsText crc, void* host,
+		uint64_t (*fileSize)(void* host, EsText path), bool (*hasContentFiles)(void* host), bool (*firstContentFile)(void* host, void* out, EsAppend append),
+		bool (*extractArchives)(void* host), void (*hashFile)(void* host, EsText path, bool extractArchives, void* out, EsAppend append),
+		void* queryOut, EsAppend queryAppend, void* md5Out, EsAppend md5Append);
+	void es_screen_scraper_platform_requests(EsText basePath, EsTexts platformNumbers, void* urlOut, void (*addUrl)(void* out, EsText url), void* warnOut, void (*warn)(void* out, size_t index));
+	int32_t es_screen_scraper_usable_threads(EsText xml);
+	void es_screen_scraper_thread_error(EsText message, void* out, EsAppend append);
+	struct EsScreenScraperResultSettings
+	{
+		bool scrapeRatings;
+		bool scrapePadToKey;
+	};
+	// Fills a result from its game, "medias" are the source indices, "id" is a MetaDataId
+	void es_screen_scraper_result(const EsScreenScraperGame* game, const uint8_t* mediaIds, size_t mediaCount, const EsScreenScraperResultSettings* settings, EsText arcadeFullName, const EsGenres* genres, const EsScraperDateHost* dateHost, void* out,
+		void (*addField)(void* out, uint8_t id, EsText value), void (*addMedia)(void* out, uint8_t id, EsText url, EsText format), void (*setP2k)(void* out, EsText text));
 
 	// The scraper of IGDB. The texts are only valid during the call that gives the game
 	struct EsIgdbGame
@@ -1016,6 +1095,8 @@ extern "C"
 	void es_igdb_result_fields(const EsIgdbGame* game, void* out, void (*add)(void* out, uint8_t id, EsText value));
 	void es_igdb_result_media(const EsIgdbGame* game, bool scrapeFanart, void* out, void (*add)(void* out, uint8_t id, EsText url));
 
+	void es_igdb_token_headers(void* out, void (*add)(void* out, EsText header));
+	void es_igdb_request_headers(EsText clientId, EsText token, void* out, void (*add)(void* out, EsText header));
 	void es_igdb_token_url(void* out, EsAppend append);
 	void es_igdb_games_url(void* out, EsAppend append);
 	bool es_igdb_token_request(EsText clientId, EsText secret, void* out, EsAppend append);

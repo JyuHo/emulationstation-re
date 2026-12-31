@@ -5,7 +5,6 @@
 
 #include <algorithm>
 #include <iterator>
-#include <map>
 
 using Utils::RustText::text;
 using Utils::RustText::view;
@@ -40,12 +39,6 @@ std::vector<ArcadeDB::Game> ArcadeDB::parseGames(const std::string& json, bool p
 
 std::string ArcadeDB::findMedia(const Game& game, const std::string& scrapeSource)
 {
-	static const std::map<std::string, Media> sources = {
-		{ "ss", Media::Screenshot }, { "mixrbv", Media::Screenshot }, { "mixrbv1", Media::Screenshot }, { "mixrbv2", Media::Screenshot },
-		{ "sstitle", Media::TitleShot }, { "box-2D", Media::Flyer }, { "box-3D", Media::Flyer }, { "wheel", Media::Marquee }, { "wheel-hd", Media::Marquee },
-		{ "marquee", Media::Marquee }, { "video", Media::Video }
-	};
-
-	auto it = sources.find(scrapeSource);
-	return it == sources.cend() ? "" : game.medias[static_cast<size_t>(it->second)];
+	const int32_t index = es_arcade_db_media_index(view(scrapeSource));
+	return index < 0 ? "" : game.medias[static_cast<size_t>(index)];
 }

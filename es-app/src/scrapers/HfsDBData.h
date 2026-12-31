@@ -54,7 +54,7 @@ namespace HfsDB
 	Answer checkGames(const std::string& json, std::string& error);
 
 	// One game for each result, even if it has nothing. The language has two letters
-	std::vector<Game> parseGames(const std::string& json, const std::string& language);
+	std::vector<Game> parseGames(const std::string& json, const std::string& language, bool stopAfterFirst = false);
 
 	// First media of the game that matches the scrape source ("ss", "box-2D"...), or "".
 	std::string findMedia(const Game& game, const std::string& scrapeSource);

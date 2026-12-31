@@ -12,9 +12,9 @@
 
 namespace
 {
-	void addDependency(void* out, EsText id, EsText url) noexcept
+	void addDependencyEntry(void* out, EsText id, EsText url) noexcept
 	{
-		static_cast<std::queue<std::pair<std::string, std::string>>*>(out)->push({ Utils::RustText::text(id), Utils::RustText::text(url) });
+		static_cast<std::vector<std::pair<std::string, std::string>>*>(out)->emplace_back(Utils::RustText::text(id), Utils::RustText::text(url));
 	}
 }   // namespace
 
@@ -23,7 +23,10 @@ namespace
 void TheGamesDBJSONRequest::preProcess(const std::string& response)
 {
 	// A malformed or empty page simply produces no dependencies.
-	es_games_db_dependencies(Utils::RustText::view(response), Utils::RustText::view(gamesDBResources().getApiKey()), &mDependencyQueue, addDependency);
+	std::vector<std::pair<std::string, std::string>> dependencies;
+	es_games_db_dependencies(Utils::RustText::view(response), Utils::RustText::view(gamesDBResources().getApiKey()), &dependencies, addDependencyEntry);
+	for (const auto& [id, url] : dependencies)
+		addDependency(id, url);
 }
 
 // Parse one page of game results. The boxart include is required alongside the
@@ -63,10 +66,7 @@ bool TheGamesDBJSONRequest::process(const std::string& response, std::vector<Scr
 			medias["boxart"] = game.boxart;
 
 		GamesDB::parseImages(getDependencyResponse(std::to_string(game.id)), game.id, medias);
-
-		ScraperSearchResult result = GamesDB::toResult(game, medias);
-		if (!result.mdl.get(MetaDataId::Desc).empty() || !result.urls.empty())
-			results.push_back(result);
+		GamesDB::addResult(game, medias, results);
 	}
 
 	return true;

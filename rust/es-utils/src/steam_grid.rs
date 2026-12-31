@@ -2,7 +2,8 @@
 
 use crate::json::Json;
 use crate::json_view::View;
-use crate::steam::{choose, is_same_title};
+use crate::metadata::Id;
+use crate::steam::{self, choose, is_same_title};
 use crate::text::trim;
 
 /// The address of the API of SteamGridDB.
@@ -196,7 +197,7 @@ pub fn search_auto(json: &[u8], title: &[u8], is_manual: bool) -> Vec<(i32, Vec<
     search(json, title, is_manual, search_count(is_manual))
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
     Cover,
     Logo,
@@ -275,6 +276,114 @@ pub fn search(json: &[u8], title: &[u8], keeps_others: bool, count: usize) -> Ve
         (!name.is_empty()).then(|| (is_same_title(name, title), (id, name.to_vec())))
     });
     choose(games.collect(), keeps_others, count)
+}
+
+/// A game of SteamGridDB with its reference.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Game {
+    pub reference: Vec<u8>,
+    pub name: Vec<u8>,
+}
+
+/// The games of an answer: by app id when the request named one, else the search results.
+pub fn games(json: &[u8], app_reference: &[u8], title: &[u8], is_manual: bool) -> Vec<Game> {
+    if app_reference.is_empty() {
+        search(json, title, is_manual, search_count(is_manual))
+            .into_iter()
+            .map(|(id, name)| Game {
+                reference: game_reference(id).into_bytes(),
+                name,
+            })
+            .collect()
+    } else {
+        vec![Game {
+            reference: app_reference.to_vec(),
+            name: game_name(json),
+        }]
+    }
+}
+
+/// The fields and medias of a result of SteamGridDB. `name` replaces the name of the game when it is there.
+pub struct ResultPlan {
+    pub name: Option<Vec<u8>>,
+    pub kept_name: Option<Vec<u8>>,
+    pub medias: Vec<(Id, Vec<u8>, Vec<u8>)>,
+}
+
+/// What a result of SteamGridDB keeps of the game and of its pictures. None when it has no media.
+pub fn result_plan(
+    game_name: &[u8],
+    current_name: &[u8],
+    file_stem: &[u8],
+    artwork: &steam::Artwork,
+    settings: &steam::ArtworkSettings,
+) -> Option<ResultPlan> {
+    let medias = steam::artwork_urls(artwork, settings);
+    if medias.is_empty() {
+        return None;
+    }
+    let kept = kept_name(current_name, file_stem);
+    Some(ResultPlan {
+        name: (!game_name.is_empty()).then(|| game_name.to_vec()),
+        kept_name: (!kept.is_empty()).then(|| kept.to_vec()),
+        medias,
+    })
+}
+
+/// The medias of the games that the settings ask for, in the order of the old loops.
+pub fn wanted_lookups<'a>(
+    references: &[&'a [u8]],
+    settings: &WantedSettings,
+) -> Vec<(usize, Kind, &'a [u8])> {
+    let mut result = Vec::new();
+    for (game, reference) in references.iter().enumerate() {
+        for kind in [Kind::Cover, Kind::Logo, Kind::FanArt] {
+            if is_wanted(kind, settings) {
+                result.push((game, kind, *reference));
+            }
+        }
+    }
+    result
+}
+
+/// One picture of a game of the Steam store to try on SteamGridDB.
+#[derive(Debug, PartialEq, Eq)]
+pub struct StoreLookup {
+    pub game: usize,
+    pub kind: Kind,
+    /// Ask or Probe
+    pub action: Lookup,
+    pub reference: Vec<u8>,
+    pub current_url: Vec<u8>,
+}
+
+/// The pictures of the games of the Steam store to look for on SteamGridDB.
+pub fn store_lookups(
+    games: &[(u32, steam::Artwork)],
+    settings: &WantedSettings,
+    preferred: bool,
+) -> Vec<StoreLookup> {
+    let mut result = Vec::new();
+    for (game, (app_id, artwork)) in games.iter().enumerate() {
+        let reference = app_reference(*app_id).into_bytes();
+        let mut add = |kind: Kind, current_url: &[u8]| {
+            let wanted = is_wanted(kind, settings);
+            let action = lookup(kind, wanted, preferred, current_url);
+            if action != Lookup::None {
+                result.push(StoreLookup {
+                    game,
+                    kind,
+                    action,
+                    reference: reference.clone(),
+                    current_url: current_url.to_vec(),
+                });
+            }
+        };
+        add(Kind::Cover, artwork.box_art);
+        add(Kind::FanArt, artwork.fanart);
+        add(Kind::Logo, artwork.logo);
+    }
+    result
 }
 
 #[cfg(test)]
@@ -387,5 +496,175 @@ mod tests {
         assert_eq!(lookup(Kind::Logo, false, false, b"u"), Lookup::None);
         assert_eq!(search_count(false), 1);
         assert_eq!(search_count(true), MAX_MANUAL_RESULTS);
+    }
+
+    #[test]
+    fn result_plan_follows_the_old_rules() {
+        let art = steam::Artwork {
+            screenshot: b"s.png",
+            box_art: b"https://x/box.png",
+            logo: b"https://x/logo.jpg",
+            fanart: b"",
+        };
+        let settings = steam::ArtworkSettings {
+            image_source: b"box-2D",
+            box_source: b"box-2D",
+            logo_source: b"wheel",
+            scrape_fanart: false,
+        };
+        let plan = result_plan(b"New Name", b"Old Name", b"Old Name", &art, &settings).unwrap();
+        assert_eq!(plan.name, Some(b"New Name".to_vec()));
+        assert_eq!(plan.kept_name, None);
+        let ids: Vec<_> = plan.medias.iter().map(|(id, _, _)| *id).collect();
+        assert_eq!(ids, [Id::Image, Id::Marquee]);
+        assert_eq!(plan.medias[0].2, b".png");
+        assert_eq!(plan.medias[1].2, b".jpg");
+
+        let plan = result_plan(b"", b"Old Name", b"Old Name", &art, &settings).unwrap();
+        assert_eq!(plan.name, None);
+        assert_eq!(plan.kept_name, None);
+        let plan = result_plan(b"", b"Old Name", b"oldname", &art, &settings).unwrap();
+        assert_eq!(plan.kept_name, Some(b"Old Name".to_vec()));
+
+        let no_art = steam::Artwork {
+            screenshot: b"",
+            box_art: b"",
+            logo: b"",
+            fanart: b"",
+        };
+        assert!(result_plan(b"", b"Old", b"Old", &no_art, &settings).is_none());
+    }
+
+    #[test]
+    fn wanted_lookups_follow_the_settings() {
+        let settings = WantedSettings {
+            image_source: b"box-2D",
+            thumb_source: b"",
+            logo_source: b"wheel",
+            scrape_fanart: true,
+        };
+        let refs: [&[u8]; 2] = [b"game/1", b"steam/2"];
+        let lookups = wanted_lookups(&refs, &settings);
+        assert_eq!(
+            lookups
+                .iter()
+                .map(|(game, kind, reference)| (*game, *kind, *reference))
+                .collect::<Vec<_>>(),
+            [
+                (0, Kind::Cover, b"game/1".as_slice()),
+                (0, Kind::Logo, b"game/1".as_slice()),
+                (0, Kind::FanArt, b"game/1".as_slice()),
+                (1, Kind::Cover, b"steam/2".as_slice()),
+                (1, Kind::Logo, b"steam/2".as_slice()),
+                (1, Kind::FanArt, b"steam/2".as_slice()),
+            ]
+        );
+        let no_logo = WantedSettings {
+            logo_source: b"",
+            ..settings
+        };
+        let lookups = wanted_lookups(&refs[..1], &no_logo);
+        assert_eq!(lookups.len(), 2);
+    }
+
+    #[test]
+    fn store_lookups_follow_the_store_pictures() {
+        let games = [
+            (
+                10,
+                steam::Artwork {
+                    screenshot: b"",
+                    box_art: b"https://store/box.png",
+                    logo: b"https://store/logo.png",
+                    fanart: b"https://store/fan.jpg",
+                },
+            ),
+            (
+                20,
+                steam::Artwork {
+                    screenshot: b"",
+                    box_art: b"",
+                    logo: b"",
+                    fanart: b"",
+                },
+            ),
+        ];
+        let settings = WantedSettings {
+            image_source: b"box-2D",
+            thumb_source: b"",
+            logo_source: b"wheel",
+            scrape_fanart: true,
+        };
+        let lookups = store_lookups(&games, &settings, false);
+        // Box and fan art are only asked when the store has none; the logo is probed when present.
+        assert_eq!(
+            lookups,
+            [
+                StoreLookup {
+                    game: 0,
+                    kind: Kind::Logo,
+                    action: Lookup::Probe,
+                    reference: b"steam/10".to_vec(),
+                    current_url: b"https://store/logo.png".to_vec(),
+                },
+                StoreLookup {
+                    game: 1,
+                    kind: Kind::Cover,
+                    action: Lookup::Ask,
+                    reference: b"steam/20".to_vec(),
+                    current_url: b"".to_vec(),
+                },
+                StoreLookup {
+                    game: 1,
+                    kind: Kind::FanArt,
+                    action: Lookup::Ask,
+                    reference: b"steam/20".to_vec(),
+                    current_url: b"".to_vec(),
+                },
+                StoreLookup {
+                    game: 1,
+                    kind: Kind::Logo,
+                    action: Lookup::Ask,
+                    reference: b"steam/20".to_vec(),
+                    current_url: b"".to_vec(),
+                },
+            ]
+        );
+
+        let preferred = store_lookups(&games[..1], &settings, true);
+        assert_eq!(
+            preferred
+                .iter()
+                .map(|lookup| (lookup.kind, lookup.action))
+                .collect::<Vec<_>>(),
+            [
+                (Kind::Cover, Lookup::Ask),
+                (Kind::FanArt, Lookup::Ask),
+                (Kind::Logo, Lookup::Ask),
+            ]
+        );
+    }
+
+    #[test]
+    fn games_of_an_answer() {
+        let search = br#"{"data":[{"id":2,"name":"Portal"},{"id":3,"name":"Portal II"}]}"#;
+        let found = games(search, b"", b"Portal", false);
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].reference, b"game/2");
+        assert_eq!(found[0].name, b"Portal");
+        let found = games(search, b"", b"Portal", true);
+        assert_eq!(found.len(), 2);
+        let by_app = br#"{"data":{"id":7,"name":"Portal 2"}}"#;
+        let found = games(by_app, b"steam/620", b"", false);
+        assert_eq!(
+            found,
+            [Game {
+                reference: b"steam/620".to_vec(),
+                name: b"Portal 2".to_vec()
+            }]
+        );
+        let empty_name = games(b"{}", b"steam/620", b"", false);
+        assert_eq!(empty_name.len(), 1);
+        assert_eq!(empty_name[0].name, b"");
     }
 }

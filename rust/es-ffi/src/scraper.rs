@@ -1,9 +1,11 @@
 //! The page of the scraper.
 
 use crate::settings_page::Label;
-use crate::text::Text;
+use crate::text::{sink, Append, Text};
 use es_utils::metadata::Id;
-use es_utils::scraper::{any_media, Filters, Game, List, ACCOUNTS};
+use es_utils::scraper::{
+    any_media, media_set_of, supported, supports, Filters, Game, Kind, List, ACCOUNTS,
+};
 use std::ffi::c_void;
 
 /// Gives the choices of a list, or none if the site has nothing for it. `supported`: the medias of the site.
@@ -122,4 +124,73 @@ pub unsafe extern "C" fn es_scraper_accounts(
             unsafe { add(context, &field) };
         }
     }
+}
+
+/// Gives the medias that a scraper supports, one by one.
+///
+/// # Safety
+/// `add` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_scraper_supported_medias(
+    kind: Kind,
+    out: *mut c_void,
+    add: unsafe extern "C" fn(*mut c_void, u8),
+) {
+    for media in supported(kind) {
+        // SAFETY: guaranteed by the caller
+        unsafe { add(out, *media as u8) }
+    }
+}
+
+/// The bit mask of the medias of a scraper.
+#[no_mangle]
+pub extern "C" fn es_scraper_media_set(kind: Kind) -> u32 {
+    media_set_of(kind)
+}
+
+/// Whether a scraper supports a media.
+#[no_mangle]
+pub extern "C" fn es_scraper_supports_media(kind: Kind, media: u8) -> bool {
+    let media = match media {
+        1 => es_utils::scraper::Media::Screenshot,
+        2 => es_utils::scraper::Media::Video,
+        3 => es_utils::scraper::Media::Marquee,
+        4 => es_utils::scraper::Media::Box2d,
+        5 => es_utils::scraper::Media::Box3d,
+        6 => es_utils::scraper::Media::FanArt,
+        7 => es_utils::scraper::Media::TitleShot,
+        8 => es_utils::scraper::Media::Cartridge,
+        9 => es_utils::scraper::Media::Map,
+        10 => es_utils::scraper::Media::Manual,
+        11 => es_utils::scraper::Media::Wheel,
+        12 => es_utils::scraper::Media::Mix,
+        13 => es_utils::scraper::Media::BoxBack,
+        14 => es_utils::scraper::Media::Magazine,
+        15 => es_utils::scraper::Media::PadToKey,
+        16 => es_utils::scraper::Media::Ratings,
+        17 => es_utils::scraper::Media::Bezel,
+        18 => es_utils::scraper::Media::ShortTitle,
+        19 => es_utils::scraper::Media::Region,
+        20 => es_utils::scraper::Media::WheelHd,
+        _ => return false,
+    };
+    supports(kind, media)
+}
+
+/// Gives the name of the scraper to use: the requested one when not empty, else the configured one.
+///
+/// # Safety
+/// The texts are valid, and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_scraper_resolve_name(
+    requested: Text,
+    configured: Text,
+    out: *mut c_void,
+    append: Append,
+) {
+    // SAFETY: guaranteed by the caller
+    let (requested, configured) = unsafe { (requested.get(), configured.get()) };
+    let name = es_utils::scraper::resolve_name(requested, configured);
+    // SAFETY: guaranteed by the caller
+    unsafe { sink(out, append)(name) };
 }

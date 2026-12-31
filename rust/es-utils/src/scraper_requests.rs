@@ -5,6 +5,7 @@ use crate::numbers::to_integer;
 use crate::path;
 use crate::text::{split, trim};
 use crate::uri::Uri;
+use std::collections::VecDeque;
 
 const NOT_READY: i32 = 0;
 const NETWORK_ERROR: i32 = 3;
@@ -48,6 +49,56 @@ pub enum Asked {
 
 /// No time at all, for `Tries::waits_since`.
 const NEVER: i64 = -1;
+
+/// The answers of a request and the dependencies that they ask for. The main answer comes first; a
+/// dependency is asked after the answer that named it, and the main answer is processed at the end.
+#[derive(Default)]
+pub struct Dependencies {
+    responses: Vec<(Vec<u8>, Vec<u8>)>,
+    queue: VecDeque<(Vec<u8>, Vec<u8>)>,
+    current: Vec<u8>,
+}
+
+impl Dependencies {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Adds a dependency to ask after the current answer.
+    pub fn add(&mut self, id: &[u8], url: &[u8]) {
+        self.queue.push_back((id.to_vec(), url.to_vec()));
+    }
+
+    /// Stores the answer to the current request. True when it is the main answer, which is looked at
+    /// before the dependencies that it names.
+    pub fn store(&mut self, body: &[u8]) -> bool {
+        let is_main = self.current.is_empty();
+        match self
+            .responses
+            .iter_mut()
+            .find(|(id, _)| *id == self.current)
+        {
+            Some((_, response)) => *response = body.to_vec(),
+            None => self.responses.push((self.current.clone(), body.to_vec())),
+        }
+        is_main
+    }
+
+    /// Takes the next dependency to ask: its id becomes the current one. None when there is none left.
+    pub fn take_next(&mut self) -> Option<Vec<u8>> {
+        let (id, url) = self.queue.pop_front()?;
+        self.current = id;
+        Some(url)
+    }
+
+    /// The answer that this id gave, or nothing.
+    pub fn response(&self, id: &[u8]) -> &[u8] {
+        self.responses
+            .iter()
+            .find(|(other, _)| other == id)
+            .map_or(b"", |(_, response)| &response[..])
+    }
+}
 
 /// The tries of a request.
 #[repr(C)]
@@ -109,6 +160,15 @@ impl Tries {
         }
         self.waits_since = now;
         Step::Wait
+    }
+}
+
+/// The status that a site gave, with the not found ones of a site that answers another code.
+pub fn effective_status(status: i32, is_not_found: bool) -> i32 {
+    if is_not_found {
+        NOT_FOUND
+    } else {
+        status
     }
 }
 
@@ -261,6 +321,102 @@ pub fn place(id: Id) -> Place {
     }
 }
 
+/// Where a media of a game goes, in the folder of its system. `folder` has its final `/`.
+pub fn save_path(root: &[u8], game_path: &[u8], id: Id, extension: &[u8]) -> (Vec<u8>, Vec<u8>) {
+    let place = place(id);
+    let folder = [root, b"/", place.folder.as_bytes(), b"/"].concat();
+    let path = [
+        &folder[..],
+        path::stem(game_path),
+        b"-",
+        place.suffix.as_bytes(),
+        extension,
+    ]
+    .concat();
+    (folder, path)
+}
+
+/// The new name of a downloaded media when its type is known and differs from its extension. None: it keeps its name.
+pub fn finished_path(current: &[u8], content_type: &[u8]) -> Option<Vec<u8>> {
+    let extension = extension(content_type)?;
+    let current_extension = crate::case::lower(path::extension(current, true));
+    if extension.as_bytes() == &current_extension[..] {
+        return None;
+    }
+    Some(path::change_extension(current, extension.as_bytes()))
+}
+
+/// The largest sizes that a media of this kind is resized to. 0 means that the side is free.
+pub fn resize_size(id: Id, width: i32, height: i32) -> (i32, i32) {
+    if place(id).is_resized {
+        (width, height)
+    } else {
+        (0, 0)
+    }
+}
+
+/// What `MDResolveHandle` does with a media of a result.
+#[derive(Debug, PartialEq, Eq)]
+pub enum ResolveAction {
+    /// The name kept for a scraper that only gives medias.
+    SetName(Vec<u8>),
+    /// The media is already there: the field takes this path, and the address is cleared.
+    Set { id: Id, path: Vec<u8> },
+    /// The media is not there: it has to be downloaded to this path.
+    Download { id: Id, url: Vec<u8>, path: Vec<u8> },
+}
+
+/// What the resolution of the medias needs from the disk and the game.
+pub trait ResolveHost {
+    /// The value that the game has for this field.
+    fn current(&mut self, id: Id) -> Vec<u8>;
+    fn exists(&mut self, path: &[u8]) -> bool;
+    /// Where the media goes, creating its folder if needed.
+    fn save_path(&mut self, id: Id, extension: &[u8]) -> Vec<u8>;
+}
+
+/// The medias of a result that are there, and those that have to be downloaded. `entries` are the URLs of
+/// the result, in the order of their fields.
+pub fn resolve_plan(
+    kept_name: &[u8],
+    entries: &[(Id, &[u8], &[u8])],
+    overwrite_setting: bool,
+    overwrite_search: bool,
+    host: &mut impl ResolveHost,
+) -> Vec<ResolveAction> {
+    let mut actions = Vec::new();
+    if !kept_name.is_empty() {
+        actions.push(ResolveAction::SetName(kept_name.to_vec()));
+    }
+    let overwrite = overwrite_setting && overwrite_search;
+    for &(id, url, format) in entries {
+        if url.is_empty() {
+            continue;
+        }
+        let current = host.current(id);
+        if !overwrite && host.exists(&current) {
+            actions.push(ResolveAction::Set { id, path: current });
+            continue;
+        }
+        let extension = if format.is_empty() {
+            path::extension(url, true).to_vec()
+        } else {
+            format.to_vec()
+        };
+        let path = host.save_path(id, &extension);
+        if !overwrite && host.exists(&path) {
+            actions.push(ResolveAction::Set { id, path });
+        } else {
+            actions.push(ResolveAction::Download {
+                id,
+                url: url.to_vec(),
+                path,
+            });
+        }
+    }
+    actions
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -332,5 +488,256 @@ mod tests {
         assert_eq!(smaller((100, 50), (50, 0)), Some((50, 25)));
         assert_eq!(smaller((100, 50), (0, 25)), Some((50, 25)));
         assert_eq!(smaller((0, 50), (0, 25)), None);
+    }
+
+    #[test]
+    fn saved_medias() {
+        let (folder, path) = save_path(
+            b"/roms/nes",
+            b"/roms/nes/Game (USA).zip",
+            Id::Image,
+            b".png",
+        );
+        assert_eq!(folder, b"/roms/nes/images/");
+        assert_eq!(path, b"/roms/nes/images/Game (USA)-image.png");
+        let (folder, path) = save_path(b"/roms/nes/", b"Game", Id::Thumbnail, b"");
+        assert_eq!(folder, b"/roms/nes//images/");
+        assert_eq!(path, b"/roms/nes//images/Game-thumb");
+        let (folder, path) = save_path(b"/", b"/a/b.c/d", Id::Video, b".mp4");
+        assert_eq!(folder, b"//videos/");
+        assert_eq!(path, b"//videos/d-video.mp4");
+        let (_, path) = save_path(b"", b"a.b.c", Id::Manual, b".pdf");
+        assert_eq!(path, b"/manuals/a.b-manual.pdf");
+    }
+
+    #[test]
+    fn finished_names() {
+        assert_eq!(
+            finished_path(b"/a/a.png", b"image/jpeg"),
+            Some(b"/a/a.jpg".to_vec())
+        );
+        assert_eq!(
+            finished_path(b"/a/a.PNG", b"IMAGE/PNG; charset=utf-8"),
+            None
+        );
+        assert_eq!(finished_path(b"/a/a.png", b"text/html"), None);
+        assert_eq!(
+            finished_path(b"/a/a", b"image/png"),
+            Some(b"/a/a.png".to_vec())
+        );
+        assert_eq!(finished_path(b"/a/a.jpg", b"image/jpeg;"), None);
+        assert_eq!(finished_path(b"", b"image/png"), Some(Vec::new()));
+    }
+
+    #[test]
+    fn resize_of_each_media() {
+        assert_eq!(resize_size(Id::Image, 400, 300), (400, 300));
+        assert_eq!(resize_size(Id::Thumbnail, 400, 300), (400, 300));
+        assert_eq!(resize_size(Id::Marquee, 400, 300), (400, 300));
+        assert_eq!(resize_size(Id::TitleShot, 400, 300), (400, 300));
+        assert_eq!(resize_size(Id::Cartridge, 400, 300), (400, 300));
+        assert_eq!(resize_size(Id::FanArt, 400, 300), (0, 0));
+        assert_eq!(resize_size(Id::Video, 400, 300), (0, 0));
+        assert_eq!(resize_size(Id::Bezel, 400, 300), (0, 0));
+    }
+
+    struct Host {
+        current: Vec<(Id, Vec<u8>)>,
+        existing: Vec<Vec<u8>>,
+        saved: Vec<(Id, Vec<u8>)>,
+    }
+
+    impl ResolveHost for Host {
+        fn current(&mut self, id: Id) -> Vec<u8> {
+            self.current
+                .iter()
+                .find(|(field, _)| *field == id)
+                .map(|(_, value)| value.clone())
+                .unwrap_or_default()
+        }
+
+        fn exists(&mut self, path: &[u8]) -> bool {
+            self.existing.iter().any(|known| known == path)
+        }
+
+        fn save_path(&mut self, id: Id, extension: &[u8]) -> Vec<u8> {
+            self.saved.push((id, extension.to_vec()));
+            [b"/save/", id_key(id).as_bytes(), b"-", extension].concat()
+        }
+    }
+
+    fn id_key(id: Id) -> &'static str {
+        match id {
+            Id::Image => "image",
+            Id::Thumbnail => "thumb",
+            _ => "other",
+        }
+    }
+
+    #[test]
+    fn media_resolution() {
+        let entries: [(Id, &[u8], &[u8]); 5] = [
+            (Id::Image, b"", b".png"),
+            (Id::Image, b"https://x/a.jpg", b""),
+            (Id::Thumbnail, b"https://x/b.jpg", b".jpg"),
+            (Id::Marquee, b"https://x/c.png", b".png"),
+            (Id::FanArt, b"https://x/d", b"jpg"),
+        ];
+
+        let mut host = Host {
+            current: vec![(Id::Image, b"/game/a.jpg".to_vec())],
+            existing: vec![b"/game/a.jpg".to_vec(), b"/save/thumb-.jpg".to_vec()],
+            saved: Vec::new(),
+        };
+        let plan = resolve_plan(b"Kept", &entries, true, false, &mut host);
+        assert_eq!(
+            plan,
+            [
+                ResolveAction::SetName(b"Kept".to_vec()),
+                ResolveAction::Set {
+                    id: Id::Image,
+                    path: b"/game/a.jpg".to_vec()
+                },
+                ResolveAction::Set {
+                    id: Id::Thumbnail,
+                    path: b"/save/thumb-.jpg".to_vec()
+                },
+                ResolveAction::Download {
+                    id: Id::Marquee,
+                    url: b"https://x/c.png".to_vec(),
+                    path: b"/save/other-.png".to_vec()
+                },
+                ResolveAction::Download {
+                    id: Id::FanArt,
+                    url: b"https://x/d".to_vec(),
+                    path: b"/save/other-jpg".to_vec()
+                },
+            ]
+        );
+        assert_eq!(
+            host.saved,
+            [
+                (Id::Thumbnail, b".jpg".to_vec()),
+                (Id::Marquee, b".png".to_vec()),
+                (Id::FanArt, b"jpg".to_vec()),
+            ]
+        );
+
+        // The setting off keeps the existing files, and the search flag alone does not overwrite.
+        let mut host = Host {
+            current: vec![(Id::Image, b"/game/a.jpg".to_vec())],
+            existing: vec![b"/game/a.jpg".to_vec(), b"/save/thumb-.jpg".to_vec()],
+            saved: Vec::new(),
+        };
+        let plan = resolve_plan(b"", &entries, false, true, &mut host);
+        assert_eq!(
+            plan,
+            [
+                ResolveAction::Set {
+                    id: Id::Image,
+                    path: b"/game/a.jpg".to_vec()
+                },
+                ResolveAction::Set {
+                    id: Id::Thumbnail,
+                    path: b"/save/thumb-.jpg".to_vec()
+                },
+                ResolveAction::Download {
+                    id: Id::Marquee,
+                    url: b"https://x/c.png".to_vec(),
+                    path: b"/save/other-.png".to_vec()
+                },
+                ResolveAction::Download {
+                    id: Id::FanArt,
+                    url: b"https://x/d".to_vec(),
+                    path: b"/save/other-jpg".to_vec()
+                },
+            ]
+        );
+
+        // With overwriting, an existing current media is downloaded again; an existing target is downloaded too.
+        let mut host = Host {
+            current: vec![(Id::Image, b"/game/a.jpg".to_vec())],
+            existing: vec![b"/game/a.jpg".to_vec(), b"/save/thumb-.jpg".to_vec()],
+            saved: Vec::new(),
+        };
+        let plan = resolve_plan(b"", &entries[1..3], true, true, &mut host);
+        assert_eq!(
+            plan,
+            [
+                ResolveAction::Download {
+                    id: Id::Image,
+                    url: b"https://x/a.jpg".to_vec(),
+                    path: b"/save/image-.jpg".to_vec()
+                },
+                ResolveAction::Download {
+                    id: Id::Thumbnail,
+                    url: b"https://x/b.jpg".to_vec(),
+                    path: b"/save/thumb-.jpg".to_vec()
+                },
+            ]
+        );
+
+        // Without overwriting, a known media is kept and its address is not downloaded.
+        let mut host = Host {
+            current: vec![(Id::Image, b"/game/a.jpg".to_vec())],
+            existing: vec![b"/game/a.jpg".to_vec(), b"/save/thumb-.jpg".to_vec()],
+            saved: Vec::new(),
+        };
+        let plan = resolve_plan(b"", &entries[1..2], true, false, &mut host);
+        assert_eq!(
+            plan,
+            [ResolveAction::Set {
+                id: Id::Image,
+                path: b"/game/a.jpg".to_vec()
+            }]
+        );
+        assert!(host.saved.is_empty());
+    }
+
+    #[test]
+    fn dependencies_are_read_in_order() {
+        let mut deps = Dependencies::new();
+        assert_eq!(deps.response(b""), b"");
+        assert_eq!(deps.response(b"x"), b"");
+        assert!(deps.store(b"main"));
+        assert_eq!(deps.response(b""), b"main");
+        assert_eq!(deps.take_next(), None);
+
+        deps.add(b"a", b"https://x/a");
+        deps.add(b"b", b"https://x/b");
+        assert_eq!(deps.take_next(), Some(b"https://x/a".to_vec()));
+        assert!(!deps.store(b"answer a"));
+        assert_eq!(deps.response(b"a"), b"answer a");
+        assert_eq!(deps.response(b""), b"main");
+        assert_eq!(deps.take_next(), Some(b"https://x/b".to_vec()));
+        assert!(!deps.store(b"answer b"));
+        assert_eq!(deps.response(b"b"), b"answer b");
+        assert_eq!(deps.take_next(), None);
+
+        // the same id takes the last answer, as the map did
+        deps.add(b"a", b"https://x/a2");
+        assert_eq!(deps.take_next(), Some(b"https://x/a2".to_vec()));
+        assert!(!deps.store(b"second a"));
+        assert_eq!(deps.response(b"a"), b"second a");
+        assert_eq!(deps.response(b"b"), b"answer b");
+    }
+
+    #[test]
+    fn empty_dependency_id_is_a_main_answer() {
+        let mut deps = Dependencies::new();
+        assert!(deps.store(b"first"));
+        deps.add(b"", b"https://x/a");
+        assert_eq!(deps.take_next(), Some(b"https://x/a".to_vec()));
+        assert!(deps.store(b"second"));
+        assert_eq!(deps.response(b""), b"second");
+        assert_eq!(deps.take_next(), None);
+    }
+
+    #[test]
+    fn not_found_statuses() {
+        assert_eq!(effective_status(400, true), 404);
+        assert_eq!(effective_status(404, true), 404);
+        assert_eq!(effective_status(400, false), 400);
+        assert_eq!(effective_status(200, false), 200);
     }
 }

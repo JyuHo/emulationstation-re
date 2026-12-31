@@ -12,19 +12,6 @@
 
 using namespace PlatformIds;
 
-const std::set<Scraper::ScraperMediaSource>& TheGamesDBScraper::getSupportedMedias()
-{
-	static std::set<ScraperMediaSource> mdds = {
-		ScraperMediaSource::Screenshot,
-		ScraperMediaSource::Box2d,
-		ScraperMediaSource::Wheel,
-		ScraperMediaSource::FanArt,
-		ScraperMediaSource::TitleShot
-	};
-
-	return mdds;
-}
-
 bool TheGamesDBScraper::isSupportedPlatform(SystemData* system)
 {
 	return PlatformIds::isAnyPlatformKnown(PlatformIds::Service::GamesDB, system->getPlatformIds());

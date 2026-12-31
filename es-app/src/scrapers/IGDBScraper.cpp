@@ -21,18 +21,6 @@
 
 using namespace PlatformIds;
 
-const std::set<Scraper::ScraperMediaSource>& IGDBScraper::getSupportedMedias()
-{
-	static std::set<ScraperMediaSource> mdds =
-	{
-		ScraperMediaSource::Screenshot,
-		ScraperMediaSource::Box2d,
-		ScraperMediaSource::FanArt
-	};
-
-	return mdds;
-}
-
 // The token is asked again half an hour after its last use. False without the keys of the player.
 namespace
 {
@@ -40,11 +28,16 @@ namespace
 	{
 		static_cast<std::vector<std::string>*>(out)->push_back(Utils::RustText::text(query));
 	}
+
+	void addHeader(void* out, EsText header) noexcept
+	{
+		static_cast<std::vector<std::string>*>(out)->push_back(Utils::RustText::text(header));
+	}
 }   // namespace
 
 bool IGDBScraper::ensureToken()
 {
-	if (!mToken.empty() && Utils::Time::DateTime::now().elapsedSecondsSince(mTokenDate) < 1800) // make Token expire after 30mn
+	if (!mToken.empty() && es_scraper_token_fresh(Utils::Time::DateTime::now().getTime(), mTokenDate.getTime()))   // make Token expire after 30mn
 		return true;
 
 	mToken = "";
@@ -54,7 +47,7 @@ bool IGDBScraper::ensureToken()
 		return false;
 
 	HttpReqOptions options;
-	options.customHeaders.push_back("Content-Type: application/x-www-form-urlencoded");
+	es_igdb_token_headers(&options.customHeaders, addHeader);
 	options.dataToPost = body;
 
 	std::string tokenUrl;
@@ -74,7 +67,7 @@ void IGDBScraper::generateRequests(const ScraperSearchParams& params, std::queue
 {
 	if (!ensureToken())
 	{
-		if (!params.isManualScrape)
+		if (es_scraper_missing_credentials(params.isManualScrape) == EsScraperMissingCredentials::Refuse)
 			throw std::runtime_error(_("INVALID CREDENTIALS"));
 
 		return;
@@ -103,10 +96,8 @@ void IGDBScraper::generateRequests(const ScraperSearchParams& params, std::queue
 	es_igdb_games_url(&url, Utils::RustText::append);
 
 	HttpReqOptions tokenAuth;
-	tokenAuth.customHeaders.push_back("Client-ID: " + Settings::getInstance()->getString("IGDBClientID"));
-	tokenAuth.customHeaders.push_back("Authorization: Bearer " + mToken);
-	tokenAuth.customHeaders.push_back("ContentType: text/plain");
-	tokenAuth.customHeaders.push_back("Accept: application/json");
+	const std::string clientId = Settings::getInstance()->getString("IGDBClientID");
+	es_igdb_request_headers(Utils::RustText::view(clientId), Utils::RustText::view(mToken), &tokenAuth.customHeaders, addHeader);
 
 	for (const std::string& query : queries)
 	{

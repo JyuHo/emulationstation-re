@@ -1,8 +1,22 @@
 //! The answers of `ArcadeDB`.
 
+use crate::genre::Genres;
 use crate::json::Json;
 use crate::json_view::View;
+use crate::metadata::without_spaces;
+use crate::scraper_result::{DateHost, Field};
 use crate::text::{remove_parenthesis, replace};
+
+/// Whether a system can be scraped: arcade, Neo Geo and LCD games, but not TeknoParrot.
+pub fn supports_platform(
+    has_system: bool,
+    system_name: &[u8],
+    has_arcade: bool,
+    has_neogeo: bool,
+    has_lcd_games: bool,
+) -> bool {
+    has_system && system_name != b"teknoparrot" && (has_arcade || has_neogeo || has_lcd_games)
+}
 
 /// The address of the scraper of ArcadeDB.
 pub const API_URL: &str = "https://adb.arcadeitalia.net";
@@ -116,7 +130,7 @@ pub fn games(json: &[u8], prefers_short_names: bool) -> Vec<Game> {
     games.filter_map(game).collect()
 }
 
-fn media_index(source: &[u8]) -> Option<usize> {
+pub fn media_index(source: &[u8]) -> Option<usize> {
     Some(match source {
         b"ss" | b"mixrbv" | b"mixrbv1" | b"mixrbv2" => 0,
         b"sstitle" => 1,
@@ -170,6 +184,55 @@ pub fn result_media<'a>(
         add(Id::Video, b"video", b"");
     }
     result
+}
+
+/// The metadata fields and medias of a result of ArcadeDB.
+pub struct ResultData {
+    pub fields: Vec<Field>,
+    pub medias: Vec<(crate::metadata::Id, Vec<u8>, Vec<u8>)>,
+}
+
+pub fn result(
+    game: &Game,
+    settings: &MediaSettings,
+    genres: Option<&Genres>,
+    host: &impl DateHost,
+) -> ResultData {
+    use crate::metadata::Id;
+    let mut fields: Vec<Field> = vec![
+        (Id::Name, game.name.clone()),
+        (Id::Desc, game.description.clone()),
+    ];
+    if !game.year.is_empty() {
+        let (date, _valid) = host.date(&game.year, b"%Y");
+        fields.push((Id::ReleaseDate, date));
+    }
+    fields.push((Id::Developer, game.manufacturer.clone()));
+    fields.push((Id::Publisher, game.manufacturer.clone()));
+    if !game.genre.is_empty() {
+        fields.push((Id::Genre, game.genre.clone()));
+        if let Some(genres) = genres {
+            let ids = genres.find_all(without_spaces(&game.genre));
+            if !ids.is_empty() {
+                let value = ids
+                    .iter()
+                    .map(i32::to_string)
+                    .collect::<Vec<_>>()
+                    .join(",")
+                    .into_bytes();
+                fields.push((Id::GenreIds, value));
+            }
+        }
+    }
+    fields.push((Id::Players, game.players.as_bytes().to_vec()));
+    fields.push((Id::Rating, b"-1".to_vec()));
+
+    let medias_ref: [&[u8]; 5] = std::array::from_fn(|index| &game.medias[index][..]);
+    let medias = result_media(&medias_ref, settings)
+        .into_iter()
+        .map(|(id, url, format)| (id, url.to_vec(), format.to_vec()))
+        .collect::<Vec<_>>();
+    ResultData { fields, medias }
 }
 
 #[cfg(test)]
@@ -261,5 +324,147 @@ mod tests {
             String::from_utf8(search_url(b"a b/c", b"")).unwrap(),
             "https://adb.arcadeitalia.net/service_scraper.php?ajax=query_mame&lang=en&use_parent=1&game_name=ab%2Fc"
         );
+    }
+
+    struct FakeDate;
+    impl DateHost for FakeDate {
+        fn date(&self, text: &[u8], format: &[u8]) -> (Vec<u8>, bool) {
+            (
+                format!(
+                    "{}|{}",
+                    String::from_utf8_lossy(text),
+                    String::from_utf8_lossy(format)
+                )
+                .into_bytes(),
+                true,
+            )
+        }
+    }
+
+    #[test]
+    fn result_fields_follow_the_old_order() {
+        let game = Game {
+            name: b"N".to_vec(),
+            description: b"D".to_vec(),
+            year: b"1991".to_vec(),
+            manufacturer: b"M".to_vec(),
+            genre: b"Action".to_vec(),
+            players: "2".into(),
+            medias: [
+                b"s.png".to_vec(),
+                b"".to_vec(),
+                b"".to_vec(),
+                b"".to_vec(),
+                b"".to_vec(),
+            ],
+        };
+        let settings = MediaSettings {
+            image_source: b"ss",
+            thumb_source: b"",
+            logo_source: b"",
+            scrape_title_shot: false,
+            scrape_videos: false,
+        };
+        let genre_file =
+            std::env::temp_dir().join(format!("es-arcade-genre-{}", std::process::id()));
+        std::fs::write(
+            &genre_file,
+            "<genres><genre><id>1</id><nom_en>Action</nom_en></genre><genre><id>3</id><nom_en>Shooter</nom_en><parent>1</parent></genre></genres>",
+        )
+        .unwrap();
+        let genres = Genres::read(&genre_file).unwrap();
+        std::fs::remove_file(&genre_file).unwrap();
+
+        let found = result(&game, &settings, Some(&genres), &FakeDate);
+        let ids: Vec<_> = found.fields.iter().map(|(id, _)| *id).collect();
+        assert_eq!(
+            ids,
+            [
+                crate::metadata::Id::Name,
+                crate::metadata::Id::Desc,
+                crate::metadata::Id::ReleaseDate,
+                crate::metadata::Id::Developer,
+                crate::metadata::Id::Publisher,
+                crate::metadata::Id::Genre,
+                crate::metadata::Id::GenreIds,
+                crate::metadata::Id::Players,
+                crate::metadata::Id::Rating,
+            ]
+        );
+        assert_eq!(found.fields[2].1, b"1991|%Y");
+        assert_eq!(found.fields[6].1, b"1"); // sorted as a set of numbers, as the old code did
+        assert_eq!(found.medias.len(), 1);
+        assert_eq!(found.medias[0].2, b".png");
+
+        let no_year = Game {
+            year: Vec::new(),
+            ..Game {
+                name: game.name.clone(),
+                description: game.description.clone(),
+                year: Vec::new(),
+                manufacturer: game.manufacturer.clone(),
+                genre: game.genre.clone(),
+                players: game.players.clone(),
+                medias: game.medias.clone(),
+            }
+        };
+        let found = result(&no_year, &settings, None, &FakeDate);
+        assert!(!found
+            .fields
+            .iter()
+            .any(|(id, _)| *id == crate::metadata::Id::ReleaseDate));
+        assert!(!found
+            .fields
+            .iter()
+            .any(|(id, _)| *id == crate::metadata::Id::GenreIds));
+        let no_genre = Game {
+            genre: Vec::new(),
+            ..Game {
+                name: game.name.clone(),
+                description: game.description.clone(),
+                year: game.year.clone(),
+                manufacturer: game.manufacturer.clone(),
+                genre: Vec::new(),
+                players: game.players.clone(),
+                medias: game.medias.clone(),
+            }
+        };
+        let found = result(&no_genre, &settings, Some(&genres), &FakeDate);
+        assert!(!found
+            .fields
+            .iter()
+            .any(|(id, _)| *id == crate::metadata::Id::Genre));
+    }
+
+    #[test]
+    fn media_sources() {
+        let sources = [
+            (b"ss".as_slice(), Some(0)),
+            (b"mixrbv", Some(0)),
+            (b"mixrbv1", Some(0)),
+            (b"mixrbv2", Some(0)),
+            (b"sstitle", Some(1)),
+            (b"box-2D", Some(2)),
+            (b"box-3D", Some(2)),
+            (b"wheel", Some(3)),
+            (b"wheel-hd", Some(3)),
+            (b"marquee", Some(3)),
+            (b"video", Some(4)),
+            (b"", None),
+            (b"other", None),
+        ];
+        for (source, expected) in sources {
+            assert_eq!(media_index(source), expected, "{source:?}");
+        }
+    }
+
+    #[test]
+    fn supported_platforms() {
+        assert!(supports_platform(true, b"arcade", true, false, false));
+        assert!(supports_platform(true, b"neogeo", false, true, false));
+        assert!(supports_platform(true, b"lcd", false, false, true));
+        assert!(!supports_platform(true, b"teknoparrot", true, true, true));
+        assert!(!supports_platform(false, b"arcade", true, true, true));
+        assert!(!supports_platform(true, b"nes", false, false, false));
     }
 }

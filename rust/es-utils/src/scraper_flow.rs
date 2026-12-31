@@ -86,6 +86,47 @@ pub fn search_handle_step(
     }
 }
 
+/// What to do once the search of a game is done. 0: accept the result, 1: resolve its medias, 2: no result.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
+pub enum SearchResultStep {
+    Accept,
+    Resolve,
+    Done,
+}
+
+/// The next step after a search handle finished, according to its results.
+pub fn search_result_step(result_count: usize, has_media: bool) -> SearchResultStep {
+    if result_count == 0 {
+        SearchResultStep::Done
+    } else if has_media {
+        SearchResultStep::Resolve
+    } else {
+        SearchResultStep::Accept
+    }
+}
+
+/// Whether a token issued at `issued` is still usable at `now`: thirty minutes.
+pub fn token_fresh(now: i64, issued: i64) -> bool {
+    now - issued < 1800
+}
+
+/// What to do when the credentials of a scraper are missing. A manual scrape shows nothing and goes on.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
+pub enum MissingCredentials {
+    Refuse,
+    Ignore,
+}
+
+pub fn missing_credentials(is_manual: bool) -> MissingCredentials {
+    if is_manual {
+        MissingCredentials::Ignore
+    } else {
+        MissingCredentials::Refuse
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -179,5 +220,19 @@ mod tests {
             search_handle_step(false, false, 1, 1, false),
             SearchHandleStep::Fail
         );
+    }
+
+    #[test]
+    fn results_and_tokens() {
+        assert_eq!(search_result_step(0, false), SearchResultStep::Done);
+        assert_eq!(search_result_step(0, true), SearchResultStep::Done);
+        assert_eq!(search_result_step(2, true), SearchResultStep::Resolve);
+        assert_eq!(search_result_step(1, false), SearchResultStep::Accept);
+        assert!(token_fresh(100, 100));
+        assert!(token_fresh(1799, 0));
+        assert!(!token_fresh(1800, 0));
+        assert!(token_fresh(10, 20));
+        assert_eq!(missing_credentials(false), MissingCredentials::Refuse);
+        assert_eq!(missing_credentials(true), MissingCredentials::Ignore);
     }
 }

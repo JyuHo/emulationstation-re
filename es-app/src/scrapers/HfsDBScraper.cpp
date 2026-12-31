@@ -50,7 +50,7 @@ namespace
 
 bool HfsDBScraper::ensureToken()
 {
-	if (!mToken.empty() && Utils::Time::DateTime::now().elapsedSecondsSince(mTokenDate) < 1800)   // make Token expire after 30mn
+	if (!mToken.empty() && es_scraper_token_fresh(Utils::Time::DateTime::now().getTime(), mTokenDate.getTime()))   // make Token expire after 30mn
 		return true;
 
 	mToken = "";
@@ -79,7 +79,7 @@ void HfsDBScraper::generateRequests(const ScraperSearchParams& params, std::queu
 {
 	if (!ensureToken())
 	{
-		if (!params.isManualScrape)
+		if (es_scraper_missing_credentials(params.isManualScrape) == EsScraperMissingCredentials::Refuse)
 			throw std::runtime_error(_("INVALID CREDENTIALS"));
 
 		return;

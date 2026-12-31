@@ -11,6 +11,11 @@ fn url_encode(value: &[u8]) -> Vec<u8> {
     out
 }
 
+/// Whether the PC and Moonlight systems can be scraped by Steam.
+pub fn supports_platform(has_pc: bool, has_moonlight: bool) -> bool {
+    has_pc || has_moonlight
+}
+
 /// Whether a file with this extension can name a Steam app.
 pub fn is_launcher(extension: &[u8]) -> bool {
     let extension = crate::case::lower(extension);
@@ -101,8 +106,10 @@ pub const REQUEST_OPTIONS: RequestOptions = RequestOptions {
     accept_compressed: true,
 };
 
+use crate::genre::Genres;
 use crate::json::Json;
 use crate::json_view::View;
+use crate::metadata::{without_spaces, Id};
 use crate::text::{find, remove_parenthesis, replace, trim};
 
 fn parse_id(text: &[u8]) -> u32 {
@@ -235,8 +242,8 @@ pub struct ResultGame<'a> {
 pub fn result_fields(
     game: &ResultGame,
     scrape_ratings: bool,
-) -> Vec<(crate::metadata::Id, Vec<u8>)> {
-    use crate::metadata::Id;
+    genres: Option<&Genres>,
+) -> Vec<(Id, Vec<u8>)> {
     let rating = if scrape_ratings && game.rating >= 0.0 {
         format!("{:.6}", game.rating).into_bytes()
     } else {
@@ -255,6 +262,18 @@ pub fn result_fields(
     }
     if !game.genre.is_empty() {
         fields.push((Id::Genre, game.genre.to_vec()));
+        if let Some(genres) = genres {
+            let ids = genres.find_all(without_spaces(game.genre));
+            if !ids.is_empty() {
+                let value = ids
+                    .iter()
+                    .map(i32::to_string)
+                    .collect::<Vec<_>>()
+                    .join(",")
+                    .into_bytes();
+                fields.push((Id::GenreIds, value));
+            }
+        }
     }
     fields
 }
@@ -324,6 +343,12 @@ pub fn artwork_urls(
     found
 }
 
+/// Whether the answer describes the games from a dependency: a search by name is answered by the store
+/// with app ids, then a second request describes them.
+pub fn uses_items_dependency(title: &[u8]) -> bool {
+    !title.is_empty()
+}
+
 /// The apps of the answer to a search
 pub fn search(json: &[u8], title: &[u8], keeps_others: bool, count: usize) -> Vec<u32> {
     let Ok(json) = Json::parse(json) else {
@@ -335,6 +360,21 @@ pub fn search(json: &[u8], title: &[u8], keeps_others: bool, count: usize) -> Ve
         (item.get("type").text() == b"app").then_some((is_same, id))
     });
     choose(apps.collect(), keeps_others, count)
+}
+
+/// The ids of a search answer and the request that describes them, when it found any.
+pub fn search_dependencies(
+    response: &[u8],
+    title: &[u8],
+    is_manual: bool,
+    locale: &[u8],
+) -> (Vec<u32>, Option<Vec<u8>>) {
+    if title.is_empty() {
+        return (Vec::new(), None);
+    }
+    let ids = search(response, title, is_manual, search_count(is_manual));
+    let url = (!ids.is_empty()).then(|| items_url(&ids, locale));
+    (ids, url)
 }
 
 /// The question that asks the store to describe these apps
@@ -407,7 +447,7 @@ mod tests {
             players: b"1-4",
             rating: 0.85,
         };
-        let fields = result_fields(&game, true);
+        let fields = result_fields(&game, true, None);
         let ids: Vec<_> = fields.iter().map(|(id, _)| *id).collect();
         assert_eq!(
             ids,
@@ -429,17 +469,18 @@ mod tests {
             rating: -1.0,
             ..game
         };
-        let fields = result_fields(&unknown, true);
+        let fields = result_fields(&unknown, true, None);
         assert_eq!(fields.len(), 6);
         assert_eq!(fields[5].1, b"-1");
-        assert_eq!(result_fields(&unknown, true)[5].1, b"-1");
+        assert_eq!(result_fields(&unknown, true, None)[5].1, b"-1");
         assert_eq!(
             result_fields(
                 &ResultGame {
                     rating: 0.5,
                     ..game
                 },
-                false
+                false,
+                None
             )[5]
             .1,
             b"-1"
@@ -526,11 +567,79 @@ mod tests {
     }
 
     #[test]
+    fn genres_in_results_follow_the_genre_file() {
+        let file = std::env::temp_dir().join(format!("es-steam-genre-{}", std::process::id()));
+        std::fs::write(
+            &file,
+            "<genres><genre><id>1</id><nom_en>Action</nom_en></genre><genre><id>3</id><nom_en>Shooter</nom_en><parent>1</parent></genre></genres>",
+        )
+        .unwrap();
+        let genres = Genres::read(&file).unwrap();
+        std::fs::remove_file(&file).unwrap();
+        let game = ResultGame {
+            name: b"N",
+            description: b"D",
+            developer: b"Dev",
+            publisher: b"Pub",
+            genre: b"Action",
+            release_date: b"20200101T000000",
+            players: b"1",
+            rating: 0.5,
+        };
+        let fields = result_fields(&game, true, Some(&genres));
+        assert_eq!(fields.last().unwrap().0, Id::GenreIds);
+        assert_eq!(fields.last().unwrap().1, b"1");
+        let unknown = ResultGame {
+            genre: b"Unknown",
+            ..game
+        };
+        let fields = result_fields(&unknown, true, Some(&genres));
+        assert!(!fields.iter().any(|(id, _)| *id == Id::GenreIds));
+        let no_file = ResultGame {
+            genre: b"Action",
+            ..game
+        };
+        let fields = result_fields(&no_file, true, None);
+        assert!(!fields.iter().any(|(id, _)| *id == Id::GenreIds));
+    }
+
+    #[test]
+    fn search_dependencies_of_a_title() {
+        let json = br#"{"items":[{"id":620,"name":"Portal 2","type":"app"}]}"#;
+        let (ids, url) = search_dependencies(json, b"Portal 2", false, b"fr_FR");
+        assert_eq!(ids, [620]);
+        let url = url.unwrap();
+        assert!(String::from_utf8_lossy(&url).contains("french"));
+        let (ids, url) = search_dependencies(json, b"Nothing", false, b"fr_FR");
+        assert!(ids.is_empty());
+        assert_eq!(url, None);
+        let (ids, url) = search_dependencies(json, b"", false, b"fr_FR");
+        assert!(ids.is_empty());
+        assert_eq!(url, None);
+        let (ids, url) = search_dependencies(json, b"Portal 2", true, b"en_US");
+        assert_eq!(ids, [620]);
+        assert!(url.is_some());
+    }
+
+    #[test]
     fn automatic_search_count() {
         let json = br#"{"items":[{"id":1,"name":"Game","type":"app"},{"id":2,"name":"Other","type":"app"}]}"#;
         let one = search_auto(json, b"Game", false);
         assert_eq!(one, [1]);
         let manual = search_auto(json, b"Game", true);
         assert_eq!(manual, [1, 2]);
+    }
+
+    #[test]
+    fn items_answer_depends_on_the_search_title() {
+        assert!(!uses_items_dependency(b""));
+        assert!(uses_items_dependency(b"Portal 2"));
+    }
+
+    #[test]
+    fn supported_platforms() {
+        assert!(supports_platform(true, false));
+        assert!(supports_platform(false, true));
+        assert!(!supports_platform(false, false));
     }
 }

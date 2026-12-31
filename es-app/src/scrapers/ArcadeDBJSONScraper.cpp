@@ -1,5 +1,6 @@
 #include "scrapers/ArcadeDBData.h"
 #include "scrapers/ArcadeDBJSONScraper.h"
+#include "scrapers/ScraperDate.h"
 
 // ArcadeDB scraper: queries arcadeitalia.net for MAME entries and converts the JSON payload into
 // scraper results. Only the fields present in the response are filled: title or short title,
@@ -35,28 +36,19 @@ void ArcadeDBScraper::generateRequests(const ScraperSearchParams& params,
 }
 bool ArcadeDBScraper::isSupportedPlatform(SystemData* system)
 {
-	if (system && system->getName() == "teknoparrot")
+	if (!system)
 		return false;
 
-	return system && (system->hasPlatformId(PlatformIds::ARCADE) || system->hasPlatformId(PlatformIds::NEOGEO) || system->hasPlatformId(PlatformIds::LCD_GAMES));
-}
-
-const std::set<Scraper::ScraperMediaSource>& ArcadeDBScraper::getSupportedMedias()
-{
-	static std::set<ScraperMediaSource> mdds = {
-		ScraperMediaSource::Screenshot,
-		ScraperMediaSource::Box2d,
-		ScraperMediaSource::Marquee,
-		ScraperMediaSource::TitleShot,
-		ScraperMediaSource::Video,
-		ScraperMediaSource::ShortTitle
-	};
-
-	return mdds;
+	return es_arcade_db_supports_platform(true, Utils::RustText::view(system->getName()), system->hasPlatformId(PlatformIds::ARCADE), system->hasPlatformId(PlatformIds::NEOGEO), system->hasPlatformId(PlatformIds::LCD_GAMES));
 }
 
 namespace
 {
+	void addField(void* out, uint8_t id, EsText value) noexcept
+	{
+		static_cast<ScraperSearchResult*>(out)->mdl.set(static_cast<MetaDataId>(id), text(value));
+	}
+
 	void addArcadeDbMedia(void* out, uint8_t id, EsText url, EsText format) noexcept
 	{
 		ScraperSearchResult& result = *static_cast<ScraperSearchResult*>(out);
@@ -65,24 +57,6 @@ namespace
 
 	void processGame(const ArcadeDB::Game& game, std::vector<ScraperSearchResult>& results)
 	{
-		ScraperSearchResult result("ArcadeDB");
-		result.mdl.set(MetaDataId::Name, game.name);
-		result.mdl.set(MetaDataId::Desc, game.description);
-		if (!game.year.empty())
-			result.mdl.set(MetaDataId::ReleaseDate, Utils::Time::DateTime(Utils::Time::stringToTime(game.year, "%Y")));
-
-		result.mdl.set(MetaDataId::Developer, game.manufacturer);
-		result.mdl.set(MetaDataId::Publisher, game.manufacturer);
-		if (!game.genre.empty())
-		{
-			result.mdl.set(MetaDataId::Genre, game.genre);
-			Genres::convertGenreToGenreIds(&result.mdl);
-		}
-
-		result.mdl.set(MetaDataId::Players, game.players);
-		result.mdl.set(MetaDataId::Rating, "-1");
-
-		// Process medias
 		auto settings = Settings::getInstance();
 		const std::string imageSource = settings->getString("ScrapperImageSrc");
 		const EsArcadeDbMediaSettings choices = {
@@ -92,11 +66,20 @@ namespace
 			settings->getBool("ScrapeTitleShot"),
 			settings->getBool("ScrapeVideos"),
 		};
-		EsText medias[5];
-		for (size_t i = 0; i < 5; ++i)
-			medias[i] = view(game.medias[i]);
-		es_arcade_db_result_media(medias, 5, &choices, &result, addArcadeDbMedia);
 
+		EsArcadeDbGame values{};
+		values.name = view(game.name);
+		values.description = view(game.description);
+		values.year = view(game.year);
+		values.manufacturer = view(game.manufacturer);
+		values.genre = view(game.genre);
+		values.players = view(game.players);
+		for (size_t i = 0; i < game.medias.size(); ++i)
+			values.medias[i] = view(game.medias[i]);
+
+		ScraperSearchResult result("ArcadeDB");
+		const EsScraperDateHost dateHost = scraperDateHost();
+		es_arcade_db_result(&values, &choices, Genres::names(), &dateHost, &result, addField, addArcadeDbMedia);
 		results.push_back(result);
 	}
 }   // namespace

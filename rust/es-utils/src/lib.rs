@@ -217,6 +217,7 @@ pub mod scraper;
 pub mod scraper_flow;
 pub mod scraper_key_format;
 pub mod scraper_requests;
+pub mod scraper_result;
 pub mod scraper_search;
 pub mod screen_keyboard;
 pub mod screen_scraper;

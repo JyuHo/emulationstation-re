@@ -5,7 +5,6 @@
 
 #include <algorithm>
 #include <iterator>
-#include <map>
 
 using Utils::RustText::append;
 using Utils::RustText::text;
@@ -41,21 +40,15 @@ HfsDB::Answer HfsDB::checkGames(const std::string& json, std::string& error)
 	return static_cast<Answer>(es_hfs_db_check(view(json), &error, append));
 }
 
-std::vector<HfsDB::Game> HfsDB::parseGames(const std::string& json, const std::string& language)
+std::vector<HfsDB::Game> HfsDB::parseGames(const std::string& json, const std::string& language, bool stopAfterFirst)
 {
 	std::vector<Game> games;
-	es_hfs_db_games(view(json), view(language), &games, addGame);
+	es_hfs_db_games(view(json), view(language), stopAfterFirst, &games, addGame);
 	return games;
 }
 
 std::string HfsDB::findMedia(const Game& game, const std::string& scrapeSource)
 {
-	static const std::map<std::string, Media> sources = {
-		{ "ss", Media::Screenshot }, { "mixrbv", Media::Screenshot }, { "mixrbv1", Media::Screenshot }, { "mixrbv2", Media::Screenshot },
-		{ "sstitle", Media::TitleShot }, { "box-2D", Media::Box2d }, { "box-3D", Media::Box3d }, { "wheel", Media::Logo }, { "wheel-hd", Media::Logo },
-		{ "marquee", Media::Marquee }, { "video", Media::Video }, { "manual", Media::Manual }, { "fanart", Media::FanArt }, { "box-2D-back", Media::BoxBack }
-	};
-
-	auto it = sources.find(scrapeSource);
-	return it == sources.cend() ? "" : game.medias[static_cast<size_t>(it->second)];
+	const int32_t index = es_hfs_db_media_index(view(scrapeSource));
+	return index < 0 ? "" : game.medias[static_cast<size_t>(index)];
 }

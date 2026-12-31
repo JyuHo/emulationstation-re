@@ -3,6 +3,48 @@
 use crate::metadata::Id;
 use crate::settings_page::{raw, tr, Label};
 
+/// A scraper, in the order of `Scraper::getScraperKind`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
+pub enum Kind {
+    ScreenScraper,
+    GamesDb,
+    HfsDb,
+    Igdb,
+    ArcadeDb,
+    Steam,
+    SteamGridDb,
+}
+
+/// The medias that a scraper supports, in the order of `std::set<ScraperMediaSource>`.
+pub fn supported(kind: Kind) -> &'static [Media] {
+    use Media::*;
+    match kind {
+        Kind::ScreenScraper => &[
+            Screenshot, Video, Marquee, Box2d, Box3d, FanArt, TitleShot, Map, Manual, Wheel, Mix,
+            BoxBack, PadToKey, Ratings, Bezel, Region, WheelHd,
+        ],
+        Kind::GamesDb => &[Screenshot, Box2d, FanArt, TitleShot, Wheel],
+        Kind::HfsDb => &[
+            Screenshot, Video, Marquee, Box2d, Box3d, FanArt, TitleShot, Manual, Wheel, BoxBack,
+        ],
+        Kind::Igdb => &[Screenshot, Box2d, FanArt],
+        Kind::ArcadeDb => &[Screenshot, Video, Marquee, Box2d, TitleShot, ShortTitle],
+        Kind::Steam => &[Screenshot, Video, Box2d, FanArt, Wheel, Ratings],
+        Kind::SteamGridDb => &[Box2d, FanArt, Wheel],
+    }
+}
+
+/// Whether a scraper supports this media.
+pub fn supports(kind: Kind, media: Media) -> bool {
+    supported(kind).contains(&media)
+}
+
+/// The bit mask of the medias of a scraper: one bit for each `Media`.
+pub fn media_set_of(kind: Kind) -> u32 {
+    set(supported(kind))
+}
+
 /// What a site has, as a set: the places are the numbers of `Scraper::ScraperMediaSource`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u8)]
@@ -265,6 +307,15 @@ pub fn any_media(
     })
 }
 
+/// The scraper to use: the requested one when it is not empty, else the configured one.
+pub fn resolve_name<'a>(requested: &'a [u8], configured: &'a [u8]) -> &'a [u8] {
+    if requested.is_empty() {
+        configured
+    } else {
+        requested
+    }
+}
+
 /// Something to type for an account. The site does not work without the first one.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Field {
@@ -419,5 +470,119 @@ mod tests {
             |_, is_source| is_source,
             |id| id == Id::Marquee
         ));
+    }
+
+    #[test]
+    fn supported_medias_of_each_scraper() {
+        assert_eq!(
+            supported(Kind::ScreenScraper),
+            [
+                Media::Screenshot,
+                Media::Video,
+                Media::Marquee,
+                Media::Box2d,
+                Media::Box3d,
+                Media::FanArt,
+                Media::TitleShot,
+                Media::Map,
+                Media::Manual,
+                Media::Wheel,
+                Media::Mix,
+                Media::BoxBack,
+                Media::PadToKey,
+                Media::Ratings,
+                Media::Bezel,
+                Media::Region,
+                Media::WheelHd,
+            ]
+        );
+        assert_eq!(
+            supported(Kind::GamesDb),
+            [
+                Media::Screenshot,
+                Media::Box2d,
+                Media::FanArt,
+                Media::TitleShot,
+                Media::Wheel
+            ]
+        );
+        assert_eq!(
+            supported(Kind::HfsDb),
+            [
+                Media::Screenshot,
+                Media::Video,
+                Media::Marquee,
+                Media::Box2d,
+                Media::Box3d,
+                Media::FanArt,
+                Media::TitleShot,
+                Media::Manual,
+                Media::Wheel,
+                Media::BoxBack,
+            ]
+        );
+        assert_eq!(
+            supported(Kind::Igdb),
+            [Media::Screenshot, Media::Box2d, Media::FanArt]
+        );
+        assert_eq!(
+            supported(Kind::ArcadeDb),
+            [
+                Media::Screenshot,
+                Media::Video,
+                Media::Marquee,
+                Media::Box2d,
+                Media::TitleShot,
+                Media::ShortTitle,
+            ]
+        );
+        assert_eq!(
+            supported(Kind::Steam),
+            [
+                Media::Screenshot,
+                Media::Video,
+                Media::Box2d,
+                Media::FanArt,
+                Media::Wheel,
+                Media::Ratings,
+            ]
+        );
+        assert_eq!(
+            supported(Kind::SteamGridDb),
+            [Media::Box2d, Media::FanArt, Media::Wheel]
+        );
+        assert!(supports(Kind::Steam, Media::Screenshot));
+        assert!(!supports(Kind::Steam, Media::Manual));
+        assert_eq!(media_set_of(Kind::Igdb), (1 << 1) | (1 << 4) | (1 << 6));
+        let full = [
+            Media::Screenshot,
+            Media::Video,
+            Media::Marquee,
+            Media::Box2d,
+            Media::Box3d,
+            Media::FanArt,
+            Media::TitleShot,
+            Media::Map,
+            Media::Manual,
+            Media::Wheel,
+            Media::Mix,
+            Media::BoxBack,
+            Media::PadToKey,
+            Media::Ratings,
+            Media::Bezel,
+            Media::Region,
+            Media::WheelHd,
+        ];
+        let expected = full
+            .iter()
+            .fold(0, |mask, media| mask | (1 << *media as u32));
+        assert_eq!(media_set_of(Kind::ScreenScraper), expected);
+    }
+
+    #[test]
+    fn the_configured_scraper_is_the_fallback() {
+        assert_eq!(resolve_name(b"Steam", b"IGDB"), b"Steam");
+        assert_eq!(resolve_name(b"", b"IGDB"), b"IGDB");
+        assert_eq!(resolve_name(b"", b""), b"");
     }
 }

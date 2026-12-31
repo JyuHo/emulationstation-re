@@ -6,20 +6,6 @@
 #include "scrapers/SteamScraperCommon.h"
 #include "es_rust.h"
 
-const std::set<Scraper::ScraperMediaSource>& SteamScraper::getSupportedMedias()
-{
-	static const std::set<ScraperMediaSource> medias = {
-		ScraperMediaSource::Screenshot,
-		ScraperMediaSource::Box2d,
-		ScraperMediaSource::Wheel,
-		ScraperMediaSource::FanArt,
-		ScraperMediaSource::Video,
-		ScraperMediaSource::Ratings
-	};
-
-	return medias;
-}
-
 bool SteamScraper::isSupportedPlatform(SystemData* system)
 {
 	return SteamScraperCommon::isSupportedPlatform(system);

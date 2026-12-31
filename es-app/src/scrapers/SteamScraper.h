@@ -14,8 +14,10 @@ class SteamScraper : public Scraper
 	    std::vector<ScraperSearchResult>& results) override;
 
 	bool isSupportedPlatform(SystemData* system) override;
-
-	const std::set<ScraperMediaSource>& getSupportedMedias() override;
+	EsScraperKind getScraperKind() const override
+	{
+		return EsScraperKind::Steam;
+	}
 };
 
 #endif   // ES_APP_SCRAPERS_STEAM_SCRAPER_H

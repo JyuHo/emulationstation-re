@@ -12,9 +12,6 @@ namespace HfsDBDetail
 {
 	void processGame(const HfsDB::Game& game, std::vector<ScraperSearchResult>& results, bool arcadeGame);
 
-	// Image, thumbnail, logo, title shot, video, manual, fan art and box back, when the settings
-	// enable them and the game has the media.
-	void applyMediaUrls(const HfsDB::Game& game, ScraperSearchResult& result);
 }   // namespace HfsDBDetail
 
 #endif   // ES_APP_SCRAPERS_HFSDB_INTERNAL_H

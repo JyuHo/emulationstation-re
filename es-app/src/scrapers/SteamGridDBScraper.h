@@ -18,8 +18,10 @@ class SteamGridDBScraper : public Scraper
 	    std::vector<ScraperSearchResult>& results) override;
 
 	bool isSupportedPlatform(SystemData* system) override;
-
-	const std::set<ScraperMediaSource>& getSupportedMedias() override;
+	EsScraperKind getScraperKind() const override
+	{
+		return EsScraperKind::SteamGridDb;
+	}
 };
 
 // Finds the game, by its app id or by name, then its pictures.

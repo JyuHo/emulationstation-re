@@ -3,8 +3,8 @@
 use crate::text::Texts;
 use crate::text::{sink, Append, Text};
 use es_utils::igdb::{
-    check, games, result_fields, result_media, search_queries, token, token_request, Problem,
-    API_URL, TOKEN_URL,
+    check, games, request_headers, result_fields, result_media, search_queries, token,
+    token_headers, token_request, Problem, API_URL, TOKEN_URL,
 };
 use std::ffi::c_void;
 
@@ -173,5 +173,39 @@ pub unsafe extern "C" fn es_igdb_search_queries(
     for query in search_queries(name_override, stem, &platforms) {
         // SAFETY: guaranteed by the caller; `add` copies the text
         unsafe { add(out, query[..].into()) }
+    }
+}
+
+/// Gives the headers of the request for a token.
+///
+/// # Safety
+/// `add` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_igdb_token_headers(
+    out: *mut c_void,
+    add: unsafe extern "C" fn(*mut c_void, Text),
+) {
+    for header in token_headers() {
+        // SAFETY: guaranteed by the caller; `add` copies the text
+        unsafe { add(out, header.into()) }
+    }
+}
+
+/// Gives the headers of a request for games.
+///
+/// # Safety
+/// The texts are valid, and `add` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_igdb_request_headers(
+    client_id: Text,
+    token: Text,
+    out: *mut c_void,
+    add: unsafe extern "C" fn(*mut c_void, Text),
+) {
+    // SAFETY: guaranteed by the caller
+    let (client_id, token) = unsafe { (client_id.get(), token.get()) };
+    for header in request_headers(client_id, token) {
+        // SAFETY: guaranteed by the caller; `add` copies the text
+        unsafe { add(out, header[..].into()) }
     }
 }

@@ -17,7 +17,10 @@ public:
 		return 4;
 	}
 
-	const std::set<ScraperMediaSource>& getSupportedMedias() override;
+	EsScraperKind getScraperKind() const override
+	{
+		return EsScraperKind::ArcadeDb;
+	}
 };
 
 class ArcadeDBJSONRequest : public ScraperHttpRequest
