@@ -157,13 +157,17 @@ void GuiRommDownload::update(int deltaTime)
 
 	delete this;   // joins the (finished) worker
 
-	if (success)
+	switch (es_romm_download_result(success, cancelled))
 	{
+	case EsRommDownloadResult::Ok:
 		Romm::onGameDownloaded(game);
-
 		if (onSuccess)
 			onSuccess();
-	}
-	else if (!cancelled)
+		break;
+	case EsRommDownloadResult::Error:
 		window->pushGui(new GuiMsgBox(window, error, _("OK"), nullptr, ICON_ERROR));
+		break;
+	default:
+		break;
+	}
 }

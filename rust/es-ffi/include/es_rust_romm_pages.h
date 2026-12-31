@@ -35,6 +35,30 @@ extern "C"
 		bool isOn;
 	};
 	void es_romm_switches_with_state(EsTexts keys, const EsRommState* states, size_t count, bool wanted, void* out, void (*add)(void* out, EsText key));
+	struct EsRommPairingPlacement
+	{
+		float width;
+		float height;
+		float x;
+		float y;
+	};
+	struct EsRommPairingRows
+	{
+		float row0;
+		float row2;
+		float row3;
+	};
+	enum class EsRommDownloadResult : uint8_t
+	{
+		Ok,
+		Cancelled,
+		Error,
+	};
+	EsRommPairingPlacement es_romm_pairing_placement(float screenWidth, float screenHeight, bool isSmall);
+	EsRommPairingRows es_romm_pairing_rows(float sizeHeight, float titleFontHeight, float messageFontHeight, float buttonsHeight);
+	EsRommDownloadResult es_romm_download_result(bool success, bool cancelled);
+	bool es_romm_should_clear_token(EsText token, EsText pairedUrl, EsText baseUrl);
+
 }
 
 #endif   // ES_RUST_ROMM_PAGES_H

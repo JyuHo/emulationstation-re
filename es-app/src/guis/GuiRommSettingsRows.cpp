@@ -59,7 +59,8 @@ void GuiRommSettings::addAddress()
 
 		// A token belongs to the server that issued it: a token left for another address is dropped.
 		const RommConfig after = RommConfig::load();
-		if (!after.token.empty() && !after.isPaired())
+		const std::string base = after.baseUrl();
+		if (es_romm_should_clear_token(view(after.token), view(after.pairedUrl), view(base)))
 			RommConfig::clearCredentials(true);
 
 		mAccount->setText(rommAccountText(RommConfig::load()));

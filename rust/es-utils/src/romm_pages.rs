@@ -248,6 +248,82 @@ pub fn switches_with_state(keys: &[&[u8]], states: &[(&[u8], bool)], wanted: boo
     result.into_iter().collect()
 }
 
+/// Where the pairing window is on the screen.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[repr(C)]
+pub struct PairingPlacement {
+    pub width: f32,
+    pub height: f32,
+    pub x: f32,
+    pub y: f32,
+}
+
+pub fn pairing_placement(
+    screen_width: f32,
+    screen_height: f32,
+    is_small: bool,
+) -> PairingPlacement {
+    let (width, height) = if is_small {
+        (screen_width * 0.95, screen_height * 0.95)
+    } else {
+        (screen_width * 0.60, screen_height * 0.85)
+    };
+    PairingPlacement {
+        width,
+        height,
+        x: (screen_width - width) / 2.0,
+        y: (screen_height - height) / 2.0,
+    }
+}
+
+/// The heights of the rows of the pairing window.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[repr(C)]
+pub struct PairingRows {
+    pub row0: f32,
+    pub row2: f32,
+    pub row3: f32,
+}
+
+pub fn pairing_rows(
+    size_height: f32,
+    title_font_height: f32,
+    message_font_height: f32,
+    buttons_height: f32,
+) -> PairingRows {
+    let title = title_font_height * 1.5;
+    let message = message_font_height * 4.4;
+    PairingRows {
+        row0: title / size_height,
+        row2: message / size_height,
+        row3: buttons_height / size_height,
+    }
+}
+
+/// What is done once a download ends.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
+pub enum DownloadResult {
+    Ok,
+    Cancelled,
+    Error,
+}
+
+pub fn download_result(success: bool, cancelled: bool) -> DownloadResult {
+    if success {
+        DownloadResult::Ok
+    } else if cancelled {
+        DownloadResult::Cancelled
+    } else {
+        DownloadResult::Error
+    }
+}
+
+/// Whether a token left for another server has to be removed.
+pub fn should_clear_token(token: &[u8], paired_url: &[u8], base_url: &[u8]) -> bool {
+    !token.is_empty() && !crate::romm_config::is_paired(token, paired_url, base_url)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -396,5 +472,25 @@ mod tests {
         assert!(media_should_follow(true, true));
         assert!(!media_should_follow(false, true));
         assert!(!media_should_follow(true, false));
+    }
+    #[test]
+    fn romm_pairing_and_download_rules() {
+        let normal = pairing_placement(1920.0, 1080.0, false);
+        assert_eq!((normal.width, normal.height), (1152.0, 918.0));
+        assert_eq!((normal.x, normal.y), (384.0, 81.0));
+        let small = pairing_placement(800.0, 480.0, true);
+        assert_eq!((small.width, small.height), (760.0, 456.0));
+        assert_eq!((small.x, small.y), (20.0, 12.0));
+        let rows = pairing_rows(900.0, 20.0, 10.0, 50.0);
+        assert_eq!(rows.row0, 30.0 / 900.0);
+        assert_eq!(rows.row2, 44.0 / 900.0);
+        assert_eq!(rows.row3, 50.0 / 900.0);
+        assert_eq!(download_result(true, true), DownloadResult::Ok);
+        assert_eq!(download_result(true, false), DownloadResult::Ok);
+        assert_eq!(download_result(false, true), DownloadResult::Cancelled);
+        assert_eq!(download_result(false, false), DownloadResult::Error);
+        assert!(should_clear_token(b"token", b"https://a", b"https://b"));
+        assert!(!should_clear_token(b"token", b"https://a", b"https://a"));
+        assert!(!should_clear_token(b"", b"https://a", b"https://b"));
     }
 }

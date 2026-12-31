@@ -263,3 +263,50 @@ pub unsafe extern "C" fn es_romm_switches_with_state(
         unsafe { add(out, Text::from(key.as_slice())) }
     }
 }
+
+/// Where the pairing window is on the screen.
+#[no_mangle]
+pub extern "C" fn es_romm_pairing_placement(
+    screen_width: f32,
+    screen_height: f32,
+    is_small: bool,
+) -> page::PairingPlacement {
+    page::pairing_placement(screen_width, screen_height, is_small)
+}
+
+/// The heights of the rows of the pairing window.
+#[no_mangle]
+pub extern "C" fn es_romm_pairing_rows(
+    size_height: f32,
+    title_font_height: f32,
+    message_font_height: f32,
+    buttons_height: f32,
+) -> page::PairingRows {
+    page::pairing_rows(
+        size_height,
+        title_font_height,
+        message_font_height,
+        buttons_height,
+    )
+}
+
+/// What is done once a download ends.
+#[no_mangle]
+pub extern "C" fn es_romm_download_result(success: bool, cancelled: bool) -> page::DownloadResult {
+    page::download_result(success, cancelled)
+}
+
+/// Whether a token left for another server has to be removed.
+///
+/// # Safety
+/// The texts are valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_romm_should_clear_token(
+    token: Text,
+    paired_url: Text,
+    base_url: Text,
+) -> bool {
+    // SAFETY: guaranteed by the caller
+    let (token, paired_url, base_url) = unsafe { (token.get(), paired_url.get(), base_url.get()) };
+    page::should_clear_token(token, paired_url, base_url)
+}

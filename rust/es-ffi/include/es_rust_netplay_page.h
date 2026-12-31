@@ -38,6 +38,25 @@ extern "C"
 
 	// The row to select after the list is filled again. `selected` is SIZE_MAX for a group or nothing
 	size_t es_netplay_cursor_after(const size_t* shown, size_t count, size_t selected);
+	// The page itself (es-utils/src/netplay_page.rs)
+	struct EsNetplayPlacement
+	{
+		float width;
+		float height;
+		float x;
+		float y;
+	};
+	struct EsNetplayRows
+	{
+		float row0;
+		float row2;
+		float headerTitle;
+		float headerSpace;
+		float headerSubtitle;
+	};
+	EsNetplayPlacement es_netplay_page_placement(float screenWidth, float screenHeight, bool fullScreen);
+	EsNetplayRows es_netplay_page_rows(float sizeHeight, float screenHeight, float titleHeight, float subtitleHeight, float buttonsHeight);
+
 }
 
 #endif   // ES_RUST_NETPLAY_PAGE_H

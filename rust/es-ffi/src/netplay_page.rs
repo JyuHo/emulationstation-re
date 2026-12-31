@@ -3,7 +3,9 @@
 use crate::settings_page::Label;
 use crate::text::Text;
 use es_utils::netplay_lobby::Found;
-use es_utils::netplay_page::{self as page, RelayChoice, RelayServer, SettingChange};
+use es_utils::netplay_page::{
+    self as page, Placement, RelayChoice, RelayServer, Rows, SettingChange,
+};
 use es_utils::theme_page::Shown;
 use std::ffi::c_void;
 
@@ -207,4 +209,32 @@ pub unsafe extern "C" fn es_netplay_cursor_after(
         unsafe { std::slice::from_raw_parts(shown, count) }
     };
     page::cursor_after(shown, selected)
+}
+
+/// Where the NetPlay page is on the screen.
+#[no_mangle]
+pub extern "C" fn es_netplay_page_placement(
+    screen_width: f32,
+    screen_height: f32,
+    full_screen: bool,
+) -> Placement {
+    page::placement(screen_width, screen_height, full_screen)
+}
+
+/// The heights of the rows and of the header of the NetPlay page.
+#[no_mangle]
+pub extern "C" fn es_netplay_page_rows(
+    size_height: f32,
+    screen_height: f32,
+    title_height: f32,
+    subtitle_height: f32,
+    buttons_height: f32,
+) -> Rows {
+    page::rows(
+        size_height,
+        screen_height,
+        title_height,
+        subtitle_height,
+        buttons_height,
+    )
 }
