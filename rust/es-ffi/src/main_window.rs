@@ -146,3 +146,26 @@ pub unsafe extern "C" fn es_gun_borders(
     };
     true
 }
+
+/// Whether ES keeps the X11 driver on KDE Wayland for the control center.
+///
+/// # Safety
+/// The texts are valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_main_prefer_x11(
+    has_video_driver: bool,
+    has_es_wayland: bool,
+    control_center: bool,
+    desktop: Text,
+    session: Text,
+) -> bool {
+    // SAFETY: guaranteed by the caller
+    let (desktop, session) = unsafe { (desktop.get(), session.get()) };
+    main_window::prefer_x11_on_kde(
+        has_video_driver,
+        has_es_wayland,
+        control_center,
+        desktop,
+        session,
+    )
+}

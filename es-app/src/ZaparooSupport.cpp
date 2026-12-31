@@ -9,6 +9,8 @@
 
 #include "ZaparooSupport.h"
 #include "HttpReq.h"
+#include "es_rust.h"
+#include "utils/RustText.h"
 #include "Log.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -45,7 +47,7 @@ bool Zaparoo::isZaparooEnabled(long defaultDelay)
 	if (req.wait())
 	{
 		std::string data = req.getContent();
-		mAvailable = (data.compare("OK") == 0);
+		mAvailable = es_zaparoo_health_answer(Utils::RustText::view(data));
 	}
 	else
 		mAvailable = false;
@@ -59,10 +61,13 @@ bool Zaparoo::writeZaparooCard(const std::string& name)
 	std::string uuid = Randomizer::generateUUID();
 	LOG(LogInfo) << "Zaparoo::writeZaparooCard -> " << uuid;
 
+	std::string body;
+	es_zaparoo_write_body(Utils::RustText::view(uuid), Utils::RustText::view(name), &body, Utils::RustText::append);
+
 	HttpReqOptions options;
 	options.customHeaders = { "Content-Type: application/json" };
-	options.dataToPost = "{\"jsonrpc\": \"2.0\",\"id\": \"" + uuid + "\",\"method\": \"readers.write\",\"params\": {\"text\": \"" + name + "\"}}";
-	
+	options.dataToPost = body;
+
 	HttpReq req("http://127.0.0.1:7497/api/v0.1", &options);
 	return req.wait();
 }

@@ -1,5 +1,7 @@
 #include "SaveStateConfigFile.h"
 #include "SystemData.h"
+#include "es_rust.h"
+#include "utils/RustText.h"
 #include "FileData.h"
 #include "utils/StringUtil.h"
 #include "utils/FileSystemUtil.h"
@@ -64,16 +66,8 @@ bool SaveStateConfigFile::isEnabled()
 
 bool SaveStateConfig::isActiveConfig(FileData* game)
 {
-	if (emulator.empty())
-		return true;
-
-	auto defaultEmulator = game->getEmulator();
-	auto defaultCore = game->getCore();
-
-	if (core.empty())
-		return emulator == defaultEmulator;
-
-	return emulator == defaultEmulator && core == defaultCore;
+	using Utils::RustText::view;
+	return es_save_state_active(view(emulator), view(core), view(game->getEmulator()), view(game->getCore()));
 }
 
 bool SaveStateConfig::equals(const std::shared_ptr<SaveStateConfig>& other)

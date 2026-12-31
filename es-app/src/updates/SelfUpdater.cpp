@@ -1,6 +1,8 @@
 #include "updates/SelfUpdater.h"
 
 #include "LocaleES.h"
+#include "es_rust.h"
+#include "utils/RustText.h"
 #include "Log.h"
 #include "updates/UpdateChannel.h"
 #include "utils/StringUtil.h"
@@ -57,27 +59,32 @@ std::string SelfUpdater::platform()
 	if (access(helperPath().c_str(), X_OK) != 0)
 		return "";
 
-	std::string command = helperPath();
-	command.append(" platform 2>/dev/null");
+	std::string command;
+	es_self_update_platform_command(Utils::RustText::view(helperPath()), &command, Utils::RustText::append);
+
+	std::string output;
+	run(command, [&output](const std::string& line)
+	    {
+		output += line;
+		output += '\n'; });
 
 	std::string result;
-	run(command, [&result](const std::string& line)
-	{
-		if (result.empty())
-			result = Utils::String::trim(line);
-	});
+	es_self_update_platform(Utils::RustText::view(output), &result, Utils::RustText::append);
 	return result;
 }
 
 bool SelfUpdater::canInstall(const std::string& platform)
 {
-	return !platform.empty() && platform != "not-packaged" && platform != "unsupported" && inPath("pkexec");
+	return es_self_update_can_install(Utils::RustText::view(platform), inPath("pkexec"));
 }
 
 SelfUpdater::Result SelfUpdater::install(const Progress& progress)
 {
+	std::string command;
+	es_self_update_install_command(Utils::RustText::view(helperPath()), Utils::RustText::view(selfupdate::channel()), &command, Utils::RustText::append);
+
 	std::string last;
-	int code = run("pkexec " + helperPath() + " install " + selfupdate::channel() + " 2>&1", [&](const std::string& line)
+	int code = run(command, [&](const std::string& line)
 	    {
 		last = line;
 		LOG(LogInfo) << "Updates: " << line;
@@ -85,7 +92,7 @@ SelfUpdater::Result SelfUpdater::install(const Progress& progress)
 			progress(line); });
 
 	// pkexec: 126 when the authorization was refused, 127 when it could not authenticate
-	if (code == 126 || code == 127)
+	if (es_self_update_unauthorized(code))
 		return Result(_("The update was not authorized"), code);
 
 	return Result(last, code);

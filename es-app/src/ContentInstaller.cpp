@@ -1,5 +1,7 @@
 #include "ContentInstaller.h"
 #include "catalog/CatalogInstaller.h"
+#include "es_rust.h"
+#include "utils/RustText.h"
 #include "bezels/TheBezelProject.h"
 #include "Window.h"
 #include "components/AsyncNotificationComponent.h"
@@ -76,25 +78,17 @@ void ContentInstaller::updateNotificationComponentTitle(bool incQueueSize)
 	if (incQueueSize)
 		mQueueSize++;
 
-	std::string cnt = " " + std::to_string(mCurrent) + "/" + std::to_string(mQueueSize);
-	mWndNotification->updateTitle(ICONINDEX + _("DOWNLOADING")+ cnt);
+	std::string cnt;
+	es_content_installer_counter(mCurrent, mQueueSize, &cnt, Utils::RustText::append);
+	mWndNotification->updateTitle(ICONINDEX + _("DOWNLOADING") + cnt);
 }
 
 void ContentInstaller::updateNotificationComponentContent(const std::string info)
 {
-	auto pos = info.find(">>>");
-	if (pos != std::string::npos)
+	int value = -1;
+	std::string text;
+	if (es_content_installer_progress(Utils::RustText::view(info), &value, &text, Utils::RustText::append))
 	{
-		std::string percent(info.substr(pos));
-		percent = Utils::String::replace(percent, ">", "");
-		percent = Utils::String::replace(percent, "%", "");
-		percent = Utils::String::replace(percent, " ", "");
-
-		int value = atoi(percent.c_str());
-
-		std::string text(info.substr(0, pos));
-		text = Utils::String::trim(text);
-
 		mWndNotification->updatePercent(value);
 		mWndNotification->updateText(text);
 	}

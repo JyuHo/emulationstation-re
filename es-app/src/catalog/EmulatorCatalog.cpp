@@ -7,6 +7,7 @@
 
 #include <list>
 #include <utility>
+#include <vector>
 
 #ifndef _WIN32
 #include <sys/utsname.h>
@@ -26,13 +27,7 @@ namespace catalog
 
 	std::string typeName(BuildType type)
 	{
-		switch (type)
-		{
-		case BuildType::AppImage: return "appimage";
-		case BuildType::Archive: return "archive";
-		case BuildType::Flatpak: return "flatpak";
-		}
-		return "";
+		return text(es_catalog_type_name(static_cast<int32_t>(type)));
 	}
 
 	std::string hostArchitecture()
@@ -44,11 +39,8 @@ namespace catalog
 		if (uname(&name) != 0)
 			return "";
 
-		std::string arch = name.machine;
-		if (arch == "arm64")
-			return "aarch64";
-		if (arch == "amd64")
-			return "x86_64";
+		std::string arch;
+		es_catalog_architecture(view(name.machine), &arch, Utils::RustText::append);
 		return arch;
 #endif
 	}
@@ -126,38 +118,58 @@ namespace catalog
 		return std::nullopt;
 	}
 
+	namespace
+	{
+		// The builds, as Rust reads them. The texts point into the strings of the emulator, which outlive the calls:
+		// the same layout as EsBuild, so no copy of the texts is made.
+		struct EsBuildsHolder
+		{
+			std::vector<EsBuild> items;
+
+			explicit EsBuildsHolder(const Emulator& emulator)
+			{
+				items.reserve(emulator.builds.size());
+				for (const Build& build : emulator.builds)
+					items.push_back({ static_cast<EsBuildKind>(static_cast<int>(build.type)), Utils::RustText::view(build.url), Utils::RustText::view(build.version), Utils::RustText::view(build.sha256),
+					    build.size, Utils::RustText::view(build.exec), Utils::RustText::view(build.portableMark), Utils::RustText::view(build.ref), Utils::RustText::view(build.remote) });
+			}
+
+			EsBuilds all() const
+			{
+				return { items.data(), items.size() };
+			}
+		};
+
+		// The states have the same order in the C++ enumeration and in Rust.
+		State stateOf(EsCatalogState state)
+		{
+			return static_cast<State>(static_cast<int>(state));
+		}
+	}   // namespace
+
 	const Build* preferredBuild(const Emulator& emulator, bool flatpakAvailable)
 	{
-		for (auto& b : emulator.builds)
-			if (b.type != BuildType::Flatpak || flatpakAvailable)
-				return &b;
-		return nullptr;
+		const EsBuildsHolder builds(emulator);
+		const int32_t index = es_catalog_preferred_build(builds.all(), flatpakAvailable);
+		return index >= 0 && static_cast<size_t>(index) < emulator.builds.size() ? &emulator.builds[index] : nullptr;
 	}
 
 	State emulatorState(const Emulator& emulator, const Installed& installed, bool flatpakAvailable, bool foundInPath)
 	{
-		auto it = installed.emulators.find(emulator.id);
-		if (it == installed.emulators.end())
-			return foundInPath ? State::System : State::Available;
-
-		// Flatpak updates its own applications
-		if (it->second.type == "flatpak")
-			return State::Installed;
-
-		auto build = preferredBuild(emulator, flatpakAvailable);
-		if (build && typeName(build->type) == it->second.type && build->version != it->second.version)
-			return State::UpdateAvailable;
-
-		return State::Installed;
+		const auto it = installed.emulators.find(emulator.id);
+		const bool hasInstalled = it != installed.emulators.end();
+		const std::string type = hasInstalled ? it->second.type : "";
+		const std::string version = hasInstalled ? it->second.version : "";
+		const EsBuildsHolder builds(emulator);
+		return stateOf(es_catalog_emulator_state(builds.all(), hasInstalled, view(type), view(version), flatpakAvailable, foundInPath));
 	}
 
 	State coreState(const Core& core, const Installed& installed, bool foundInSystem)
 	{
-		auto it = installed.cores.find(core.id);
-		if (it == installed.cores.end())
-			return foundInSystem ? State::System : State::Available;
-
-		return it->second.version != core.version ? State::UpdateAvailable : State::Installed;
+		const auto it = installed.cores.find(core.id);
+		const bool hasInstalled = it != installed.cores.end();
+		const std::string version = hasInstalled ? it->second.version : "";
+		return stateOf(es_catalog_core_state(hasInstalled, view(version), view(core.version), foundInSystem));
 	}
 
 	Installed Installed::parse(const std::string& json)

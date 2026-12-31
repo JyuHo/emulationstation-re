@@ -1,7 +1,7 @@
 //! What the web API tells and receives about the games: their description in JSON, the fields and the medias that a
 //! client sends back.
 
-use crate::json::Json;
+use crate::json::{Json, Value};
 use crate::json_view::View;
 use crate::json_write::Writer;
 use crate::metadata::{find, Id, Kind, FIELDS};
@@ -75,6 +75,18 @@ impl Games {
         }
         self.writer.as_text().to_vec()
     }
+}
+
+/// The capabilities that the web API reports for a version.
+pub fn caps(version: &[u8]) -> Vec<u8> {
+    let mut json = Json::new();
+    let field = json.get_or_add(0, b"Version");
+    json.set(field, Value::Text(version.to_vec()));
+    let field = json.get_or_add(0, b"SortName");
+    json.set(field, Value::Bool(false));
+    let field = json.get_or_add(0, b"GameSelectedOnLaunch");
+    json.set(field, Value::Bool(true));
+    json.to_text(0, INDENT)
 }
 
 /// `id` is the one of the game: the one of the scraper has another name.
@@ -196,5 +208,14 @@ mod tests {
             let extension = media(key.as_bytes(), content_type.as_bytes()).map(|media| media.1);
             assert_eq!(extension.as_deref(), expected.map(str::as_bytes), "{key}");
         }
+    }
+
+    #[test]
+    fn capabilities() {
+        let caps = String::from_utf8(caps(b"4.0.2")).unwrap();
+        assert_eq!(
+            caps,
+            "{\n    \"Version\": \"4.0.2\",\n    \"SortName\": false,\n    \"GameSelectedOnLaunch\": true\n}"
+        );
     }
 }

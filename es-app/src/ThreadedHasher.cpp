@@ -1,5 +1,5 @@
 #include "ThreadedHasher.h"
-#include "es_rust_game_hashes.h"
+#include "es_rust.h"
 #include "utils/RustText.h"
 #include "Window.h"
 #include "FileData.h"
@@ -81,14 +81,15 @@ ThreadedHasher::~ThreadedHasher()
 
 std::string ThreadedHasher::formatGameName(FileData* game)
 {
-	return "[" + game->getSystemName() + "] " + game->getName();
+	std::string name;
+	es_hasher_format_name(Utils::RustText::view(game->getSystemName()), Utils::RustText::view(game->getName()), &name, Utils::RustText::append);
+	return name;
 }
 
 void ThreadedHasher::updateUI(const std::string& label)
 {
-	std::string idx = std::to_string(mTotal + 1 - mSearchQueue.size()) + "/" + std::to_string(mTotal);
-	int percent = 100 - (mSearchQueue.size() * 100 / mTotal);
-		
+	const int percent = es_hasher_progress(mSearchQueue.size(), mTotal);
+
 	mWndNotification->updateText(label);
 	mWndNotification->updatePercent(percent);	
 }
@@ -190,41 +191,23 @@ void ThreadedHasher::start(Window* window, HasherType type, bool forceAllGames, 
 	
 	for (auto sys : SystemData::sSystemVector)
 	{
-		if (sys->isGroupSystem() || sys->isCollection())
-			continue;
+		const bool isGroup = sys->isGroupSystem();
+		const bool isCollection = sys->isCollection();
+		const bool netplaySupported = !isGroup && !isCollection && sys->isNetplaySupported();
+		const bool cheevosSupported = !isGroup && !isCollection && sys->isCheevosSupported();
+		const bool passesFilter = systems == nullptr || systems->find(sys->getName()) != systems->cend();
 
-		bool takeNetplay = ((type & HASH_NETPLAY_CRC) == HASH_NETPLAY_CRC) && sys->isNetplaySupported();
-		bool takeCheevos = ((type & HASH_CHEEVOS_MD5) == HASH_CHEEVOS_MD5) && sys->isCheevosSupported();
-
-		if (!takeNetplay && !takeCheevos)
-			continue;
-
-		if (systems != nullptr && systems->find(sys->getName()) == systems->cend())
-			continue;
-		
-		if (!sys->isGameSystem() || sys->getRootFolder() == nullptr)
-			continue;
-
-		if (sys->isGroupChildSystem() ? sys->isHidden() : !sys->isVisible())
+		if (!es_hasher_system_selected(type, netplaySupported, cheevosSupported, passesFilter, isGroup, isCollection, sys->isGameSystem(),
+		        sys->getRootFolder() != nullptr, sys->isGroupChildSystem(), sys->isHidden(), sys->isVisible()))
 			continue;
 
 		for (auto file : sys->getRootFolder()->getFilesRecursive(GAME))
 		{
-			if (file->isRemote())   // RomM game not downloaded yet
-				continue;
-
-			bool netPlay = takeNetplay && (forceAllGames || file->getMetadata(MetaDataId::Crc32).empty());
-			bool cheevos = takeCheevos && (forceAllGames || !es_is_known_md5(Utils::RustText::view(file->getMetadata(MetaDataId::CheevosHash))));
-
-			if (cheevos)
-			{
-				std::string ext = Utils::String::toLower(Utils::FileSystem::getExtension(file->getPath()));
-				
-				if (ext == ".pbp" || ext == ".cso") // Currently unsupported formats
-					cheevos = false;
-			}
-
-			if (netPlay || cheevos)
+			const std::string crc32 = file->getMetadata(MetaDataId::Crc32);
+			const std::string cheevosHash = file->getMetadata(MetaDataId::CheevosHash);
+			const uint32_t work = es_hasher_game_work(type, forceAllGames, file->isRemote(), Utils::RustText::view(crc32),
+			    Utils::RustText::view(cheevosHash), Utils::RustText::view(file->getPath()));
+			if (work != 0)
 				searchQueue.push(file);
 		}
 	}

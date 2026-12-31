@@ -2,6 +2,7 @@
 
 #include "GamePads.h"
 #include "Log.h"
+#include "es_rust_control_center.h"
 
 #include <SDL3/SDL.h>
 
@@ -67,6 +68,6 @@ bool HotkeyExitWatcher::exitRequested()
 		pressed = pressed || (GamePads::isPressed(pad.joystick, pad.hotkey) && GamePads::isPressed(pad.joystick, pad.start));
 
 	// two polls in a row: a glitch in one reading does not close the game
-	mPressedPolls = pressed ? mPressedPolls + 1 : 0;
+	mPressedPolls = es_control_center_pressed_polls(mPressedPolls, pressed);
 	return mPressedPolls >= 2;
 }

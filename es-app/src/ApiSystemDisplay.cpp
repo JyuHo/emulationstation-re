@@ -20,6 +20,8 @@
 #include "Paths.h"
 #include "utils/VectorEx.h"
 #include "LocaleES.h"
+#include "es_rust.h"
+#include "utils/RustText.h"
 
 #include <stdlib.h>
 #include <sstream>
@@ -101,8 +103,7 @@ bool ApiSystem::getBrightness(std::vector<BrightnessDevice>& values)
 			if (max != 0)
 			{
 				int value = Utils::String::toInteger(Utils::FileSystem::readAllText(brightnessPath));
-				// NOLINTNEXTLINE(bugprone-incorrect-roundings)
-				b.value = (uint32_t)((value / (float)max * 100.0f) + 0.5f);
+				b.value = static_cast<uint32_t>(es_brightness_percent(value, max));
 				values.push_back(b);
 			}
 		}
@@ -112,18 +113,10 @@ bool ApiSystem::getBrightness(std::vector<BrightnessDevice>& values)
 
 void ApiSystem::setBrightness(BrightnessDevice bd)
 {
-	if (bd.value < 1)
-		bd.value = 1;
-
-	if (bd.value > 100)
-		bd.value = 100;
-
-	int max = Utils::String::toInteger(Utils::FileSystem::readAllText(bd.pathmax));
-	if (max == 0)
+	const int max = Utils::String::toInteger(Utils::FileSystem::readAllText(bd.pathmax));
+	std::string content;
+	if (!es_brightness_value(bd.value, max, &content, Utils::RustText::append))
 		return;
 
-	float percent = (bd.value / 100.0f * (float)max) + 0.5f;
-
-	std::string content = std::to_string((uint32_t)percent) + "\n";
 	Utils::FileSystem::writeAllText(bd.path, content);
 }

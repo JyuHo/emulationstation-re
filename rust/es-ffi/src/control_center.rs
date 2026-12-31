@@ -2,6 +2,8 @@
 
 use crate::settings::to_path;
 use crate::text::{sink, Append, Text};
+use es_utils::control_center as rules;
+use es_utils::control_center::PollState;
 use es_utils::desktop_sound::Mixer;
 use es_utils::panel_states::{
     free_melonds_slot, make_newest_of_azahar, melonds_file, saves_with_hotkey,
@@ -97,4 +99,70 @@ pub unsafe extern "C" fn es_emulator_saves_with_hotkey(emulator: Text) -> bool {
 pub unsafe extern "C" fn es_azahar_make_newest(file: Text, now: u64) -> bool {
     // SAFETY: guaranteed by the caller
     make_newest_of_azahar(to_path(unsafe { file.get() }), now).is_ok()
+}
+
+/// `EsControlCenterPoll` of `es_rust_control_center.h`.
+#[repr(C)]
+pub struct PollStateView {
+    pressed_polls: i32,
+    ignore_until_release: bool,
+}
+
+#[repr(C)]
+pub struct PollResultView {
+    opens: bool,
+    state: PollStateView,
+}
+
+#[no_mangle]
+pub extern "C" fn es_control_center_poll(pressed: bool, state: &PollStateView) -> PollResultView {
+    let mut poll = PollState {
+        pressed_polls: state.pressed_polls,
+        ignore_until_release: state.ignore_until_release,
+    };
+    let opens = poll.poll(pressed);
+    PollResultView {
+        opens,
+        state: PollStateView {
+            pressed_polls: poll.pressed_polls,
+            ignore_until_release: poll.ignore_until_release,
+        },
+    }
+}
+
+#[no_mangle]
+pub extern "C" fn es_control_center_pressed_polls(count: i32, pressed: bool) -> i32 {
+    rules::pressed_polls(count, pressed)
+}
+
+#[no_mangle]
+pub extern "C" fn es_control_center_axis_held(value: i16, rest: i16) -> bool {
+    rules::axis_held(value, rest)
+}
+
+/// `EsControlCenterSaveStates` of `es_rust_control_center.h`.
+#[repr(C)]
+pub struct SaveStateOptionsView {
+    available: bool,
+    creatable: bool,
+    via_hotkey: bool,
+}
+
+/// # Safety
+/// The text is valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_control_center_save_states(
+    emulator: Text,
+    has_save_button: bool,
+    repository_enabled: bool,
+) -> SaveStateOptionsView {
+    // SAFETY: guaranteed by the caller
+    // SAFETY: guaranteed by the caller
+    let emulator = unsafe { emulator.get() };
+    let options = rules::save_state_options(emulator, has_save_button, repository_enabled);
+    SaveStateOptionsView {
+        available: options.available,
+        creatable: options.creatable,
+        via_hotkey: options.via_hotkey,
+    }
 }

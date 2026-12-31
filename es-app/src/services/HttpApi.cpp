@@ -247,20 +247,7 @@ std::string HttpApi::getRunnningGameInfo()
 
 std::string HttpApi::getCaps()
 {
-	Utils::Json::Document doc;
-	const Utils::Json::Value json = doc.root();
-
-	json.getOrAdd("Version").setText(ApiSystem::getInstance()->getVersion());
-
-	// MetaDataId::SortName is disabled in this EmulationStation
-	json.getOrAdd("SortName").setBoolean(false);
-
-	// POST /launch fires the game-selected event
-	json.getOrAdd("GameSelectedOnLaunch").setBoolean(true);
-
-	//	:
-	// add capability info for web client 
-	//	:
-
-	return doc.toString(INDENTATION);
+	std::string caps;
+	es_web_caps(Utils::RustText::view(ApiSystem::getInstance()->getVersion()), &caps, Utils::RustText::append);
+	return caps;
 }

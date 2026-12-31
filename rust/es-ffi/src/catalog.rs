@@ -2,7 +2,9 @@
 
 use crate::list::List;
 use crate::text::{sink, Append, Text, Texts};
-use es_utils::catalog::{is_safe_id, read_installed, write_installed, Build, Catalog, Installed};
+use es_utils::catalog::{
+    self, is_safe_id, read_installed, write_installed, Build, Catalog, Installed, Kind, State,
+};
 use es_utils::json::Json;
 use es_utils::json_view::View;
 use es_utils::release::{self, compare, Offer, Release};
@@ -310,4 +312,104 @@ pub unsafe extern "C" fn es_update_offer(
 ) -> Offer {
     // SAFETY: guaranteed by the caller
     unsafe { release::offer(latest.get(), installed.get(), is_stable_channel) }
+}
+
+fn kind_of(build: &BuildData) -> Option<Kind> {
+    match build.kind {
+        0 => Some(Kind::AppImage),
+        1 => Some(Kind::Archive),
+        2 => Some(Kind::Flatpak),
+        _ => None,
+    }
+}
+
+/// The place of the build ES would install, or -1 when there is none.
+///
+/// # Safety
+/// The list and its texts are valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_catalog_preferred_build(
+    builds: List<BuildData>,
+    flatpak_available: bool,
+) -> i32 {
+    // SAFETY: guaranteed by the caller
+    let builds = unsafe { builds.get() };
+    let kinds: Vec<Kind> = builds
+        .iter()
+        .map(|build| kind_of(build).unwrap_or(Kind::AppImage))
+        .collect();
+    match catalog::preferred_build(&kinds, flatpak_available) {
+        Some(index) => index as i32,
+        None => -1,
+    }
+}
+
+/// The type name of a build kind, or an empty text when it is not one.
+///
+/// # Safety
+/// The kind is an `EsBuildKind`.
+#[no_mangle]
+pub unsafe extern "C" fn es_catalog_type_name(kind: i32) -> Text {
+    let kind = match kind {
+        0 => Kind::AppImage,
+        1 => Kind::Archive,
+        2 => Kind::Flatpak,
+        _ => return b"".as_slice().into(),
+    };
+    catalog::type_name(kind).into()
+}
+
+/// # Safety
+/// The text is valid, and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_catalog_architecture(machine: Text, out: *mut c_void, append: Append) {
+    // SAFETY: guaranteed by the caller
+    let machine = unsafe { machine.get() };
+    // SAFETY: guaranteed by the caller
+    unsafe { sink(out, append)(&catalog::normalize_architecture(machine)) }
+}
+
+/// # Safety
+/// The list and its texts are valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_catalog_emulator_state(
+    builds: List<BuildData>,
+    has_installed: bool,
+    installed_type: Text,
+    installed_version: Text,
+    flatpak_available: bool,
+    found_in_path: bool,
+) -> State {
+    // SAFETY: guaranteed by the caller
+    let builds = unsafe { builds.get() };
+    // SAFETY: guaranteed by the caller
+    let (installed_type, installed_version) =
+        unsafe { (installed_type.get(), installed_version.get()) };
+    let builds: Vec<(Kind, &[u8])> = builds
+        .iter()
+        .map(|build| {
+            let kind = kind_of(build).unwrap_or(Kind::AppImage);
+            // SAFETY: guaranteed by the caller; the text lives as long as the list
+            let version = unsafe { build.version.get() };
+            (kind, version)
+        })
+        .collect();
+    let installed = has_installed.then_some((installed_type, installed_version));
+    catalog::emulator_state(&builds, installed, flatpak_available, found_in_path)
+}
+
+/// # Safety
+/// The texts are valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_catalog_core_state(
+    has_installed: bool,
+    installed_version: Text,
+    core_version: Text,
+    found_in_system: bool,
+) -> State {
+    // SAFETY: guaranteed by the caller
+    let (installed_version, core_version) =
+        unsafe { (installed_version.get(), core_version.get()) };
+    let installed = has_installed.then_some(installed_version);
+    catalog::core_state(installed, core_version, found_in_system)
 }

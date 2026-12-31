@@ -15,10 +15,13 @@
 #include "catalog/CatalogInstaller.h"
 #include "challenges/Challenge.h"
 #include "es-launcher/FindCore.h"
+#include "es_rust.h"
+#include "utils/RustText.h"
 #include "renderers/Renderer.h"
 #include "versus/VersusMatch.h"
 
 #include <algorithm>
+#include <vector>
 
 namespace GameLauncher
 {
@@ -155,15 +158,13 @@ namespace GameLauncher
 	static launcher::SaveState readSaveState(const SaveState* state)
 	{
 		launcher::SaveState result;
-		if (state == nullptr || !state->isSlotValid())
-			return result;
-
-		if (state->slot == -1)
-			result.autoSave = true;
-		else if (state->slot >= 0)
-			result.slot = state->slot;
-
-		result.file = state->fileName;
+		const bool valid = state != nullptr && state->isSlotValid();
+		const EsSaveStateChoice choice = es_game_save_state(valid, valid ? state->slot : -1);
+		result.autoSave = choice.autoSave;
+		if (choice.hasSlot)
+			result.slot = choice.slot;
+		if (choice.hasFile)
+			result.file = state->fileName;
 		return result;
 	}
 
@@ -172,27 +173,38 @@ namespace GameLauncher
 	// not slot 0. Auto-index then continues from there.
 	static std::optional<int> latestSaveSlot(FileData* game)
 	{
-		if (game == nullptr || !SaveStateRepository::isEnabled(game))
+		if (game == nullptr)
 			return std::nullopt;
 
-		auto repository = game->getSourceFileData()->getSystem()->getSaveStateRepository();
-		int latest = -1;
-		for (const SaveState* state : repository->getSaveStates(game->getSourceFileData()))
-			if (state->slot >= 0)
-				latest = std::max(latest, state->slot);
+		const bool enabled = SaveStateRepository::isEnabled(game);
+		std::vector<int32_t> slots;
+		if (enabled)
+		{
+			auto repository = game->getSourceFileData()->getSystem()->getSaveStateRepository();
+			for (const SaveState* state : repository->getSaveStates(game->getSourceFileData()))
+				slots.push_back(state->slot);
+		}
 
-		return latest >= 0 ? std::optional<int>(latest) : std::optional<int>(0);
+		const int32_t latest = es_game_latest_save_slot(enabled, slots.data(), slots.size());
+		return latest >= 0 ? std::optional<int>(latest) : std::nullopt;
 	}
 
 	Selection selectEmulator(FileData* game, const LaunchGameOptions& options)
 	{
-		// The addresses of a challenge or of a match are only right with its core
-		if (options.challenge != nullptr)
-			return { "libretro", options.challenge->core };
-		if (options.versus != nullptr)
-			return { options.versus->versus->isFlycast ? "flycast" : "libretro", options.versus->versus->core };
+		using Utils::RustText::text;
+		using Utils::RustText::view;
 
-		Selection selection{ game->getEmulator(), game->getCore() };
+		// The addresses of a challenge or of a match are only right with its core
+		const std::string gameEmulator = game->getEmulator();
+		const std::string gameCore = game->getCore();
+		const bool hasChallenge = options.challenge != nullptr;
+		const std::string challengeCore = hasChallenge ? options.challenge->core : "";
+		const bool hasVersus = options.versus != nullptr;
+		const bool versusFlycast = hasVersus && options.versus->versus->isFlycast;
+		const std::string versusCore = hasVersus ? options.versus->versus->core : "";
+		const EsGameSelection base = es_game_base_selection(view(gameEmulator), view(gameCore), hasChallenge, view(challengeCore),
+		    hasVersus, versusFlycast, view(versusCore));
+		Selection selection{ text(base.emulator), text(base.core) };
 
 		// A save state made with another emulator or core is loaded with that one.
 		// The default state configuration has an empty emulator: keep the game's
@@ -208,14 +220,20 @@ namespace GameLauncher
 		// A netplay client must run the core of the host
 		if (options.netPlayMode == CLIENT && !options.core.empty() && options.core != selection.core)
 		{
+			std::vector<EsText> emulators;
+			std::vector<EsText> cores;
 			for (auto& emulator : game->getSystem()->getEmulators())
 			{
 				for (auto& core : emulator.cores)
 				{
-					if (core.name == options.core)
-						return { emulator.name, core.name };
+					emulators.push_back(view(emulator.name));
+					cores.push_back(view(core.name));
 				}
 			}
+
+			const int32_t index = es_game_netplay_core(view(selection.core), view(options.core), { cores.data(), cores.size() });
+			if (index >= 0 && static_cast<size_t>(index) < emulators.size())
+				return { text(emulators[index]), text(cores[index]) };
 		}
 
 		return selection;
@@ -242,10 +260,11 @@ namespace GameLauncher
 		auto conf = SystemConf::getInstance();
 		for (const std::string& prefix : { game->getConfigurationName(), system->getName(), std::string("global") })
 		{
-			std::string value = conf->get(prefix + ".eslauncher");
-			if (value == "0" && !options.isLocked())   // only es-launcher can lock a game
+			const std::string value = conf->get(prefix + ".eslauncher");
+			const EsLauncherAction action = es_game_eslauncher_action(Utils::RustText::view(value), options.isLocked());
+			if (action == EsLauncherAction::Disable)   // only es-launcher can lock a game
 				return nullptr;
-			if (value == "1")
+			if (action == EsLauncherAction::Use)
 				break;
 		}
 

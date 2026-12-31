@@ -3,24 +3,25 @@
 #include "FileData.h"
 #include "MetaData.h"
 #include "SystemConf.h"
+#include "es_rust.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
 
 #include <chrono>
 #include <mutex>
 
+using Utils::RustText::view;
+
 // Achievements of the running game for the web dashboard. Adapted from batocera-emulationstation
 // fbea5d9eb (its control center's achievements tab).
 namespace
 {
+	// The settings and the identifier are checked in Rust; the temporary strings live until the call returns.
 	bool isCheevosActive(FileData* game)
 	{
-		if (SystemConf::getInstance()->get("global.retroachievements.username").empty() || game->getCurrentGameSetting("retroachievements") != "1")
-			return false;
-
-		if (Utils::String::toInteger(game->getMetadata(MetaDataId::CheevosId)) <= 0)
-			return false;
-
-		return game->isFeatureSupported(EmulatorFeatures::cheevos);
+		return es_ra_cheevos_active(view(SystemConf::getInstance()->get("global.retroachievements.username")),
+		    view(game->getCurrentGameSetting("retroachievements")), view(game->getMetadata(MetaDataId::CheevosId)),
+		    game->isFeatureSupported(EmulatorFeatures::cheevos));
 	}
 }   // namespace
 
@@ -42,17 +43,18 @@ bool RetroAchievements::getRunningGameProgress(GameInfoAndUserProgress& progress
 
 	std::unique_lock<std::mutex> guard(lock);
 	const auto now = std::chrono::steady_clock::now();
-	if (id != cachedId || now - cachedAt > std::chrono::seconds(60))
+	const double elapsed = std::chrono::duration<double>(now - cachedAt).count();
+	if (es_ra_running_refresh_due(id, cachedId, elapsed))
 	{
 		GameInfoAndUserProgress info = getGameInfoAndUserProgress(id);
-		if (info.ID == id || id != cachedId)
+		if (es_ra_running_keep_cache(info.ID, id, cachedId))
 			cached = info;
 
 		cachedId = id;
 		cachedAt = now;
 	}
 
-	if (cached.ID != id || cached.Achievements.empty() || cached.NumAchievements <= 0)
+	if (!es_ra_running_can_show(cached.ID, id, cached.Achievements.size(), cached.NumAchievements))
 		return false;
 
 	progress = cached;

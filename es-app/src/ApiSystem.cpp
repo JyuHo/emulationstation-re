@@ -28,6 +28,8 @@
 #include "Paths.h"
 #include "utils/VectorEx.h"
 #include "LocaleES.h"
+#include "es_rust.h"
+#include "utils/RustText.h"
 #if defined(_WIN32)
 #include "windows/ApiSystemWindows.h"
 #endif
@@ -144,22 +146,11 @@ std::string ApiSystem::getApplicationName()
 	std::string localVersionFile = Paths::findEmulationStationFile("about.info");
 	if (Utils::FileSystem::exists(localVersionFile))
 	{
-		std::string aboutInfo = Utils::FileSystem::readAllText(localVersionFile);
-		aboutInfo = Utils::String::replace(Utils::String::replace(aboutInfo, "\r", ""), "\n", "");
-
-		auto ver = ApiSystem::getInstance()->getVersion();
-		auto cut = aboutInfo.find(" V" + ver);
-
-		if (cut == std::string::npos)
-			cut = aboutInfo.find(" " + ver);
-
-		if (cut == std::string::npos)
-			cut = aboutInfo.find(ver);
-
-		if (cut != std::string::npos)
-			aboutInfo = aboutInfo.substr(0, cut);
-
-		return aboutInfo;
+		const std::string aboutInfo = Utils::FileSystem::readAllText(localVersionFile);
+		const std::string version = ApiSystem::getInstance()->getVersion();
+		std::string name;
+		es_application_name(Utils::RustText::view(aboutInfo), Utils::RustText::view(version), &name, Utils::RustText::append);
+		return name;
 	}
 
 	return "EMULATIONSTATION";
