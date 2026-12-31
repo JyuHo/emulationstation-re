@@ -17,8 +17,16 @@
 #include "utils/RustText.h"
 
 #include <cstring>
+#include <vector>
 
-#define WINDOW_WIDTH (float)Math::max((int)Renderer::getScreenHeight(), (int)(Renderer::getScreenWidth() * 0.65f))
+namespace
+{
+	std::string biosLabel(EsRowLabel label)
+	{
+		const std::string words = Utils::RustText::text(label.text);
+		return label.isTranslated ? _(words.c_str()) : words;
+	}
+}   // namespace
 
 void GuiBios::show(Window* window)
 {
@@ -27,7 +35,7 @@ void GuiBios::show(Window* window)
 		[window](std::vector<BiosSystem> ra) 
 	{ 
 		if (ra.size() == 0)
-			window->pushGui(new GuiMsgBox(window, _("NO MISSING BIOS FILES"), _("OK")));
+			window->pushGui(new GuiMsgBox(window, biosLabel(es_missing_bios_none_found_label()), _("OK")));
 		else
 			window->pushGui(new GuiBios(window, ra)); 
 	}));
@@ -103,16 +111,10 @@ void GuiBios::onSizeChanged()
 	mGrid.setSize(mSize);
 
 	const float titleHeight = mTitle->getFont()->getLetterHeight();
-	const float titleSubtitleSpacing = mSize.y() * 0.03f;
-
-	mGrid.setRowHeight(0, titleHeight + titleSubtitleSpacing  + (Renderer::getScreenHeight() * 0.05f));
-
-	if (mTabs->size() == 0)
-		mGrid.setRowHeight(1, 0.00001f);
-	else
-		mGrid.setRowHeight(1, titleHeight * 2);
-
-	mGrid.setRowHeight(3, mButtonGrid->getSize().y());	
+	const EsMissingBiosRows heights = es_missing_bios_rows(mSize.y(), Renderer::getScreenHeight(), titleHeight, mTabs->size() != 0, mButtonGrid->getSize().y());
+	mGrid.setRowHeight(0, heights.row0);
+	mGrid.setRowHeight(1, heights.row1);
+	mGrid.setRowHeight(3, heights.row3);
 }
 
 void GuiBios::refresh()
@@ -124,9 +126,6 @@ void GuiBios::refresh()
 
 void GuiBios::loadList()
 {
-#define INVALID_ICON _U("\uF071")
-#define MISSING_ICON _U("\uF127")
-
 	mList->clear();
 
 	if (mBios.size() == 0)
@@ -136,7 +135,7 @@ void GuiBios::loadList()
 		unsigned int color = theme->Text.color;
 
 		ComponentListRow row;
-		auto text = std::make_shared<TextComponent>(mWindow, _("NO MISSING BIOS"), font, color);
+		auto text = std::make_shared<TextComponent>(mWindow, biosLabel(es_missing_bios_empty_label()), font, color);
 		if (EsLocale::isRTL())
 			text->setHorizontalAlignment(Alignment::ALIGN_RIGHT);
 
@@ -146,25 +145,21 @@ void GuiBios::loadList()
 		centerWindow();
 	}
 
+	std::vector<EsText> knownNames;
+	std::vector<EsText> knownFullNames;
+	for (auto sys : SystemData::sSystemVector)
+	{
+		knownNames.push_back(Utils::RustText::view(sys->getName()));
+		knownFullNames.push_back(Utils::RustText::view(sys->getFullName()));
+	}
+
 	const auto theme = ThemeData::getMenuTheme();
 	for (const auto& systemBiosData : mBios)
 	{
-		std::string name = Utils::String::proper(systemBiosData.name); // systemBiosData.name;
-
-		bool isKnownSystem = false;
-
-		for (auto sys : SystemData::sSystemVector)
-		{
-			if (sys->getName() == systemBiosData.name)
-			{
-				isKnownSystem = true;
-				name = sys->getFullName();
-			}
-		}
-
-		if (!isKnownSystem && mTabFilter == 0)
+		std::string name;
+		if (!es_missing_bios_page_group(Utils::RustText::view(systemBiosData.name), { knownNames.data(), knownNames.size() }, { knownFullNames.data(), knownFullNames.size() }, mTabFilter == 0, &name, Utils::RustText::append))
 			continue;
-		
+
 		mList->addGroup(name, true);
 
 		for (const auto& biosFile : systemBiosData.bios)
@@ -172,7 +167,7 @@ void GuiBios::loadList()
 			ComponentListRow row;
 
 			auto icon = std::make_shared<TextComponent>(mWindow);
-			icon->setText(biosFile.status == "INVALID" ? INVALID_ICON : MISSING_ICON);
+			icon->setText(Utils::RustText::text(es_missing_bios_file_icon(Utils::RustText::view(biosFile.status))));
 			icon->setColor(theme->Text.color);
 			icon->setFont(theme->Text.font);
 			icon->setSize(theme->Text.font->getLetterHeight() * 1.5f, 0);
@@ -192,17 +187,14 @@ void GuiBios::loadList()
 		}
 	}
 
-	centerWindow();	
+	centerWindow();
 }
 
 void GuiBios::centerWindow()
 {
-	if (Renderer::ScreenSettings::fullScreenMenus())
-		setSize(Renderer::getScreenWidth(), Renderer::getScreenHeight());
-	else
-		setSize(WINDOW_WIDTH, Renderer::getScreenHeight() * 0.875f);
-
-	setPosition((Renderer::getScreenWidth() - getSize().x()) / 2, (Renderer::getScreenHeight() - getSize().y()) / 2);
+	const EsMissingBiosPlacement place = es_missing_bios_placement(Renderer::getScreenWidth(), Renderer::getScreenHeight(), Renderer::ScreenSettings::fullScreenMenus());
+	setSize(place.width, place.height);
+	setPosition(place.x, place.y);
 }
 
 bool GuiBios::input(InputConfig* config, Input input)
@@ -210,16 +202,16 @@ bool GuiBios::input(InputConfig* config, Input input)
 	if (GuiComponent::input(config, input))
 		return true;
 
-	if (input.value != 0 && config->isMappedTo(BUTTON_BACK, input))
+	switch (es_missing_bios_key(input.value != 0, config->isMappedTo(BUTTON_BACK, input), config->isMappedTo("start", input)))
 	{
+	case EsMissingBiosKey::Close:
 		delete this;
 		return true;
-	}
-
-	if (config->isMappedTo("start", input) && input.value != 0)
-	{
+	case EsMissingBiosKey::Refresh:
 		refresh();
 		return true;
+	default:
+		break;
 	}
 
 	if (mTabs->input(config, input))

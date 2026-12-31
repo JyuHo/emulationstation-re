@@ -5,7 +5,7 @@
 // Part of es_rust.h: the BIOS files that the emulators miss (es-utils/src/missing_bios.rs) and the favorite songs of the user
 // (es-utils/src/favorite_songs.rs).
 
-#include "es_rust_text.h"
+#include "es_rust_settings_page.h"
 
 extern "C"
 {
@@ -26,6 +26,34 @@ extern "C"
 	void es_songs_order(EsTexts names, void* context, void (*add)(void* context, size_t place));
 	void es_song_name(EsText path, void* out, EsAppend append);
 	bool es_favorite_has(EsTexts paths, EsText path);
+	// The BIOS page (es-utils/src/missing_bios.rs)
+	bool es_missing_bios_page_group(EsText biosName, EsTexts knownNames, EsTexts knownFullNames, bool onlyInstalled, void* out, EsAppend append);
+	EsText es_missing_bios_file_icon(EsText status);
+	EsRowLabel es_missing_bios_empty_label();
+	EsRowLabel es_missing_bios_none_found_label();
+	struct EsMissingBiosPlacement
+	{
+		float width;
+		float height;
+		float x;
+		float y;
+	};
+	struct EsMissingBiosRows
+	{
+		float row0;
+		float row1;
+		float row3;
+	};
+	EsMissingBiosPlacement es_missing_bios_placement(float screenWidth, float screenHeight, bool fullScreen);
+	EsMissingBiosRows es_missing_bios_rows(float sizeHeight, float screenHeight, float titleHeight, bool hasTabs, float buttonsHeight);
+	enum class EsMissingBiosKey : uint8_t
+	{
+		None,
+		Close,
+		Refresh,
+	};
+	EsMissingBiosKey es_missing_bios_key(bool isDown, bool back, bool start);
+
 }
 
 #endif   // ES_RUST_SMALL_LISTS_H
