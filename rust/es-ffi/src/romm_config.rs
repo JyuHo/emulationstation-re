@@ -215,3 +215,13 @@ pub unsafe extern "C" fn es_romm_config_media(
         unsafe { add(out, true, key.as_bytes().into()) }
     }
 }
+
+/// Gives a new random identifier of the device, in lowercase hex.
+///
+/// # Safety
+/// `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_romm_client_device_id(out: *mut c_void, append: Append) {
+    // SAFETY: guaranteed by the caller
+    unsafe { sink(out, append)(&romm_config::client_device_id()) }
+}

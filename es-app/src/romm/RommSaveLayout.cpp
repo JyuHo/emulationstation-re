@@ -139,4 +139,4 @@ namespace Romm
 		    view(layout.states->file), view(layout.states->autosave_file), view(layout.statesRomName), view(slot), &name, append);
 		return name;
 	}
-}
+}   // namespace Romm

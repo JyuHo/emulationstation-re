@@ -85,6 +85,14 @@ struct Catalog {
 
 static CATALOG: Mutex<Option<Catalog>> = Mutex::new(None);
 
+#[cfg(test)]
+static TEST_LOCK: Mutex<()> = Mutex::new(());
+
+#[cfg(test)]
+pub(crate) fn test_lock() -> MutexGuard<'static, ()> {
+    TEST_LOCK.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
 fn lock() -> MutexGuard<'static, Option<Catalog>> {
     CATALOG.lock().unwrap_or_else(PoisonError::into_inner)
 }
@@ -377,12 +385,6 @@ pub fn get_rom_id(game_path: &[u8]) -> i32 {
 mod tests {
     use super::*;
     use crate::romm_medias::Media;
-
-    static TEST_LOCK: Mutex<()> = Mutex::new(());
-
-    fn test_lock() -> MutexGuard<'static, ()> {
-        TEST_LOCK.lock().unwrap_or_else(PoisonError::into_inner)
-    }
 
     fn test_folder(name: &str) -> std::path::PathBuf {
         let folder =

@@ -285,6 +285,15 @@ pub fn refusal(status: i32, detail: &[u8]) -> Answer {
     }
 }
 
+/// What a failed exchange of a pairing code says.
+pub fn exchange_error(status: i32, detail: &[u8]) -> Vec<u8> {
+    if status == 404 || status == 429 {
+        b"invalid or expired pairing code".to_vec()
+    } else {
+        detail.to_vec()
+    }
+}
+
 pub fn user_name(body: &[u8]) -> Vec<u8> {
     read(body, |root| root.field("username").to_vec()).unwrap_or_default()
 }
@@ -371,5 +380,18 @@ mod tests {
             b"{\"device_code\":\"a\\\"b\\n\"}"
         );
         assert_eq!(code_exchange_request(b"AB-12"), b"{\"code\":\"AB-12\"}");
+    }
+
+    #[test]
+    fn exchange_errors() {
+        assert_eq!(
+            exchange_error(404, b"gone"),
+            b"invalid or expired pairing code"
+        );
+        assert_eq!(
+            exchange_error(429, b"slow"),
+            b"invalid or expired pairing code"
+        );
+        assert_eq!(exchange_error(500, b"boom"), b"boom");
     }
 }

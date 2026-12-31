@@ -1029,6 +1029,14 @@ extern "C"
 	void es_romm_resource(EsText url, void* out, EsAppend append);   // nothing if it is not on the server
 	EsText es_romm_resource_key(EsText url);   // a part of the address
 	void es_romm_escape(EsText text, void* out, EsAppend append);
+	// The fields of the answers of RomM: a missing field or another type gives the default
+	void es_romm_json_str(const EsJson* json, size_t node, EsText key, void* out, EsAppend append);
+	int64_t es_romm_json_integer(const EsJson* json, size_t node, EsText key, int64_t def);
+	int32_t es_romm_json_small_integer(const EsJson* json, size_t node, EsText key, int32_t def);
+	double es_romm_json_number(const EsJson* json, size_t node, EsText key, double def);
+	bool es_romm_json_boolean(const EsJson* json, size_t node, EsText key, bool def);
+	void es_romm_json_join(const EsJson* json, size_t node, EsText key, EsText separator, void* out, EsAppend append);
+	void es_romm_json_first(const EsJson* json, size_t node, EsText key, void* out, EsAppend append);
 	int64_t es_romm_seconds(EsText date);   // since 1970, or -1
 	struct EsRommServerPlatform
 	{
@@ -1052,6 +1060,7 @@ extern "C"
 	bool es_romm_is_paired(EsText token, EsText pairedUrl, EsText baseUrl);
 	void es_romm_server_cache_name(EsText url, void* out, EsAppend append);
 	void es_romm_join_list(EsTexts items, void* out, EsAppend append);
+	void es_romm_client_device_id(void* out, EsAppend append);
 	void es_romm_trimmed_list(EsText settings, void* out, EsAppend add);
 	void es_romm_config_media(const EsRommSettingsHost* host, void* out, void (*add)(void* out, bool withRom, EsText key));
 
@@ -2194,6 +2203,27 @@ extern "C"
 	void es_romm_catalog_media_dir(size_t media, void* out, EsAppend append);
 	bool es_romm_catalog_is_cached(size_t media, EsText file);
 	bool es_romm_catalog_is_favorite(EsText system, EsText file);
+	// The injection of the snapshot of a system into its games
+	struct EsRommInjectHost
+	{
+		void* context;
+		uint8_t (*existingKind)(void* context, EsText path);   // 0 none, 1 not a game, 2 a game
+		void* (*gameOf)(void* context, EsText path);
+		void* (*createGame)(void* context, EsText path);   // null when the system cannot load it
+		bool (*fileExists)(void* context, EsText path);
+		void (*setRemote)(void* context, void* game);
+		void (*setMetadata)(void* context, void* game, int32_t field, EsText value);   // field is a MetaDataId
+		void (*getMetadata)(void* context, void* game, int32_t field, void* out, EsAppend append);
+		bool (*wasChanged)(void* context, void* game);
+		void (*resetChanged)(void* context, void* game);
+		void (*convertGenre)(void* context, void* game);
+	};
+	struct EsRommInjectResult
+	{
+		bool parsed;
+		size_t added;
+	};
+	void es_romm_catalog_inject(EsText system, EsText startPath, EsText snapshotFile, bool afterGamelist, EsText cacheRoot, const EsRommInjectHost* host, EsRommInjectResult* out);
 
 	// The catalog of the emulators. The texts and the lists are only valid during the call that gives them, and the
 	// functions that receive them must not throw.

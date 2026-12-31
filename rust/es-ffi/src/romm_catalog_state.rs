@@ -355,3 +355,141 @@ pub unsafe extern "C" fn es_romm_catalog_is_favorite(system: Text, file: Text) -
     let (system, file) = unsafe { (system.get(), file.get()) };
     state::is_favorite(system, file)
 }
+
+/// The games of ES, that the injection of a system changes through these callbacks.
+#[repr(C)]
+pub struct InjectHost {
+    context: *mut c_void,
+    existing_kind: unsafe extern "C" fn(context: *mut c_void, path: Text) -> u8,
+    game_of: unsafe extern "C" fn(context: *mut c_void, path: Text) -> *mut c_void,
+    create_game: unsafe extern "C" fn(context: *mut c_void, path: Text) -> *mut c_void,
+    file_exists: unsafe extern "C" fn(context: *mut c_void, path: Text) -> bool,
+    set_remote: unsafe extern "C" fn(context: *mut c_void, game: *mut c_void),
+    set_metadata:
+        unsafe extern "C" fn(context: *mut c_void, game: *mut c_void, field: i32, value: Text),
+    get_metadata: unsafe extern "C" fn(
+        context: *mut c_void,
+        game: *mut c_void,
+        field: i32,
+        out: *mut c_void,
+        append: Append,
+    ),
+    was_changed: unsafe extern "C" fn(context: *mut c_void, game: *mut c_void) -> bool,
+    reset_changed: unsafe extern "C" fn(context: *mut c_void, game: *mut c_void),
+    convert_genre: unsafe extern "C" fn(context: *mut c_void, game: *mut c_void),
+}
+
+struct InjectAdapter<'a> {
+    host: &'a InjectHost,
+}
+
+impl InjectAdapter<'_> {
+    fn game(&self, game: usize) -> *mut c_void {
+        game as *mut c_void
+    }
+}
+
+impl es_utils::romm_catalog_inject::Host for InjectAdapter<'_> {
+    fn existing_kind(&self, path: &[u8]) -> u8 {
+        // SAFETY: guaranteed by the caller; the callback copies or reads the path during the call
+        unsafe { (self.host.existing_kind)(self.host.context, path.into()) }
+    }
+
+    fn game_of(&self, path: &[u8]) -> usize {
+        // SAFETY: guaranteed by the caller
+        unsafe { (self.host.game_of)(self.host.context, path.into()) as usize }
+    }
+
+    fn create_game(&self, path: &[u8]) -> usize {
+        // SAFETY: guaranteed by the caller
+        unsafe { (self.host.create_game)(self.host.context, path.into()) as usize }
+    }
+
+    fn file_exists(&self, path: &[u8]) -> bool {
+        // SAFETY: guaranteed by the caller
+        unsafe { (self.host.file_exists)(self.host.context, path.into()) }
+    }
+
+    fn set_remote(&self, game: usize) {
+        // SAFETY: guaranteed by the caller
+        unsafe { (self.host.set_remote)(self.host.context, self.game(game)) }
+    }
+
+    fn set_metadata(&self, game: usize, field: i32, value: &[u8]) {
+        // SAFETY: guaranteed by the caller; the callback copies the text
+        unsafe { (self.host.set_metadata)(self.host.context, self.game(game), field, value.into()) }
+    }
+
+    fn get_metadata(&self, game: usize, field: i32) -> Vec<u8> {
+        let mut value = Vec::new();
+        // SAFETY: guaranteed by the caller; the callback appends through `append_to_vec`
+        unsafe {
+            (self.host.get_metadata)(
+                self.host.context,
+                self.game(game),
+                field,
+                (&raw mut value).cast(),
+                crate::text::append_to_vec,
+            )
+        };
+        value
+    }
+
+    fn was_changed(&self, game: usize) -> bool {
+        // SAFETY: guaranteed by the caller
+        unsafe { (self.host.was_changed)(self.host.context, self.game(game)) }
+    }
+
+    fn reset_changed(&self, game: usize) {
+        // SAFETY: guaranteed by the caller
+        unsafe { (self.host.reset_changed)(self.host.context, self.game(game)) }
+    }
+
+    fn convert_genre(&self, game: usize) {
+        // SAFETY: guaranteed by the caller
+        unsafe { (self.host.convert_genre)(self.host.context, self.game(game)) }
+    }
+}
+
+#[repr(C)]
+pub struct InjectResult {
+    parsed: bool,
+    added: usize,
+}
+
+/// Injects the snapshot records of a system into its game list.
+///
+/// # Safety
+/// The texts are valid and the host callbacks accept their context.
+#[no_mangle]
+pub unsafe extern "C" fn es_romm_catalog_inject(
+    system: Text,
+    start_path: Text,
+    snapshot_file: Text,
+    after_gamelist: bool,
+    cache_root: Text,
+    host: &InjectHost,
+    out: &mut InjectResult,
+) {
+    // SAFETY: guaranteed by the caller
+    let (system, start_path, snapshot_file, cache_root) = unsafe {
+        (
+            system.get(),
+            start_path.get(),
+            snapshot_file.get(),
+            cache_root.get(),
+        )
+    };
+    let result = es_utils::romm_catalog_inject::inject(
+        system,
+        start_path,
+        snapshot_file,
+        after_gamelist,
+        cache_root,
+        &InjectAdapter { host },
+    );
+    *out = InjectResult {
+        parsed: result.parsed,
+        added: result.added,
+    };
+}
