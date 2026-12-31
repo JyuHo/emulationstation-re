@@ -1,0 +1,42 @@
+# GitHub keeps every workflow run forever unless it is deleted: pull request pushes, release
+# builds and their logs would grow to thousands of runs and make the Actions pages slow. This
+# routine keeps the newest completed runs of each workflow every day and deletes the older ones;
+# queued and in-progress runs are never touched.
+name: Workflow runs cleanup
+
+on:
+  schedule:
+    - cron: "23 4 * * *"  # once a day, away from the build hours
+  workflow_dispatch:
+    inputs:
+      keep:
+        description: Completed runs to keep per workflow
+        default: "30"
+        type: string
+      dry_run:
+        description: Only show what would be deleted
+        default: false
+        type: boolean
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: workflow-runs-cleanup
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    name: Delete old workflow runs
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Delete the old completed runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          KEEP: ${{ inputs.keep || '30' }}
+          DRY_RUN: ${{ inputs.dry_run || false }}
+        run: python3 .github/scripts/cleanup_workflow_runs.py
