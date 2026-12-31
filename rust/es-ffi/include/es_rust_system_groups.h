@@ -67,6 +67,9 @@ extern "C"
 	};
 	// `read` gives a game: its texts are valid until the next one. `append` receives the last date
 	EsGameTotals es_system_totals(size_t count, void* context, EsPlayedGame (*read)(void* context, size_t place), void* last, EsAppend append);
+
+	// The names of the first two games for the description of the folder of a system in a group
+	void es_system_folder_names(EsTexts names, void* out, EsAppend append);
 }
 
 #endif   // ES_RUST_SYSTEM_GROUPS_H

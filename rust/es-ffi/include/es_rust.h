@@ -1430,6 +1430,48 @@ extern "C"
 	// Gives the states to move so that their slots follow each other, in the order to do it. None replaces another
 	void es_state_renumber(EsStateSlots slots, int32_t first, void* out, void (*change)(void* out, size_t state, int32_t slot));
 
+	// The rules of es_savestates.cfg (SaveStateConfig, SaveStateRepository)
+	struct EsStateConfigKey
+	{
+		EsText directory;
+		EsText emulator;
+		EsText core;
+		EsText file;
+	};
+	enum EsStateGameKey : uint8_t
+	{
+		ES_STATE_GAME_KEY_FILE,
+		ES_STATE_GAME_KEY_DOLPHIN,
+		ES_STATE_GAME_KEY_PS2,
+		ES_STATE_GAME_KEY_PS1,
+		ES_STATE_GAME_KEY_PSP,
+		ES_STATE_GAME_KEY_N64_PREFIX,
+		ES_STATE_GAME_KEY_N64_NAME,
+		ES_STATE_GAME_KEY_3DS
+	};
+	struct EsStateLayoutName
+	{
+		EsText emulator;
+		EsText core;
+	};
+	struct EsStateConfigRef
+	{
+		EsText emulator;
+		EsText core;
+	};
+	// Gives the folder of the states of a layout
+	void es_state_directory(EsText directory, EsText system, EsText emulator, EsText core, EsText saves, void* out, EsAppend append);
+	bool es_state_is_active(EsText emulator, EsText core, EsText defaultEmulator, EsText defaultCore);
+	bool es_state_same(const EsStateConfigKey* a, const EsStateConfigKey* b);
+	uint8_t es_state_game_key_kind(EsText gameKey);   // as EsStateGameKey
+	// The place of the layout of the automatic state, or -1 when there is none
+	int32_t es_state_choose_auto_save(const EsStateLayoutName* layouts, size_t count, EsText emulator, EsText core);
+	// The emulator and core of a state, or the current ones when the state has no explicit emulator
+	bool es_state_selection_has_explicit(EsText emulator);
+	// The results point into the given texts
+	EsText es_state_selection_emulator(EsText current, EsStateConfigRef config);
+	EsText es_state_selection_core(EsText current, EsStateConfigRef config);
+
 	// The buttons and axes of the pads in ES
 	struct EsInput
 	{
@@ -2394,6 +2436,58 @@ extern "C"
 	EsLight es_led_light(EsText path);
 	bool es_led_read(EsText text, int32_t (*color)[3]);   // red, green and blue. False if it is not a color
 	void es_led_write(const int32_t (*color)[3], EsText channels, void* out, EsAppend append);
+
+	// The names of the genres in the language of ES (GameGenre)
+	uint32_t es_genre_locale(EsText language);   // 0: English, 1: French, 2: Portuguese, 3: German, 4: Spanish, 5: Japanese
+	size_t es_genre_pick(uint32_t locale, EsTexts names);   // English, French, German, Spanish, Portuguese and Japanese
+
+	// The settings that each system can have in its own way (SystemDataSettings)
+	bool es_system_bool_setting(bool global, EsText scoped);
+	bool es_system_show_filenames(bool global, EsText scoped);
+	void es_system_folder_view_mode(EsText global, EsText scoped, bool isBundle, bool isWindowsInstallers, void* out, EsAppend append);
+	bool es_system_show_favorites_icon(EsText name);
+	bool es_system_cheevos_icon_applies(EsText name, bool globalCheevos);
+	bool es_system_show_cheevos_icon(bool isCollection, bool isSupported);
+	int32_t es_system_choice_setting(EsText global, EsText scoped);
+
+	// Flags of a game from its metadata (FileDataFlags)
+	bool es_game_is_favorite(EsText value);
+	bool es_game_is_hidden(EsText value);
+	bool es_game_is_kid_game(EsText value);
+	bool es_game_has_cheevos(EsText id);
+
+	// The texts of a system for its play time and its number of games (SystemDataProperty)
+	void es_system_game_time_text(int64_t seconds, void* out, EsAppend append);
+	bool es_system_total_text(int32_t total, int32_t visible, void* out, EsAppend append);   // false when they are equal, with nothing written
+
+	// The kind of the exit code of a game (FileDataLaunchCodes)
+	enum EsLaunchExit : uint8_t
+	{
+		ES_LAUNCH_EXIT_OTHER,
+		ES_LAUNCH_EXIT_UNEXPECTED,
+		ES_LAUNCH_EXIT_BAD_ARGUMENTS,
+		ES_LAUNCH_EXIT_INVALID_CONFIGURATION,
+		ES_LAUNCH_EXIT_UNKNOWN_EMULATOR,
+		ES_LAUNCH_EXIT_MISSING_EMULATOR,
+		ES_LAUNCH_EXIT_MISSING_CORE,
+		ES_LAUNCH_EXIT_MESSAGE_FILE
+	};
+	uint8_t es_launch_exit(int32_t code);   // as EsLaunchExit
+
+	// The random background playlist of a system (SystemRandomPlaylist)
+	uint8_t es_random_playlist_type(EsText name);   // as SystemRandomPlaylist::PlaylistType
+	void es_random_playlist_key(EsText system, uint8_t kind, void* out, EsAppend append);
+	int32_t es_random_playlist_next(EsTexts paths, size_t start, void* context, bool (*exists)(void* context, EsText path));   // -1 if none exists
+
+	// Where the files of a system are (SystemDataTheme)
+	EsText es_system_config_path(EsText custom, bool customExists, EsText found, EsText fallback);
+	void es_system_gamelist_path(EsText root, EsText name, EsText data, bool rootExists, bool localExists, void* out, EsAppend append);
+	void es_system_theme_path(EsText rootTheme, bool rootExists, EsText localTheme, bool localExists, void* out, EsAppend append);
+
+	// Paths and settings of the emulator of a game (FileDataEmulator)
+	void es_game_key_mapping_path(EsText path, bool isDirectory, void* out, EsAppend append);
+	void es_game_p2k_path(EsText path, bool isDirectory, void* out, EsAppend append);
+	EsText es_game_current_setting(EsText game, EsText system, EsText global);
 }
 
 #endif   // ES_RUST_H

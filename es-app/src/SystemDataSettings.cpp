@@ -8,6 +8,9 @@
 // the order expected by the metadata icons.
 #include "SystemData.h"
 
+#include "es_rust.h"
+#include "utils/RustText.h"
+
 #include "SystemConf.h"
 #include "romm/RommCatalog.h"
 #include "utils/FileSystemUtil.h"
@@ -54,16 +57,15 @@ SaveStateRepository* SystemData::getSaveStateRepository()
 
 bool SystemData::getShowFilenames()
 {
+	using Utils::RustText::view;
+
 	if (mShowFilenames == nullptr)
 	{
 		auto group = getParentGroupSystem();
 		std::string name = group ? group->getName() : getName();
 
 		auto curFn = Settings::getInstance()->getString(name + ".ShowFilenames");
-		if (curFn.empty())
-			mShowFilenames = std::make_shared<bool>(Settings::getInstance()->getBool("ShowFilenames"));
-		else
-			mShowFilenames = std::make_shared<bool>(curFn == "1");
+		mShowFilenames = std::make_shared<bool>(es_system_show_filenames(Settings::getInstance()->getBool("ShowFilenames"), view(curFn)));
 	}
 
 	return *mShowFilenames;
@@ -72,14 +74,8 @@ bool SystemData::getShowFilenames()
 bool SystemData::getBoolSetting(const std::string& settingName)
 {
 	bool show = Settings::getInstance()->getBool(settingName);
-
 	auto spf = Settings::getInstance()->getString(getName() + "." + settingName);
-	if (spf == "1")
-		return true;
-	else if (spf == "0")
-		return false;
-
-	return show;
+	return es_system_bool_setting(show, Utils::RustText::view(spf));
 }
 
 bool SystemData::getShowParentFolder()
@@ -89,21 +85,15 @@ bool SystemData::getShowParentFolder()
 
 std::string SystemData::getFolderViewMode()
 {
-	if (this == CollectionSystemManager::get()->getCustomCollectionsBundle())
-		return "always";
+	using Utils::RustText::view;
 
-	std::string showFoldersMode = Settings::getInstance()->getString("FolderViewMode");
+	const std::string showFoldersMode = Settings::getInstance()->getString("FolderViewMode");
+	const std::string fvm = Settings::getInstance()->getString(getName() + ".FolderViewMode");
+	const bool isBundle = this == CollectionSystemManager::get()->getCustomCollectionsBundle();
 
-	auto fvm = Settings::getInstance()->getString(getName() + ".FolderViewMode");
-	if (!fvm.empty() && fvm != "auto")
-		showFoldersMode = fvm;
-
-	if ((fvm.empty() || fvm == "auto") && this == CollectionSystemManager::get()->getCustomCollectionsBundle())
-		showFoldersMode = "always";
-	else if (getName() == "windows_installers")
-		showFoldersMode = "always";
-
-	return showFoldersMode;
+	std::string mode;
+	es_system_folder_view_mode(view(showFoldersMode), view(fvm), isBundle, getName() == "windows_installers", &mode, Utils::RustText::append);
+	return mode;
 }
 
 bool SystemData::getShowFavoritesFirst()
@@ -116,43 +106,41 @@ bool SystemData::getShowFavoritesFirst()
 
 bool SystemData::getShowFavoritesIcon()
 {
-	return getName() != "favorites" && getName() != "recent";
+	return es_system_show_favorites_icon(Utils::RustText::view(getName()));
 }
 
 bool SystemData::getShowCheevosIcon()
 {
-	if (getName() != "retroachievements" && SystemConf::getInstance()->getBool("global.retroachievements"))
-		return isCollection() || isCheevosSupported();
+	using Utils::RustText::view;
 
-	return false;
+	if (!es_system_cheevos_icon_applies(view(getName()), SystemConf::getInstance()->getBool("global.retroachievements")))
+		return false;
+
+	return es_system_show_cheevos_icon(isCollection(), isCheevosSupported());
 }
 
 int SystemData::getShowTags()
 {
-	int show = Utils::String::toInteger(Settings::getInstance()->getString("ShowTags"));
+	using Utils::RustText::view;
 
-	auto spf = Settings::getInstance()->getString(getName() + ".ShowTags");
-	if (spf == "" || spf == "auto")
-		return show;
-
-	return Utils::String::toInteger(spf);
+	const std::string show = Settings::getInstance()->getString("ShowTags");
+	const std::string spf = Settings::getInstance()->getString(getName() + ".ShowTags");
+	return es_system_choice_setting(view(show), view(spf));
 }
 
 int SystemData::getShowFlags()
 {
+	using Utils::RustText::view;
+
 	if (!getShowFavoritesIcon())
 		return false;
 
 	if (hasPlatformId(PlatformIds::IMAGEVIEWER) || hasPlatformId(PlatformIds::PLATFORM_IGNORE))
 		return false;
 
-	int show = Utils::String::toInteger(Settings::getInstance()->getString("ShowFlags"));
-
-	auto spf = Settings::getInstance()->getString(getName() + ".ShowFlags");
-	if (spf == "" || spf == "auto")
-		return show;
-
-	return Utils::String::toInteger(spf);
+	const std::string show = Settings::getInstance()->getString("ShowFlags");
+	const std::string spf = Settings::getInstance()->getString(getName() + ".ShowFlags");
+	return es_system_choice_setting(view(show), view(spf));
 }
 
 BindableRandom::BindableRandom(SystemData* system)
@@ -164,19 +152,7 @@ BindableProperty BindableRandom::getProperty(const std::string& name)
 {
 	if (mRandom.empty())
 	{
-		SystemRandomPlaylist::PlaylistType type = SystemRandomPlaylist::IMAGE;
-
-		if (name == "thumbnail")
-			type = SystemRandomPlaylist::THUMBNAIL;
-		else if (name == "marquee")
-			type = SystemRandomPlaylist::MARQUEE;
-		else if (name == "fanart")
-			type = SystemRandomPlaylist::FANART;
-		else if (name == "titleshot")
-			type = SystemRandomPlaylist::TITLESHOT;
-		else if (name == "video")
-			type = SystemRandomPlaylist::VIDEO;
-
+		const auto type = static_cast<SystemRandomPlaylist::PlaylistType>(es_random_playlist_type(Utils::RustText::view(name)));
 		SystemRandomPlaylist rand(mSystem, type);
 
 		mRandom = rand.getNextItem();

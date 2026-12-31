@@ -3,7 +3,7 @@
 use crate::list::List;
 use crate::text::{sink, Append, Text, Texts};
 use es_utils::collections::{
-    games, genre_name, has, name_of_file, new_name, Kind, Summary, SUMMARY_COUNT,
+    games, genre_name, has, is_enabled, name_of_file, new_name, Kind, Summary, SUMMARY_COUNT,
 };
 use es_utils::game_filters::Trait;
 use es_utils::genre::Genres;
@@ -119,4 +119,15 @@ pub unsafe extern "C" fn es_collection_summary(
     };
     // SAFETY: guaranteed by the caller
     unsafe { set(out, &data) }
+}
+
+/// Whether a setting lists this collection.
+///
+/// # Safety
+/// The texts are valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_collection_is_enabled(setting: Text, name: Text) -> bool {
+    // SAFETY: guaranteed by the caller
+    let (setting, name) = unsafe { (setting.get(), name.get()) };
+    is_enabled(setting, name)
 }

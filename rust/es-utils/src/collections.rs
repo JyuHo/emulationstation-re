@@ -148,6 +148,13 @@ pub fn games(file: &[u8]) -> impl Iterator<Item = &[u8]> {
     lines.map(trim)
 }
 
+/// Whether a setting like `a,b,c` lists this collection (`CollectionSystemsAuto` and `CollectionSystemsCustom`).
+pub fn is_enabled(setting: &[u8], name: &[u8]) -> bool {
+    let mut is_listed = false;
+    split(setting, b',', true, |item| is_listed |= item == name);
+    is_listed
+}
+
 /// What a list shows of a collection, from its first games.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct Summary {
@@ -274,5 +281,15 @@ mod tests {
         assert_eq!(found.developer, b"Sega");
         assert_eq!(found.genre, b"Various");
         assert_eq!(Summary::new(&[], b"None", b"").genre, b"None");
+    }
+
+    #[test]
+    fn enabled_settings() {
+        assert!(is_enabled(b"favorites,recent", b"favorites"));
+        assert!(is_enabled(b"favorites,recent", b"recent"));
+        assert!(!is_enabled(b"favorites,recent", b"all"));
+        assert!(!is_enabled(b"favorites,recent", b"Favorites"));
+        assert!(!is_enabled(b"", b"favorites"));
+        assert!(is_enabled(b",,mine,", b"mine"));
     }
 }

@@ -100,6 +100,16 @@ pub fn neighbor(
     (1..=count).map(step).find(is_visible)
 }
 
+/// The names of the first two games of a system, for the description of its folder in a group: `\n- A\n- B`.
+pub fn folder_description_names<'a>(names: impl IntoIterator<Item = &'a [u8]>) -> Vec<u8> {
+    let mut names_text = Vec::new();
+    for name in names.into_iter().take(2) {
+        names_text.extend_from_slice(b"\n- ");
+        names_text.extend_from_slice(name);
+    }
+    names_text
+}
+
 /// What a game adds.
 pub struct Played<'a> {
     pub is_favorite: bool,
@@ -249,5 +259,13 @@ mod tests {
             (2, 3, 5, 120)
         );
         assert_eq!(totals.last, b"20240101T000000");
+    }
+
+    #[test]
+    fn folder_names() {
+        let names = [&b"Alpha"[..], b"Beta", b"Gamma"];
+        assert_eq!(folder_description_names(names), b"\n- Alpha\n- Beta");
+        assert_eq!(folder_description_names([&b"Only"[..]]), b"\n- Only");
+        assert_eq!(folder_description_names([]), b"");
     }
 }

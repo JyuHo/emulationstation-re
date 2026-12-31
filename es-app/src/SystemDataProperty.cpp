@@ -1,6 +1,9 @@
 #include "SystemData.h"
 #include "SystemDataInternal.h"
 
+#include "es_rust.h"
+#include "utils/RustText.h"
+
 #include "SystemConf.h"
 #include "romm/RommCatalog.h"
 #include "utils/FileSystemUtil.h"
@@ -75,8 +78,9 @@ BindableProperty SystemData::getProperty(const std::string& name)
 
 	if (name == "total")
 	{
-		if (info->totalGames != info->visibleGames)
-			return std::to_string(info->visibleGames) + " / " + std::to_string(info->totalGames);
+		std::string text;
+		if (es_system_total_text(info->totalGames, info->visibleGames, &text, Utils::RustText::append))
+			return text;
 
 		return info->totalGames;
 	}
@@ -98,22 +102,8 @@ BindableProperty SystemData::getProperty(const std::string& name)
 
 	if (name == "gameTime" && info->playTime != 0)
 	{
-		auto seconds = info->playTime;
-
-		int d = 0, h = 0, m = 0, s = 0;
-		d = seconds / 86400;
-		h = (seconds / 3600) % 24;
-		m = (seconds / 60) % 60;
-		s = seconds % 60;
-
 		std::string timeText;
-		if (d > 0)
-			timeText = Utils::String::format("%02d:%02d:%02d:%02d", d, h, m, s);
-		else if (h > 0)
-			timeText = Utils::String::format("%02d:%02d:%02d", h, m, s);
-		else
-			timeText = Utils::String::format("%02d:%02d", m, s);
-
+		es_system_game_time_text(info->playTime, &timeText, Utils::RustText::append);
 		return timeText;
 	}
 

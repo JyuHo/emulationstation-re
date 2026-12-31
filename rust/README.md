@@ -260,6 +260,17 @@ It needs SDL3 and SDL3_image with their headers, and an OpenGL driver. The CI do
 | Pages of Versus, the opponent, the ranking and the challenges | the order and actions of the games, the cursor, the texts of an opponent, its timer and connection, the moves and warnings of the ranking, the rows of the runs and rankings of a challenge and the visible rows, and the score of a match (`online_versus.rs`) | A page with no game keeps its cursor safe when it is moved |
 | Playlists of pictures and videos | the directives, paths and timing of `M3uPlaylist`, and the frames of `AnimatedGifPlaylist` (`playlist.rs`) | An empty playlist no longer builds a random range over no entry, and `#EXT-X-TARGETDURATION` seconds are kept as milliseconds |
 | Languages of the system settings | their order, labels and the aliases of their codes (`menu_choices.rs`) | None |
+| Rules of the saved states | the folder and the active emulator of a layout (`SaveStateConfig`), the kind of game key, the layout used for the automatic state (`SaveStateRepository`), and the emulator and core of a state (`SaveStateSelection`) (`state_config.rs`) | None |
+| Settings of a system | the scoped booleans and choices, the display of file names, folders, favorites, tags, flags and RetroAchievements icons (`SystemDataSettings`, `system_settings.rs`) | None |
+| Flags of a game | favorites, hidden, kid games and cheevos identifiers, read from the metadata texts (`FileDataFlags`, `game_flags.rs`) | None |
+| Names of the genres in the language of ES | `GameGenre::getLocalizedName`, from the language and the six names of a genre (`genre.rs`) | None |
+| Texts of a system | the play time and the visible and total number of games in `SystemData::getProperty` (`system_properties.rs`) | None |
+| Exit codes of a game | the kind of the exit code that `FileData::getMessageFromExitCode` turns into a message (`launch_exit.rs`). The translations and `launch_error.log` stay in C++ | None |
+| Random background playlist | the kind of media of a property, the cache key and the next file that is still on the disk (`SystemRandomPlaylist`, `random_playlist.rs`) | A start place outside the list searches from its first item instead of looking further |
+| Files of a system | the `es_systems.cfg` to read, the `gamelist.xml` to read or write and the `theme.xml` to load (`SystemData::getConfigPath`, `getGamelistPath`, `getThemePath`, `system_paths.rs`) | None |
+| Files and settings of a game | the keyboard mapping path, the `.p2k.cfg` path and the precedence of the game, system and global values of a setting (`FileDataEmulator`, `game_paths.rs`) | None |
+| Collections: lists and view | the comma lists of enabled collections, and the system that shows the list of a collection (`CollectionSystemCore`, `CollectionSystemView`, `collections.rs`, `collection_systems.rs`) | None |
+| Description of a grouped system | the names of the first two games in the description of the folder of a system in a group (`SystemDataGroupFolders`, `system_groups.rs`) | None |
 
 `format` (C's `printf`), `join` and the other one-line functions of `Utils::String` stay in C++ until their callers move:
 calling Rust for them would only add work. The time zone (`localtime`, `mktime`) and the translated texts of

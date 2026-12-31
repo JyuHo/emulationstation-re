@@ -2,28 +2,27 @@
 
 #include "SaveStateConfigFile.h"
 
-namespace SaveStateSelection
+#include "es_rust.h"
+#include "utils/RustText.h"
+
+using namespace Utils::RustText;
+
+static EsStateConfigRef refOf(const SaveStateConfig* config)
 {
-	bool hasExplicitEmulator(const SaveStateConfig* config)
-	{
-		return config != nullptr && !config->emulator.empty();
-	}
+	return config == nullptr ? EsStateConfigRef{} : EsStateConfigRef{ view(config->emulator), view(config->core) };
+}
 
-	std::string emulatorFor(const std::string& currentEmulator, const SaveStateConfig* config)
-	{
-		if (!hasExplicitEmulator(config))
-			return currentEmulator;
+bool SaveStateSelection::hasExplicitEmulator(const SaveStateConfig* config)
+{
+	return es_state_selection_has_explicit(refOf(config).emulator);
+}
 
-		return config->emulator;
-	}
+std::string SaveStateSelection::emulatorFor(const std::string& currentEmulator, const SaveStateConfig* config)
+{
+	return text(es_state_selection_emulator(view(currentEmulator), refOf(config)));
+}
 
-	std::string coreFor(const std::string& currentCore, const SaveStateConfig* config)
-	{
-		if (!hasExplicitEmulator(config))
-			return currentCore;
-
-		// An empty core means the default core of that emulator, not the core
-		// selected for the emulator the game normally uses.
-		return config->core;
-	}
-}   // namespace SaveStateSelection
+std::string SaveStateSelection::coreFor(const std::string& currentCore, const SaveStateConfig* config)
+{
+	return text(es_state_selection_core(view(currentCore), refOf(config)));
+}

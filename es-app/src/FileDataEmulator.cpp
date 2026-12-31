@@ -118,21 +118,28 @@ bool FileData::isNetplaySupported()
 	return es_emulator_has_netplay(choices.get(), view(emulName), view(coreName));
 }
 
+namespace
+{
+	std::string p2kPathOf(FileData* source)
+	{
+		const std::string& path = source->getPath();
+		std::string p2kPath;
+		es_game_p2k_path(view(path), Utils::FileSystem::isDirectory(path), &p2kPath, Utils::RustText::append);
+		return p2kPath;
+	}
+}   // namespace
+
 std::string FileData::getKeyboardMappingFilePath()
 {
-	if (Utils::FileSystem::isDirectory(getSourceFileData()->getPath()))
-		return getSourceFileData()->getPath() + "/padto.keys";
-
-	return getSourceFileData()->getPath() + ".keys";
+	const std::string& path = getSourceFileData()->getPath();
+	std::string keysPath;
+	es_game_key_mapping_path(view(path), Utils::FileSystem::isDirectory(path), &keysPath, Utils::RustText::append);
+	return keysPath;
 }
 
 bool FileData::hasP2kFile()
 {
-	std::string p2kPath = getSourceFileData()->getPath() + ".p2k.cfg";
-	if (Utils::FileSystem::isDirectory(getSourceFileData()->getPath()))
-		p2kPath = getSourceFileData()->getPath() + "/.p2k.cfg";
-
-	return Utils::FileSystem::exists(p2kPath);
+	return Utils::FileSystem::exists(p2kPathOf(getSourceFileData()));
 }
 
 void FileData::importP2k(const std::string& p2k)
@@ -140,11 +147,7 @@ void FileData::importP2k(const std::string& p2k)
 	if (p2k.empty())
 		return;
 
-	std::string p2kPath = getSourceFileData()->getPath() + ".p2k.cfg";
-	if (Utils::FileSystem::isDirectory(getSourceFileData()->getPath()))
-		p2kPath = getSourceFileData()->getPath() + "/.p2k.cfg";
-
-	Utils::FileSystem::writeAllText(p2kPath, p2k);
+	Utils::FileSystem::writeAllText(p2kPathOf(getSourceFileData()), p2k);
 
 	std::string keysPath = getKeyboardMappingFilePath();
 	if (Utils::FileSystem::exists(keysPath))
@@ -153,9 +156,7 @@ void FileData::importP2k(const std::string& p2k)
 
 std::string FileData::convertP2kFile()
 {
-	std::string p2kPath = getSourceFileData()->getPath() + ".p2k.cfg";
-	if (Utils::FileSystem::isDirectory(getSourceFileData()->getPath()))
-		p2kPath = getSourceFileData()->getPath() + "/.p2k.cfg";
+	std::string p2kPath = p2kPathOf(getSourceFileData());
 
 	if (!Utils::FileSystem::exists(p2kPath))
 		return "";
@@ -245,13 +246,8 @@ std::string FileData::getCurrentGameSetting(const std::string& settingName)
 {
 	FileData* src = getSourceFileData();
 
-	std::string value = SystemConf::getInstance()->get(getConfigurationName() + "." + settingName);
-	if (!value.empty() && value != "auto")
-		return value;
-
-	value = SystemConf::getInstance()->get(src->getSystem()->getName() + "." + settingName);
-	if (!value.empty() && value != "auto")
-		return value;
-
-	return SystemConf::getInstance()->get("global." + settingName);
+	const std::string game = SystemConf::getInstance()->get(getConfigurationName() + "." + settingName);
+	const std::string system = SystemConf::getInstance()->get(src->getSystem()->getName() + "." + settingName);
+	const std::string global = SystemConf::getInstance()->get("global." + settingName);
+	return text(es_game_current_setting(view(game), view(system), view(global)));
 }

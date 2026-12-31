@@ -32,6 +32,33 @@ fn upper(name: &[u8]) -> Vec<u8> {
     name
 }
 
+/// The language of the names of a genre, from the locale of ES (`GameGenre::getLocalizedName`): 0 for English, 1 for
+/// French, 2 for Portuguese, 3 for German, 4 for Spanish and 5 for Japanese.
+pub fn locale(language: &[u8]) -> usize {
+    let lang = match language.iter().position(|byte| *byte == b'_') {
+        Some(divider) => case::lower(&language[..divider]),
+        None => language.to_vec(),
+    };
+    match &lang[..] {
+        b"fr" => 1,
+        b"pt" | b"br" => 2,
+        b"de" => 3,
+        b"es" => 4,
+        b"ja" => 5,
+        _ => 0,
+    }
+}
+
+/// Which of the names to show: in the order English, French, German, Spanish, Portuguese and Japanese. A language
+/// whose name is empty falls back to English.
+pub fn pick(locale: usize, names: &[&[u8]; 6]) -> usize {
+    const CHOSEN: [usize; 6] = [0, 1, 4, 2, 3, 5];
+    match locale {
+        1..=5 if !names[CHOSEN[locale]].is_empty() => CHOSEN[locale],
+        _ => 0,
+    }
+}
+
 impl Genre {
     /// Nothing if the genre has no id.
     fn new(node: Node) -> Option<Self> {
@@ -172,5 +199,48 @@ mod tests {
             assert!(genres.find_all(names.as_bytes()).iter().eq(ids), "{names}");
         }
         assert!(Genres::read(&file).is_err());
+    }
+
+    #[test]
+    fn languages_of_the_genre_names() {
+        for (language, expected) in [
+            ("fr_FR", 1),
+            ("fr_CA", 1),
+            ("pt_BR", 2),
+            ("br_PT", 2),
+            ("de_DE", 3),
+            ("es_ES", 4),
+            ("ja_JP", 5),
+            ("en_US", 0),
+            ("it_IT", 0),
+            ("fr", 1),
+            ("FR", 0),
+            ("", 0),
+            ("FR_FR", 1),
+            ("De_DE", 3),
+        ] {
+            assert_eq!(locale(language.as_bytes()), expected, "{language}");
+        }
+
+        let names = [
+            &b"English"[..],
+            b"Francais",
+            b"Deutsch",
+            b"Espanol",
+            b"Portugues",
+            b"Nihongo",
+        ];
+        assert_eq!(pick(0, &names), 0);
+        assert_eq!(pick(1, &names), 1);
+        assert_eq!(pick(2, &names), 4);
+        assert_eq!(pick(3, &names), 2);
+        assert_eq!(pick(4, &names), 3);
+        assert_eq!(pick(5, &names), 5);
+        assert_eq!(pick(9, &names), 0);
+        let missing = [&b"English"[..], b"", b"Deutsch", b"", b"", b""];
+        assert_eq!(pick(1, &missing), 0);
+        assert_eq!(pick(3, &missing), 2);
+        assert_eq!(pick(4, &missing), 0);
+        assert_eq!(pick(5, &missing), 0);
     }
 }

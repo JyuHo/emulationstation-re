@@ -5,6 +5,8 @@
 #include "utils/FileSystemUtil.h"
 #include "Paths.h"
 #include "Log.h"
+#include "es_rust.h"
+#include "utils/RustText.h"
 #include <mutex>
 
 static std::mutex mLock;
@@ -12,13 +14,10 @@ static SaveStateConfigFile* mInstance;
 
 std::string SaveStateConfig::getDirectory(SystemData* system)
 {
-	std::string path = Utils::String::replace(directory, "{{system}}", system->getName());
-	path = Utils::String::replace(path, "{{emulator}}", emulator);
-	path = Utils::String::replace(path, "{{core}}", core.empty() ? emulator : core);
+	using Utils::RustText::view;
 
-	if (!Utils::FileSystem::isAbsolute(path))
-		path = Utils::FileSystem::combine(Paths::getSavesPath(), path);
-
+	std::string path;
+	es_state_directory(view(directory), view(system->getName()), view(emulator), view(core), view(Paths::getSavesPath()), &path, Utils::RustText::append);
 	return path;
 }
 
@@ -75,4 +74,13 @@ bool SaveStateConfig::isActiveConfig(FileData* game)
 		return emulator == defaultEmulator;
 
 	return emulator == defaultEmulator && core == defaultCore;
+}
+
+bool SaveStateConfig::equals(const std::shared_ptr<SaveStateConfig>& other)
+{
+	using Utils::RustText::view;
+
+	const EsStateConfigKey own = { view(directory), view(emulator), view(core), view(file) };
+	const EsStateConfigKey theirs = { view(other->directory), view(other->emulator), view(other->core), view(other->file) };
+	return es_state_same(&own, &theirs);
 }

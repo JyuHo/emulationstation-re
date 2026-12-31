@@ -1,4 +1,6 @@
 #include "FileData.h"
+#include "es_rust.h"
+#include "utils/RustText.h"
 #include "ControlCenter.h"
 #include "GameLauncher.h"
 #include "HotkeyExitWatcher.h"
@@ -54,23 +56,22 @@ using namespace Utils::Platform;
 
 bool FileData::getFavorite() const
 {
-	return getMetadata(MetaDataId::Favorite) == "true";
+	return es_game_is_favorite(Utils::RustText::view(getMetadata(MetaDataId::Favorite)));
 }
 
 bool FileData::getHidden() const
 {
-	return getMetadata(MetaDataId::Hidden) == "true";
+	return es_game_is_hidden(Utils::RustText::view(getMetadata(MetaDataId::Hidden)));
 }
 
 bool FileData::getKidGame() const
 {
-	auto data = getMetadata(MetaDataId::KidGame);
-	return data != "false" && !data.empty();
+	return es_game_is_kid_game(Utils::RustText::view(getMetadata(MetaDataId::KidGame)));
 }
 
 bool FileData::hasCheevos()
 {
-	if (Utils::String::toInteger(getMetadata(MetaDataId::CheevosId)) > 0)
+	if (es_game_has_cheevos(Utils::RustText::view(getMetadata(MetaDataId::CheevosId))))
 		return getSourceFileData()->getSystem()->isCheevosSupported();
 
 	return false;

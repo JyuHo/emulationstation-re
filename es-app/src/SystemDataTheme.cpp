@@ -1,6 +1,9 @@
 #include "SystemData.h"
 #include "SystemDataInternal.h"
 
+#include "es_rust.h"
+#include "utils/RustText.h"
+
 #include "SystemConf.h"
 #include "romm/RommCatalog.h"
 #include "utils/FileSystemUtil.h"
@@ -33,34 +36,30 @@ using namespace Utils;
 
 std::string SystemData::getConfigPath()
 {
-	std::string customPath = Paths::getConfigPath() + "/es_systems_custom.cfg";
-	if (Utils::FileSystem::exists(customPath))
-		return customPath;
+	using Utils::RustText::view;
 
-	std::string path = Paths::findSystemFile("es_systems.cfg");
-	if (!path.empty())
-		return path;
-
+	const std::string customPath = Paths::getConfigPath() + "/es_systems_custom.cfg";
+	const std::string fallback = Paths::getConfigPath() + "/es_systems.cfg";
+	const std::string found = Paths::findSystemFile("es_systems.cfg");
 	// Not found: point to the user file, so that the error message tells where to put it
-	return Paths::getConfigPath() + "/es_systems.cfg";
+	return Utils::RustText::text(es_system_config_path(view(customPath), Utils::FileSystem::exists(customPath), view(found), view(fallback)));
 }
 
 std::string SystemData::getGamelistPath(bool forWrite) const
 {
-	std::string filePath;
+	using Utils::RustText::view;
 
-	filePath = mRootFolder->getPath() + "/gamelist.xml";
-	if (Utils::FileSystem::exists(filePath))
-		return filePath;
+	const std::string rootPath = mRootFolder->getPath() + "/gamelist.xml";
+	const bool rootExists = Utils::FileSystem::exists(rootPath);
+	const std::string localPath = Paths::getDataPath() + "/gamelists/" + mMetadata.name + "/gamelist.xml";
+	const bool localExists = Utils::FileSystem::exists(localPath);
 
-	std::string localPath = Paths::getDataPath() + "/gamelists/" + mMetadata.name + "/gamelist.xml";
-	if (Utils::FileSystem::exists(localPath))
-		return localPath;
+	std::string path;
+	es_system_gamelist_path(view(mRootFolder->getPath()), view(mMetadata.name), view(Paths::getDataPath()), rootExists, localExists, &path, Utils::RustText::append);
+	if (forWrite && !rootExists && !localExists)
+		Utils::FileSystem::createDirectory(Utils::FileSystem::getParent(path));
 
-	if (forWrite)
-		Utils::FileSystem::createDirectory(Utils::FileSystem::getParent(filePath));
-
-	return filePath;
+	return path;
 }
 
 std::string SystemData::getThemePath() const
@@ -71,23 +70,21 @@ std::string SystemData::getThemePath() const
 	// 3. default system theme from currently selected theme set [CURRENT_THEME_PATH]/theme.xml
 
 	// first, check game folder
-
+	std::string rootThemePath;
+	bool rootExists = false;
 	if (!mEnvData->mStartPath.empty())
 	{
-		std::string rootThemePath = mRootFolder->getPath() + "/theme.xml";
-		if (Utils::FileSystem::exists(rootThemePath))
-			return rootThemePath;
+		rootThemePath = mRootFolder->getPath() + "/theme.xml";
+		rootExists = Utils::FileSystem::exists(rootThemePath);
 	}
 
 	// not in game folder, try system theme in theme sets
-	std::string localThemePath = ThemeData::getThemeFromCurrentSet(mMetadata.themeFolder);
-	if (Utils::FileSystem::exists(localThemePath))
-		return localThemePath;
+	const std::string localThemePath = ThemeData::getThemeFromCurrentSet(mMetadata.themeFolder);
+	const bool localExists = Utils::FileSystem::exists(localThemePath);
 
-	// not system theme, try default system theme in theme set
-	localThemePath = Utils::FileSystem::getParent(Utils::FileSystem::getParent(localThemePath)) + "/theme.xml";
-
-	return localThemePath;
+	std::string path;
+	es_system_theme_path(Utils::RustText::view(rootThemePath), rootExists, Utils::RustText::view(localThemePath), localExists, &path, Utils::RustText::append);
+	return path;
 }
 
 bool SystemData::hasGamelist() const

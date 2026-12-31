@@ -1,6 +1,8 @@
 #include "CollectionSystemManager.h"
 #include "CollectionSystemInternal.h"
 
+#include "es_rust_collection_systems.h"
+
 #include "guis/GuiInfoPopup.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/StringUtil.h"
@@ -24,18 +26,19 @@
 
 SystemData* CollectionSystemManager::getSystemToView(SystemData* sys)
 {
-	SystemData* systemToView = sys;
 	FileData* rootFolder = sys->getRootFolder();
-
 	FolderData* bundleRootFolder = mCustomCollectionsBundle->getRootFolder();
 
-	bool sysFoundInBundle = bundleRootFolder->FindByPath(rootFolder->getKey()) != nullptr;
-	if (sysFoundInBundle && sys->isCollection())
-		systemToView = mCustomCollectionsBundle;
-	else if (sys->isGroupChildSystem())
-		systemToView = sys->getParentGroupSystem();
-
-	return systemToView;
+	const bool sysFoundInBundle = bundleRootFolder->FindByPath(rootFolder->getKey()) != nullptr;
+	switch (es_collection_view(sysFoundInBundle, sys->isCollection(), sys->isGroupChildSystem()))
+	{
+	case ES_COLLECTION_VIEW_BUNDLE:
+		return mCustomCollectionsBundle;
+	case ES_COLLECTION_VIEW_PARENT_GROUP:
+		return sys->getParentGroupSystem();
+	default:
+		return sys;
+	}
 }
 
 /* Handles loading a collection system, creating an empty one, and populating on demand */
