@@ -2001,4 +2001,11 @@ if(ES_TESTS)
     target_link_libraries(es-rust-screensaver-parity-tests PRIVATE es-rust)
     target_compile_options(es-rust-screensaver-parity-tests PRIVATE -ffp-contract=off)
     add_test(NAME es-rust-screensaver-parity-tests COMMAND es-rust-screensaver-parity-tests)
+
+    add_executable(es-rust-core-socle-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/core_socle_parity_tests.cpp)
+    target_include_directories(es-rust-core-socle-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests)
+    target_link_libraries(es-rust-core-socle-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-core-socle-parity-tests COMMAND es-rust-core-socle-parity-tests)
 endif()

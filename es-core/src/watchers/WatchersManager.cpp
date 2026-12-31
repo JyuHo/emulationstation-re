@@ -1,13 +1,27 @@
 #include "WatchersManager.h"
 #include "Log.h"
+#include "es_rust_core_socle.h"
 #include <chrono>
 
-std::mutex											WatchersManager::mNotificationLock;
-std::list<IWatcherNotify*>							WatchersManager::mNotification;
-std::mutex											WatchersManager::mWatchersLock;
-std::list<WatchersManager::WatcherInfo*>			WatchersManager::mWatchers;
+std::mutex WatchersManager::mNotificationLock;
+std::mutex WatchersManager::mWatchersLock;
 
 WatchersManager* WatchersManager::mInstance = nullptr;
+
+namespace
+{
+	// The lists outlive the manager, as the static ones did; the notifications are kept when it stops.
+	EsCoreWatchers* watchersState()
+	{
+		static EsCoreWatchers* state = es_core_watchers_new();
+		return state;
+	}
+
+	int64_t nowNs()
+	{
+		return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+	}
+}   // namespace
 
 WatchersManager* WatchersManager::getInstance()
 {
@@ -33,7 +47,7 @@ void WatchersManager::pause()
 
 	{
 		std::unique_lock<std::mutex> lock(mInstance->mThreadLock);
-		mInstance->mPaused = true;
+		es_core_watchers_set_paused(watchersState(), true);
 	}
 
 	mInstance->mEvent.notify_all();
@@ -46,7 +60,7 @@ void WatchersManager::resume()
 
 	{
 		std::unique_lock<std::mutex> lock(mInstance->mThreadLock);
-		mInstance->mPaused = false;
+		es_core_watchers_set_paused(watchersState(), false);
 	}
 
 	mInstance->mEvent.notify_all();
@@ -56,63 +70,56 @@ WatchersManager::WatchersManager()
 {
 	LOG(LogDebug) << "WatchersManager : Starting";
 
-	mRunning = true;
-	mPaused = false;
+	es_core_watchers_set_running(watchersState(), true);
+	es_core_watchers_set_paused(watchersState(), false);
 	mThread = new std::thread(&WatchersManager::run, this);
 }
 
 void WatchersManager::RegisterComponent(IWatcher* instance)
 {
 	std::unique_lock<std::mutex> lock(mWatchersLock);
-
-	WatcherInfo* info = new WatcherInfo();
-	info->component = instance;
-	info->nextCheckTime =
-		std::chrono::steady_clock::now() + std::chrono::milliseconds(instance->initialUpdateTime());
-
-	mWatchers.push_back(info);
+	es_core_watchers_register(watchersState(), instance, nowNs(), instance->initialUpdateTime());
 }
 
 void WatchersManager::ResetComponent(IWatcher* instance)
 {
 	std::unique_lock<std::mutex> lock(mWatchersLock);
-
-	for (auto comp : mWatchers)
-	{
-		if (comp->component == instance)
-		{
-			comp->nextCheckTime = std::chrono::steady_clock::now();
-			return;
-		}
-	}
+	es_core_watchers_reset(watchersState(), instance, nowNs());
 }
 
 void WatchersManager::RegisterNotify(IWatcherNotify* instance)
 {
 	std::unique_lock<std::mutex> lock(mNotificationLock);
-	mNotification.push_back(instance);
+	es_core_watchers_add_notification(watchersState(), instance);
 }
 
 void WatchersManager::UnregisterNotify(IWatcherNotify* instance)
 {
 	std::unique_lock<std::mutex> lock(mNotificationLock);
+	es_core_watchers_remove_notification(watchersState(), instance);
+}
 
-	for (auto it = mNotification.cbegin(); it != mNotification.cend(); it++)
-	{
-		if ((*it) == instance)
-		{
-			mNotification.erase(it);
-			return;
-		}
-	}
+void WatchersManager::getComponents(std::vector<IWatcher*>& components)
+{
+	components.clear();
+
+	std::unique_lock<std::mutex> lock(mWatchersLock);
+	const size_t count = es_core_watchers_component_count(watchersState());
+	components.reserve(count);
+	for (size_t index = 0; index < count; ++index)
+		components.push_back(static_cast<IWatcher*>(es_core_watchers_component_at(watchersState(), index)));
 }
 
 void WatchersManager::NotifyComponentChanged(IWatcher* component)
 {
 	std::unique_lock<std::mutex> lock(mNotificationLock);
 
-	for (IWatcherNotify* n : mNotification)
-		n->OnWatcherChanged(component);
+	const size_t count = es_core_watchers_notification_count(watchersState());
+	for (size_t index = 0; index < count; ++index)
+	{
+		IWatcherNotify* listener = static_cast<IWatcherNotify*>(es_core_watchers_notification_at(watchersState(), index));
+		listener->OnWatcherChanged(component);
+	}
 }
 
 WatchersManager::~WatchersManager()
@@ -124,7 +131,7 @@ WatchersManager::~WatchersManager()
 
 	{
 		std::unique_lock<std::mutex> lock(mThreadLock);
-		mRunning = false;
+		es_core_watchers_set_running(watchersState(), false);
 	}
 	mEvent.notify_all();
 
@@ -135,32 +142,53 @@ WatchersManager::~WatchersManager()
 	// Remove locks after the thread has stopped
 	{
 		std::unique_lock<std::mutex> lock(mWatchersLock);
-
-		for (auto comp : mWatchers)
-			delete comp;
-
-		mWatchers.clear();
+		es_core_watchers_clear_components(watchersState());
 	}
+}
+
+bool WatchersManager::rustIsRunning(void* /*context*/)
+{
+	return es_core_watchers_is_running(watchersState());
+}
+
+bool WatchersManager::rustEnabled(void* /*context*/, void* component)
+{
+	return static_cast<IWatcher*>(component)->enabled();
+}
+
+int32_t WatchersManager::rustUpdateTime(void* /*context*/, void* component)
+{
+	return static_cast<IWatcher*>(component)->updateTime();
+}
+
+bool WatchersManager::rustCheck(void* /*context*/, void* component)
+{
+	return static_cast<IWatcher*>(component)->check();
+}
+
+void WatchersManager::rustChanged(void* context, void* component)
+{
+	static_cast<WatchersManager*>(context)->NotifyComponentChanged(static_cast<IWatcher*>(component));
 }
 
 void WatchersManager::run()
 {
-	while (mRunning.load())
+	while (es_core_watchers_is_running(watchersState()))
 	{
 		// ThreadLock
 		{
 			std::unique_lock<std::mutex> lock(mThreadLock);
 
-			if (mPaused.load())
+			if (es_core_watchers_is_paused(watchersState()))
 				mEvent.wait(lock, [this]()
-				    { return !mPaused.load() || !mRunning.load(); });
+				    { return !es_core_watchers_is_paused(watchersState()) || !es_core_watchers_is_running(watchersState()); });
 			else
 				mEvent.wait_for(lock, std::chrono::seconds(1));
 
-			if (!mRunning.load())
+			if (!es_core_watchers_is_running(watchersState()))
 				return;
 
-			if (mPaused.load())
+			if (es_core_watchers_is_paused(watchersState()))
 				continue;
 		}
 
@@ -168,24 +196,8 @@ void WatchersManager::run()
 		{
 			std::unique_lock<std::mutex> lock(mWatchersLock);
 
-			auto now = std::chrono::steady_clock::now();
-
-			for (auto item : mWatchers)
-			{
-				if (!mRunning.load())
-					return;
-
-				if (!item->component->enabled())
-					continue;
-
-				if (now < item->nextCheckTime)
-					continue;
-
-				if (item->component->check())
-					NotifyComponentChanged(item->component);
-
-				item->nextCheckTime = now + std::chrono::milliseconds(item->component->updateTime());
-			}
+			const EsCoreWatchersHost host = { this, rustIsRunning, rustEnabled, rustUpdateTime, rustCheck, rustChanged };
+			es_core_watchers_run_round(watchersState(), &host, nowNs());
 		}
 	}
 }

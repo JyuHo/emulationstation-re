@@ -19,41 +19,9 @@
 #include "math/Vector4f.h"
 #include "ImageIOStb.h"
 #include "es_rust.h"
+#include "es_rust_core_socle.h"
 
 const MaxSizeInfo MaxSizeInfo::Empty;
-
-namespace
-{
-	// Area average (box filter) of an RGBA32 image into a smaller one, as FreeImage's FILTER_BOX did
-	void downscaleBox(const unsigned char* src, size_t srcPitch, size_t sw, size_t sh, unsigned char* dst, size_t dw, size_t dh)
-	{
-		for (size_t dy = 0; dy < dh; dy++)
-		{
-			size_t y0 = dy * sh / dh;
-			size_t y1 = std::max(y0 + 1, ((dy + 1) * sh + dh - 1) / dh);
-
-			for (size_t dx = 0; dx < dw; dx++)
-			{
-				size_t x0 = dx * sw / dw;
-				size_t x1 = std::max(x0 + 1, ((dx + 1) * sw + dw - 1) / dw);
-
-				uint64_t sum[4] = { 0, 0, 0, 0 };
-				for (size_t y = y0; y < y1 && y < sh; y++)
-				{
-					const unsigned char* px = src + y * srcPitch + x0 * 4;
-					for (size_t x = x0; x < x1 && x < sw; x++, px += 4)
-						for (int c = 0; c < 4; c++)
-							sum[c] += px[c];
-				}
-
-				uint64_t count = (std::min(y1, sh) - y0) * (std::min(x1, sw) - x0);
-				unsigned char* out = dst + (dy * dw + dx) * 4;
-				for (int c = 0; c < 4; c++)
-					out[c] = (unsigned char)((sum[c] + count / 2) / count);
-			}
-		}
-	}
-}
 
 // Decodes with SDL_image. Returns RGBA bytes (R, G, B, A in memory), bottom row first as the
 // renderer expects, in a buffer to free with delete[]; subImageIndex picks a frame of an animation.
@@ -73,7 +41,7 @@ unsigned char* ImageIO::loadFromMemoryRGBA32(const unsigned char * data, const s
 	if (data == nullptr || size == 0)
 		return nullptr;
 
-	if (subImageIndex < 0)
+	if (es_core_image_try_png_fast_path(subImageIndex))
 	{
 		if (unsigned char* result = ImageIOStb::loadPng(data, size, width, height, maxSize, baseSize, packedSize))
 			return result;
@@ -90,9 +58,10 @@ unsigned char* ImageIO::loadFromMemoryRGBA32(const unsigned char * data, const s
 	if (subImageIndex >= 0)
 	{
 		animation = IMG_LoadAnimation_IO(io, false);
-		if (animation != nullptr && subImageIndex < animation->count)
+		const EsCoreAnimationStep step = es_core_image_animation_step(subImageIndex, animation != nullptr, animation != nullptr ? animation->count : 0);
+		if (step == EsCoreAnimationStep::UseFrame)
 			frame = animation->frames[subImageIndex];
-		else if (animation == nullptr)
+		else if (step == EsCoreAnimationStep::RetrySingle)
 			SDL_SeekIO(io, 0, SDL_IO_SEEK_SET);
 	}
 
@@ -139,7 +108,7 @@ unsigned char* ImageIO::loadFromMemoryRGBA32(const unsigned char * data, const s
 	{
 		if (!ImageIOStb::resizeRgba(pixels, rgba->pitch, width, height, result, outWidth, outHeight))
 		{
-			downscaleBox(pixels, rgba->pitch, width, height, result, outWidth, outHeight);
+			es_core_image_downscale_box(pixels, rgba->pitch, width, height, result, outWidth, outHeight);
 			flipPixelsVert(result, outWidth, outHeight);
 		}
 	}
@@ -170,16 +139,15 @@ bool ImageIO::getMultiBitmapInformation(const std::string& path, int& totalFrame
 	if (animation == nullptr)
 		return false;
 
-	bool result = false;
-	if (animation->count > 1)
-	{
-		totalFrames = animation->count;
-		frameTime = animation->delays != nullptr ? animation->delays[0] : 0;
-		if (frameTime <= 0)
-			frameTime = 100;
+	int32_t delay = 0;
+	if (animation->count > 1 && animation->delays != nullptr)
+		delay = animation->delays[0];
 
-		result = true;
-	}
+	EsCoreMultiBitmapPlan plan = {};
+	es_core_image_multi_bitmap_plan(animation->count, delay, &plan);
+	totalFrames = plan.totalFrames;
+	frameTime = plan.frameTime;
+	const bool result = plan.hasAnimation;
 
 	IMG_FreeAnimation(animation);
 	return result;

@@ -351,3 +351,8 @@ pub mod ui_final_views;
 pub mod ui_finish;
 
 pub mod core_components_a;
+pub mod core_image;
+pub mod core_log;
+pub mod core_renderers;
+pub mod core_resources;
+pub mod core_watchers;

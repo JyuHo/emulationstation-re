@@ -2,7 +2,9 @@
 
 #include "Log.h"
 #include "Settings.h"
+#include "es_rust_core_socle.h"
 #include "es_rust_gl.h"
+#include "utils/RustText.h"
 
 #include <SDL3/SDL.h>
 
@@ -14,36 +16,21 @@ namespace Renderer
 {
 	using namespace Internal;
 
+#if defined(USE_GLES)
+	static const bool IS_ES = true;
+#else
+	static const bool IS_ES = false;
+#endif
+
 	// Until destroyContext()
 	static SDL_GLContext sdlContext = nullptr;
 
-#if defined(USE_GLES)
-	namespace
-	{
-		struct ESContextVersion
-		{
-			int major;
-			int minor;
-		};
-
-		// Highest first.
-		const ESContextVersion ES_CONTEXT_LADDER[] = { { 3, 2 }, { 3, 1 }, { 3, 0 } };
-		const int ES_CONTEXT_LADDER_COUNT = sizeof(ES_CONTEXT_LADDER) / sizeof(ES_CONTEXT_LADDER[0]);
-	}   // namespace
-#endif
-
 	void Internal::setupWindow()
 	{
-#if defined(USE_GLES)
-		// createContext() walks back down the ladder if the driver refuses this.
-		SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, ES_CONTEXT_LADDER[0].major);
-		SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, ES_CONTEXT_LADDER[0].minor);
-		SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
-#else
-		SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
-		SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
-		SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
-#endif
+		const EsCoreGlVersion version = es_core_gl_first_version(IS_ES);
+		SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, version.major);
+		SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, version.minor);
+		SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, IS_ES ? SDL_GL_CONTEXT_PROFILE_ES : SDL_GL_CONTEXT_PROFILE_CORE);
 
 		SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, 8);
 		SDL_GL_SetAttribute(SDL_GL_RED_SIZE, 8);
@@ -60,11 +47,9 @@ namespace Renderer
 	//////////////////////////////////////////////////////////////////////////
 	std::string getDriverName()
 	{
-#if defined(USE_GLES)
-		return "OPENGL ES 3.0";
-#else
-		return "OPENGL 3.3";
-#endif
+		std::string name;
+		es_core_gl_driver_name(IS_ES, &name, Utils::RustText::append);
+		return name;
 	}
 
 	// The context owns every GL object the renderer creates. createContext() may
@@ -74,21 +59,21 @@ namespace Renderer
 	{
 		sdlContext = SDL_GL_CreateContext(sdlWindow);
 
-#if defined(USE_GLES)
-		// setupWindow() asked for the top of the ladder; walk down until one is accepted.
-		for (int i = 1; i < ES_CONTEXT_LADDER_COUNT && sdlContext == nullptr; ++i)
+		EsCoreGlVersion previous = es_core_gl_first_version(IS_ES);
+		EsCoreGlVersion next = {};
+		while (sdlContext == nullptr && es_core_gl_next_version(IS_ES, previous, &next))
 		{
-			LOG(LogInfo) << "OpenGL ES " << ES_CONTEXT_LADDER[i - 1].major << "." << ES_CONTEXT_LADDER[i - 1].minor
-			             << " context unavailable (" << SDL_GetError() << "), trying "
-			             << ES_CONTEXT_LADDER[i].major << "." << ES_CONTEXT_LADDER[i].minor;
+			std::string message;
+			es_core_gl_downgrade_message(previous, next, Utils::RustText::view(SDL_GetError()), &message, Utils::RustText::append);
+			LOG(LogInfo) << message;
 
-			SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, ES_CONTEXT_LADDER[i].major);
-			SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, ES_CONTEXT_LADDER[i].minor);
+			SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, next.major);
+			SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, next.minor);
 			SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
 
 			sdlContext = SDL_GL_CreateContext(sdlWindow);
+			previous = next;
 		}
-#endif
 
 		if (sdlContext == nullptr)
 		{
@@ -112,13 +97,11 @@ namespace Renderer
 		SDL_GL_GetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, &contextMajor);
 		SDL_GL_GetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, &contextMinor);
 		SDL_GL_GetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, &contextProfile);
-#if defined(USE_GLES)
-		if (contextMajor < 3 || contextProfile != SDL_GL_CONTEXT_PROFILE_ES)
-#else
-		if (contextMajor < 3 || (contextMajor == 3 && contextMinor < 3) || contextProfile != SDL_GL_CONTEXT_PROFILE_CORE)
-#endif
+		const bool profileOk = IS_ES ? contextProfile == SDL_GL_CONTEXT_PROFILE_ES : contextProfile == SDL_GL_CONTEXT_PROFILE_CORE;
+		if (!es_core_gl_version_supported(IS_ES, contextMajor, contextMinor, profileOk))
 		{
-			const std::string error = "Requested " + getDriverName() + " but SDL created context " + std::to_string(contextMajor) + "." + std::to_string(contextMinor);
+			std::string error;
+			es_core_gl_mismatch_message(IS_ES, contextMajor, contextMinor, &error, Utils::RustText::append);
 			LOG(LogError) << error;
 			SDL_GL_DestroyContext(sdlContext);
 			sdlContext = nullptr;
@@ -145,14 +128,18 @@ namespace Renderer
 	void setSwapInterval()
 	{
 		// vsync
-		if (Settings::getInstance()->getBool("VSync"))
+		const bool vsync = Settings::getInstance()->getBool("VSync");
+		bool applied = false;
+		for (uint32_t attempt = 0; !applied; ++attempt)
 		{
-			// Normal vsync, or late swap tearing (-1) if it does not work
-			if (!SDL_GL_SetSwapInterval(1) && !SDL_GL_SetSwapInterval(-1))
-				LOG(LogWarning) << "Tried to enable vsync, but failed! (" << SDL_GetError() << ")";
+			int32_t interval = 0;
+			if (!es_core_vsync_attempt(vsync, attempt, &interval))
+				break;
+			applied = SDL_GL_SetSwapInterval(interval);
 		}
-		else
-			SDL_GL_SetSwapInterval(0);
+
+		if (vsync && !applied)
+			LOG(LogWarning) << "Tried to enable vsync, but failed! (" << SDL_GetError() << ")";
 
 	}   // setSwapInterval
 

@@ -5,6 +5,7 @@
 #include "resources/FontLibrary.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/RustText.h"
+#include "es_rust_core_socle.h"
 
 using Utils::RustText::view;
 
@@ -20,10 +21,11 @@ std::shared_ptr<Font> Font::get(int size, const std::string& path, bool menuScal
 {
 	const std::string file = Utils::FileSystem::getCanonicalPath(path);
 	const float scale = menuScaling ? Renderer::ScreenSettings::menuFontScale() : Renderer::ScreenSettings::fontScale();
-	const auto scaledSize = static_cast<int>(static_cast<float>(size) * scale);
 
-	const int asked = scale > 0.0f ? scaledSize : size;
-	return std::shared_ptr<Font>(new Font(scaledSize, asked == 0 ? 2 : asked, file.empty() ? getDefaultPath() : file));
+	EsCoreFontChoice choice = {};
+	std::string fontPath;
+	es_core_font_choice(size, scale, view(file), view(getDefaultPath()), &choice, &fontPath, Utils::RustText::append);
+	return std::shared_ptr<Font>(new Font(choice.size, choice.drawn, fontPath));
 }
 
 Font::Font(int size, int drawn, const std::string& path)

@@ -4,6 +4,7 @@
 
 #include "Settings.h"
 #include "resources/TextureHost.h"
+#include "es_rust_core_socle.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/RustText.h"
 
@@ -28,11 +29,10 @@ namespace
 std::shared_ptr<TextureResource> TextureResource::get(const std::string& path, bool tile, bool linear, bool forceLoad, bool dynamic, bool asReloadable, const MaxSizeInfo* maxSize, const std::string& shareId)
 {
 	const std::string file = Utils::FileSystem::getCanonicalPath(path);
-	// The files of ES do not leave the memory
-	const bool isKept = !dynamic || file.starts_with(':');
-	const bool isReadLater = !forceLoad && Settings::getInstance()->getBool("AsyncImages");
+	const bool asyncImages = forceLoad ? false : Settings::getInstance()->getBool("AsyncImages");
+	const EsCoreTextureOptions options = es_core_texture_options(dynamic, view(file), forceLoad, asyncImages);
 	const EsPictureLimit limit = maxSize != nullptr ? EsPictureLimit{ maxSize->x(), maxSize->y(), maxSize->externalZoom() } : EsPictureLimit{};
-	return std::make_shared<TextureResource>(es_texture_share(TEXTURES.all, view(file), view(shareId), { tile, linear, isKept, isReadLater }, maxSize != nullptr ? &limit : nullptr, asReloadable));
+	return std::make_shared<TextureResource>(es_texture_share(TEXTURES.all, view(file), view(shareId), { tile, linear, options.isKept, options.isReadLater }, maxSize != nullptr ? &limit : nullptr, asReloadable));
 }
 
 const EsTextures* TextureResource::all()
