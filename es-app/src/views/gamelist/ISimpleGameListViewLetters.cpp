@@ -14,6 +14,15 @@
 #include <vector>
 #include "utils/RustTexts.h"
 #include "es_rust.h"
+#include "es_rust_ui_final_views.h"
+
+namespace
+{
+	void addLetter(void* out, EsText letter) noexcept
+	{
+		static_cast<std::vector<std::string>*>(out)->push_back(Utils::RustText::text(letter));
+	}
+}   // namespace
 
 void ISimpleGameListView::toggleFavoritesFilter()
 {
@@ -32,7 +41,7 @@ void ISimpleGameListView::toggleFavoritesFilter()
 
 	const std::vector<std::string> trueFilter = { "TRUE" };
 
-	if (!index->isFilteredBy(FilterIndexType::FAVORITES_FILTER))
+	if (es_final_favorites_filter(index->isFilteredBy(FilterIndexType::FAVORITES_FILTER)) == EsFinalFilterOperation::Set)
 		index->setFilter(FilterIndexType::FAVORITES_FILTER, &trueFilter);
 	else
 		index->setFilter(FilterIndexType::FAVORITES_FILTER, nullptr);
@@ -48,8 +57,8 @@ void ISimpleGameListView::moveToRandomGame()
 	if (total == 0)
 		return;
 
-	int target = Randomizer::random(total);   // (int)Math::round((std::rand() / (float)RAND_MAX) * (total - 1));
-	if (target >= 0 && target < (int)total)
+	const int target = es_final_random_index(list.size(), Randomizer::random(total));
+	if (target >= 0)
 		setCursor(list.at(target));
 }
 
@@ -104,15 +113,13 @@ void ISimpleGameListView::moveToPreviousLetter()
 
 std::vector<std::string> ISimpleGameListView::getEntriesLetters()
 {
-	auto files = getFileDataEntries();
-	files.erase(std::remove_if(files.begin(), files.end(), [](FileData* file)
-	                { return file->getType() != GAME; }),
-	    files.end());
-
-	const auto names = getNames(files);
-	const auto views = Utils::RustText::views(names);
+	const std::vector<FileData*> files = getFileDataEntries();
+	std::vector<EsFinalGameLetterEntry> entries;
+	entries.reserve(files.size());
+	for (FileData* file : files)
+		entries.push_back({ Utils::RustText::view(file->getName()), file->getType() == GAME });
 
 	std::vector<std::string> letters;
-	es_letters({ views.data(), views.size() }, &letters, Utils::RustText::addItem);
+	es_final_letters_of_games(entries.data(), entries.size(), &letters, addLetter);
 	return letters;
 }

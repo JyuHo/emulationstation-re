@@ -6,6 +6,7 @@
 #include "SystemData.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/StringUtil.h"
+#include "views/gamelist/GameListViewHosts.h"
 
 #include <string>
 
@@ -15,25 +16,29 @@ FolderData* ISimpleGameListView::createParentFolderData()
 	auto folder = new FolderData("..", system);
 	folder->setMetadata(MetaDataId::Name, ". .");
 
-	std::string dest = mRoot->getSystem()->getName();
-
+	FileData* neighbor = nullptr;
 	if (mCursorStack.size() > 1)
 	{
 		std::stack<FileData*> tempStack = mCursorStack;
 		tempStack.pop();
-
-		FileData* top = tempStack.top();
-
-		dest = top->getName();
-		folder->setMetadata(MetaDataId::Image, top->getMetadata(MetaDataId::Image));
-		folder->setMetadata(MetaDataId::Thumbnail, top->getMetadata(MetaDataId::Thumbnail));
-		folder->setMetadata(MetaDataId::Marquee, top->getMetadata(MetaDataId::Marquee));
+		neighbor = tempStack.top();
 	}
 
-	auto backTo = Utils::String::format(_("Back to %s").c_str(), dest.c_str());
+	const std::string neighborName = neighbor != nullptr ? neighbor->getName() : "";
+	const GameListViewHosts::ParentFolderPlan plan = GameListViewHosts::parentFolderChoice(mCursorStack.size(), neighborName,
+	    mRoot->getSystem()->getName());
+
+	if (plan.choice.copiesMedia && neighbor != nullptr)
+	{
+		folder->setMetadata(MetaDataId::Image, neighbor->getMetadata(MetaDataId::Image));
+		folder->setMetadata(MetaDataId::Thumbnail, neighbor->getMetadata(MetaDataId::Thumbnail));
+		folder->setMetadata(MetaDataId::Marquee, neighbor->getMetadata(MetaDataId::Marquee));
+	}
+
+	auto backTo = GameListViewHosts::namedTemplate(_("Back to %s"), plan.destination);
 	folder->setMetadata(MetaDataId::Desc, backTo);   // _("Parent folder")
 
-	if (mCursorStack.size() <= 1)
+	if (plan.choice.usesSystemLogo)
 	{
 		auto logo = mRoot->getSystem()->getProperty("logo");
 		if (Utils::FileSystem::exists(logo.toString()))
@@ -54,7 +59,7 @@ FolderData* ISimpleGameListView::createParentFolderData()
 FileData* ISimpleGameListView::createNoEntriesPlaceholder()
 {
 	// empty grid - add a placeholder
-	FileData* placeholder = new FileData(PLACEHOLDER, "<" + _("No Entries Found") + ">", mRoot->getSystem());
+	FileData* placeholder = new FileData(PLACEHOLDER, GameListViewHosts::bracketed(_("No Entries Found")), mRoot->getSystem());
 
 	if (mLastParentFolderData != nullptr)
 		delete mLastParentFolderData;

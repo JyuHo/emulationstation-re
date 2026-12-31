@@ -41,6 +41,9 @@
 #include "VolumeControl.h"
 #include "guis/GuiNetPlay.h"
 #include "Gamelist.h"
+#include "utils/RustText.h"
+#include "es_rust_ui_final_views.h"
+#include "views/ViewControllerLaunchBiosHost.h"
 
 void ViewController::onFileChanged(FileData* file, FileChangeType change)
 {
@@ -87,7 +90,7 @@ bool ViewController::doLaunchGame(FileData* game, LaunchGameOptions options)
 	TextToSpeech::getInstance()->say(" ");
 
 	if (game->launchGame(mWindow, std::move(options)))
-		if (game->getSourceFileData()->getSystemName() == "windows_installers")
+		if (es_final_launch_reports_success(Utils::RustText::view(game->getSourceFileData()->getSystemName())))
 			return true;
 
 	return false;
@@ -119,11 +122,7 @@ std::shared_future<bool> ViewController::checkMissingBiosAsync(FileData* game)
 	return std::async(std::launch::async, [sourceSystemName, systemName]
 	    {
 		auto bios = ApiSystem::getInstance()->getBiosInformations(sourceSystemName);
-		auto it = std::find_if(bios.cbegin(), bios.cend(), [&systemName](const BiosSystem& x) { return x.name == systemName; });
-		if (it == bios.cend())
-			return false;
-
-		return std::find_if(it->bios.cbegin(), it->bios.cend(), [](const BiosFile& x) { return x.status == "MISSING"; }) != it->bios.cend(); })
+		return ViewLaunchHosts::missingBios(bios, systemName); })
 	    .share();
 }
 

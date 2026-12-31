@@ -6,6 +6,7 @@
 #include "SystemData.h"
 #include "views/ViewController.h"
 #include "LangParser.h"
+#include "es_rust_ui_final_views.h"
 
 VideoGameListView::VideoGameListView(Window* window, FolderData* root) :
 	BasicGameListView(window, root),
@@ -14,10 +15,10 @@ VideoGameListView::VideoGameListView(Window* window, FolderData* root) :
 	// Let DetailedContainer handle extras with activation scripts
 	mExtraMode = ThemeData::ExtraImportType::WITHOUT_ACTIVATESTORYBOARD;
 
-	const float padding = 0.01f;
+	const EsFinalSplitLayout layout = es_final_split_list_layout(mSize.x());
 
-	mList.setPosition(mSize.x() * (0.50f + padding), mList.getPosition().y());
-	mList.setSize(mSize.x() * (0.50f - padding), mList.getSize().y());
+	mList.setPosition(layout.x, mList.getPosition().y());
+	mList.setSize(layout.width, mList.getSize().y());
 	mList.setAlignment(TextListComponent<FileData*>::ALIGN_LEFT);
 	mList.setCursorChangedCallback([&](const CursorState& /*state*/) { updateInfoPanel(); });	
 }

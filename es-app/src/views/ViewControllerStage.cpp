@@ -7,6 +7,7 @@
 #include "Window.h"
 #include "components/RustCanvas.h"
 #include "utils/RustText.h"
+#include "es_rust_ui_final_views.h"
 #include "views/SystemView.h"
 #include "views/gamelist/IGameListView.h"
 
@@ -181,7 +182,7 @@ void ViewController::renderFade(const Transform4x4f& parentTrans)
 		return;
 	}
 
-	const unsigned int color = (unsigned char)(mSeen.fade * 255);   // black, more and more opaque
+	const unsigned int color = es_final_fade_color(mSeen.fade);   // black, more and more opaque
 	Renderer::setMatrix(parentTrans);
 	Renderer::drawRect(0.0f, 0.0f, Renderer::getScreenWidth(), Renderer::getScreenHeight(), color, color);
 }

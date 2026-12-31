@@ -20,30 +20,14 @@
 #include "BindingManager.h"
 
 #include "components/VideoVlcComponent.h"
+#include "utils/RustText.h"
+#include "es_rust_ui_final_views.h"
 
 namespace
 {
-	const char* nameOf(EsStory story)
+	std::string nameOf(EsStory story)
 	{
-		switch (story)
-		{
-		case EsStory::Activate:
-			return "activate";
-		case EsStory::ActivateNext:
-			return "activateNext";
-		case EsStory::ActivatePrevious:
-			return "activatePrev";
-		case EsStory::Deactivate:
-			return "deactivate";
-		case EsStory::DeactivateNext:
-			return "deactivateNext";
-		case EsStory::DeactivatePrevious:
-			return "deactivatePrev";
-		case EsStory::Open:
-			return "open";
-		default:
-			return "";
-		}
+		return Utils::RustText::text(es_final_story_name(story));
 	}
 }   // namespace
 

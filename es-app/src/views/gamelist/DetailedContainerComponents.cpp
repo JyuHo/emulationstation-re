@@ -22,24 +22,34 @@
 #include "components/VideoVlcComponent.h"
 
 #include "utils/RustText.h"
+#include "es_rust_ui_final_views.h"
 
 #include <algorithm>
 #include <utility>
+
+namespace
+{
+	bool extraFileExists(void*, EsText path) noexcept
+	{
+		return Utils::FileSystem::exists(Utils::RustText::text(path));
+	}
+}   // namespace
 
 void DetailedContainer::createImageComponent(ImageComponent** pImage, bool forceLoad, bool allowFading)
 {
 	if (*pImage != nullptr)
 		return;
 
-	const float padding = 0.01f;
 	auto mSize = mParent->getSize();
 
 	// Image
 	auto image = new ImageComponent(mWindow, !Settings::AllImagesAsync() && (forceLoad || mViewType == DetailedContainerType::VideoView));
 	image->setAllowFading(allowFading);
 	image->setOrigin(0.5f, 0.5f);
-	image->setPosition(mSize.x() * 0.25f, mList->getPosition().y() + mSize.y() * 0.2125f);
-	image->setMaxSize(mSize.x() * (0.50f - 2 * padding), mSize.y() * 0.4f);
+	const float screen[] = { mSize.x(), mSize.y() };
+	const EsFinalLayoutRect layout = es_final_detail_image_layout(screen, mList->getPosition().y());
+	image->setPosition(layout.x, layout.y);
+	image->setMaxSize(layout.width, layout.height);
 	image->setDefaultZIndex(30);
 	mParent->addChild(image);
 
@@ -51,7 +61,6 @@ void DetailedContainer::createVideo()
 	if (mVideo != nullptr)
 		return;
 
-	const float padding = 0.01f;
 	auto mSize = mParent->getSize();
 
 	// video
@@ -62,8 +71,10 @@ void DetailedContainer::createVideo()
 	mVideo->setSnapshotSource(IMAGE);
 
 	mVideo->setOrigin(0.5f, 0.5f);
-	mVideo->setPosition(mSize.x() * 0.25f, mSize.y() * 0.4f);
-	mVideo->setSize(mSize.x() * (0.5f - 2 * padding), mSize.y() * 0.4f);
+	const float screen[] = { mSize.x(), mSize.y() };
+	const EsFinalLayoutRect layout = es_final_detail_video_layout(screen);
+	mVideo->setPosition(layout.x, layout.y);
+	mVideo->setSize(layout.width, layout.height);
 	mVideo->setStartDelay(2000);
 	mVideo->setDefaultZIndex(31);
 	mParent->addChild(mVideo);
@@ -74,8 +85,11 @@ void DetailedContainer::loadIfThemed(ImageComponent** pImage, const std::shared_
 	using namespace ThemeFlags;
 
 	auto elem = theme->getElement(getName(), element, "image");
+	const size_t properties = elem != nullptr ? elem->properties.size() : 0;
+	const bool hasVisible = elem != nullptr && elem->has("visible");
+	const bool visible = hasVisible && elem->get<bool>("visible");
 
-	if (forceLoad || (elem && elem->properties.size() > 0 && (!elem->has("visible") || elem->get<bool>("visible"))))
+	if (es_final_themed_image_should_load(forceLoad, elem != nullptr, properties, hasVisible, visible))
 	{
 		createImageComponent(pImage, element == "md_fanart", element == "md_fanart" && Settings::AllImagesAsync());
 		(*pImage)->applyTheme(theme, getName(), element, loadPath ? ALL : ALL ^ (PATH));
@@ -114,9 +128,12 @@ std::string DetailedContainer::findGameExtras(FileData* file)
 	const std::string crc = file->getMetadata(MetaDataId::Crc32);
 	std::vector<std::string> files;
 	es_game_extras_files(Utils::RustText::view(folder), Utils::RustText::view(stem), Utils::RustText::view(crc), &files, Utils::RustText::addItem);
-	const auto found = std::find_if(files.cbegin(), files.cend(), [](const std::string& path)
-	    { return Utils::FileSystem::exists(path); });
-	return found == files.cend() ? "" : *found;
+	std::vector<EsText> paths;
+	paths.reserve(files.size());
+	for (const std::string& path : files)
+		paths.push_back(Utils::RustText::view(path));
+	const int found = es_final_first_existing({ paths.data(), paths.size() }, nullptr, extraFileExists);
+	return found < 0 ? "" : files.at(found);
 }
 
 // Instantiates the extra elements declared by the theme for this game and

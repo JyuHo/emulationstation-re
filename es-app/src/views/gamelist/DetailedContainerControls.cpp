@@ -17,13 +17,14 @@
 #include "BindingManager.h"
 
 #include "components/VideoVlcComponent.h"
+#include "es_rust_ui_final_views.h"
 
 void DetailedContainer::updateControls(FileData* file, bool isClearing, int moveBy, bool isDeactivating, bool mediaOnly)
 {
 	bool state = (file != nullptr);
 	if (state)
 	{
-		if (!isClearing && !isDeactivating && !mediaOnly)
+		if (es_final_loads_themed_extras(state, isClearing, isDeactivating, mediaOnly))
 			loadThemedExtras(file);
 
 		if (mFolderView)

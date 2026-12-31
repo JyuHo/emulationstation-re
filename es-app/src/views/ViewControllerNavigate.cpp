@@ -36,6 +36,7 @@
 #include "Gamelist.h"
 #include "utils/RustText.h"
 #include "es_rust.h"
+#include "es_rust_ui_final_views.h"
 
 bool ViewController::goToGameList(const std::string& systemName, bool forceImmediate)
 {
@@ -62,14 +63,17 @@ void ViewController::goToGameList(SystemData* system, bool forceImmediate)
 		SystemData* bundle = CollectionSystemManager::get()->getCustomCollectionsBundle();
 		if (bundle != nullptr)
 		{
-			for (const auto& child : bundle->getRootFolder()->getChildren())
+			const auto& children = bundle->getRootFolder()->getChildren();
+			std::vector<EsFinalCollectionChild> entries;
+			entries.reserve(children.size());
+			for (const auto& child : children)
+				entries.push_back({ Utils::RustText::view(child->getName()), child->getType() == FOLDER });
+
+			const int index = es_final_collection_child(Utils::RustText::view(system->getName()), entries.data(), entries.size());
+			if (index >= 0)
 			{
-				if (child->getType() == FOLDER && child->getName() == system->getName())
-				{
-					collectionFolder = (FolderData*)child;
-					destinationSystem = bundle;
-					break;
-				}
+				collectionFolder = (FolderData*)children.at(index);
+				destinationSystem = bundle;
 			}
 		}
 	}
@@ -102,7 +106,8 @@ void ViewController::goToGameList(SystemData* system, bool forceImmediate)
 				{
 					const int id = getSystemId(gameList.first);
 					if (id >= 0)
-						gameList.second->setPosition(((id + turn + count) % count) * (float)Renderer::getScreenWidth(), (float)Renderer::getScreenHeight() * 2);
+						gameList.second->setPosition(es_final_placed_index(id, turn, count) * (float)Renderer::getScreenWidth(),
+						    (float)Renderer::getScreenHeight() * 2);
 				}
 
 				es_stage_put(mStage.get(), currentView->getPosition().x());
@@ -125,7 +130,7 @@ void ViewController::goToGameList(SystemData* system, bool forceImmediate)
 
 	mDeferPlayViewTransitionTo = nullptr;
 
-	if (forceImmediate || Settings::TransitionStyle() == "fade")
+	if (es_final_immediate_transition(forceImmediate, Utils::RustText::view(Settings::TransitionStyle())))
 	{
 		if (mCurrentView)
 			mCurrentView->onHide();

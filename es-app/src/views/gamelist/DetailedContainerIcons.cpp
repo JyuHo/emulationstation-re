@@ -19,18 +19,17 @@
 #include "BindingManager.h"
 
 #include "components/VideoVlcComponent.h"
+#include "views/gamelist/GameListViewHosts.h"
 
 void DetailedContainer::updateIcons(FileData* file)
 {
 	if (mFlag != nullptr)
 	{
+		const std::string path = GameListViewHosts::flagImage(file);
 		if (file->getType() == GAME)
-		{
-			file->detectLanguageAndRegion(false);
-			mFlag->setImage(":/flags/" + LangInfo::getFlag(file->getMetadata(MetaDataId::Language), file->getMetadata(MetaDataId::Region)) + ".png", false, mFlag->getMaxSizeInfo());
-		}
+			mFlag->setImage(path, false, mFlag->getMaxSizeInfo());
 		else
-			mFlag->setImage(":/folder.svg");
+			mFlag->setImage(path);
 	}
 
 	GameBadges::update(mBadges, file);

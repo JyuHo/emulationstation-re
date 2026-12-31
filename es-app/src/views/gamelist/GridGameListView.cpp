@@ -15,6 +15,7 @@
 #include "utils/Randomizer.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/RustText.h"
+#include "es_rust_ui_final_views.h"
 
 GridGameListView::GridGameListView(Window* window, FolderData* root, const std::shared_ptr<ThemeData>& theme, std::string themeName, Vector2f gridSize) :
 	ISimpleGameListView(window, root),
@@ -161,7 +162,7 @@ void GridGameListView::populateList(const std::vector<FileData*>& files)
 	{
 		bool showParentFolder = mRoot->getSystem()->getShowParentFolder();
 
-		if (mCursorStack.size() && showParentFolder)
+		if (es_final_shows_parent_folder(showParentFolder, mCursorStack.size() != 0))
 		{
 			auto top = mCursorStack.top();
 			SystemData* topSystem = top->getSystem();
@@ -169,8 +170,9 @@ void GridGameListView::populateList(const std::vector<FileData*>& files)
 			std::string imagePath;
 			std::string themeLogo;
 			std::string startPath;
-			std::string childPath;
-			std::string childImage;
+			std::vector<std::string> paths;
+			std::vector<std::string> images;
+			std::vector<EsParentFolderChild> children;
 
 			// Find logo image from original system
 			if (mCursorStack.size() == 1 && topSystem->isGroupChildSystem())
@@ -189,22 +191,22 @@ void GridGameListView::populateList(const std::vector<FileData*>& files)
 
 				if (themeLogo.empty())
 				{
-					for (auto child : parent->getRootFolder()->getChildren())
+					const auto nodes = parent->getRootFolder()->getChildren();
+					paths.reserve(nodes.size());
+					images.reserve(nodes.size());
+					children.reserve(nodes.size());
+					for (auto child : nodes)
 					{
-						if (child->getPath() == startPath)
-						{
-							childImage = child->getMetadata(MetaDataId::Image);
-							childPath = startPath;
-							break;
-						}
+						paths.push_back(child->getPath());
+						images.push_back(child->getMetadata(MetaDataId::Image));
 					}
+					for (size_t i = 0; i < paths.size(); i++)
+						children.push_back({ Utils::RustText::view(paths[i]), Utils::RustText::view(images[i]) });
 				}
 			}
 
-			const EsParentFolderChild matching = { Utils::RustText::view(childPath), Utils::RustText::view(childImage) };
-			const EsParentFolderChilds children = childPath.empty() ? EsParentFolderChilds{ nullptr, 0 } : EsParentFolderChilds{ &matching, 1 };
 			es_game_list_parent_folder_image(mCursorStack.size(), topSystem->isGroupChildSystem(), Utils::RustText::view(themeLogo),
-			    Utils::RustText::view(startPath), children, &imagePath, Utils::RustText::append);
+			    Utils::RustText::view(startPath), { children.data(), children.size() }, &imagePath, Utils::RustText::append);
 
 			mGrid.add(". .", imagePath, createParentFolderData());
 		}
@@ -337,8 +339,8 @@ void GridGameListView::moveToRandomGame()
 	if (total == 0)
 		return;
 
-	int target = Randomizer::random(total);
-	if (target >= 0 && target < (int)total)
+	const int target = es_final_random_index(list.size(), Randomizer::random(total));
+	if (target >= 0)
 	{
 		resetLastCursor();
 		setCursor(list.at(target));

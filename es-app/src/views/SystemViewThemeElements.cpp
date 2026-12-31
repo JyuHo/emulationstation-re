@@ -32,6 +32,8 @@
 #include "BindingManager.h"
 #include "guis/GuiRetroAchievements.h"
 #include "components/CarouselComponent.h"
+#include "utils/RustText.h"
+#include "es_rust_ui_final_views.h"
 
 CarouselComponent* SystemView::newCarousel()
 {
@@ -48,8 +50,10 @@ void SystemView::getViewElements(const std::shared_ptr<ThemeData>& theme)
 	LOG(LogDebug) << "SystemView::getViewElements()";
 
 	const ThemeData::ThemeElement* textListElem = theme->getElement("system", "textlist", "textlist");
-	if (textListElem)
+	const ThemeData::ThemeElement* imageGridElem = textListElem == nullptr ? theme->getElement("system", "imagegrid", "imagegrid") : nullptr;
+	switch (es_final_system_layout(textListElem != nullptr, imageGridElem != nullptr))
 	{
+	case EsFinalSystemLayout::TextList:
 		if (!mCarousel.isTextList())
 		{
 			auto textListNative = new TextListComponent<SystemData*>(mWindow);
@@ -60,38 +64,33 @@ void SystemView::getViewElements(const std::shared_ptr<ThemeData>& theme)
 
 		getDefaultElements();
 		mCarousel.applyTheme(theme, "system", "textlist", ThemeFlags::ALL);
-	}
-	else
-	{
-		const ThemeData::ThemeElement* imageGridElem = theme->getElement("system", "imagegrid", "imagegrid");
-		if (imageGridElem)
+		break;
+	case EsFinalSystemLayout::ImageGrid:
+		if (!mCarousel.isGrid())
 		{
-			if (!mCarousel.isGrid())
-			{
-				auto imageGridNative = new ImageGridComponent<SystemData*>(mWindow);
-				imageGridNative->setThemeName("system");
-				imageGridNative->setCursorChangedCallback([this](CursorState state)
-				    { onCursorChanged(state); });
-				mCarousel.attach(imageGridNative);
-			}
-
-			getDefaultElements();
-
-			mCarousel.applyTheme(theme, "system", "imagegrid", ThemeFlags::ALL);
+			auto imageGridNative = new ImageGridComponent<SystemData*>(mWindow);
+			imageGridNative->setThemeName("system");
+			imageGridNative->setCursorChangedCallback([this](CursorState state)
+			    { onCursorChanged(state); });
+			mCarousel.attach(imageGridNative);
 		}
-		else
-		{
-			if (!mCarousel.isCarousel())
-				mCarousel.attach(newCarousel());
 
-			getDefaultElements();
+		getDefaultElements();
 
-			mCarousel.applyTheme(theme, "system", "systemcarousel", ThemeFlags::ALL);
+		mCarousel.applyTheme(theme, "system", "imagegrid", ThemeFlags::ALL);
+		break;
+	case EsFinalSystemLayout::Carousel:
+		if (!mCarousel.isCarousel())
+			mCarousel.attach(newCarousel());
 
-			const ThemeData::ThemeElement* carouselElem = theme->getElement("system", "systemcarousel", "carousel");
-			if (carouselElem)
-				getCarouselFromTheme(carouselElem);
-		}
+		getDefaultElements();
+
+		mCarousel.applyTheme(theme, "system", "systemcarousel", ThemeFlags::ALL);
+
+		const ThemeData::ThemeElement* carouselElem = theme->getElement("system", "systemcarousel", "carousel");
+		if (carouselElem)
+			getCarouselFromTheme(carouselElem);
+		break;
 	}
 
 	// load <system name="system" extraTransition="" extraTransitionSpeed="" extraTransitionHorizontal=""> attributes overrides
@@ -101,17 +100,20 @@ void SystemView::getViewElements(const std::shared_ptr<ThemeData>& theme)
 	mExtraTransitionHorizontal = carousel ? carousel->isHorizontalCarousel() : false;
 
 	auto view = theme->getView("system");
+	EsFinalSystemTransition transition = {};
+	std::string transitionKind;
+	const std::string noView;
 	if (view != nullptr)
-	{
-		if (!view->extraTransition.empty())
-			mExtraTransitionType = view->extraTransition;
+		es_final_system_transition(Utils::RustText::view(mExtraTransitionType), mExtraTransitionSpeed, mExtraTransitionHorizontal, true,
+		    Utils::RustText::view(view->extraTransition), view->extraTransitionSpeed, Utils::RustText::view(view->extraTransitionDirection),
+		    &transition, &transitionKind, Utils::RustText::append);
+	else
+		es_final_system_transition(Utils::RustText::view(mExtraTransitionType), mExtraTransitionSpeed, mExtraTransitionHorizontal, false,
+		    Utils::RustText::view(noView), -1.0f, Utils::RustText::view(noView), &transition, &transitionKind, Utils::RustText::append);
 
-		if (view->extraTransitionSpeed >= 0.0f)
-			mExtraTransitionSpeed = view->extraTransitionSpeed;
-
-		if (!view->extraTransitionDirection.empty())
-			mExtraTransitionHorizontal = view->extraTransitionDirection != "vertical";
-	}
+	mExtraTransitionType = transitionKind;
+	mExtraTransitionSpeed = transition.speed;
+	mExtraTransitionHorizontal = transition.horizontal;
 
 	const ThemeData::ThemeElement* sysInfoElem = theme->getElement("system", "systemInfo", "text");
 	if (sysInfoElem)
@@ -126,7 +128,7 @@ void SystemView::getViewElements(const std::shared_ptr<ThemeData>& theme)
 
 	for (const auto& name : theme->getElementNames("system", "image"))
 	{
-		if (Utils::String::startsWith(name, "staticBackground"))
+		if (es_final_is_static_background(Utils::RustText::view(name)))
 		{
 			ImageComponent* staticBackground = new ImageComponent(mWindow, false);
 			staticBackground->applyTheme(theme, "system", name, ThemeFlags::ALL);
@@ -136,7 +138,7 @@ void SystemView::getViewElements(const std::shared_ptr<ThemeData>& theme)
 
 	for (const auto& name : theme->getElementNames("system", "video"))
 	{
-		if (Utils::String::startsWith(name, "staticBackground"))
+		if (es_final_is_static_background(Utils::RustText::view(name)))
 		{
 			VideoVlcComponent* sv = new VideoVlcComponent(mWindow);
 			sv->applyTheme(theme, "system", name, ThemeFlags::ALL);
@@ -161,16 +163,18 @@ void SystemView::getDefaultElements()
 	// Carousel
 	mCarousel.setZIndex(40);
 	mCarousel.setDefaultZIndex(40);
-	mCarousel.setSize(mSize.x(), 0.2325f * mSize.y());
-	mCarousel.setPosition(0.0f, 0.5f * (mSize.y() - mCarousel.getSize().y()));
+	const float screen[] = { mSize.x(), mSize.y() };
+	const EsFinalSystemLayoutMetrics metrics = es_final_system_layout_metrics(screen, mSystemInfo.getFont()->getLetterHeight());
+	mCarousel.setSize(metrics.carouselWidth, metrics.carouselHeight);
+	mCarousel.setPosition(metrics.carouselX, metrics.carouselY);
 
 	auto carousel = mCarousel.asCarousel();
 	if (carousel)
 		carousel->setDefaultBackground(0xFFFFFFD8, 0xFFFFFFD8, true);
 
 	// System Info Bar
-	mSystemInfo.setSize(mSize.x(), mSystemInfo.getFont()->getLetterHeight() * 2.2f);
-	mSystemInfo.setPosition(0, (mCarousel.getPosition().y() + mCarousel.getSize().y() - 0.2f));
+	mSystemInfo.setSize(metrics.infoWidth, metrics.infoHeight);
+	mSystemInfo.setPosition(metrics.infoX, metrics.infoY);
 	mSystemInfo.setBackgroundColor(0xDDDDDDD8);
 	mSystemInfo.setRenderBackground(true);
 	mSystemInfo.setFont(Font::get((int)(0.035f * mSize.y()), Font::getDefaultPath()));

@@ -9,6 +9,8 @@
 #include <memory>
 #include <string>
 
+#include "utils/RustText.h"
+#include "es_rust_ui_final_views.h"
 #include "views/gamelist/ISimpleGameListView.h"
 
 #include "views/UIModeController.h"
@@ -119,7 +121,10 @@ void ISimpleGameListView::onThemeChanged(const std::shared_ptr<ThemeData>& theme
 
 void ISimpleGameListView::updateHeaderLogoAndText()
 {
-	SystemData* system = mCursorStack.size() && (!mRoot->getSystem()->isGameSystem() || mRoot->getSystem()->isGroupSystem()) ? mCursorStack.top()->getSystem() : mRoot->getSystem();
+	SystemData* rootSystem = mRoot->getSystem();
+	const bool fromStack = mCursorStack.size() != 0 &&
+	    es_final_header_uses_stack(true, rootSystem->isGameSystem(), rootSystem->isGroupSystem());
+	SystemData* system = fromStack ? mCursorStack.top()->getSystem() : rootSystem;
 
 	auto groupTheme = system->getTheme();
 	if (groupTheme && mHeaderImage.hasImage())
@@ -145,16 +150,5 @@ void ISimpleGameListView::updateFolderPath()
 
 std::string ISimpleGameListView::quickSystemSelectButton(EsQuickButton button)
 {
-	switch (button)
-	{
-	case EsQuickButton::Left:
-		return "left";
-	case EsQuickButton::Right:
-		return "right";
-	case EsQuickButton::L2:
-		return "l2";
-	case EsQuickButton::R2:
-		return "r2";
-	}
-	return "";
+	return Utils::RustText::text(es_final_quick_button_name(button));
 }

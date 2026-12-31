@@ -14,6 +14,7 @@
 #include "FileData.h"
 #include "LocaleES.h"
 #include "GameNameFormatter.h"
+#include "es_rust_ui_final_views.h"
 
 CarouselGameListView::CarouselGameListView(Window* window, FolderData* root)
 	: ISimpleGameListView(window, root),
@@ -22,8 +23,10 @@ CarouselGameListView::CarouselGameListView(Window* window, FolderData* root)
 	// Let DetailedContainer handle extras with activation scripts
 	mExtraMode = ThemeData::ExtraImportType::WITHOUT_ACTIVATESTORYBOARD;
 
-	mList.setSize(mSize.x(), mSize.y() * 0.8f);
-	mList.setPosition(0, mSize.y() * 0.2f);
+	const float screen[] = { mSize.x(), mSize.y() };
+	const EsFinalLayoutRect layout = es_final_basic_list_layout(screen);
+	mList.setSize(layout.width, layout.height);
+	mList.setPosition(layout.x, layout.y);
 	mList.setDefaultZIndex(20);	
 	mList.setCursorChangedCallback([&](const CursorState& /*state*/) { updateInfoPanel(); });
 
@@ -76,7 +79,7 @@ void CarouselGameListView::populateList(const std::vector<FileData*>& files)
 	if (files.size() > 0)
 	{
 		bool showParentFolder = mRoot->getSystem()->getShowParentFolder();
-		if (showParentFolder && mCursorStack.size())
+		if (es_final_shows_parent_folder(showParentFolder, mCursorStack.size() != 0))
 			mList.add(". .", createParentFolderData());
 
 		GameNameFormatter formatter(mRoot->getSystem());

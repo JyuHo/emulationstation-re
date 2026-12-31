@@ -17,6 +17,7 @@
 #include "BindingManager.h"
 
 #include "components/VideoVlcComponent.h"
+#include "es_rust_ui_final_views.h"
 
 void DetailedContainer::updateAppearance(bool state, bool isClearing, int moveBy, bool isDeactivating, bool mediaOnly)
 {
@@ -69,7 +70,7 @@ void DetailedContainer::fade(GuiComponent* comp, bool comes, int time)
 
 	comp->cancelAnimation(0);
 
-	const unsigned char fullOpacity = comes ? 255 : comp->getOpacity();
+	const unsigned char fullOpacity = es_final_fade_full_opacity(comes, comp->getOpacity());
 	const auto show = [comp, fullOpacity](float t)
 	{ comp->setOpacity((unsigned char)(Math::lerp(0.0f, 1.0f, t) * fullOpacity)); };
 	const auto hide = [this, comp, comes]
