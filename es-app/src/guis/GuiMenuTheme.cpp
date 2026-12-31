@@ -77,10 +77,11 @@ void GuiMenuPages::createThemeGamelistOptions(ThemeConfigurationContext& context
 	{
 		gamelist_style = std::make_shared<OptionListComponent<std::string>>(mWindow, _("GAMELIST VIEW STYLE"), false);
 
+		const auto themeViews = system != nullptr ? theme->getViewsOfTheme() : std::vector<std::pair<std::string, std::string>>{};
 		std::vector<EsThemeStyleView> views;
-		if (system != nullptr)
-			for (const auto& [name, displayName] : theme->getViewsOfTheme())
-				views.push_back({ Utils::RustText::view(name), Utils::RustText::view(displayName) });
+		views.reserve(themeViews.size());
+		for (const auto& [name, displayName] : themeViews)
+			views.push_back({ Utils::RustText::view(name), Utils::RustText::view(displayName) });
 
 		const std::string viewPreference = Settings::getInstance()->getString("GamelistViewStyle");
 		const bool preferenceExists = theme->hasView(viewPreference);

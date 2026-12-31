@@ -92,10 +92,11 @@ void GuiMenuPages::openUISettings()
 			auto gamelist_style = std::make_shared<OptionListComponent<std::string>>(mWindow, _("GAMELIST VIEW STYLE"), false);
 
 			auto currentSystem = ViewController::get()->getState().getSystem();
+			const auto themeViews = currentSystem != nullptr ? currentSystem->getTheme()->getViewsOfTheme() : std::vector<std::pair<std::string, std::string>>{};
 			std::vector<EsThemeStyleView> views;
-			if (currentSystem != nullptr)
-				for (const auto& [name, displayName] : currentSystem->getTheme()->getViewsOfTheme())
-					views.push_back({ Utils::RustText::view(name), Utils::RustText::view(displayName) });
+			views.reserve(themeViews.size());
+			for (const auto& [name, displayName] : themeViews)
+				views.push_back({ Utils::RustText::view(name), Utils::RustText::view(displayName) });
 			const std::string viewPreference = Settings::getInstance()->getString("GamelistViewStyle");
 			const bool preferenceExists = currentSystem != nullptr && currentSystem->getTheme()->hasView(viewPreference);
 			es_theme_simple_styles({ views.data(), views.size() }, currentSystem != nullptr, Utils::RustText::view(viewPreference), preferenceExists, gamelist_style.get(),
