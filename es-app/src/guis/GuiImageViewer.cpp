@@ -5,7 +5,10 @@
 #include "ThemeData.h"
 #include "guis/GuiImageViewerZoom.h"
 #include "guis/GuiLoading.h"
+#include "es_rust_views.h"
 #include "utils/FileSystemUtil.h"
+#include "utils/RustText.h"
+#include "utils/RustTexts.h"
 #include "utils/StringUtil.h"
 
 #include <algorithm>
@@ -48,10 +51,6 @@ namespace
 		</theme>
 	)";
 
-	std::string extensionOf(const std::string& path)
-	{
-		return Utils::String::toLower(Utils::FileSystem::getExtension(path));
-	}
 }   // namespace
 
 GuiImageViewer::GuiImageViewer(Window* window, bool linearSmooth)
@@ -140,21 +139,23 @@ void GuiImageViewer::showImage(Window* window, const std::string& path, bool zoo
 
 void GuiImageViewer::showImages(Window* window, const std::vector<std::string>& images, const std::string& first)
 {
-	std::vector<std::string> shown;
-	std::ranges::copy_if(images, std::back_inserter(shown), [](const std::string& path)
-	    { return Utils::FileSystem::exists(path); });
-	if (shown.empty())
+	const auto views = Utils::RustText::views(images);
+	std::vector<size_t> places;
+	EsShownImages shown = {};
+	es_image_viewer_shown_images({ views.data(), views.size() }, Utils::RustText::view(first), nullptr, [](void*, EsText path)
+	    { return Utils::FileSystem::exists(Utils::RustText::text(path)); }, &places, [](void* out, size_t place)
+	    { static_cast<std::vector<size_t>*>(out)->push_back(place); }, &shown);
+	if (places.empty())
 		return;
 
 	auto* viewer = new GuiImageViewer(window, false);
-	for (size_t place = 0; place < shown.size(); ++place)
-		viewer->mGrid.add("", shown[place], std::to_string(place + 1));
+	for (size_t at = 0; at < places.size(); ++at)
+		viewer->mGrid.add("", images[places[at]], std::to_string(at + 1));
 
-	const auto found = std::ranges::find(shown, first);
-	if (found != shown.end())
+	if (shown.hasSelection)
 	{
 		viewer->mGrid.resetLastCursor();
-		viewer->mGrid.setCursor(std::to_string(found - shown.begin() + 1));
+		viewer->mGrid.setCursor(std::to_string(shown.selected + 1));
 		viewer->mGrid.onShow();
 	}
 	window->pushGui(viewer);
@@ -162,8 +163,7 @@ void GuiImageViewer::showImages(Window* window, const std::vector<std::string>& 
 
 bool GuiImageViewer::isDocument(const std::string& path)
 {
-	const std::string extension = extensionOf(path);
-	return extension == ".pdf" || extension == ".cbz";
+	return es_image_viewer_is_document(Utils::RustText::view(path));
 }
 
 // The viewer opens with the first page. Without it there is nothing to show
@@ -175,7 +175,7 @@ void GuiImageViewer::showPdf(Window* window, const std::string& path)
 	Utils::FileSystem::deleteDirectoryFiles(Utils::FileSystem::getPdfTempPath());
 
 	using Opened = std::pair<ViewerDocument, std::string>;
-	const auto open = [path, isComic = extensionOf(path) == ".cbz"](auto*)
+	const auto open = [path, isComic = es_image_viewer_is_comic_book(Utils::RustText::view(path))](auto*)
 	{
 		Opened opened(ViewerDocument::open(path, isComic), "");
 		if (opened.first.pageCount > 0)

@@ -2,8 +2,8 @@
 
 use crate::list::List;
 use crate::text::{sink, Append, Text, Texts};
-use es_utils::file_browser::{self, File, Kind};
-use es_utils::image_viewer::{self, Zoom};
+use es_utils::file_browser::{self, File, Kind, StartChoice};
+use es_utils::image_viewer::{self, Control, KeyInput, KeyResult, Zoom};
 use es_utils::path;
 use std::ffi::c_void;
 
@@ -139,4 +139,141 @@ pub unsafe extern "C" fn es_browser_entries(
         // SAFETY: guaranteed by the caller
         unsafe { add(out, place, kind) };
     }
+}
+
+/// Whether a path is a document: a PDF or a comic book.
+///
+/// # Safety
+/// The text is valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_image_viewer_is_document(path: Text) -> bool {
+    // SAFETY: guaranteed by the caller
+    image_viewer::is_document(unsafe { path.get() })
+}
+
+/// Whether a document is a comic book.
+///
+/// # Safety
+/// The text is valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_image_viewer_is_comic_book(path: Text) -> bool {
+    // SAFETY: guaranteed by the caller
+    image_viewer::is_comic_book(unsafe { path.get() })
+}
+
+#[repr(C)]
+pub struct ShownImages {
+    has_selection: bool,
+    selected: usize,
+}
+
+/// Gives the places of the pictures that exist, and the place of the first one that is opened, among them.
+///
+/// # Safety
+/// The texts are valid, the callbacks accept their arguments, and `result` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn es_image_viewer_shown_images(
+    images: Texts,
+    first: Text,
+    context: *mut c_void,
+    exists: unsafe extern "C" fn(context: *mut c_void, path: Text) -> bool,
+    out: *mut c_void,
+    add: unsafe extern "C" fn(out: *mut c_void, place: usize),
+    result: &mut ShownImages,
+) {
+    // SAFETY: guaranteed by the caller
+    let (images, first) = unsafe { (images.get(), first.get()) };
+    let mut check = |path: &[u8]| {
+        // SAFETY: guaranteed by the caller
+        unsafe { exists(context, path.into()) }
+    };
+    let shown = image_viewer::shown_images(&images, first, &mut check);
+    for place in shown.places {
+        // SAFETY: guaranteed by the caller
+        unsafe { add(out, place) };
+    }
+    result.has_selection = shown.selected.is_some();
+    if let Some(selected) = shown.selected {
+        result.selected = selected;
+    }
+}
+
+/// The zoom to add for this frame of a zoomable picture.
+#[no_mangle]
+pub extern "C" fn es_zoom_control_zoom_step(
+    control: &Control,
+    delta_ms: i32,
+    out: &mut f32,
+) -> bool {
+    let Some(step) = control.zoom_step(delta_ms) else {
+        return false;
+    };
+    *out = step;
+    true
+}
+
+/// The move of the origin for this frame of a zoomable picture.
+#[no_mangle]
+pub extern "C" fn es_zoom_control_move_step(
+    control: &Control,
+    delta_ms: i32,
+    out: &mut [f32; 2],
+) -> bool {
+    let Some(step) = control.move_step(delta_ms) else {
+        return false;
+    };
+    *out = step;
+    true
+}
+
+/// Applies a key to the state of a zoomable picture.
+#[no_mangle]
+pub extern "C" fn es_zoom_control_input(control: &mut Control, input: &KeyInput) -> KeyResult {
+    image_viewer::key_input(control, input)
+}
+
+/// Whether the file browser can go up from this folder.
+///
+/// # Safety
+/// The text is valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_browser_can_go_parent(path: Text) -> bool {
+    // SAFETY: guaranteed by the caller
+    file_browser::can_go_parent(unsafe { path.get() })
+}
+
+/// Whether a row of the file browser is the chosen file.
+///
+/// # Safety
+/// The texts are valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_browser_is_selected(
+    selected: Text,
+    path: Text,
+    is_folder: bool,
+    types: u8,
+) -> bool {
+    // SAFETY: guaranteed by the caller
+    let (selected, path) = unsafe { (selected.get(), path.get()) };
+    file_browser::is_selected(selected, path, is_folder, types)
+}
+
+/// What the start button does with the selected row.
+///
+/// # Safety
+/// The text is valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_browser_start_choice(
+    selected: Text,
+    types: u8,
+    selected_is_folder: bool,
+) -> StartChoice {
+    // SAFETY: guaranteed by the caller
+    file_browser::start_choice(unsafe { selected.get() }, types, selected_is_folder)
+}
+
+/// The icon of a kind of row of the file browser.
+#[no_mangle]
+pub extern "C" fn es_browser_icon(kind: Kind) -> Text {
+    file_browser::icon(kind).as_bytes().into()
 }

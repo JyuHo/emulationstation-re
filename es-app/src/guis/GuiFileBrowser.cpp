@@ -30,12 +30,6 @@
 
 #define WINDOW_WIDTH (float)Math::max((int)Renderer::getScreenHeight(), (int)(Renderer::getScreenWidth() * 0.65f))
 
-#define DRIVE_ICON		_U("\uF0A0 ")
-#define FOLDER_ICON		_U("\uF07C ")
-#define IMAGE_ICON		_U("\uF03E ")
-#define VIDEO_ICON		_U("\uF03D ")
-#define DOCUMENT_ICON	_U("\uF02D ")
-
 // What can be chosen in the folder, in the order of the list. chosen: the extensions of the other files, all if it is empty
 static std::vector<std::pair<Utils::FileSystem::FileInfo, EsBrowserKind>> listFiles(const std::string& folder, GuiFileBrowser::FileTypes types, const std::set<std::string>& chosen)
 {
@@ -109,19 +103,16 @@ void GuiFileBrowser::navigateTo(const std::string& path)
 	mMenu.clear();
 	mMenu.setSubTitle(mCurrentPath);
 
-	if (mCurrentPath != "\\" && mCurrentPath != "/" && !mCurrentPath.empty())
+	if (es_browser_can_go_parent(Utils::RustText::view(mCurrentPath)))
 	{
-		mMenu.addEntry(FOLDER_ICON + std::string(".."), false, [this]()
-		{
-			navigateTo(Utils::FileSystem::getParent(mCurrentPath));
-		});
+		mMenu.addEntry(Utils::RustText::text(es_browser_icon(ES_BROWSER_FOLDER)) + "..", false, [this]()
+		    { navigateTo(Utils::FileSystem::getParent(mCurrentPath)); });
 	}
 
 	for (const auto& [file, kind] : listFiles(mCurrentPath, mTypes, mExtensions))
 	{
-		static const std::string ICONS[] = { DRIVE_ICON, FOLDER_ICON, IMAGE_ICON, VIDEO_ICON, DOCUMENT_ICON };
 		const std::string name = Utils::FileSystem::getFileName(file.path);
-		const bool isSelected = mSelectedFile == file.path && (!file.directory || mTypes == FileTypes::DIRECTORY);
+		const bool isSelected = es_browser_is_selected(Utils::RustText::view(mSelectedFile), Utils::RustText::view(file.path), file.directory, static_cast<uint8_t>(mTypes));
 
 		std::function<void()> open = [this, path = file.path]()
 		{ onOk(path); };
@@ -129,7 +120,7 @@ void GuiFileBrowser::navigateTo(const std::string& path)
 			open = [this, path = file.path]()
 			{ navigateTo(path); };
 
-		mMenu.addEntry(ICONS[kind] + name, false, open, "", isSelected, false, file.path, false);
+		mMenu.addEntry(Utils::RustText::text(es_browser_icon(kind)) + name, false, open, "", isSelected, false, file.path, false);
 	}
 
 	centerWindow();	
@@ -153,7 +144,7 @@ bool GuiFileBrowser::input(InputConfig* config, Input input)
 
 	if (config->isMappedTo("y", input) && input.value)
 	{
-		if (mCurrentPath != "\\" && mCurrentPath != "/" && !mCurrentPath.empty())
+		if (es_browser_can_go_parent(Utils::RustText::view(mCurrentPath)))
 			navigateTo(Utils::FileSystem::getParent(mCurrentPath));
 
 		return true;
@@ -176,10 +167,11 @@ bool GuiFileBrowser::input(InputConfig* config, Input input)
 		if (mMenu.size() && mOkCallback != nullptr)
 		{
 			auto path = mMenu.getSelected();
-
-			if (mTypes == FileTypes::DIRECTORY && path.empty())
-				onOk(mCurrentPath);				
-			else if (!path.empty() && (mTypes == FileTypes::DIRECTORY || !Utils::FileSystem::isDirectory(path)))
+			const bool selectedIsFolder = !path.empty() && Utils::FileSystem::isDirectory(path);
+			const EsBrowserStartChoice choice = es_browser_start_choice(Utils::RustText::view(path), static_cast<uint8_t>(mTypes), selectedIsFolder);
+			if (choice == EsBrowserStartChoice::Current)
+				onOk(mCurrentPath);
+			else if (choice == EsBrowserStartChoice::Selected)
 				onOk(path);
 		}
 

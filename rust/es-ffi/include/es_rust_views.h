@@ -93,6 +93,56 @@ extern "C"
 	};
 	// types: FileTypes of GuiFileBrowser.h. extensions: those that can be chosen among the other files, all if it is empty
 	void es_browser_entries(EsBrowserFiles files, uint8_t types, EsTexts extensions, void* out, void (*add)(void* out, size_t place, EsBrowserKind kind));
+	// What the picture viewer shows (es-utils/src/image_viewer.rs)
+	bool es_image_viewer_is_document(EsText path);
+	bool es_image_viewer_is_comic_book(EsText path);
+	struct EsShownImages
+	{
+		bool hasSelection;
+		size_t selected;   // among those that exist
+	};
+	void es_image_viewer_shown_images(EsTexts images, EsText first, void* context, bool (*exists)(void* context, EsText path), void* out, void (*add)(void* out, size_t place), EsShownImages* result);
+
+	struct EsZoomControl
+	{
+		float zooming;
+		float moving[2];
+	};
+	struct EsZoomInput
+	{
+		bool isDown;
+		bool locked;
+		bool backOrOk;
+		bool pageUp;
+		bool pageDown;
+		bool down;
+		bool up;
+		bool left;
+		bool right;
+		bool isHat;
+	};
+	enum class EsZoomInputResult : uint8_t
+	{
+		Pass,
+		Handled,
+		Close,
+	};
+	bool es_zoom_control_zoom_step(const EsZoomControl* control, int32_t deltaMs, float* difference);
+	bool es_zoom_control_move_step(const EsZoomControl* control, int32_t deltaMs, float (*move)[2]);
+	EsZoomInputResult es_zoom_control_input(EsZoomControl* control, const EsZoomInput* input);
+
+	// What the file browser does (es-utils/src/file_browser.rs)
+	bool es_browser_can_go_parent(EsText path);
+	bool es_browser_is_selected(EsText selected, EsText path, bool isFolder, uint8_t types);
+	enum class EsBrowserStartChoice : uint8_t
+	{
+		None,
+		Current,
+		Selected,
+	};
+	EsBrowserStartChoice es_browser_start_choice(EsText selected, uint8_t types, bool selectedIsFolder);
+	EsText es_browser_icon(EsBrowserKind kind);
+
 }
 
 #endif   // ES_RUST_VIEWS_H

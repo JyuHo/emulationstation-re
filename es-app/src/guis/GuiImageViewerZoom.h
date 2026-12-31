@@ -34,8 +34,7 @@ class ZoomableImageComponent : public ImageComponent
 	void zoom(float difference);
 
 	Vector2i mPressedPoint;
-	Vector2f mMoving;
-	float mZooming;
+	EsZoomControl mControl = { 0.0f, { 0.0f, 0.0f } };
 	bool mFirstShow;
 	bool mLocked;
 };
