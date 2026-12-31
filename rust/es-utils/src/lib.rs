@@ -199,6 +199,7 @@ pub mod romm_record;
 pub mod romm_saves;
 pub mod romm_sessions;
 pub mod romm_sync;
+pub mod romm_sync_state;
 pub mod romm_viewed;
 pub mod scraper;
 pub mod scraper_key_format;

@@ -158,6 +158,7 @@ mod romm_pages;
 mod romm_record;
 mod romm_saves;
 mod romm_sync;
+mod romm_sync_state;
 mod scraper;
 mod scraper_key_format;
 mod scraper_requests;
