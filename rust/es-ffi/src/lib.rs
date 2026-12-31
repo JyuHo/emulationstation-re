@@ -157,6 +157,7 @@ mod romm_record;
 mod romm_saves;
 mod romm_sync;
 mod scraper;
+mod scraper_key_format;
 mod scraper_requests;
 mod scraper_search;
 mod screen_keyboard;
