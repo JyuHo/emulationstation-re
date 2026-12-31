@@ -1,7 +1,12 @@
 //! The collections of the games of `RomM`: what the server tells of them, and their names in ES.
 
 use crate::json_view::View;
+use crate::replace::{replace, Kind};
 use crate::text::trim;
+use crate::xml;
+use crate::xml_tree::{Tree, ROOT};
+use std::borrow::Cow;
+use std::path::Path;
 
 pub struct Collection<'a> {
     /// `c` or `s`, then its number: the smart ones have their own numbers
@@ -78,6 +83,120 @@ pub fn free_name(name: &[u8], is_taken: impl Fn(&[u8]) -> bool) -> Vec<u8> {
     free
 }
 
+/// A collection as kept in `collections.xml`.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Stored {
+    pub key: Vec<u8>,
+    pub smart: bool,
+    pub favorite: bool,
+    pub mine: bool,
+    pub owner: Vec<u8>,
+    pub name: Vec<u8>,
+    pub updated: Vec<u8>,
+    pub games: Vec<(Vec<u8>, Vec<u8>)>,
+}
+
+fn is_true(value: Option<&[u8]>) -> bool {
+    value.is_some_and(|value| value.first().is_some_and(|byte| b"1tTyY".contains(byte)))
+}
+
+/// The contents of `collections.xml`.
+pub fn snapshot_xml(collections: &[Stored]) -> Vec<u8> {
+    let mut tree = Tree::default();
+    let root = tree.append(ROOT, b"rommCollections");
+    tree.add_attribute(root, b"version", b"1");
+    for collection in collections {
+        let node = tree.append(root, b"collection");
+        tree.add_attribute(node, b"key", &collection.key);
+        tree.add_attribute(
+            node,
+            b"smart",
+            if collection.smart { b"true" } else { b"false" },
+        );
+        if collection.favorite {
+            tree.add_attribute(node, b"favorite", b"true");
+        }
+        if !collection.mine {
+            tree.add_attribute(node, b"mine", b"false");
+        }
+        if !collection.owner.is_empty() {
+            tree.add_attribute(node, b"owner", &collection.owner);
+        }
+        tree.add_attribute(node, b"name", &collection.name);
+        tree.add_attribute(node, b"updated", &collection.updated);
+        for (system, file) in &collection.games {
+            let game = tree.append(node, b"game");
+            tree.add_attribute(game, b"system", system);
+            tree.add_attribute(game, b"file", file);
+        }
+    }
+    tree.to_xml(b"\t")
+}
+
+/// Reads `collections.xml`. None if it cannot be read or is damaged.
+pub fn read_snapshot(data: &[u8]) -> Option<Vec<Stored>> {
+    let owned;
+    let text = match xml::to_utf8(data) {
+        Cow::Owned(text) => {
+            owned = text;
+            &owned[..]
+        }
+        Cow::Borrowed(text) => text,
+    };
+    let (tree, error) = Tree::parse(text.to_vec(), false);
+    if error.is_some() {
+        return None;
+    }
+    let root = tree.child(ROOT, b"rommCollections");
+    let mut collections = Vec::new();
+    let mut node = tree.first_child(root);
+    while node != ROOT {
+        if tree.name(node) == b"collection" {
+            let key = tree.attribute(node, b"key").unwrap_or_default().to_vec();
+            if !key.is_empty() {
+                let mut games = Vec::new();
+                let mut game = tree.first_child(node);
+                while game != ROOT {
+                    if tree.name(game) == b"game" {
+                        games.push((
+                            tree.attribute(game, b"system").unwrap_or_default().to_vec(),
+                            tree.attribute(game, b"file").unwrap_or_default().to_vec(),
+                        ));
+                    }
+                    game = tree.next(game);
+                }
+                collections.push(Stored {
+                    key,
+                    smart: is_true(tree.attribute(node, b"smart")),
+                    favorite: is_true(tree.attribute(node, b"favorite")),
+                    mine: tree
+                        .attribute(node, b"mine")
+                        .is_none_or(|value| is_true(Some(value))),
+                    owner: tree.attribute(node, b"owner").unwrap_or_default().to_vec(),
+                    name: tree.attribute(node, b"name").unwrap_or_default().to_vec(),
+                    updated: tree
+                        .attribute(node, b"updated")
+                        .unwrap_or_default()
+                        .to_vec(),
+                    games,
+                });
+            }
+        }
+        node = tree.next(node);
+    }
+    Some(collections)
+}
+
+/// Writes `collections.xml`; the old file stays whole until the new one is complete.
+pub fn write_snapshot(path: &Path, collections: &[Stored]) -> bool {
+    replace(path, &snapshot_xml(collections), Kind::Temporary).is_ok()
+}
+
+/// Reads `collections.xml` from its file.
+pub fn read_snapshot_file(path: &Path) -> Option<Vec<Stored>> {
+    read_snapshot(&std::fs::read(path).ok()?)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -133,5 +252,66 @@ mod tests {
         assert_eq!(free(b"A", &[b"A"]), b"A (RomM)");
         assert_eq!(free(b"A", &[b"A", b"A (RomM)"]), b"A (RomM 2)");
         assert_eq!(free(b"", &[b"RomM"]), b"RomM (RomM)");
+    }
+
+    #[test]
+    fn snapshot() {
+        let collections = [
+            Stored {
+                key: b"c3".to_vec(),
+                smart: false,
+                favorite: true,
+                mine: false,
+                owner: b"bob & co".to_vec(),
+                name: b"Best".to_vec(),
+                updated: b"2026-01-02".to_vec(),
+                games: vec![
+                    (b"snes".to_vec(), b"Game, The.zip".to_vec()),
+                    (b"nes".to_vec(), b"Other.nes".to_vec()),
+                ],
+            },
+            Stored {
+                key: b"s4".to_vec(),
+                smart: true,
+                favorite: false,
+                mine: true,
+                owner: Vec::new(),
+                name: b"Favourites".to_vec(),
+                updated: Vec::new(),
+                games: Vec::new(),
+            },
+        ];
+        let xml = snapshot_xml(&collections);
+        let text = String::from_utf8(xml.clone()).unwrap();
+        assert!(text.contains("<collection key=\"c3\" smart=\"false\" favorite=\"true\" mine=\"false\" owner=\"bob &amp; co\" name=\"Best\" updated=\"2026-01-02\">"));
+        assert!(text.contains("<game system=\"snes\" file=\"Game, The.zip\" />"));
+        assert!(text
+            .contains("<collection key=\"s4\" smart=\"true\" name=\"Favourites\" updated=\"\" />"));
+        assert_eq!(read_snapshot(&xml), Some(collections.to_vec()));
+
+        let partial = br#"<rommCollections version="1"><collection key="c1" smart="1" mine="0"><game system="gb" file="a.gb"/></collection><collection key=""/></rommCollections>"#;
+        assert_eq!(
+            read_snapshot(partial),
+            Some(vec![Stored {
+                key: b"c1".to_vec(),
+                smart: true,
+                favorite: false,
+                mine: false,
+                owner: Vec::new(),
+                name: Vec::new(),
+                updated: Vec::new(),
+                games: vec![(b"gb".to_vec(), b"a.gb".to_vec())],
+            }])
+        );
+        assert_eq!(read_snapshot(b"<other/>"), Some(Vec::new()));
+        assert_eq!(read_snapshot(b"<rommCollections>"), None);
+
+        let folder = std::env::temp_dir().join(format!("es-collections-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let path = folder.join("collections.xml");
+        assert!(write_snapshot(&path, &collections));
+        assert_eq!(read_snapshot_file(&path), Some(collections.to_vec()));
+        assert!(!write_snapshot(&folder, &collections));
+        std::fs::remove_dir_all(&folder).unwrap();
     }
 }
