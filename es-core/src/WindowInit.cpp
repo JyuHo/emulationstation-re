@@ -91,6 +91,9 @@ void Window::deinit(bool deinitRenderer)
 {
 	resetMenuBackgroundShader();
 
+	// The splash restores vsync in its destructor: release it while the renderer is still alive.
+	closeSplashScreen();
+
 	for (auto extra : mScreenExtras)
 		extra->onHide();
 
