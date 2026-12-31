@@ -1,7 +1,11 @@
 //! What the scraper of `IGDB` reads.
 
+use crate::text::Texts;
 use crate::text::{sink, Append, Text};
-use es_utils::igdb::{check, games, result_fields, result_media, token, Problem};
+use es_utils::igdb::{
+    check, games, result_fields, result_media, search_queries, token, token_request, Problem,
+    API_URL, TOKEN_URL,
+};
 use std::ffi::c_void;
 
 /// # Safety
@@ -109,5 +113,65 @@ pub unsafe extern "C" fn es_igdb_result_media(
     for (id, url) in result_media(cover, screenshot, fan_art, scrape_fanart) {
         // SAFETY: guaranteed by the caller; `add` copies the text
         unsafe { add(out, id as u8, url.into()) }
+    }
+}
+
+/// # Safety
+/// `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_igdb_token_url(out: *mut c_void, append: Append) {
+    // SAFETY: guaranteed by the caller
+    unsafe { sink(out, append)(TOKEN_URL.as_bytes()) }
+}
+
+/// # Safety
+/// `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_igdb_games_url(out: *mut c_void, append: Append) {
+    // SAFETY: guaranteed by the caller
+    unsafe { sink(out, append)(API_URL.as_bytes()) }
+}
+
+/// The body of the request for a token. False when a key is empty.
+///
+/// # Safety
+/// The texts are valid, and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_igdb_token_request(
+    client_id: Text,
+    secret: Text,
+    out: *mut c_void,
+    append: Append,
+) -> bool {
+    // SAFETY: guaranteed by the caller
+    let (client_id, secret) = unsafe { (client_id.get(), secret.get()) };
+    match token_request(client_id, secret) {
+        Some(body) => {
+            // SAFETY: guaranteed by the caller
+            unsafe { sink(out, append)(&body) };
+            true
+        }
+        None => false,
+    }
+}
+
+/// Gives the search bodies of a game.
+///
+/// # Safety
+/// The texts are valid, and `add` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_igdb_search_queries(
+    name_override: Text,
+    stem: Text,
+    platforms: Texts,
+    out: *mut c_void,
+    add: unsafe extern "C" fn(out: *mut c_void, query: Text),
+) {
+    // SAFETY: guaranteed by the caller
+    let (name_override, stem, platforms) =
+        unsafe { (name_override.get(), stem.get(), platforms.get()) };
+    for query in search_queries(name_override, stem, &platforms) {
+        // SAFETY: guaranteed by the caller; `add` copies the text
+        unsafe { add(out, query[..].into()) }
     }
 }

@@ -85,6 +85,30 @@ extern "C"
 		bool isResized;
 	};
 	EsMediaPlace es_scraper_media_place(size_t id);   // a MetaDataId
+
+	// The flow of a scrape (es-utils, scraper_flow.rs)
+	struct EsScraperProgress
+	{
+		int32_t current;
+		int32_t percent;
+	};
+	EsScraperProgress es_scraper_progress(int32_t total, size_t queued, size_t threads);
+	int32_t es_scraper_thread_count(int32_t count);
+	bool es_scraper_fatal_error(int32_t status);   // an HttpReq::Status
+	void es_scraper_game_name(EsText system, EsText name, void* out, EsAppend append);
+
+	enum class EsScraperSearchHandleStep : uint8_t
+	{
+		Wait,
+		Fail,
+		Pop,
+		PopAndDone,
+		ClearAndDone,
+		Clear,
+		Done,
+	};
+	// requestStatus: an AsyncHandleStatus (0 in progress, 1 error, 2 done)
+	EsScraperSearchHandleStep es_scraper_search_handle_step(bool isFinished, bool isError, size_t queued, int32_t requestStatus, bool hasResults);
 }
 
 #endif   // ES_RUST_SCRAPER_H

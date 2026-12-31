@@ -3,43 +3,39 @@
 
 #include "Log.h"
 #include "Settings.h"
+#include "es_rust.h"
+#include "utils/RustText.h"
 
-const std::string SteamGridDBArtwork::API_URL = "https://www.steamgriddb.com/api/v2/";
-
-namespace
-{
-	std::string apiKey()
-	{
-		return SteamGridDB::cleanKey(Settings::getInstance()->getString("SteamGridDBAPIKey"));
-	}
-}   // namespace
+using Utils::RustText::append;
+using Utils::RustText::view;
 
 bool SteamGridDBArtwork::isAvailable()
 {
-	return !apiKey().empty();
+	return es_steam_grid_available(view(Settings::getInstance()->getString("SteamGridDBAPIKey")));
 }
 
+// The rules of the pictures (which kinds are wanted, the headers and the steps of a check) are
+// in Rust: rust/es-utils/src/steam_grid.rs. This file only sends the requests and keeps the
+// lookups, so that the scraper of Steam can share them.
 bool SteamGridDBArtwork::isWanted(SteamGridDB::Kind kind)
 {
 	auto settings = Settings::getInstance();
 	const std::string imageSource = settings->getString("ScrapperImageSrc");
-
-	if (kind == SteamGridDB::Kind::Box)
-		return imageSource == "box-2D" || settings->getString("ScrapperThumbSrc") == "box-2D";
-
-	if (kind == SteamGridDB::Kind::Logo)
-		return !settings->getString("ScrapperLogoSrc").empty();
-
-	return imageSource == "fanart" || settings->getBool("ScrapeFanart");
+	const std::string thumbSource = settings->getString("ScrapperThumbSrc");
+	const std::string logoSource = settings->getString("ScrapperLogoSrc");
+	return es_steam_grid_wanted(static_cast<uint8_t>(kind), view(imageSource), view(thumbSource), view(logoSource), settings->getBool("ScrapeFanart"));
 }
 
 HttpReqOptions SteamGridDBArtwork::requestOptions()
 {
+	const EsSteamGridRequestOptions rules = es_steam_grid_request_options(false);
 	HttpReqOptions options;
-	options.verifySsl = true;   // the key is in the header
-	options.acceptCompressed = true;
-	options.quietErrors = true;   // a game without pictures is answered with a 404
-	options.customHeaders.push_back("Authorization: Bearer " + apiKey());
+	options.verifySsl = rules.verifySsl;   // the key is in the header
+	options.acceptCompressed = rules.acceptCompressed;
+	options.quietErrors = rules.quietErrors;   // a game without pictures is answered with a 404
+	std::string authorization;
+	es_steam_grid_authorization(view(Settings::getInstance()->getString("SteamGridDBAPIKey")), &authorization, append);
+	options.customHeaders.push_back(authorization);
 	return options;
 }
 
@@ -54,9 +50,11 @@ void SteamGridDBArtwork::add(size_t game, SteamGridDB::Kind kind, const std::str
 		ask(lookup);
 	else
 	{
+		const EsSteamGridRequestOptions rules = es_steam_grid_request_options(true);
 		HttpReqOptions options;
-		options.verifySsl = true;
-		options.quietErrors = true;
+		options.verifySsl = rules.verifySsl;
+		options.acceptCompressed = rules.acceptCompressed;
+		options.quietErrors = rules.quietErrors;
 		lookup.probe = std::make_unique<HttpReq>(currentUrl, &options);
 	}
 
@@ -66,7 +64,9 @@ void SteamGridDBArtwork::add(size_t game, SteamGridDB::Kind kind, const std::str
 void SteamGridDBArtwork::ask(Lookup& lookup)
 {
 	HttpReqOptions options = requestOptions();
-	lookup.request = std::make_unique<HttpReq>(API_URL + SteamGridDB::imagesPath(lookup.kind, lookup.reference), &options);
+	std::string url;
+	es_steam_grid_images_url(static_cast<uint8_t>(lookup.kind), view(lookup.reference), &url, append);
+	lookup.request = std::make_unique<HttpReq>(url, &options);
 }
 
 void SteamGridDBArtwork::update(Lookup& lookup)
@@ -74,26 +74,35 @@ void SteamGridDBArtwork::update(Lookup& lookup)
 	if (lookup.probe != nullptr)
 	{
 		const HttpReq::Status status = lookup.probe->status();
-		if (status == HttpReq::REQ_IN_PROGRESS)
+		switch (es_steam_grid_probe_step(status))
+		{
+		case EsSteamGridProbeStep::Wait:
 			return;
-
-		lookup.probe.reset();
-		if (status == HttpReq::REQ_SUCCESS)
+		case EsSteamGridProbeStep::Accepted:
+			lookup.probe.reset();
 			lookup.done = true;
-		else
+			return;
+		case EsSteamGridProbeStep::Ask:
+			lookup.probe.reset();
 			ask(lookup);
-
-		return;
+			return;
+		}
 	}
 
 	const HttpReq::Status status = lookup.request->status();
-	if (status == HttpReq::REQ_IN_PROGRESS)
+	switch (es_steam_grid_image_step(status))
+	{
+	case EsSteamGridImageStep::Wait:
 		return;
-
-	if (status == HttpReq::REQ_SUCCESS)
+	case EsSteamGridImageStep::Found:
 		lookup.url = SteamGridDB::parseImage(lookup.request->getContent(), lookup.kind);
-	else if (status != HttpReq::REQ_404_NOTFOUND)
+		break;
+	case EsSteamGridImageStep::Missing:
+		break;
+	case EsSteamGridImageStep::Failed:
 		LOG(LogWarning) << "SteamGridDB: no picture for " << lookup.reference << ", status " << status;
+		break;
+	}
 
 	lookup.request.reset();
 	lookup.done = true;

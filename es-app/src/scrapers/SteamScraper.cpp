@@ -4,6 +4,7 @@
 
 #include "scrapers/SteamRequest.h"
 #include "scrapers/SteamScraperCommon.h"
+#include "es_rust.h"
 
 const std::set<Scraper::ScraperMediaSource>& SteamScraper::getSupportedMedias()
 {
@@ -31,8 +32,9 @@ void SteamScraper::generateRequests(const ScraperSearchParams& params,
     std::vector<ScraperSearchResult>& results)
 {
 	HttpReqOptions options;
-	options.verifySsl = true;
-	options.acceptCompressed = true;
+	const EsSteamRequestOptions rules = es_steam_request_options();
+	options.verifySsl = rules.verifySsl;
+	options.acceptCompressed = rules.acceptCompressed;
 
 	const auto query = SteamScraperCommon::query(params);
 

@@ -10,7 +10,8 @@
 #include "scrapers/ScraperKeys.h"
 
 #include "LocaleES.h"
-#include "es_rust_http.h"
+#include "es_rust.h"
+#include "utils/FileSystemUtil.h"
 #include "utils/RustText.h"
 #include "utils/TimeUtil.h"
 #include "utils/StringUtil.h"
@@ -20,6 +21,33 @@
 #include <string>
 #include <vector>
 
+namespace
+{
+	using Utils::RustText::append;
+	using Utils::RustText::text;
+	using Utils::RustText::view;
+
+	struct TokenRequest
+	{
+		std::string url;
+		std::string body;
+		std::string authorization;
+	};
+
+	void setTokenRequest(void* out, EsText url, EsText body, EsText authorization) noexcept
+	{
+		TokenRequest& request = *static_cast<TokenRequest*>(out);
+		request.url = text(url);
+		request.body = text(body);
+		request.authorization = text(authorization);
+	}
+
+	void addUrl(void* out, EsText url) noexcept
+	{
+		static_cast<std::vector<std::string>*>(out)->push_back(text(url));
+	}
+}   // namespace
+
 bool HfsDBScraper::ensureToken()
 {
 	if (!mToken.empty() && Utils::Time::DateTime::now().elapsedSecondsSince(mTokenDate) < 1800)   // make Token expire after 30mn
@@ -27,28 +55,17 @@ bool HfsDBScraper::ensureToken()
 
 	mToken = "";
 
-	std::string token;
-
 	HttpReqOptions options;
 
-	std::string login = ScraperKeys::hfsDBLogin();
-	if (login.empty())
+	const std::string login = ScraperKeys::hfsDBLogin();
+	TokenRequest tokenRequest;
+	if (!es_hfs_db_token_request(view(login), &tokenRequest, setTokenRequest))
 		return false;
 
-	auto idx = login.find(":");
-	if (idx == std::string::npos)
-		return false;   // Bad format ?
+	options.dataToPost = tokenRequest.body;
+	options.customHeaders.push_back(tokenRequest.authorization);
 
-	std::string user = login.substr(0, idx);
-	std::string pass = login.substr(idx + 1);
-
-	std::string basicAuth;
-	es_http_base64(Utils::RustText::view(login), &basicAuth, Utils::RustText::append);
-
-	options.dataToPost = "&username=" + HttpReq::urlEncode(user) + "&password=" + HttpReq::urlEncode(pass);
-	options.customHeaders.push_back("Authorization: Basic " + basicAuth);
-
-	HttpReq request("https://db.hfsplay.fr/api/v1/auth/token", &options);
+	HttpReq request(tokenRequest.url, &options);
 	if (request.wait())
 	{
 		mToken = HfsDB::parseToken(request.getContent());
@@ -70,70 +87,32 @@ void HfsDBScraper::generateRequests(const ScraperSearchParams& params, std::queu
 
 	mTokenDate = Utils::Time::DateTime::now();
 
-	std::string path = "https://db.hfsplay.fr/api/v1/";
+	const bool isArcade = params.system->hasPlatformId(PlatformIds::ARCADE);
+	const std::string stem = params.nameOverride.empty() ? Utils::FileSystem::getStem(params.game->getPath()) : "";
 
-	std::string cleanName = params.nameOverride;
-	if (cleanName.empty())
-		cleanName = Utils::String::removeParenthesis(Utils::FileSystem::getStem(params.game->getPath()));
+	std::vector<std::string> numbers;
+	if (!isArcade)
+	{
+		const auto& platforms = params.system->getPlatformIds();
+		if (!platforms.empty())
+			for (auto platform : platforms)
+				numbers.push_back(PlatformIds::getPlatformNumbers(PlatformIds::Service::HfsDB, platform));
+	}
+	std::vector<EsText> platformNumbers;
+	platformNumbers.reserve(numbers.size());
+	for (const std::string& number : numbers)
+		platformNumbers.push_back(view(number));
 
 	std::vector<std::string> urls;
-
-	bool useMd5 = false;
-
-	if (params.nameOverride.length() == 0)
-	{
-		if (params.system->hasPlatformId(PlatformIds::ARCADE))
-		{
-			urls.push_back(path + "games?medias__description=" + HttpReq::urlEncode(cleanName) + "&system_id=29794");
-			useMd5 = true;
-		}
-		/*else
-		{
-		    std::string fileNameToHash = params.game->getFullPath();
-		    auto length = Utils::FileSystem::getFileSize(fileNameToHash);
-
-		    if (length > 1024 * 1024 && !params.game->getMetadata(MetaDataId::Md5).empty()) // 1Mb
-		    {
-		        useMd5 = true;
-		        urls.push_back(path + "games?medias__md5=" + params.game->getMetadata(MetaDataId::Md5));
-		    }
-		    else if (length > 0 && length <= 131072 * 1024) // 128 Mb max
-		    {
-		        std::string val = ApiSystem::getInstance()->getMD5(fileNameToHash, params.system->shouldExtractHashesFromArchives());
-		        if (!val.empty())
-		        {
-		            useMd5 = true;
-		            params.game->setMetadata(MetaDataId::Md5, val);
-		            urls.push_back(path + "games?medias__md5=" + val);
-		        }
-		    }
-		}*/
-	}
-
-	if (!useMd5)
-	{
-		if (!params.system->hasPlatformId(PlatformIds::ARCADE))   // Do special post-processing for arcade systems
-		{
-			auto& platforms = params.system->getPlatformIds();
-			if (!platforms.empty())
-			{
-				for (auto platform : platforms)
-				{
-					for (auto plaformId : Utils::String::split(PlatformIds::getPlatformNumbers(PlatformIds::Service::HfsDB, platform), ',', true))
-						urls.push_back(path + "games?search=" + HttpReq::urlEncode(cleanName) + "&system=" + HttpReq::urlEncode(Utils::String::trim(plaformId)) + "&limit=25");
-				}
-			}
-		}
-
-		if (urls.size() == 0)
-			urls.push_back(path + "games?search=" + HttpReq::urlEncode(cleanName) + "&limit=25");
-	}
+	const EsTexts texts = { platformNumbers.data(), platformNumbers.size() };
+	es_hfs_db_search_urls(view(params.nameOverride), view(stem), texts, isArcade, &urls, addUrl);
 
 	HttpReqOptions tokenAuth;
-	tokenAuth.customHeaders.push_back("Authorization: Token " + mToken);
+	std::string authorization;
+	es_hfs_db_authorization(view(mToken), &authorization, append);
+	tokenAuth.customHeaders.push_back(authorization);
 
-	for (auto url : urls)
-		requests.push(std::unique_ptr<ScraperRequest>(new HfsDBRequest(results, url, &tokenAuth, params.system->hasPlatformId(PlatformIds::ARCADE), params.isManualScrape)));
+	for (const std::string& url : urls)
+		requests.push(std::unique_ptr<ScraperRequest>(new HfsDBRequest(results, url, &tokenAuth, isArcade, params.isManualScrape)));
 }
-
 #endif

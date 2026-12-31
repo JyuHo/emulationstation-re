@@ -10,45 +10,39 @@ ScraperSearchHandle::ScraperSearchHandle()
 
 void ScraperSearchHandle::update()
 {
-	if (mStatus == ASYNC_DONE)
+	AsyncHandleStatus requestStatus = ASYNC_IN_PROGRESS;
+	if (mStatus != ASYNC_DONE && !mRequestQueue.empty())
+		requestStatus = mRequestQueue.front()->status();
+
+	switch (es_scraper_search_handle_step(mStatus == ASYNC_DONE, mStatus == ASYNC_ERROR, mRequestQueue.size(), requestStatus, !mResults.empty()))
+	{
+	case EsScraperSearchHandleStep::Wait:
 		return;
-
-	if (!mRequestQueue.empty())
+	case EsScraperSearchHandleStep::Fail:
 	{
-		// a request can add more requests to the queue while running,
-		// so be careful with references into the queue
 		auto& req = *(mRequestQueue.front());
-		AsyncHandleStatus status = req.status();
-
-		if (status == ASYNC_ERROR)
-		{
-			// propagate error
-			setError(req.getErrorCode(), Utils::String::removeHtmlTags(req.getStatusString()));
-
-			// empty our queue
-			while (!mRequestQueue.empty())
-				mRequestQueue.pop();
-
-			return;
-		}
-
-		// finished this one, see if we have any more
-		if (status == ASYNC_DONE)
-		{
-			// If we have results, exit, else process the next request
-			if (mResults.size() > 0)
-			{
-				while (!mRequestQueue.empty())
-					mRequestQueue.pop();
-			}
-			else
-				mRequestQueue.pop();
-		}
+		setError(req.getErrorCode(), Utils::String::removeHtmlTags(req.getStatusString()));
+		while (!mRequestQueue.empty())
+			mRequestQueue.pop();
+		return;
 	}
-
-	// we finished without any errors!
-	if (mRequestQueue.empty() && mStatus != ASYNC_ERROR)
-	{
+	case EsScraperSearchHandleStep::Pop:
+		mRequestQueue.pop();
+		return;
+	case EsScraperSearchHandleStep::PopAndDone:
+		mRequestQueue.pop();
+		setStatus(ASYNC_DONE);
+		return;
+	case EsScraperSearchHandleStep::Clear:
+		while (!mRequestQueue.empty())
+			mRequestQueue.pop();
+		return;
+	case EsScraperSearchHandleStep::ClearAndDone:
+		while (!mRequestQueue.empty())
+			mRequestQueue.pop();
+		setStatus(ASYNC_DONE);
+		return;
+	case EsScraperSearchHandleStep::Done:
 		setStatus(ASYNC_DONE);
 		return;
 	}

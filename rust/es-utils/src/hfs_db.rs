@@ -2,7 +2,128 @@
 
 use crate::json::Json;
 use crate::json_view::View;
-use crate::text::replace;
+use crate::text::{remove_parenthesis, replace, split, trim};
+
+/// The address of the API of HfsDB.
+pub const API_BASE: &str = "https://db.hfsplay.fr/api/v1/";
+
+fn url_encode(value: &[u8]) -> Vec<u8> {
+    let mut out = Vec::new();
+    crate::http::encode(value, |piece| out.extend_from_slice(piece));
+    out
+}
+
+/// The user and the password of the HFS login, separated by the first colon.
+pub fn split_login(login: &[u8]) -> Option<(&[u8], &[u8])> {
+    if login.is_empty() {
+        return None;
+    }
+    let at = login.iter().position(|byte| *byte == b':')?;
+    Some((&login[..at], &login[at + 1..]))
+}
+
+/// The request for a token: the body and the authorization header.
+pub struct TokenRequest {
+    pub url: &'static str,
+    pub body: Vec<u8>,
+    pub authorization: Vec<u8>,
+}
+
+pub fn token_request(login: &[u8]) -> Option<TokenRequest> {
+    let (user, password) = split_login(login)?;
+    let mut body = b"&username=".to_vec();
+    body.extend(url_encode(user));
+    body.extend(b"&password=");
+    body.extend(url_encode(password));
+    let authorization = [
+        b"Authorization: Basic ".as_slice(),
+        crate::http::base64(login).as_bytes(),
+    ]
+    .concat();
+    Some(TokenRequest {
+        url: "https://db.hfsplay.fr/api/v1/auth/token",
+        body,
+        authorization,
+    })
+}
+
+/// The header that carries the token of a request.
+pub fn authorization(token: &[u8]) -> Vec<u8> {
+    let mut header = b"Authorization: Token ".to_vec();
+    header.extend(token);
+    header
+}
+
+/// The name searched: the override, or else the file name without its notes.
+pub fn clean_name(name_override: &[u8], stem: &[u8]) -> Vec<u8> {
+    if name_override.is_empty() {
+        remove_parenthesis(stem)
+    } else {
+        name_override.to_vec()
+    }
+}
+
+/// The search requests of a game. An arcade game is searched by its description; the others one
+/// request per platform, or one without a platform when it has none.
+pub fn search_urls(
+    name_override: &[u8],
+    stem: &[u8],
+    platform_numbers: &[&[u8]],
+    is_arcade: bool,
+) -> Vec<Vec<u8>> {
+    let clean = clean_name(name_override, stem);
+    let mut urls = Vec::new();
+    let mut use_md5 = false;
+    if name_override.is_empty() && is_arcade {
+        let mut url = API_BASE.as_bytes().to_vec();
+        url.extend(b"games?medias__description=");
+        url.extend(url_encode(&clean));
+        url.extend(b"&system_id=29794");
+        urls.push(url);
+        use_md5 = true;
+    }
+
+    if !use_md5 {
+        if !is_arcade {
+            for numbers in platform_numbers {
+                split(numbers, b',', true, |id| {
+                    let id = trim(id);
+                    let mut url = API_BASE.as_bytes().to_vec();
+                    url.extend(b"games?search=");
+                    url.extend(url_encode(&clean));
+                    url.extend(b"&system=");
+                    url.extend(url_encode(id));
+                    url.extend(b"&limit=25");
+                    urls.push(url);
+                });
+            }
+        }
+        if urls.is_empty() {
+            let mut url = API_BASE.as_bytes().to_vec();
+            url.extend(b"games?search=");
+            url.extend(url_encode(&clean));
+            url.extend(b"&limit=25");
+            urls.push(url);
+        }
+    }
+    urls
+}
+
+/// The language of the texts of a game, from the locale of ES: the part before the country, or English.
+pub fn language(locale: &[u8]) -> Vec<u8> {
+    if locale.is_empty() {
+        return b"en".to_vec();
+    }
+    match locale.iter().position(|byte| *byte == b'_') {
+        Some(at) => crate::case::lower(&locale[..at]),
+        None => locale.to_vec(),
+    }
+}
+
+/// A search by description stops at its first game.
+pub fn stops_after_first(url: &[u8]) -> bool {
+    crate::text::find(url, b"medias__description=", 0).is_some()
+}
 
 /// What is wrong with an answer that should have games
 #[derive(Debug, PartialEq)]
@@ -340,5 +461,75 @@ mod tests {
         assert_eq!(games(br#"{"results":[null]}"#, "fr"), [Game::default()]);
         assert_eq!(token(br#"{"token":"abc"}"#), b"abc");
         assert_eq!(token(br#"{"token":null}"#), b"");
+    }
+
+    #[test]
+    fn requests_and_names() {
+        assert_eq!(
+            split_login(b"user:pa:ss"),
+            Some((&b"user"[..], &b"pa:ss"[..]))
+        );
+        assert_eq!(split_login(b"user"), None);
+        assert_eq!(split_login(b""), None);
+        let request = token_request(b"user:pa ss").unwrap();
+        assert_eq!(request.url, "https://db.hfsplay.fr/api/v1/auth/token");
+        assert_eq!(request.body, b"&username=user&password=pa%20ss");
+        assert_eq!(
+            request.authorization,
+            b"Authorization: Basic dXNlcjpwYSBzcw=="
+        );
+        assert!(token_request(b"nocolon").is_none());
+        assert_eq!(authorization(b"abc"), b"Authorization: Token abc");
+        assert_eq!(clean_name(b"", b"Game (USA) [!]"), b"Game");
+        assert_eq!(clean_name(b"My:Game", b"Game (USA)"), b"My:Game");
+
+        let numbers: [&[u8]; 2] = [b"1, 2", b""];
+        let urls = search_urls(b"", b"Game (USA)", &numbers, false);
+        assert_eq!(urls.len(), 2);
+        assert_eq!(
+            urls[0],
+            b"https://db.hfsplay.fr/api/v1/games?search=Game&system=1&limit=25"
+        );
+        assert_eq!(
+            urls[1],
+            b"https://db.hfsplay.fr/api/v1/games?search=Game&system=2&limit=25"
+        );
+        let empty = search_urls(b"Game", b"", &[b""], false);
+        assert_eq!(empty.len(), 1);
+        assert_eq!(
+            empty[0],
+            b"https://db.hfsplay.fr/api/v1/games?search=Game&limit=25"
+        );
+        let no_platform = search_urls(b"My Game", b"ignored", &[], false);
+        assert_eq!(no_platform.len(), 1);
+        assert_eq!(
+            no_platform[0],
+            b"https://db.hfsplay.fr/api/v1/games?search=My%20Game&limit=25"
+        );
+        let arcade = search_urls(b"", b"Game (World)", &numbers, true);
+        assert_eq!(arcade.len(), 1);
+        assert_eq!(
+            arcade[0],
+            b"https://db.hfsplay.fr/api/v1/games?medias__description=Game&system_id=29794"
+        );
+        let arcade_override = search_urls(b"Other (USA)", b"ignored", &numbers, true);
+        assert_eq!(arcade_override.len(), 1);
+        assert_eq!(
+            arcade_override[0],
+            b"https://db.hfsplay.fr/api/v1/games?search=Other%20%28USA%29&limit=25"
+        );
+    }
+
+    #[test]
+    fn languages_and_description_searches() {
+        assert_eq!(language(b""), b"en");
+        assert_eq!(language(b"fr_FR"), b"fr");
+        assert_eq!(language(b"FR_ca"), b"fr");
+        assert_eq!(language(b"de"), b"de");
+        assert_eq!(language(b"_FR"), b"");
+        assert!(stops_after_first(
+            b"https://x/games?medias__description=Game&system_id=29794"
+        ));
+        assert!(!stops_after_first(b"https://x/games?search=Game&limit=25"));
     }
 }

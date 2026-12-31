@@ -2,7 +2,75 @@
 
 use crate::json::Json;
 use crate::json_view::View;
+use crate::text::{remove_parenthesis, split};
 
+/// The address of the token of Twitch.
+pub const TOKEN_URL: &str = "https://id.twitch.tv/oauth2/token";
+/// The address of the games of IGDB.
+pub const API_URL: &str = "https://api.igdb.com/v4/games";
+/// The fields asked with a search.
+const SEARCH_FIELDS: &str = "fields id, name, platforms.name, genres.name, game_modes.name, multiplayer_modes.offlinemax, release_dates.date, release_dates.region, release_dates.platform, cover.*, screenshots.*, artworks.*, url, summary, aggregated_rating, involved_companies.company.name, involved_companies.developer, involved_companies.publisher ;";
+
+/// The body of the request for a token. Nothing when a key is empty.
+pub fn token_request(client_id: &[u8], secret: &[u8]) -> Option<Vec<u8>> {
+    if client_id.is_empty() || secret.is_empty() {
+        return None;
+    }
+    Some(
+        [
+            b"client_id=".as_slice(),
+            client_id,
+            b"&client_secret=",
+            secret,
+            b"&grant_type=client_credentials",
+        ]
+        .concat(),
+    )
+}
+
+fn search_query(clean_name: &[u8], platform: Option<&[u8]>) -> Vec<u8> {
+    let mut query = SEARCH_FIELDS.as_bytes().to_vec();
+    query.extend(b" search \"");
+    query.extend(clean_name);
+    query.extend(b"\";");
+    // The old expression `data += search + data += limit` repeated the fields before the limit.
+    query.extend(SEARCH_FIELDS.as_bytes());
+    query.extend(b" limit 10;");
+    if let Some(platform) = platform {
+        query.extend(b" where release_dates.platform = ");
+        query.extend(platform);
+        query.push(b';');
+    }
+    query
+}
+
+/// The name searched: the override, or else the file name without its notes.
+pub fn clean_name(name_override: &[u8], stem: &[u8]) -> Vec<u8> {
+    if name_override.is_empty() {
+        remove_parenthesis(stem)
+    } else {
+        name_override.to_vec()
+    }
+}
+
+/// The bodies of the requests of a game: one per platform number, or one without a platform.
+pub fn search_queries(
+    name_override: &[u8],
+    stem: &[u8],
+    platform_numbers: &[&[u8]],
+) -> Vec<Vec<u8>> {
+    let clean = clean_name(name_override, stem);
+    let mut queries = Vec::new();
+    for numbers in platform_numbers {
+        split(numbers, b',', true, |platform| {
+            queries.push(search_query(&clean, Some(platform)));
+        });
+    }
+    if queries.is_empty() {
+        queries.push(search_query(&clean, None));
+    }
+    queries
+}
 /// What is wrong with an answer that should have games
 #[derive(Debug, PartialEq)]
 pub enum Problem {
@@ -187,5 +255,42 @@ mod tests {
         assert!(matches!(check(b"<html>"), Err(Problem::Unreadable(_))));
         assert_eq!(token(br#"{"access_token":"abc"}"#), b"abc");
         assert_eq!(token(b"[]"), b"");
+    }
+
+    #[test]
+    fn token_and_queries() {
+        assert_eq!(token_request(b"", b"secret"), None);
+        assert_eq!(token_request(b"id", b""), None);
+        assert_eq!(
+            token_request(b"id", b"secret").unwrap(),
+            b"client_id=id&client_secret=secret&grant_type=client_credentials"
+        );
+        assert_eq!(TOKEN_URL, "https://id.twitch.tv/oauth2/token");
+        assert_eq!(API_URL, "https://api.igdb.com/v4/games");
+        let queries = search_queries(b"", b"Game (USA)", &[]);
+        assert_eq!(queries.len(), 1);
+        let text = String::from_utf8(queries[0].clone()).unwrap();
+        assert!(text.starts_with("fields id, name, "));
+        assert!(text.contains(" search \"Game\";fields id, name, "));
+        assert!(text.ends_with(" limit 10;"));
+        assert!(!text.contains("where release_dates"));
+        let numbers: [&[u8]; 2] = [b"12,34", b""];
+        let queries = search_queries(b"My Game", b"ignored", &numbers);
+        assert_eq!(queries.len(), 2);
+        assert!(String::from_utf8(queries[0].clone())
+            .unwrap()
+            .contains(" search \"My Game\";"));
+        assert!(String::from_utf8(queries[0].clone())
+            .unwrap()
+            .ends_with(" where release_dates.platform = 12;"));
+        assert!(String::from_utf8(queries[1].clone())
+            .unwrap()
+            .ends_with(" where release_dates.platform = 34;"));
+        let empty_numbers: [&[u8]; 1] = [b","];
+        let fallback = search_queries(b"G", b"", &empty_numbers);
+        assert_eq!(fallback.len(), 1);
+        assert!(!String::from_utf8(fallback[0].clone())
+            .unwrap()
+            .contains("where"));
     }
 }

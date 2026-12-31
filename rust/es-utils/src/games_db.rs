@@ -2,9 +2,109 @@
 
 use crate::json::Json;
 use crate::json_view::View;
+use crate::path;
 use crate::text::until_zero;
 use std::borrow::Cow;
 use std::collections::HashMap;
+
+/// The address of the API of TheGamesDB.
+pub const API_BASE: &str = "https://api.thegamesdb.net/v1";
+
+/// The fields asked with a search, and the boxart pictures.
+const SEARCH_FIELDS: &[u8] = b"&fields=players,publishers,genres,overview,last_updated,rating,platform,coop,youtube,os,processor,ram,hdd,video,sound,alternates&include=boxart&";
+
+fn url_encode(value: &[u8]) -> Vec<u8> {
+    let mut out = Vec::new();
+    crate::http::encode(value, |piece| out.extend_from_slice(piece));
+    out
+}
+
+/// The folder where the names are kept, under the cache folder of ES.
+pub fn resources_dir(cache: &[u8]) -> Vec<u8> {
+    let path = [cache, b"/scrapers"].concat();
+    path::generic(&path).into_owned()
+}
+
+/// The request for a list of names.
+pub fn resource_url(endpoint: &[u8], api_key: &[u8]) -> Vec<u8> {
+    let mut url = API_BASE.as_bytes().to_vec();
+    url.extend(endpoint);
+    url.extend(b"?apikey=");
+    url.extend(url_encode(api_key));
+    url
+}
+
+/// The request for the pictures of a game.
+pub fn images_url(api_key: &[u8], game_id: i32) -> Vec<u8> {
+    let game = game_id.to_string();
+    let mut url = API_BASE.as_bytes().to_vec();
+    url.extend(b"/Games/Images?apikey=");
+    url.extend(api_key);
+    url.extend(b"&games_id=");
+    url.extend(game.as_bytes());
+    url
+}
+
+/// What a search asks: a game by its number, or games by name.
+#[derive(Debug, PartialEq, Eq)]
+pub struct SearchRequest {
+    pub url: Vec<u8>,
+    /// True when the name was `id:<number>`: no platform filter and no list request.
+    pub is_by_id: bool,
+}
+
+/// Builds the request for a search. `platforms` are the numbers of all the platforms of the system,
+/// empty when it has none: the empty ones are left out, but the filter is kept.
+pub fn search_request(
+    api_key: &[u8],
+    name_override: &[u8],
+    clean_name: &[u8],
+    platforms: &[&[u8]],
+) -> SearchRequest {
+    let is_by_id = name_override.starts_with(b"id:");
+    let mut url = API_BASE.as_bytes().to_vec();
+    if is_by_id {
+        url.extend(b"/Games/ByGameID?apikey=");
+        url.extend(api_key);
+        url.extend(SEARCH_FIELDS);
+        url.extend(b"id=");
+        url.extend(url_encode(&name_override[3..]));
+    } else {
+        let name = if name_override.is_empty() {
+            clean_name
+        } else {
+            name_override
+        };
+        url.extend(b"/Games/ByGameName?apikey=");
+        url.extend(api_key);
+        url.extend(SEARCH_FIELDS);
+        url.extend(b"name=");
+        url.extend(url_encode(name));
+        if !platforms.is_empty() {
+            url.extend(b"&filter%5Bplatform%5D=");
+            let mut first = true;
+            for numbers in platforms {
+                if numbers.is_empty() {
+                    continue;
+                }
+                if !first {
+                    url.push(b',');
+                }
+                url.extend(url_encode(numbers));
+                first = false;
+            }
+        }
+    }
+    SearchRequest { url, is_by_id }
+}
+
+/// The requests for the pictures of the games of an answer: each game and the address of its pictures.
+pub fn dependencies(json: &[u8], api_key: &[u8]) -> Vec<(Vec<u8>, Vec<u8>)> {
+    ids(json)
+        .into_iter()
+        .map(|id| (id.to_string().into_bytes(), images_url(api_key, id)))
+        .collect()
+}
 
 /// What an answer names with numbers
 #[derive(Clone, Copy)]
@@ -240,6 +340,28 @@ pub fn images(json: &[u8], id: i32) -> Vec<(Vec<u8>, Vec<u8>)> {
     images.filter_map(image).collect()
 }
 
+/// The metadata of a result, in the order the old code set them. The date is left out when the site does not know it.
+pub fn result_fields(game: &Game) -> Vec<(crate::metadata::Id, Vec<u8>)> {
+    use crate::metadata::Id;
+    let mut fields = vec![
+        (Id::Name, game.name.clone()),
+        (Id::Desc, game.description.clone()),
+    ];
+    if !game.release_date.is_empty() {
+        fields.push((Id::ReleaseDate, game.release_date.clone()));
+    }
+    fields.extend([
+        (Id::Developer, game.developer.clone()),
+        (Id::Publisher, game.publisher.clone()),
+    ]);
+    if !game.genre.is_empty() {
+        fields.push((Id::Genre, game.genre.clone()));
+    }
+    fields.push((Id::Players, game.players.as_bytes().to_vec()));
+    fields.push((Id::Rating, b"-1".to_vec()));
+    fields
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -353,5 +475,97 @@ mod tests {
             expected.map(|(kind, address)| (kind.into(), address.into()))
         );
         assert!(images(json, 8).is_empty());
+    }
+
+    #[test]
+    fn search_urls() {
+        let numbers: [&[u8]; 2] = [b"4971", b" "];
+        let by_name = search_request(b"key", b"", b"Game (USA)", &numbers);
+        assert!(!by_name.is_by_id);
+        assert_eq!(
+            String::from_utf8_lossy(&by_name.url),
+            "https://api.thegamesdb.net/v1/Games/ByGameName?apikey=key&fields=players,publishers,genres,overview,last_updated,rating,platform,coop,youtube,os,processor,ram,hdd,video,sound,alternates&include=boxart&name=Game%20%28USA%29&filter%5Bplatform%5D=4971,%20"
+        );
+        let by_id = search_request(b"key", b"id:42", b"ignored", &numbers);
+        assert!(by_id.is_by_id);
+        assert_eq!(
+            String::from_utf8_lossy(&by_id.url),
+            "https://api.thegamesdb.net/v1/Games/ByGameID?apikey=key&fields=players,publishers,genres,overview,last_updated,rating,platform,coop,youtube,os,processor,ram,hdd,video,sound,alternates&include=boxart&id=42"
+        );
+        let override_name = search_request(b"k", b"Other", b"ignored", &[]);
+        assert!(String::from_utf8_lossy(&override_name.url).ends_with("&name=Other"));
+        let no_platform = search_request(b"k", b"", b"A", &[]);
+        assert!(!String::from_utf8_lossy(&no_platform.url).contains("filter"));
+        let empty_platform = search_request(b"k", b"", b"A", &[b""]);
+        assert!(String::from_utf8_lossy(&empty_platform.url).ends_with("&filter%5Bplatform%5D="));
+        let short = search_request(b"k", b"id", b"A", &[]);
+        assert!(!short.is_by_id);
+    }
+
+    #[test]
+    fn resource_urls_paths_and_dependencies() {
+        assert_eq!(resources_dir(b"/tmp/cache/"), b"/tmp/cache/scrapers");
+        assert_eq!(resources_dir(b"/tmp//cache"), b"/tmp/cache/scrapers");
+        assert_eq!(
+            resource_url(b"/Genres", b"a b"),
+            b"https://api.thegamesdb.net/v1/Genres?apikey=a%20b"
+        );
+        assert_eq!(
+            images_url(b"key", 7),
+            b"https://api.thegamesdb.net/v1/Games/Images?apikey=key&games_id=7"
+        );
+        let page = br#"{"data":{"games":[{"id":7},{"id":8}]}}"#;
+        let deps = dependencies(page, b"k");
+        assert_eq!(deps.len(), 2);
+        assert_eq!(deps[0].0, b"7");
+        assert_eq!(
+            deps[1].1,
+            b"https://api.thegamesdb.net/v1/Games/Images?apikey=k&games_id=8"
+        );
+        assert!(dependencies(b"nothing", b"k").is_empty());
+    }
+
+    #[test]
+    fn result_fields_follow_the_old_order() {
+        let game = Game {
+            name: b"N".to_vec(),
+            description: b"D".to_vec(),
+            release_date: b"2020-01-02".to_vec(),
+            developer: b"Dev".to_vec(),
+            publisher: b"Pub".to_vec(),
+            genre: b"Act".to_vec(),
+            players: "2".into(),
+            ..Game::default()
+        };
+        let fields = result_fields(&game);
+        let ids: Vec<_> = fields.iter().map(|(id, _)| *id).collect();
+        use crate::metadata::Id;
+        assert_eq!(
+            ids,
+            [
+                Id::Name,
+                Id::Desc,
+                Id::ReleaseDate,
+                Id::Developer,
+                Id::Publisher,
+                Id::Genre,
+                Id::Players,
+                Id::Rating
+            ]
+        );
+        assert_eq!(fields[7].1, b"-1");
+        let empty = result_fields(&Game::default());
+        let ids: Vec<_> = empty.iter().map(|(id, _)| *id).collect();
+        assert_eq!(
+            ids,
+            [
+                Id::Name,
+                Id::Desc,
+                Id::Developer,
+                Id::Publisher,
+                Id::Players,
+                Id::Rating
+            ]
+        );
     }
 }

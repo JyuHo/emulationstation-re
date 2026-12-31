@@ -1,8 +1,109 @@
 //! The titles, the languages and the searches of the Steam store.
 
+/// A manual search keeps this many games: each one costs a request to describe it.
+pub const MAX_MANUAL_RESULTS: usize = 8;
+/// A launcher file larger than this is not read.
+pub const MAX_LAUNCHER_SIZE: u64 = 16384;
+
+fn url_encode(value: &[u8]) -> Vec<u8> {
+    let mut out = Vec::new();
+    crate::http::encode(value, |piece| out.extend_from_slice(piece));
+    out
+}
+
+/// Whether a file with this extension can name a Steam app.
+pub fn is_launcher(extension: &[u8]) -> bool {
+    let extension = crate::case::lower(extension);
+    matches!(&extension[..], b".steam" | b".url" | b".desktop" | b".sh")
+}
+
+/// The app id of a launcher file. Only a `.steam` file is named after its app: "2048.sh" is a game called 2048.
+pub fn launcher_app_id(extension: &[u8], stem: &[u8], content: &[u8]) -> u32 {
+    if !is_launcher(extension) {
+        return 0;
+    }
+    let extension = crate::case::lower(extension);
+    let stem = if extension == b".steam" { stem } else { b"" };
+    app_id(stem, content)
+}
+
+/// What to ask the store: the app when the file names one, and the title.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Query {
+    pub app_id: u32,
+    pub title: Vec<u8>,
+}
+
+/// The title to search and the app id of a game. `name_override` is the one the player typed.
+pub fn query(name_override: &[u8], stem: &[u8], game_name: &[u8], app_id: u32) -> Query {
+    let mut title = name_override.to_vec();
+    let mut found_app = 0;
+    if title.is_empty() {
+        title = remove_parenthesis(stem);
+        found_app = app_id;
+        if found_app != 0 {
+            title = game_name.to_vec();
+            if title == stem {
+                title.clear();
+            }
+        }
+    }
+    let mut replaced = Vec::with_capacity(title.len());
+    replace(&title, b"_", b" ", |piece| {
+        replaced.extend_from_slice(piece)
+    });
+    Query {
+        app_id: found_app,
+        title: trim(&replaced).to_vec(),
+    }
+}
+
+/// The search request of the store, in English: the results are localized afterwards.
+pub fn search_url(title: &[u8]) -> Vec<u8> {
+    let mut url = b"https://store.steampowered.com/api/storesearch/?cc=US&l=english&term=".to_vec();
+    url.extend(url_encode(title));
+    url
+}
+
+/// The request that asks the store to describe these apps, in the language of ES.
+pub fn items_url(ids: &[u32], locale: &[u8]) -> Vec<u8> {
+    let language = language(locale);
+    let request = items_request(ids, language);
+    let mut url =
+        b"https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json=".to_vec();
+    url.extend(url_encode(request.as_bytes()));
+    url
+}
+
+/// How many games of a search are kept: all of them when a person chooses.
+pub fn search_count(is_manual: bool) -> usize {
+    if is_manual {
+        MAX_MANUAL_RESULTS
+    } else {
+        1
+    }
+}
+
+/// The apps of a search answer, without the count of the caller.
+pub fn search_auto(json: &[u8], title: &[u8], is_manual: bool) -> Vec<u32> {
+    search(json, title, is_manual, search_count(is_manual))
+}
+
+/// How a request to the store is made.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RequestOptions {
+    pub verify_ssl: bool,
+    pub accept_compressed: bool,
+}
+
+pub const REQUEST_OPTIONS: RequestOptions = RequestOptions {
+    verify_ssl: true,
+    accept_compressed: true,
+};
+
 use crate::json::Json;
 use crate::json_view::View;
-use crate::text::{find, replace, trim};
+use crate::text::{find, remove_parenthesis, replace, trim};
 
 fn parse_id(text: &[u8]) -> u32 {
     let is_number = text.len() <= 10 && text.iter().all(u8::is_ascii_digit);
@@ -376,5 +477,60 @@ mod tests {
         assert!(!is_same("", ""));
         assert_eq!(language(b"pt_BR"), "brazilian");
         assert_eq!(language(b"fr_CA"), "french");
+    }
+
+    #[test]
+    fn launchers_and_queries() {
+        assert!(is_launcher(b".STEAM"));
+        assert!(is_launcher(b".url"));
+        assert!(!is_launcher(b".exe"));
+        assert_eq!(launcher_app_id(b".steam", b"620", b""), 620);
+        assert_eq!(
+            launcher_app_id(b".sh", b"620", b"steam://rungameid/620"),
+            620
+        );
+        assert_eq!(
+            launcher_app_id(b".exe", b"620", b"steam://rungameid/620"),
+            0
+        );
+        assert_eq!(MAX_LAUNCHER_SIZE, 16384);
+        let q = query(b"", b"Game_Name (USA)", b"", 0);
+        assert_eq!((q.app_id, q.title.as_slice()), (0, &b"Game Name"[..]));
+        let q = query(b"", b"620", b"Portal 2", 620);
+        assert_eq!((q.app_id, q.title.as_slice()), (620, &b"Portal 2"[..]));
+        let q = query(b"", b"620", b"620", 620);
+        assert_eq!((q.app_id, q.title.as_slice()), (620, &b""[..]));
+        let q = query(b" My_Game ", b"ignored", b"ignored", 99);
+        assert_eq!((q.app_id, q.title.as_slice()), (0, &b"My Game"[..]));
+        assert_eq!(MAX_MANUAL_RESULTS, 8);
+        assert_eq!(search_count(false), 1);
+        assert_eq!(search_count(true), 8);
+        assert_eq!(
+            search_url(b"a b&c"),
+            b"https://store.steampowered.com/api/storesearch/?cc=US&l=english&term=a%20b%26c"
+        );
+        let items = items_url(&[10, 20], b"fr_FR");
+        let text = String::from_utf8(items).unwrap();
+        assert!(text.starts_with(
+            "https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json="
+        ));
+        assert!(text.contains("french"));
+        assert!(text.contains("%22appid%22%3A10"));
+        assert_eq!(
+            REQUEST_OPTIONS,
+            RequestOptions {
+                verify_ssl: true,
+                accept_compressed: true
+            }
+        );
+    }
+
+    #[test]
+    fn automatic_search_count() {
+        let json = br#"{"items":[{"id":1,"name":"Game","type":"app"},{"id":2,"name":"Other","type":"app"}]}"#;
+        let one = search_auto(json, b"Game", false);
+        assert_eq!(one, [1]);
+        let manual = search_auto(json, b"Game", true);
+        assert_eq!(manual, [1, 2]);
     }
 }

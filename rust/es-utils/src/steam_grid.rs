@@ -5,6 +5,197 @@ use crate::json_view::View;
 use crate::steam::{choose, is_same_title};
 use crate::text::trim;
 
+/// The address of the API of SteamGridDB.
+pub const API_URL: &str = "https://www.steamgriddb.com/api/v2/";
+/// A manual search keeps this many games: each one costs up to three requests.
+pub const MAX_MANUAL_RESULTS: usize = 5;
+
+fn url_encode(value: &[u8]) -> Vec<u8> {
+    let mut out = Vec::new();
+    crate::http::encode(value, |piece| out.extend_from_slice(piece));
+    out
+}
+
+/// The request for a game whose app id of Steam is known.
+pub fn game_url(app_id: u32) -> String {
+    format!("{API_URL}games/steam/{app_id}")
+}
+
+/// The request for the games that have this title.
+pub fn search_url(title: &[u8]) -> Vec<u8> {
+    let mut url = format!("{API_URL}search/autocomplete/").into_bytes();
+    url.extend(url_encode(title));
+    url
+}
+
+/// The request for the pictures of a game.
+pub fn images_url(kind: Kind, reference: &str) -> Vec<u8> {
+    let mut url = API_URL.as_bytes().to_vec();
+    url.extend(images_path(kind, reference).as_bytes());
+    url
+}
+
+/// A game on the site, from its Steam app.
+pub fn app_reference(app_id: u32) -> String {
+    format!("steam/{app_id}")
+}
+
+/// A game on the site, from its number.
+pub fn game_reference(id: i32) -> String {
+    format!("game/{id}")
+}
+
+/// The name kept when the result only gives pictures: the one of the game, unless it is still its file name.
+pub fn kept_name<'a>(current_name: &'a [u8], file_stem: &[u8]) -> &'a [u8] {
+    if !current_name.is_empty() && current_name != file_stem {
+        current_name
+    } else {
+        b""
+    }
+}
+
+/// The settings that say which pictures are wanted.
+pub struct WantedSettings<'a> {
+    pub image_source: &'a [u8],
+    pub thumb_source: &'a [u8],
+    pub logo_source: &'a [u8],
+    pub scrape_fanart: bool,
+}
+
+/// Whether the scraper settings use this kind of picture.
+pub fn is_wanted(kind: Kind, settings: &WantedSettings) -> bool {
+    match kind {
+        Kind::Cover => settings.image_source == b"box-2D" || settings.thumb_source == b"box-2D",
+        Kind::Logo => !settings.logo_source.is_empty(),
+        Kind::FanArt => settings.image_source == b"fanart" || settings.scrape_fanart,
+    }
+}
+
+/// True when the user has entered an API key that can go in a header.
+pub fn is_available(key: &[u8]) -> bool {
+    !clean_key(key).is_empty()
+}
+
+/// The header that carries the key.
+pub fn authorization(key: &[u8]) -> Vec<u8> {
+    let mut header = b"Authorization: Bearer ".to_vec();
+    header.extend(clean_key(key));
+    header
+}
+
+/// How a request to SteamGridDB is made.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RequestOptions {
+    pub verify_ssl: bool,
+    pub accept_compressed: bool,
+    pub quiet_errors: bool,
+}
+
+/// For the pictures: the key is in the header, and a game without pictures is a 404.
+pub const REQUEST_OPTIONS: RequestOptions = RequestOptions {
+    verify_ssl: true,
+    accept_compressed: true,
+    quiet_errors: true,
+};
+
+/// To check whether a store picture exists.
+pub const PROBE_OPTIONS: RequestOptions = RequestOptions {
+    verify_ssl: true,
+    accept_compressed: false,
+    quiet_errors: true,
+};
+
+pub fn request_options(is_probe: bool) -> RequestOptions {
+    if is_probe {
+        PROBE_OPTIONS
+    } else {
+        REQUEST_OPTIONS
+    }
+}
+
+/// What to do with the answer to the check of a store picture.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
+pub enum ProbeStep {
+    Wait,
+    Accepted,
+    Ask,
+}
+
+pub fn probe_step(status: i32) -> ProbeStep {
+    match status {
+        0 => ProbeStep::Wait,
+        200 => ProbeStep::Accepted,
+        _ => ProbeStep::Ask,
+    }
+}
+
+/// What to do with the answer to the request for the pictures.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
+pub enum ImageStep {
+    Wait,
+    Found,
+    Missing,
+    Failed,
+}
+
+pub fn image_step(status: i32) -> ImageStep {
+    match status {
+        0 => ImageStep::Wait,
+        200 => ImageStep::Found,
+        404 => ImageStep::Missing,
+        _ => ImageStep::Failed,
+    }
+}
+
+/// Whether SteamGridDB is asked for a picture of this kind. Box and fan art are only asked when the
+/// store has none, unless the player prefers those of SteamGridDB; the logo of the store is tried
+/// first when it exists.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
+pub enum Lookup {
+    None,
+    Ask,
+    Probe,
+}
+
+pub fn lookup(kind: Kind, wanted: bool, preferred: bool, store_url: &[u8]) -> Lookup {
+    if !wanted {
+        return Lookup::None;
+    }
+    match kind {
+        Kind::Logo => {
+            if preferred || store_url.is_empty() {
+                Lookup::Ask
+            } else {
+                Lookup::Probe
+            }
+        }
+        Kind::Cover | Kind::FanArt => {
+            if preferred || store_url.is_empty() {
+                Lookup::Ask
+            } else {
+                Lookup::None
+            }
+        }
+    }
+}
+
+/// How many games of a search are kept: all of them when a person chooses.
+pub fn search_count(is_manual: bool) -> usize {
+    if is_manual {
+        MAX_MANUAL_RESULTS
+    } else {
+        1
+    }
+}
+
+/// The games of a search answer, without the count of the caller.
+pub fn search_auto(json: &[u8], title: &[u8], is_manual: bool) -> Vec<(i32, Vec<u8>)> {
+    search(json, title, is_manual, search_count(is_manual))
+}
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
     Cover,
@@ -114,5 +305,87 @@ mod tests {
         );
         assert_eq!(search(json, b"portal 2", true, 5).len(), 2);
         assert_eq!(game_name(b"nothing"), b"");
+    }
+
+    #[test]
+    fn urls_and_references() {
+        assert_eq!(
+            game_url(42),
+            "https://www.steamgriddb.com/api/v2/games/steam/42"
+        );
+        assert_eq!(
+            search_url(b"a b/c"),
+            b"https://www.steamgriddb.com/api/v2/search/autocomplete/a%20b%2Fc"
+        );
+        assert_eq!(
+            images_url(Kind::Cover, "steam/42"),
+            b"https://www.steamgriddb.com/api/v2/grids/steam/42?types=static&nsfw=false&humor=false&mimes=image/png,image/jpeg&dimensions=600x900,660x930,342x482"
+        );
+        assert_eq!(app_reference(7), "steam/7");
+        assert_eq!(game_reference(8), "game/8");
+        assert_eq!(kept_name(b"Name", b"file"), b"Name");
+        assert_eq!(kept_name(b"file", b"file"), b"");
+        assert_eq!(kept_name(b"", b"file"), b"");
+    }
+
+    #[test]
+    fn settings_choose_the_pictures() {
+        let settings =
+            |image: &'static [u8], thumb: &'static [u8], logo: &'static [u8], fanart: bool| {
+                WantedSettings {
+                    image_source: image,
+                    thumb_source: thumb,
+                    logo_source: logo,
+                    scrape_fanart: fanart,
+                }
+            };
+        let s = settings(b"ss", b"box-2D", b"wheel", false);
+        assert!(is_wanted(Kind::Cover, &s));
+        assert!(is_wanted(Kind::Logo, &s));
+        assert!(!is_wanted(Kind::FanArt, &s));
+        assert!(is_wanted(
+            Kind::FanArt,
+            &settings(b"fanart", b"", b"", false)
+        ));
+        assert!(is_wanted(
+            Kind::Cover,
+            &settings(b"box-2D", b"", b"", false)
+        ));
+        assert!(!is_wanted(Kind::Cover, &settings(b"ss", b"ss", b"", false)));
+        assert!(!is_wanted(Kind::Logo, &settings(b"ss", b"", b"", true)));
+        assert!(is_wanted(Kind::FanArt, &settings(b"ss", b"", b"", true)));
+        assert!(is_available(b" key "));
+        assert!(!is_available(b" \n "));
+        assert_eq!(authorization(b" key\n"), b"Authorization: Bearer key");
+        assert_eq!(request_options(false), REQUEST_OPTIONS);
+        assert_eq!(request_options(true), PROBE_OPTIONS);
+        assert!(!request_options(true).accept_compressed);
+        let request = request_options(false);
+        assert!(request.verify_ssl && request.quiet_errors);
+    }
+
+    #[test]
+    fn answers_of_the_requests() {
+        assert_eq!(probe_step(0), ProbeStep::Wait);
+        assert_eq!(probe_step(200), ProbeStep::Accepted);
+        assert_eq!(probe_step(404), ProbeStep::Ask);
+        assert_eq!(probe_step(500), ProbeStep::Ask);
+        assert_eq!(image_step(0), ImageStep::Wait);
+        assert_eq!(image_step(200), ImageStep::Found);
+        assert_eq!(image_step(404), ImageStep::Missing);
+        assert_eq!(image_step(500), ImageStep::Failed);
+        assert_eq!(image_step(3), ImageStep::Failed);
+        assert_eq!(lookup(Kind::Cover, false, true, b""), Lookup::None);
+        assert_eq!(lookup(Kind::Cover, true, true, b"u"), Lookup::Ask);
+        assert_eq!(lookup(Kind::Cover, true, false, b""), Lookup::Ask);
+        assert_eq!(lookup(Kind::Cover, true, false, b"u"), Lookup::None);
+        assert_eq!(lookup(Kind::FanArt, true, true, b"u"), Lookup::Ask);
+        assert_eq!(lookup(Kind::FanArt, true, false, b"u"), Lookup::None);
+        assert_eq!(lookup(Kind::Logo, true, true, b"u"), Lookup::Ask);
+        assert_eq!(lookup(Kind::Logo, true, false, b""), Lookup::Ask);
+        assert_eq!(lookup(Kind::Logo, true, false, b"u"), Lookup::Probe);
+        assert_eq!(lookup(Kind::Logo, false, false, b"u"), Lookup::None);
+        assert_eq!(search_count(false), 1);
+        assert_eq!(search_count(true), MAX_MANUAL_RESULTS);
     }
 }

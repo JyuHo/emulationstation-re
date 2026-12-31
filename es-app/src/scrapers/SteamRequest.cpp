@@ -13,19 +13,20 @@ using SteamGridDB::Kind;
 namespace
 {
 	const std::string ITEMS = "items";
-	const size_t MAX_MANUAL_RESULTS = 8;
 
 	std::string itemsUrl(const std::vector<uint32_t>& appIds)
 	{
-		const std::string language = SteamStore::languageFromLocale(EsLocale::language());
-		return "https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json=" +
-		    HttpReq::urlEncode(SteamStore::itemsRequest(appIds, language));
+		std::string url;
+		es_steam_items_url({ appIds.data(), appIds.size() }, Utils::RustText::view(EsLocale::language()), &url, Utils::RustText::append);
+		return url;
 	}
 
 	// The search is in English, the language of most file names. The results are localized afterwards.
 	std::string searchUrl(const std::string& title)
 	{
-		return "https://store.steampowered.com/api/storesearch/?cc=US&l=english&term=" + HttpReq::urlEncode(title);
+		std::string url;
+		es_steam_search_url(Utils::RustText::view(title), &url, Utils::RustText::append);
+		return url;
 	}
 
 	void addSteamField(void* out, uint8_t id, EsText value) noexcept
@@ -86,7 +87,7 @@ void SteamRequest::preProcess(const std::string& response)
 	if (mTitle.empty())
 		return;
 
-	mAppIds = SteamStore::parseSearch(response, mTitle, mIsManualScrape, mIsManualScrape ? MAX_MANUAL_RESULTS : 1);
+	mAppIds = SteamStore::parseSearch(response, mTitle, mIsManualScrape, es_steam_search_count(mIsManualScrape));
 	if (!mAppIds.empty())
 		mDependencyQueue.push({ ITEMS, itemsUrl(mAppIds) });
 }
@@ -115,17 +116,29 @@ void SteamRequest::askSteamGridDB()
 	for (size_t i = 0; i < mGames.size(); ++i)
 	{
 		const SteamStore::Game& game = mGames[i];
-		const std::string reference = "steam/" + std::to_string(game.appId);
+		std::string reference;
+		es_steam_grid_app_reference(game.appId, &reference, Utils::RustText::append);
 
-		if (SteamGridDBArtwork::isWanted(Kind::Box) && (preferred || game.box.empty()))
-			mArtwork.add(i, Kind::Box, reference);
+		auto add = [&](Kind kind, const std::string& currentUrl)
+		{
+			const bool wanted = SteamGridDBArtwork::isWanted(kind);
+			switch (es_steam_grid_lookup(static_cast<uint8_t>(kind), wanted, preferred, Utils::RustText::view(currentUrl)))
+			{
+			case EsSteamGridLookup::Ask:
+				mArtwork.add(i, kind, reference);
+				break;
+			case EsSteamGridLookup::Probe:
+				mArtwork.add(i, kind, reference, currentUrl);
+				break;
+			default:
+				break;
+			}
+		};
 
-		if (SteamGridDBArtwork::isWanted(Kind::FanArt) && (preferred || game.fanart.empty()))
-			mArtwork.add(i, Kind::FanArt, reference);
-
+		add(Kind::Box, game.box);
+		add(Kind::FanArt, game.fanart);
 		// the store does not tell whether the logo exists, so its address is tried first
-		if (SteamGridDBArtwork::isWanted(Kind::Logo))
-			mArtwork.add(i, Kind::Logo, reference, preferred ? "" : game.logo);
+		add(Kind::Logo, game.logo);
 	}
 }
 

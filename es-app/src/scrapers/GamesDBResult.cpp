@@ -18,6 +18,16 @@ namespace
 		result.urls[static_cast<MetaDataId>(id)] = ScraperSearchItem(text(url));
 	}
 
+	void addField(void* out, uint8_t id, EsText value) noexcept
+	{
+		ScraperSearchResult& result = *static_cast<ScraperSearchResult*>(out);
+		const MetaDataId field = static_cast<MetaDataId>(id);
+		if (field == MetaDataId::ReleaseDate)
+			result.mdl.set(field, Utils::Time::DateTime(Utils::Time::stringToTime(text(value), "%Y-%m-%d")));
+		else
+			result.mdl.set(field, text(value));
+	}
+
 	void applyGameMediaUrls(ScraperSearchResult& result, const GamesDB::Medias& medias)
 	{
 		auto settings = Settings::getInstance();
@@ -43,21 +53,10 @@ namespace
 ScraperSearchResult GamesDB::toResult(const Game& game, const Medias& medias)
 {
 	ScraperSearchResult result("TheGamesDB");
-	result.mdl.set(MetaDataId::Name, game.name);
-	result.mdl.set(MetaDataId::Desc, game.description);
-	if (!game.releaseDate.empty())
-		result.mdl.set(MetaDataId::ReleaseDate, Utils::Time::DateTime(Utils::Time::stringToTime(game.releaseDate, "%Y-%m-%d")));
-
-	result.mdl.set(MetaDataId::Developer, game.developer);
-	result.mdl.set(MetaDataId::Publisher, game.publisher);
+	const EsGamesDbGame values = { game.id, view(game.name), view(game.description), view(game.releaseDate), view(game.developer), view(game.publisher), view(game.genre), view(game.players), view(game.boxart) };
+	es_games_db_result_fields(&values, &result, addField);
 	if (!game.genre.empty())
-	{
-		result.mdl.set(MetaDataId::Genre, game.genre);
 		Genres::convertGenreToGenreIds(&result.mdl);
-	}
-
-	result.mdl.set(MetaDataId::Players, game.players);
-	result.mdl.set(MetaDataId::Rating, "-1");
 	applyGameMediaUrls(result, medias);
 	return result;
 }

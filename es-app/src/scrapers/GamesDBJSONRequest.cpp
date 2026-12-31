@@ -7,17 +7,23 @@
 
 #include "Log.h"
 #include "MetaData.h"
+#include "es_rust.h"
+#include "utils/RustText.h"
+
+namespace
+{
+	void addDependency(void* out, EsText id, EsText url) noexcept
+	{
+		static_cast<std::queue<std::pair<std::string, std::string>>*>(out)->push({ Utils::RustText::text(id), Utils::RustText::text(url) });
+	}
+}   // namespace
 
 // The game list response only carries game ids; queue one images request per
 // game so process() can resolve the artwork from the dependency response.
 void TheGamesDBJSONRequest::preProcess(const std::string& response)
 {
 	// A malformed or empty page simply produces no dependencies.
-	for (const int id : GamesDB::parseIds(response))
-	{
-		const std::string game = std::to_string(id);
-		mDependencyQueue.push({ game, "https://api.thegamesdb.net/v1/Games/Images?apikey=" + gamesDBResources().getApiKey() + "&games_id=" + game });
-	}
+	es_games_db_dependencies(Utils::RustText::view(response), Utils::RustText::view(gamesDBResources().getApiKey()), &mDependencyQueue, addDependency);
 }
 
 // Parse one page of game results. The boxart include is required alongside the

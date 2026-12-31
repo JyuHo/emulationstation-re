@@ -79,12 +79,13 @@ void ScreenScraperScraper::generateRequests(const ScraperSearchParams& params,
 		std::string fileNameToHash = params.game->getFullPath();
 		auto length = Utils::FileSystem::getFileSize(fileNameToHash);
 
-		if (length > 1024 * 1024 && !params.game->getMetadata(MetaDataId::Md5).empty())   // 1Mb
+		std::string md5 = params.game->getMetadata(MetaDataId::Md5);
+		std::string crc = params.game->getMetadata(MetaDataId::Crc32);
+		if (es_screen_scraper_uses_stored_md5(length) && !md5.empty())   // 1Mb
 		{
-			path += "&md5=" + Utils::String::toUpper(params.game->getMetadata(MetaDataId::Md5));
-
-			if (!params.game->getMetadata(MetaDataId::Crc32).empty())
-				path += "&crc=" + Utils::String::toUpper(params.game->getMetadata(MetaDataId::Crc32));
+			std::string query;
+			es_screen_scraper_hash_query(Utils::RustText::view(md5), Utils::RustText::view(crc), &query, Utils::RustText::append);
+			path += query;
 		}
 		else
 		{
@@ -99,28 +100,27 @@ void ScreenScraperScraper::generateRequests(const ScraperSearchParams& params,
 			}
 
 			// Use md5 to search scrapped game
-			if (length > 0 && length <= 131072 * 1024)   // 128 Mb max
+			if (es_screen_scraper_hashes_file(length))   // 128 Mb max
 			{
-				std::string md5 = ApiSystem::getInstance()->getMD5(fileNameToHash, params.system->shouldExtractHashesFromArchives());
+				md5 = ApiSystem::getInstance()->getMD5(fileNameToHash, params.system->shouldExtractHashesFromArchives());
 				if (!md5.empty())
 				{
 					params.game->setMetadata(MetaDataId::Md5, md5);
-					path += "&md5=" + Utils::String::toUpper(md5);
-
-					std::string crc = params.game->getMetadata(MetaDataId::Crc32);
-					if (!crc.empty())
-						path += "&crc=" + Utils::String::toUpper(params.game->getMetadata(MetaDataId::Crc32));
+					std::string query;
+					es_screen_scraper_hash_query(Utils::RustText::view(md5), Utils::RustText::view(crc), &query, Utils::RustText::append);
+					path += query;
 				}
 			}
 		}
 
-		path += "&romtaille=" + std::to_string(length);
+		std::string size;
+		es_screen_scraper_romtaille_suffix(length, &size, Utils::RustText::append);
+		path += size;
 	}
 	else
 	{
-		std::string name = Utils::String::replace(params.nameOverride, "_", " ");
-		name = Utils::String::replace(name, "-", " ");
-
+		std::string name;
+		es_screen_scraper_search_name(Utils::RustText::view(params.nameOverride), &name, Utils::RustText::append);
 		path = ssConfig.getGameSearchUrl(name, true);
 	}
 
@@ -149,8 +149,9 @@ void ScreenScraperScraper::generateRequests(const ScraperSearchParams& params,
 
 	for (auto platform = p_ids.cbegin(); platform != p_ids.cend(); platform++)
 	{
-		path += "&systemeid=";
-		path += HttpReq::urlEncode(std::to_string(*platform));
+		std::string suffix;
+		es_screen_scraper_platform_suffix(*platform, &suffix, Utils::RustText::append);
+		path += suffix;
 		requests.push(std::unique_ptr<ScraperRequest>(new ScreenScraperRequest(requests, results, path, params.game->getFileName(), params.isManualScrape, isArcade)));
 	}
 }

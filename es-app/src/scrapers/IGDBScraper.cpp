@@ -34,6 +34,14 @@ const std::set<Scraper::ScraperMediaSource>& IGDBScraper::getSupportedMedias()
 }
 
 // The token is asked again half an hour after its last use. False without the keys of the player.
+namespace
+{
+	void addQuery(void* out, EsText query) noexcept
+	{
+		static_cast<std::vector<std::string>*>(out)->push_back(Utils::RustText::text(query));
+	}
+}   // namespace
+
 bool IGDBScraper::ensureToken()
 {
 	if (!mToken.empty() && Utils::Time::DateTime::now().elapsedSecondsSince(mTokenDate) < 1800) // make Token expire after 30mn
@@ -41,14 +49,17 @@ bool IGDBScraper::ensureToken()
 
 	mToken = "";
 
-	if (Settings::getInstance()->getString("IGDBClientID").empty() || Settings::getInstance()->getString("IGDBSecret").empty())
+	std::string body;
+	if (!es_igdb_token_request(Utils::RustText::view(Settings::getInstance()->getString("IGDBClientID")), Utils::RustText::view(Settings::getInstance()->getString("IGDBSecret")), &body, Utils::RustText::append))
 		return false;
 
 	HttpReqOptions options;
 	options.customHeaders.push_back("Content-Type: application/x-www-form-urlencoded");
-	options.dataToPost = "client_id=" + Settings::getInstance()->getString("IGDBClientID") + "&client_secret=" + Settings::getInstance()->getString("IGDBSecret") + "&grant_type=client_credentials";
+	options.dataToPost = body;
 
-	HttpReq request("https://id.twitch.tv/oauth2/token", &options);
+	std::string tokenUrl;
+	es_igdb_token_url(&tokenUrl, Utils::RustText::append);
+	HttpReq request(tokenUrl, &options);
 	if (request.wait())
 	{
 		mToken = IGDB::parseToken(request.getContent());
@@ -71,15 +82,25 @@ void IGDBScraper::generateRequests(const ScraperSearchParams& params, std::queue
 
 	mTokenDate = Utils::Time::DateTime::now();
 
-	std::string cleanName = params.nameOverride;
-	if (cleanName.empty())
-		cleanName = Utils::String::removeParenthesis(Utils::FileSystem::getStem(params.game->getPath()));
+	const std::string stem = params.nameOverride.empty() ? Utils::FileSystem::getStem(params.game->getPath()) : "";
+	std::vector<std::string> numbers;
+	const auto& platforms = params.system->getPlatformIds();
+	if (!platforms.empty())
+	{
+		for (auto platform : platforms)
+			numbers.push_back(getPlatformNumbers(PlatformIds::Service::IGDB, platform));
+	}
+	std::vector<EsText> platformNumbers;
+	platformNumbers.reserve(numbers.size());
+	for (const std::string& number : numbers)
+		platformNumbers.push_back(Utils::RustText::view(number));
 
-	std::string data = "fields id, name, platforms.name, genres.name, game_modes.name, multiplayer_modes.offlinemax, release_dates.date, release_dates.region, release_dates.platform, cover.*, screenshots.*, artworks.*, url, summary, aggregated_rating, involved_companies.company.name, involved_companies.developer, involved_companies.publisher ;";
-	data += " search \"" + cleanName + "\";" +
-	data += " limit 10;";
+	std::vector<std::string> queries;
+	const EsTexts texts = { platformNumbers.data(), platformNumbers.size() };
+	es_igdb_search_queries(Utils::RustText::view(params.nameOverride), Utils::RustText::view(stem), texts, &queries, addQuery);
 
-	std::string url = "https://api.igdb.com/v4/games";
+	std::string url;
+	es_igdb_games_url(&url, Utils::RustText::append);
 
 	HttpReqOptions tokenAuth;
 	tokenAuth.customHeaders.push_back("Client-ID: " + Settings::getInstance()->getString("IGDBClientID"));
@@ -87,28 +108,13 @@ void IGDBScraper::generateRequests(const ScraperSearchParams& params, std::queue
 	tokenAuth.customHeaders.push_back("ContentType: text/plain");
 	tokenAuth.customHeaders.push_back("Accept: application/json");
 
-	auto& platforms = params.system->getPlatformIds();
-	if (!platforms.empty())
-	{
-		for (auto platform : platforms)
-		{
-			for (const auto& plaformId : Utils::String::split(getPlatformNumbers(PlatformIds::Service::IGDB, platform), ',', true))
-			{
-				HttpReqOptions options = tokenAuth;
-				options.dataToPost = data + " where release_dates.platform = " + plaformId + ";";
-				requests.push(std::unique_ptr<ScraperRequest>(new IGDBRequest(results, url, &options, params.system->hasPlatformId(PlatformIds::ARCADE), params.isManualScrape)));
-			}
-		}
-	}
-
-	if (requests.size() == 0)
+	for (const std::string& query : queries)
 	{
 		HttpReqOptions options = tokenAuth;
-		options.dataToPost = data;
+		options.dataToPost = query;
 		requests.push(std::unique_ptr<ScraperRequest>(new IGDBRequest(results, url, &options, params.system->hasPlatformId(PlatformIds::ARCADE), params.isManualScrape)));
-	}	
+	}
 }
-
 bool IGDBScraper::isSupportedPlatform(SystemData* system)
 {
 	return PlatformIds::isAnyPlatformKnown(PlatformIds::Service::IGDB, system->getPlatformIds());

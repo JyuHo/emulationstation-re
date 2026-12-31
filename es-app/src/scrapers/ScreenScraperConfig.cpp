@@ -3,42 +3,34 @@
 #include "Settings.h"
 #include "scrapers/ScraperKeys.h"
 #include "scrapers/ScreenScraper.h"
+#include "es_rust.h"
+#include "utils/RustText.h"
 
 #if defined(SCREENSCRAPER_DEV_LOGIN)
+
+using Utils::RustText::append;
+using Utils::RustText::view;
 
 std::string ScreenScraperRequest::ScreenScraperConfig::getGameSearchUrl(const std::string& gameName, bool jeuRecherche) const
 {
 	const std::string devLogin = ScraperKeys::screenScraperDevLogin();
+	const std::string softName = VERSIONED_SOFT_NAME;
+	const std::string user = Settings::getInstance()->getString("ScreenScraperUser");
+	const std::string pass = Settings::getInstance()->getString("ScreenScraperPass");
 
-	std::string ret = API_URL_BASE + "/jeuInfos.php?" + devLogin +
-	    +"&softname=" + HttpReq::urlEncode(VERSIONED_SOFT_NAME) + "&output=xml" + "&romnom=" + HttpReq::urlEncode(gameName);
-
-	if (jeuRecherche)
-	{
-		ret = std::string(API_URL_BASE) + "/jeuRecherche.php?" + devLogin +
-		    +"&softname=" + HttpReq::urlEncode(VERSIONED_SOFT_NAME) + "&output=xml" + "&recherche=" + HttpReq::urlEncode(gameName);
-	}
-
-	std::string user = Settings::getInstance()->getString("ScreenScraperUser");
-	std::string pass = Settings::getInstance()->getString("ScreenScraperPass");
-
-	if (!user.empty() && !pass.empty())
-		ret = ret + "&ssid=" + HttpReq::urlEncode(user) + "&sspassword=" + HttpReq::urlEncode(pass);
-
+	std::string ret;
+	es_screen_scraper_game_search_url(view(devLogin), view(softName), view(gameName), jeuRecherche, view(user), view(pass), &ret, append);
 	return ret;
 }
 
 std::string ScreenScraperRequest::ScreenScraperConfig::getUserInfoUrl() const
 {
-	std::string ret = API_URL_BASE + "/ssuserInfos.php?" + ScraperKeys::screenScraperDevLogin() +
-	    +"&softname=" + HttpReq::urlEncode(VERSIONED_SOFT_NAME) + "&output=xml";
+	const std::string softName = VERSIONED_SOFT_NAME;
+	const std::string user = Settings::getInstance()->getString("ScreenScraperUser");
+	const std::string pass = Settings::getInstance()->getString("ScreenScraperPass");
 
-	std::string user = Settings::getInstance()->getString("ScreenScraperUser");
-	std::string pass = Settings::getInstance()->getString("ScreenScraperPass");
-
-	if (!user.empty() && !pass.empty())
-		ret = ret + "&ssid=" + HttpReq::urlEncode(user) + "&sspassword=" + HttpReq::urlEncode(pass);
-
+	std::string ret;
+	es_screen_scraper_user_info_url(view(ScraperKeys::screenScraperDevLogin()), view(softName), view(user), view(pass), &ret, append);
 	return ret;
 }
 

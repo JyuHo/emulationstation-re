@@ -14,8 +14,6 @@
 class SteamGridDBArtwork
 {
   public:
-	static const std::string API_URL;
-
 	// True when the user has entered an API key.
 	static bool isAvailable();
 

@@ -160,6 +160,7 @@ mod romm_saves;
 mod romm_sync;
 mod romm_sync_state;
 mod scraper;
+mod scraper_flow;
 mod scraper_key_format;
 mod scraper_requests;
 mod scraper_search;
