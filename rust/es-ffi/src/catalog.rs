@@ -1,6 +1,7 @@
 //! The catalog of the emulators and of the cores, and the last release of ES.
 
 use crate::list::List;
+use crate::settings_page::Label;
 use crate::text::{sink, Append, Text, Texts};
 use es_utils::catalog::{
     self, is_safe_id, read_installed, write_installed, Build, Catalog, Installed, Kind, State,
@@ -8,6 +9,7 @@ use es_utils::catalog::{
 use es_utils::json::Json;
 use es_utils::json_view::View;
 use es_utils::release::{self, compare, Offer, Release};
+use es_utils::theme_page::Shown;
 use std::ffi::c_void;
 
 fn views(texts: &[&[u8]]) -> Vec<Text> {
@@ -812,4 +814,125 @@ pub unsafe extern "C" fn es_catalog_zip_entry_allowed(name: Text) -> bool {
     // SAFETY: guaranteed by the caller
     let name = unsafe { name.get() };
     catalog::zip_entry_allowed(name)
+}
+
+type Say = unsafe extern "C" fn(context: *mut c_void, piece: Label);
+
+unsafe fn pieces(context: *mut c_void, say: Say) -> impl FnMut(Shown) {
+    // SAFETY: guaranteed by the caller
+    move |piece: Shown| unsafe { say(context, piece.into()) }
+}
+
+/// Whether an emulator can be changed on this computer, or why not.
+#[no_mangle]
+pub extern "C" fn es_catalog_emulator_open(state: State, has_build: bool) -> catalog::OpenAction {
+    catalog::emulator_open(state, has_build)
+}
+
+/// Whether a core can be changed on this computer, or why not.
+#[no_mangle]
+pub extern "C" fn es_catalog_core_open(state: State) -> catalog::OpenAction {
+    catalog::core_open(state)
+}
+
+/// The message of an emulator that cannot be changed here.
+///
+/// # Safety
+/// `say` accepts `context`. See `pieces`.
+#[no_mangle]
+pub unsafe extern "C" fn es_catalog_emulator_open_text(
+    action: catalog::OpenAction,
+    context: *mut c_void,
+    say: Say,
+) {
+    // SAFETY: guaranteed by the caller
+    let mut out = unsafe { pieces(context, say) };
+    catalog::emulator_open_text(action, &mut out);
+}
+
+/// The message of a core that cannot be changed here.
+///
+/// # Safety
+/// `say` accepts `context`. See `pieces`.
+#[no_mangle]
+pub unsafe extern "C" fn es_catalog_core_open_text(
+    action: catalog::OpenAction,
+    context: *mut c_void,
+    say: Say,
+) {
+    // SAFETY: guaranteed by the caller
+    let mut out = unsafe { pieces(context, say) };
+    catalog::core_open_text(action, &mut out);
+}
+
+/// The question before removing an emulator that keeps its own files.
+///
+/// # Safety
+/// The text is valid and `say` accepts `context`. See `pieces`.
+#[no_mangle]
+pub unsafe extern "C" fn es_catalog_remove_question(name: Text, context: *mut c_void, say: Say) {
+    // SAFETY: guaranteed by the caller
+    let name = unsafe { name.get() };
+    // SAFETY: guaranteed by the caller
+    let mut out = unsafe { pieces(context, say) };
+    catalog::remove_question(name, &mut out);
+}
+
+/// What the list of the catalog says when it is empty.
+///
+/// # Safety
+/// The texts are valid and `say` accepts `context`. See `pieces`.
+#[no_mangle]
+pub unsafe extern "C" fn es_catalog_empty_text(
+    has_catalog: bool,
+    error: Text,
+    context: *mut c_void,
+    say: Say,
+) {
+    // SAFETY: guaranteed by the caller
+    let error = unsafe { error.get() };
+    // SAFETY: guaranteed by the caller
+    let mut out = unsafe { pieces(context, say) };
+    catalog::empty_catalog(has_catalog, error, &mut out);
+}
+
+/// Whether a content type belongs to the page of the catalog.
+#[no_mangle]
+pub extern "C" fn es_catalog_is_emulator_content(content_type: i32) -> bool {
+    catalog::is_emulator_content(content_type)
+}
+
+/// The version line of a core.
+///
+/// # Safety
+/// The texts are valid and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_catalog_core_subtitle(
+    id: Text,
+    version: Text,
+    out: *mut c_void,
+    append: Append,
+) {
+    // SAFETY: guaranteed by the caller
+    let (id, version) = unsafe { (id.get(), version.get()) };
+    let subtitle = catalog::core_subtitle(id, version);
+    // SAFETY: guaranteed by the caller
+    unsafe { sink(out, append)(&subtitle) }
+}
+
+/// Writes the message that explains why an emulator or a core cannot be changed here. False if choices apply.
+///
+/// # Safety
+/// `say` accepts `context`. See `pieces`.
+#[no_mangle]
+pub unsafe extern "C" fn es_catalog_open_text(
+    state: State,
+    has_build: bool,
+    is_core: bool,
+    context: *mut c_void,
+    say: Say,
+) -> bool {
+    // SAFETY: guaranteed by the caller
+    let mut out = unsafe { pieces(context, say) };
+    catalog::open_text(state, has_build, is_core, &mut out)
 }

@@ -13,10 +13,9 @@
 #include "HelpStyle.h"
 #include "guis/GuiMsgBox.h"
 #include "SaveStateRepository.h"
+#include "Settings.h"
 
 #include <memory>
-
-#define WINDOW_HEIGHT Renderer::getScreenHeight() * 0.40f
 
 static int slots = 6; // 5;
 
@@ -76,62 +75,56 @@ GuiSaveState::GuiSaveState(Window* window, FileData* game, const std::function<v
 }
 
 void GuiSaveState::onSizeChanged()
-{	
+{
 	GuiComponent::onSizeChanged();
 
-	float helpSize = 0.02;
-
-	if (Settings::getInstance()->getBool("ShowHelpPrompts"))
+	const bool showHelp = Settings::getInstance()->getBool("ShowHelpPrompts");
+	float helpY = 0.0f;
+	float helpLetterHeight = 0.0f;
+	if (showHelp)
 	{
 		HelpStyle help;
 		help.applyTheme(mTheme, "system");
-
-		const float height = Math::round(help.font->getLetterHeight() * 1.25f);
-
-		float helpBottomSpace = 0; // Renderer::getScreenHeight() - helpBottom;
-
-		float helpTop = help.position.y() - (height * mOrigin.y()); // +height / 2;
-		
-		helpSize = helpTop;
-		helpSize = Renderer::getScreenHeight() - helpSize + helpBottomSpace;
-		helpSize = helpSize / mSize.y() + 0.06;
+		helpY = help.position.y();
+		helpLetterHeight = help.font->getLetterHeight();
 	}
+
+	const bool hasTitle = mTitle != nullptr && mTitle->getFont() != nullptr;
+	const EsStateWindowInputs input = { mSize.y(), Renderer::getScreenHeight(), mOrigin.y(), hasTitle, hasTitle ? mTitle->getFont()->getHeight(2.0f) : 0.0f, showHelp, helpY, helpLetterHeight };
+	const EsStateWindowLayout layout = es_state_window_layout(&input);
 
 	mBackground.fitTo(mSize, Vector3f::Zero(), Vector2f(-32, -32));
 
-	mLayout.setColWidthPerc(0, 0.01);
-	mLayout.setColWidthPerc(2, 0.01);
-
-	mLayout.setRowHeightPerc(0, 0.02);
-
-	if (mTitle != nullptr &&  mTitle->getFont() != nullptr)
-		mLayout.setRowHeightPerc(1, mTitle->getFont()->getHeight(2.0f) / mSize.y());
-
-	mLayout.setRowHeightPerc(2, 0.02);
-	mLayout.setRowHeightPerc(4, helpSize );
-
+	mLayout.setColWidthPerc(0, layout.col0);
+	mLayout.setColWidthPerc(2, layout.col2);
+	mLayout.setRowHeightPerc(0, layout.row0);
+	if (hasTitle)
+		mLayout.setRowHeightPerc(1, layout.row1);
+	mLayout.setRowHeightPerc(2, layout.row2);
+	mLayout.setRowHeightPerc(4, layout.row4);
 	mLayout.setSize(mSize);
 }
 
 void GuiSaveState::centerWindow()
 {
-	setSize(Renderer::getScreenWidth(), WINDOW_HEIGHT);
+	const EsStateCenterAnimation animation = es_state_center_animation(Renderer::getScreenWidth(), Renderer::getScreenHeight());
+	setSize(animation.width, animation.height);
 	animateTo(
-		Vector2f((Renderer::getScreenWidth() - getSize().x()) / 2, Renderer::getScreenHeight()),
-		Vector2f((Renderer::getScreenWidth() - getSize().x()) / 2, Renderer::getScreenHeight() - WINDOW_HEIGHT),
-		AnimateFlags::OPACITY | AnimateFlags::POSITION);
+	    Vector2f(animation.fromX, animation.fromY),
+	    Vector2f(animation.toX, animation.toY),
+	    AnimateFlags::OPACITY | AnimateFlags::POSITION);
 }
 
 bool GuiSaveState::input(InputConfig* config, Input input)
 {
-	if (input.value != 0 && (config->isMappedTo(BUTTON_BACK, input) || config->isMappedTo("l3", input)))
+	const bool isDown = input.value != 0;
+	const EsStateAction action = es_state_input_action(isDown, config->isMappedTo(BUTTON_BACK, input) || config->isMappedTo("l3", input), config->isMappedTo(BUTTON_OK, input), config->isMappedTo("y", input), config->isMappedTo("x", input));
+	switch (action)
 	{
+	case EsStateAction::Close:
 		delete this;
 		return true;
-	}
-
-	if (input.value != 0 && config->isMappedTo(BUTTON_OK, input))
-	{
+	case EsStateAction::Launch:
 		if (mGrid->size())
 		{
 			const SaveStateItem& item = mGrid->getSelected();
@@ -140,52 +133,38 @@ bool GuiSaveState::input(InputConfig* config, Input input)
 
 		delete this;
 		return true;
-	}
-
-	if (input.value != 0 && config->isMappedTo("y", input))
-	{
+	case EsStateAction::Delete:
 		if (hasFile())
 		{
-			mWindow->pushGui(new GuiMsgBox(mWindow, _("ARE YOU SURE YOU WANT TO DELETE THIS ITEM?"), _("YES"), 
-				[this]
-				{
-					
-					const SaveStateItem& toDelete = mGrid->getSelected();
-					auto conf = toDelete.saveState->config;
+			mWindow->pushGui(new GuiMsgBox(mWindow, _("ARE YOU SURE YOU WANT TO DELETE THIS ITEM?"), _("YES"), [this]
+			    {
+				    const SaveStateItem& toDelete = mGrid->getSelected();
+				    auto conf = toDelete.saveState->config;
 
-					toDelete.saveState->remove();
+				    toDelete.saveState->remove();
 
-					SaveStateRepository::renumberSlots(mGame, conf);
-				    reload();
-				}, 
-				_("NO"), nullptr));
+				    SaveStateRepository::renumberSlots(mGame, conf);
+				    reload(); }, _("NO"), nullptr));
 		}
-
 		return true;
-	}
-	
-	if (input.value != 0 && config->isMappedTo("x", input))
-	{
+	case EsStateAction::Copy:
 		if (mGrid->size())
 		{
 			const SaveStateItem& toCopy = mGrid->getSelected();
-			
-			int slot = mRepository->getNextFreeSlot(mGame, toCopy.saveState->config);
-			if (slot < 0 && toCopy.saveState->config != nullptr)
-				slot = toCopy.saveState->config->firstslot;
-			if (slot >= 0)
-			{				
+
+			const auto& conf = toCopy.saveState->config;
+			const int nextFree = mRepository->getNextFreeSlot(mGame, conf);
+			int slot = 0;
+			if (es_state_copy_slot(nextFree, conf != nullptr ? conf->firstslot : 0, conf != nullptr, &slot))
+			{
 				if (toCopy.saveState->copyToSlot(slot))
-				{
 					reload();
-				}
 			}
 		}
-
 		return true;
+	default:
+		return GuiComponent::input(config, input);
 	}
-	
-	return GuiComponent::input(config, input);
 }
 
 // After a change of the files
@@ -199,7 +178,8 @@ void GuiSaveState::reload()
 // The tiles that start a game have none
 bool GuiSaveState::hasFile() const
 {
-	return mGrid->size() > 0 && !mGrid->getSelected().saveState->fileName.empty();
+	const bool hasTile = mGrid->size() > 0;
+	return es_state_has_file(hasTile, hasTile && !mGrid->getSelected().saveState->fileName.empty());
 }
 
 std::vector<HelpPrompt> GuiSaveState::getHelpPrompts()

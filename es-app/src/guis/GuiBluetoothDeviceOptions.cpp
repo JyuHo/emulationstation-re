@@ -30,8 +30,11 @@ GuiBluetoothDeviceOptions::GuiBluetoothDeviceOptions(Window* window, const Syste
 void GuiBluetoothDeviceOptions::ask(const EsDeviceChoice& choice)
 {
 	const std::string question = Utils::RustText::text(choice.question.text);
+	const std::string translated = _(question.c_str());
+	std::string text;
+	es_device_question(Utils::RustText::view(translated), Utils::RustText::view(mDevice.name), &text, Utils::RustText::append);
 	mWindow->pushGui(new GuiMsgBox(
-	    mWindow, Utils::String::format(_(question.c_str()).c_str(), mDevice.name.c_str()), _("YES"), [this, action = choice.action]
+	    mWindow, text, _("YES"), [this, action = choice.action]
 	    { run(action); },
 	    _("NO"), nullptr));
 }

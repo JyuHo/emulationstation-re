@@ -2,8 +2,13 @@
 
 use crate::bytes;
 use crate::settings::to_path;
-use crate::text::Text;
-use es_utils::motion::{self, Calibration, Collector, CollectorResult, Sample, SensorKind, Tilt};
+use crate::text::{sink, Append, Text};
+use es_utils::motion::{
+    self, Calibration, Collector, CollectorResult, Sample, SensorKind, Status, Tilt,
+};
+use es_utils::settings_page::Label as PageLabel;
+use es_utils::theme_page::Shown;
+use std::ffi::c_void;
 
 #[no_mangle]
 pub extern "C" fn es_motion_sensor_kind(vendor: u16, product: u16) -> SensorKind {
@@ -147,4 +152,132 @@ pub unsafe extern "C" fn es_motion_clear(path: Text, guid: Text, name: Text) -> 
     let (path, guid, name) = unsafe { (path.get(), guid.get(), name.get()) };
     // SAFETY: the file path came from a valid text
     motion::clear(to_path(path), guid, name).is_ok()
+}
+
+/// What is given to C++ for a piece of text of the calibration page.
+#[repr(C)]
+pub struct MotionPiece {
+    text: Text,
+    is_translated: bool,
+}
+
+impl From<Shown<'_>> for MotionPiece {
+    fn from(piece: Shown) -> Self {
+        Self {
+            text: piece.text.into(),
+            is_translated: piece.is_translated,
+        }
+    }
+}
+
+type Say = unsafe extern "C" fn(context: *mut c_void, piece: MotionPiece);
+type Measure = unsafe extern "C" fn(context: *mut c_void, piece: MotionPiece) -> f32;
+
+/// The labels of the calibration page, measured by C++ to find the width left for the values.
+///
+/// # Safety
+/// `measure` accepts `context`.
+#[no_mangle]
+pub unsafe extern "C" fn es_motion_value_width(
+    menu_width: f32,
+    context: *mut c_void,
+    measure: Measure,
+) -> f32 {
+    motion::value_width(menu_width, |label: PageLabel| {
+        let piece = MotionPiece {
+            text: label.text.as_bytes().into(),
+            is_translated: label.is_translated,
+        };
+        // SAFETY: guaranteed by the caller
+        unsafe { measure(context, piece) }
+    })
+}
+
+/// The status of the calibration of the selected pad.
+///
+/// # Safety
+/// The template is valid and `say` accepts `context`. See `pieces`.
+#[no_mangle]
+pub unsafe extern "C" fn es_motion_status_text(
+    status: &Status,
+    calibrating_template: Text,
+    context: *mut c_void,
+    say: Say,
+) {
+    // SAFETY: guaranteed by the caller
+    let template = unsafe { calibrating_template.get() };
+    let mut out = |piece: Shown| {
+        // SAFETY: guaranteed by the caller
+        unsafe { say(context, piece.into()) }
+    };
+    motion::status_text(status, template, &mut out);
+}
+
+/// The values of the gyroscope, or a dash without a reading.
+///
+/// # Safety
+/// `sample` is valid and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_motion_gyro_text(
+    has_sample: bool,
+    sample: &Sample,
+    out: *mut c_void,
+    append: Append,
+) {
+    // SAFETY: guaranteed by the caller
+    let mut out = unsafe { sink(out, append) };
+    if has_sample {
+        out(&motion::gyro_text(sample));
+    } else {
+        out(b"-");
+    }
+}
+
+/// The values of the accelerometer, or a dash without a reading.
+///
+/// # Safety
+/// `sample` is valid and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_motion_accel_text(
+    has_sample: bool,
+    sample: &Sample,
+    out: *mut c_void,
+    append: Append,
+) {
+    // SAFETY: guaranteed by the caller
+    let mut out = unsafe { sink(out, append) };
+    if has_sample {
+        out(&motion::accel_text(sample));
+    } else {
+        out(b"-");
+    }
+}
+
+/// The tilt of the selected pad.
+///
+/// # Safety
+/// The template is valid, `tilt` is valid, and `say` accepts `context`. See `pieces`.
+#[no_mangle]
+pub unsafe extern "C" fn es_motion_tilt_text(
+    has_sample: bool,
+    has_tilt: bool,
+    calibrated: bool,
+    tilt: &Tilt,
+    template: Text,
+    context: *mut c_void,
+    say: Say,
+) {
+    // SAFETY: guaranteed by the caller
+    let template = unsafe { template.get() };
+    let mut out = |piece: Shown| {
+        // SAFETY: guaranteed by the caller
+        unsafe { say(context, piece.into()) }
+    };
+    motion::tilt_text(has_sample, has_tilt, calibrated, tilt, template, &mut out);
+}
+
+/// Counts the time of the calibration page: true when the values have to be read again.
+#[no_mangle]
+pub extern "C" fn es_motion_refresh_due(timer: &mut i32, delta: i32) -> bool {
+    motion::refresh_due(timer, delta)
 }

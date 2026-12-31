@@ -17,8 +17,6 @@ ZoomableImageComponent::ZoomableImageComponent(Window* window, const std::string
 {
 	mLocked = false;
 	mFirstShow = true;
-	mZooming = 0;
-	mMoving = Vector2f::Zero();
 
 	setAlwaysDrawn();
 
@@ -90,16 +88,16 @@ void ZoomableImageComponent::update(int deltaTime)
 		runAnimation();
 	}
 
-	if (mZooming != 0)
-		zoom(mZooming * (deltaTime * 0.0015f));
+	float difference = 0.0f;
+	if (es_zoom_control_zoom_step(&mControl, deltaTime, &difference))
+		zoom(difference);
 
-	if (mMoving.x() != 0 || mMoving.y() != 0)
+	float move[2] = {};
+	if (es_zoom_control_move_step(&mControl, deltaTime, &move))
 	{
-		float moveSpeed = deltaTime * 0.0003f;
-
 		auto org = getOrigin();
-		org.x() = org.x() + mMoving.x() * moveSpeed;
-		org.y() = org.y() + mMoving.y() * moveSpeed;
+		org.x() = org.x() + move[0];
+		org.y() = org.y() + move[1];
 		setOrigin(org);
 	}
 }
@@ -108,78 +106,28 @@ void ZoomableImageComponent::update(int deltaTime)
 // movement. A locked image keeps the close keys for the screen underneath.
 bool ZoomableImageComponent::input(InputConfig* config, Input input)
 {
-	if (input.value != 0)
+	EsZoomInput state = {};
+	state.isDown = input.value != 0;
+	state.locked = mLocked;
+	state.backOrOk = state.isDown && (config->isMappedTo(BUTTON_BACK, input) || config->isMappedTo(BUTTON_OK, input));
+	state.pageUp = config->isMappedLike("pageup", input);
+	state.pageDown = config->isMappedLike("pagedown", input);
+	state.down = config->isMappedLike("down", input);
+	state.up = config->isMappedLike("up", input);
+	state.left = config->isMappedLike("left", input);
+	state.right = config->isMappedLike("right", input);
+	state.isHat = input.type == InputType::TYPE_HAT;
+
+	switch (es_zoom_control_input(&mControl, &state))
 	{
-		if (!mLocked && (config->isMappedTo(BUTTON_BACK, input) || config->isMappedTo(BUTTON_OK, input)))
-		{
-			delete this;
-			return true;
-		}
-
-		if (config->isMappedLike("pageup", input))
-		{
-			mZooming = -1;
-			return true;
-		}
-
-		if (config->isMappedLike("pagedown", input))
-		{
-			mZooming = 1;
-			return true;
-		}
-
-		if (config->isMappedLike("down", input))
-		{
-			mMoving.y() = 1;
-			return true;
-		}
-
-		if (config->isMappedLike("up", input))
-		{
-			mMoving.y() = -1;
-			return true;
-		}
-
-		if (config->isMappedLike("left", input))
-		{
-			mMoving.x() = -1;
-			return true;
-		}
-
-		if (config->isMappedLike("right", input))
-		{
-			mMoving.x() = 1;
-			return true;
-		}
+	case EsZoomInputResult::Close:
+		delete this;
+		return true;
+	case EsZoomInputResult::Handled:
+		return true;
+	default:
+		return ImageComponent::input(config, input);
 	}
-	else
-	{
-		if (input.type == InputType::TYPE_HAT)
-		{
-			mMoving = Vector2f::Zero();
-			return true;
-		}
-
-		if (config->isMappedLike("left", input) || config->isMappedLike("right", input))
-		{
-			mMoving.x() = 0;
-			return true;
-		}
-
-		if (config->isMappedLike("down", input) || config->isMappedLike("up", input))
-		{
-			mMoving.y() = 0;
-			return true;
-		}
-
-		if (config->isMappedLike("pagedown", input) || config->isMappedLike("pageup", input))
-		{
-			mZooming = 0;
-			return true;
-		}
-	}
-
-	return ImageComponent::input(config, input);
 }
 
 void ZoomableImageComponent::lock(bool state)

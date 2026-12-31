@@ -8,17 +8,31 @@
 #include "components/ComponentList.h"
 #include "components/OptionListComponent.h"
 #include "components/TextComponent.h"
+#include "es_rust_motion.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
 
 #include <algorithm>
-#include <cmath>
-#include <cstdio>
 #include <vector>
 
 namespace
 {
-	constexpr float RAD_TO_DEG = 57.29577951308232f;
-	constexpr float GRAVITY = 9.80665f;
+	std::string motionText(EsMotionPiece piece)
+	{
+		const std::string words = Utils::RustText::text(piece.text);
+		return piece.isTranslated ? _(words.c_str()) : words;
+	}
+
+	void sayMotion(void* out, EsMotionPiece piece)
+	{
+		static_cast<std::string*>(out)->append(motionText(piece));
+	}
+
+	float measureMotionLabel(void* context, EsMotionPiece piece)
+	{
+		auto& font = *static_cast<Font*>(context);
+		return font.sizeText(Utils::String::toUpper(motionText(piece))).x();
+	}
 
 	std::shared_ptr<TextComponent> makeValue(Window* window, float width, const std::string& text = "")
 	{
@@ -32,10 +46,7 @@ namespace
 	float valueWidth(float menuWidth)
 	{
 		const auto font = ThemeData::getMenuTheme()->Text.font;
-		float label = 0;
-		for (const std::string& name : { _("CONTROLLER"), _("CALIBRATION"), _("GYROSCOPE (DEG/S)"), _("ACCELEROMETER (G)"), _("TILT (RIGHT / DOWN)") })
-			label = std::max(label, font->sizeText(Utils::String::toUpper(name)).x());
-		return std::max(0.0f, menuWidth - COMPONENT_LIST_ROW_PADDING - label - 12.0f);
+		return es_motion_value_width(menuWidth, font.get(), measureMotionLabel);
 	}
 
 	void setText(const std::shared_ptr<TextComponent>& text, const std::string& value)
@@ -136,21 +147,11 @@ void GuiGyroCalibration::resetCalibration()
 std::string GuiGyroCalibration::statusText(const MotionPad* pad) const
 {
 	const MotionCalibrationStatus status = ControllerMotion::getInstance()->getCalibrationStatus();
-	if (status.deviceId == mSelectedDeviceId)
-	{
-		if (status.stage == MotionCalibrationStage::Running)
-		{
-			const int percent = status.target > 0 ? (status.samples * 100) / status.target : 0;
-			char buffer[64];
-			std::snprintf(buffer, sizeof(buffer), _("CALIBRATING %d%%").c_str(), std::min(percent, 100));
-			return buffer;
-		}
-		if (status.stage == MotionCalibrationStage::Unstable)
-			return _("CONTROLLER MOVED, TRY AGAIN");
-		if (status.stage == MotionCalibrationStage::Failed)
-			return _("CALIBRATION FAILED");
-	}
-	return pad != nullptr && pad->calibrated ? _("CALIBRATED") : _("NOT CALIBRATED");
+	const EsMotionStatus input = { mSelectedDeviceId, status.deviceId, static_cast<uint8_t>(status.stage), status.samples, status.target, pad != nullptr && pad->calibrated };
+	const std::string calibrating = _("CALIBRATING %d%%");
+	std::string text;
+	es_motion_status_text(&input, Utils::RustText::view(calibrating), &text, sayMotion);
+	return text;
 }
 
 void GuiGyroCalibration::refreshLabels()
@@ -160,40 +161,28 @@ void GuiGyroCalibration::refreshLabels()
 	setText(mStatusValue, statusText(pad));
 
 	EsMotionSample sample{};
-	if (!ControllerMotion::getInstance()->liveSample(mSelectedDeviceId, &sample))
-	{
-		setText(mGyroValue, "-");
-		setText(mAccelValue, "-");
-		setText(mTiltValue, pad != nullptr && pad->calibrated ? "" : _("NOT CALIBRATED"));
-		return;
-	}
+	const bool hasSample = ControllerMotion::getInstance()->liveSample(mSelectedDeviceId, &sample);
+	std::string text;
+	es_motion_gyro_text(hasSample, &sample, &text, Utils::RustText::append);
+	setText(mGyroValue, text);
 
-	char gyro[128];
-	std::snprintf(gyro, sizeof(gyro), "X %+.1f  Y %+.1f  Z %+.1f", sample.gyro.x * RAD_TO_DEG, sample.gyro.y * RAD_TO_DEG, sample.gyro.z * RAD_TO_DEG);
-	setText(mGyroValue, gyro);
-
-	char accel[128];
-	std::snprintf(accel, sizeof(accel), "X %+.2f  Y %+.2f  Z %+.2f", sample.accel.x / GRAVITY, sample.accel.y / GRAVITY, sample.accel.z / GRAVITY);
-	setText(mAccelValue, accel);
+	text.clear();
+	es_motion_accel_text(hasSample, &sample, &text, Utils::RustText::append);
+	setText(mAccelValue, text);
 
 	EsMotionTilt tilt{};
-	if (ControllerMotion::getInstance()->liveTilt(mSelectedDeviceId, &tilt))
-	{
-		char text[128];
-		std::snprintf(text, sizeof(text), _("RIGHT %+.1f  DOWN %+.1f").c_str(), tilt.right, tilt.down);
-		setText(mTiltValue, text);
-	}
-	else
-		setText(mTiltValue, _("NOT CALIBRATED"));
+	const bool hasTilt = hasSample && ControllerMotion::getInstance()->liveTilt(mSelectedDeviceId, &tilt);
+	const std::string tiltTemplate = _("RIGHT %+.1f  DOWN %+.1f");
+	text.clear();
+	es_motion_tilt_text(hasSample, hasTilt, pad != nullptr && pad->calibrated, &tilt, Utils::RustText::view(tiltTemplate), &text, sayMotion);
+	setText(mTiltValue, text);
 }
 
 void GuiGyroCalibration::update(int deltaTime)
 {
 	GuiSettings::update(deltaTime);
-	mRefreshTimer += deltaTime;
-	if (mRefreshTimer < 100)
+	if (!es_motion_refresh_due(&mRefreshTimer, deltaTime))
 		return;
 
-	mRefreshTimer = 0;
 	refreshLabels();
 }

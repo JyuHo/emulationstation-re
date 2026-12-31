@@ -104,6 +104,148 @@ pub fn pdf_page(pdf: &[u8], folder: &[u8], page: usize, dpi: u32) -> (Vec<Vec<u8
     (arguments, [&target, b".jpg".as_slice()].concat())
 }
 
+/// Whether a path is a document that the viewer shows page by page: a PDF or a comic book.
+pub fn is_document(path: &[u8]) -> bool {
+    matches!(lower(extension(path, true)).as_slice(), b".pdf" | b".cbz")
+}
+
+/// Whether a document is a comic book.
+pub fn is_comic_book(path: &[u8]) -> bool {
+    lower(extension(path, true)) == b".cbz"
+}
+
+/// The pictures to show, with their place in the list given. `selected`: the place of the one to open, in
+/// the list that is kept.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ShownImages {
+    pub places: Vec<usize>,
+    pub selected: Option<usize>,
+}
+
+pub fn shown_images(
+    images: &[&[u8]],
+    first: &[u8],
+    mut exists: impl FnMut(&[u8]) -> bool,
+) -> ShownImages {
+    let mut shown = ShownImages::default();
+    for (place, path) in images.iter().enumerate() {
+        if !exists(path) {
+            continue;
+        }
+        if shown.selected.is_none() && *path == first {
+            shown.selected = Some(shown.places.len());
+        }
+        shown.places.push(place);
+    }
+    shown
+}
+
+/// The zoom of a floating picture: the keys keep what they ask, the wheel and the drag move the picture.
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[repr(C)]
+pub struct Control {
+    pub zooming: f32,
+    pub moving: [f32; 2],
+}
+
+impl Default for Control {
+    fn default() -> Self {
+        Self {
+            zooming: 0.0,
+            moving: [0.0, 0.0],
+        }
+    }
+}
+
+impl Control {
+    /// The zoom to add for this frame, if one is asked.
+    pub fn zoom_step(&self, delta_ms: i32) -> Option<f32> {
+        (self.zooming != 0.0).then_some(self.zooming * (delta_ms as f32 * 0.0015))
+    }
+
+    /// The move of the origin for this frame, if one is asked.
+    pub fn move_step(&self, delta_ms: i32) -> Option<[f32; 2]> {
+        let moving = self.moving[0] != 0.0 || self.moving[1] != 0.0;
+        let speed = delta_ms as f32 * 0.0003;
+        moving.then_some([self.moving[0] * speed, self.moving[1] * speed])
+    }
+}
+
+/// What a key does to a zoomable picture.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[repr(C)]
+pub struct KeyInput {
+    pub is_down: bool,
+    pub locked: bool,
+    pub back_or_ok: bool,
+    pub page_up: bool,
+    pub page_down: bool,
+    pub down: bool,
+    pub up: bool,
+    pub left: bool,
+    pub right: bool,
+    pub is_hat: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
+pub enum KeyResult {
+    Pass,
+    Handled,
+    Close,
+}
+
+/// Applies a key to the state of the picture. The order is the one of the page: a direction is taken before the next.
+pub fn key_input(control: &mut Control, input: &KeyInput) -> KeyResult {
+    if input.is_down {
+        if !input.locked && input.back_or_ok {
+            return KeyResult::Close;
+        }
+        if input.page_up {
+            control.zooming = -1.0;
+            return KeyResult::Handled;
+        }
+        if input.page_down {
+            control.zooming = 1.0;
+            return KeyResult::Handled;
+        }
+        if input.down {
+            control.moving[1] = 1.0;
+            return KeyResult::Handled;
+        }
+        if input.up {
+            control.moving[1] = -1.0;
+            return KeyResult::Handled;
+        }
+        if input.left {
+            control.moving[0] = -1.0;
+            return KeyResult::Handled;
+        }
+        if input.right {
+            control.moving[0] = 1.0;
+            return KeyResult::Handled;
+        }
+        return KeyResult::Pass;
+    }
+    if input.is_hat {
+        control.moving = [0.0, 0.0];
+        return KeyResult::Handled;
+    }
+    if input.left || input.right {
+        control.moving[0] = 0.0;
+        return KeyResult::Handled;
+    }
+    if input.down || input.up {
+        control.moving[1] = 0.0;
+        return KeyResult::Handled;
+    }
+    if input.page_down || input.page_up {
+        control.zooming = 0.0;
+        return KeyResult::Handled;
+    }
+    KeyResult::Pass
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -174,5 +316,96 @@ mod tests {
             b"a.jpeg",
         ];
         assert_eq!(pages(&files), [6, 1, 0]);
+    }
+    #[test]
+    fn documents_and_pictures_to_show() {
+        assert!(is_document(b"/roms/book.PDF"));
+        assert!(is_document(b"comic.cbz"));
+        assert!(!is_document(b"comic.zip"));
+        assert!(!is_document(b"/roms/a.pdf/game.nes"));
+        assert!(is_comic_book(b"Comic.CBZ"));
+        assert!(!is_comic_book(b"manual.pdf"));
+        let images: [&[u8]; 4] = [b"a.png", b"b.png", b"c.png", b"d.png"];
+        let shown = shown_images(&images, b"c.png", |path| path != b"b.png");
+        assert_eq!(shown.places, [0, 2, 3]);
+        assert_eq!(shown.selected, Some(1));
+        let none = shown_images(&images, b"z.png", |_| true);
+        assert_eq!(none.selected, None);
+        let empty = shown_images(&images, b"a.png", |_| false);
+        assert_eq!(empty.places, Vec::<usize>::new());
+        assert_eq!(empty.selected, None);
+    }
+
+    #[test]
+    fn zoom_controls_follow_keys_and_frames() {
+        let mut control = Control::default();
+        assert_eq!(control.zoom_step(16), None);
+        assert_eq!(control.move_step(16), None);
+        let input = KeyInput {
+            is_down: true,
+            page_up: true,
+            ..KeyInput::default()
+        };
+        assert_eq!(key_input(&mut control, &input), KeyResult::Handled);
+        assert_eq!(control.zooming, -1.0);
+        assert_eq!(control.zoom_step(1000), Some(-1.5));
+        assert_eq!(control.move_step(1000), None);
+        assert_eq!(key_input(&mut control, &input), KeyResult::Handled);
+        // releases clear the zoom only when pagedown/pageup stops
+        let release = KeyInput::default();
+        assert_eq!(key_input(&mut control, &release), KeyResult::Pass);
+        assert_eq!(control.zooming, -1.0);
+        let released = KeyInput {
+            page_up: true,
+            ..KeyInput::default()
+        };
+        assert_eq!(key_input(&mut control, &released), KeyResult::Handled);
+        assert_eq!(control.zooming, 0.0);
+
+        let right = KeyInput {
+            right: true,
+            is_down: true,
+            ..KeyInput::default()
+        };
+        assert_eq!(key_input(&mut control, &right), KeyResult::Handled);
+        assert_eq!(control.moving, [1.0, 0.0]);
+        assert_eq!(control.move_step(1000), Some([0.3, 0.0]));
+        let left_release = KeyInput {
+            left: true,
+            ..KeyInput::default()
+        };
+        assert_eq!(key_input(&mut control, &left_release), KeyResult::Handled);
+        assert_eq!(control.moving, [0.0, 0.0]);
+        let hat_release = KeyInput {
+            is_hat: true,
+            down: true,
+            ..KeyInput::default()
+        };
+        control.moving = [1.0, 1.0];
+        assert_eq!(key_input(&mut control, &hat_release), KeyResult::Handled);
+        assert_eq!(control.moving, [0.0, 0.0]);
+
+        let locked = KeyInput {
+            is_down: true,
+            locked: true,
+            back_or_ok: true,
+            ..KeyInput::default()
+        };
+        assert_eq!(key_input(&mut control, &locked), KeyResult::Pass);
+        let close = KeyInput {
+            is_down: true,
+            back_or_ok: true,
+            ..KeyInput::default()
+        };
+        assert_eq!(key_input(&mut control, &close), KeyResult::Close);
+        // a direction is taken in the order of the page
+        let both = KeyInput {
+            is_down: true,
+            page_down: true,
+            down: true,
+            ..KeyInput::default()
+        };
+        assert_eq!(key_input(&mut control, &both), KeyResult::Handled);
+        assert_eq!((control.zooming, control.moving[1]), (1.0, 0.0));
     }
 }

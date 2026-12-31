@@ -242,6 +242,61 @@ pub fn cursor_after(shown: &[usize], selected: usize) -> usize {
         .unwrap_or(0)
 }
 
+/// Where the NetPlay page is on the screen.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[repr(C)]
+pub struct Placement {
+    pub width: f32,
+    pub height: f32,
+    pub x: f32,
+    pub y: f32,
+}
+
+pub fn placement(screen_width: f32, screen_height: f32, full_screen: bool) -> Placement {
+    let (width, height) = if full_screen {
+        (screen_width, screen_height)
+    } else {
+        (
+            (screen_height * 1.125).min(screen_width * 0.90),
+            screen_height * 0.90,
+        )
+    };
+    Placement {
+        width,
+        height,
+        x: (screen_width - width) / 2.0,
+        y: (screen_height - height) / 2.0,
+    }
+}
+
+/// The heights of the rows and of the header of the NetPlay page.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[repr(C)]
+pub struct Rows {
+    pub row0: f32,
+    pub row2: f32,
+    pub header_title: f32,
+    pub header_space: f32,
+    pub header_subtitle: f32,
+}
+
+pub fn rows(
+    size_height: f32,
+    screen_height: f32,
+    title_height: f32,
+    subtitle_height: f32,
+    buttons_height: f32,
+) -> Rows {
+    let space = size_height * 0.03;
+    Rows {
+        row0: title_height + space + subtitle_height + screen_height * 0.0637,
+        row2: buttons_height,
+        header_title: title_height,
+        header_space: space,
+        header_subtitle: subtitle_height,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -453,5 +508,29 @@ mod tests {
         assert_eq!(cursor_after(&[usize::MAX, 4, usize::MAX], 2), 0);
         assert_eq!(cursor_after(&[4, 2], usize::MAX), 0);
         assert_eq!(cursor_after(&[], 4), 0);
+    }
+    #[test]
+    fn netplay_page_layout() {
+        let full = placement(1920.0, 1080.0, true);
+        assert_eq!(
+            full,
+            Placement {
+                width: 1920.0,
+                height: 1080.0,
+                x: 0.0,
+                y: 0.0
+            }
+        );
+        let window = placement(1920.0, 1080.0, false);
+        assert_eq!((window.width, window.height), (1215.0, 972.0));
+        assert_eq!((window.x, window.y), (352.5, 54.0));
+        let narrow = placement(800.0, 1080.0, false);
+        assert_eq!((narrow.width, narrow.height), (720.0, 972.0));
+        let page = rows(900.0, 1080.0, 30.0, 20.0, 50.0);
+        assert_eq!(page.row0, 30.0 + 27.0 + 20.0 + 1080.0 * 0.0637);
+        assert_eq!(page.row2, 50.0);
+        assert_eq!(page.header_title, 30.0);
+        assert_eq!(page.header_space, 27.0);
+        assert_eq!(page.header_subtitle, 20.0);
     }
 }

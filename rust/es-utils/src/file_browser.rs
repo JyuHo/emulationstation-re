@@ -14,6 +14,7 @@ const IMAGES: u8 = 1;
 const MANUALS: u8 = 2;
 const VIDEOS: u8 = 4;
 const FILES: u8 = 16;
+const FOLDERS: u8 = 8;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u8)]
@@ -68,11 +69,52 @@ fn kind(path: &[u8], types: u8, extensions: &[&[u8]]) -> Option<Kind> {
     }
 }
 
+/// Whether the parent folder can be opened: the roots have none.
+pub fn can_go_parent(path: &[u8]) -> bool {
+    !path.is_empty() && path != b"/" && path != b"\\"
+}
+
+/// Whether a row is the chosen file: a folder is only chosen when folders are what is asked for.
+pub fn is_selected(selected: &[u8], path: &[u8], is_folder: bool, types: u8) -> bool {
+    selected == path && (!is_folder || types == FOLDERS)
+}
+
+/// The icon of a kind of row.
+pub fn icon(kind: Kind) -> &'static str {
+    match kind {
+        Kind::Drive => "\u{F0A0} ",
+        Kind::Folder => "\u{F07C} ",
+        Kind::Image => "\u{F03E} ",
+        Kind::Video => "\u{F03D} ",
+        Kind::Document => "\u{F02D} ",
+    }
+}
+
+/// What the start button does with the selected row.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
+pub enum StartChoice {
+    None,
+    Current,
+    Selected,
+}
+
+pub fn start_choice(selected: &[u8], types: u8, selected_is_folder: bool) -> StartChoice {
+    if types == FOLDERS && selected.is_empty() {
+        StartChoice::Current
+    } else if !selected.is_empty() && (types == FOLDERS || !selected_is_folder) {
+        StartChoice::Selected
+    } else {
+        StartChoice::None
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     const FOLDERS: u8 = 8;
+    const ALL: u8 = 255;
 
     #[test]
     fn choice() {
@@ -105,5 +147,29 @@ mod tests {
             entries(&[file("D:", true)], FOLDERS, &[]),
             [(0, Kind::Drive)]
         );
+    }
+    #[test]
+    fn roots_and_selection() {
+        assert!(!can_go_parent(b""));
+        assert!(!can_go_parent(b"/"));
+        assert!(!can_go_parent(b"\\"));
+        assert!(can_go_parent(b"/roms"));
+        assert!(can_go_parent(b"C:"));
+        assert!(is_selected(b"/a.png", b"/a.png", false, IMAGES));
+        assert!(!is_selected(b"/a", b"/a", true, IMAGES));
+        assert!(is_selected(b"/a", b"/a", true, FOLDERS));
+        assert!(!is_selected(b"", b"/a", false, ALL));
+    }
+
+    #[test]
+    fn start_button_choices() {
+        assert_eq!(start_choice(b"", FOLDERS, false), StartChoice::Current);
+        assert_eq!(start_choice(b"", ALL, false), StartChoice::None);
+        assert_eq!(start_choice(b"/a", FOLDERS, true), StartChoice::Selected);
+        assert_eq!(start_choice(b"/a", IMAGES, false), StartChoice::Selected);
+        assert_eq!(start_choice(b"/a", IMAGES, true), StartChoice::None);
+        assert_eq!(start_choice(b"/a", ALL, true), StartChoice::None);
+        assert_eq!(icon(Kind::Drive), "\u{F0A0} ");
+        assert_eq!(icon(Kind::Document), "\u{F02D} ");
     }
 }

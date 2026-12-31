@@ -487,6 +487,193 @@ pub fn clear(path: &Path, guid: &[u8], name: &[u8]) -> io::Result<()> {
     replace(path, &new_text, Kind::Usual)
 }
 
+// The calibration page: the texts of its rows and the width left for its values.
+
+use crate::settings_page::{tr, Label};
+use crate::theme_page::Shown;
+
+/// The labels of the rows, measured to find the width left for the values.
+pub const PAGE_LABELS: [Label; 5] = [
+    tr("CONTROLLER"),
+    tr("CALIBRATION"),
+    tr("GYROSCOPE (DEG/S)"),
+    tr("ACCELEROMETER (G)"),
+    tr("TILT (RIGHT / DOWN)"),
+];
+
+/// The part of the menu left for the values once the longest label fits.
+pub fn value_width(menu_width: f32, mut measure: impl FnMut(Label) -> f32) -> f32 {
+    let mut label = 0.0f32;
+    for name in PAGE_LABELS {
+        label = label.max(measure(name));
+    }
+    (menu_width - 20.0 - label - 12.0).max(0.0)
+}
+
+const DEGREES_PER_RADIAN: f32 = 57.295_78;
+
+fn put(out: &mut dyn FnMut(Shown), text: &[u8]) {
+    out(Shown {
+        text,
+        is_translated: false,
+    });
+}
+
+fn say(out: &mut dyn FnMut(Shown), label: Label) {
+    out(label.into());
+}
+
+/// The `%d` and `%%` of a translated template, filled with a number.
+pub fn format_count(template: &[u8], value: i32) -> Vec<u8> {
+    let digits = value.to_string();
+    let mut out = Vec::with_capacity(template.len() + digits.len());
+    let mut at = 0;
+    while at < template.len() {
+        if template[at] == b'%' && at + 1 < template.len() {
+            match template[at + 1] {
+                b'%' => {
+                    out.push(b'%');
+                    at += 2;
+                    continue;
+                }
+                b'd' => {
+                    out.extend_from_slice(digits.as_bytes());
+                    at += 2;
+                    continue;
+                }
+                _ => {}
+            }
+        }
+        out.push(template[at]);
+        at += 1;
+    }
+    out
+}
+
+fn signed(value: f32, decimals: usize) -> String {
+    format!("{:+.*}", decimals, f64::from(value))
+}
+
+/// The `RIGHT %+.1f  DOWN %+.1f` template of a translated text, filled with the two angles.
+pub fn format_tilt(template: &[u8], right: f32, down: f32) -> Vec<u8> {
+    let values = [right, down];
+    let mut next = 0;
+    let mut out = Vec::with_capacity(template.len() + 16);
+    let mut at = 0;
+    while at < template.len() {
+        let rest = &template[at..];
+        if rest.starts_with(b"%+.1f") && next < values.len() {
+            out.extend_from_slice(signed(values[next], 1).as_bytes());
+            next += 1;
+            at += 5;
+        } else if rest.starts_with(b"%%") {
+            out.push(b'%');
+            at += 2;
+        } else {
+            out.push(rest[0]);
+            at += 1;
+        }
+    }
+    out
+}
+
+/// The values of the gyroscope in degrees per second.
+pub fn gyro_text(sample: &Sample) -> Vec<u8> {
+    format!(
+        "X {:+.1}  Y {:+.1}  Z {:+.1}",
+        f64::from(sample.gyro.x * DEGREES_PER_RADIAN),
+        f64::from(sample.gyro.y * DEGREES_PER_RADIAN),
+        f64::from(sample.gyro.z * DEGREES_PER_RADIAN)
+    )
+    .into_bytes()
+}
+
+/// The values of the accelerometer in G.
+pub fn accel_text(sample: &Sample) -> Vec<u8> {
+    format!(
+        "X {:+.2}  Y {:+.2}  Z {:+.2}",
+        f64::from(sample.accel.x / GRAVITY),
+        f64::from(sample.accel.y / GRAVITY),
+        f64::from(sample.accel.z / GRAVITY)
+    )
+    .into_bytes()
+}
+
+/// The status of the calibration of the selected pad. `stage` is `MotionCalibrationStage`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[repr(C)]
+pub struct Status {
+    pub selected_device: i32,
+    pub status_device: i32,
+    /// `MotionCalibrationStage`: 0 idle, 1 running, 2 done, 3 unstable, 4 failed
+    pub stage: u8,
+    pub samples: i32,
+    pub target: i32,
+    pub calibrated: bool,
+}
+
+pub fn status_text(status: &Status, calibrating_template: &[u8], out: &mut dyn FnMut(Shown)) {
+    if status.status_device == status.selected_device {
+        match status.stage {
+            // Running
+            1 => {
+                let percent = if status.target > 0 {
+                    (status.samples * 100) / status.target
+                } else {
+                    0
+                };
+                put(out, &format_count(calibrating_template, percent.min(100)));
+                return;
+            }
+            // Unstable
+            3 => return say(out, tr("CONTROLLER MOVED, TRY AGAIN")),
+            // Failed
+            4 => return say(out, tr("CALIBRATION FAILED")),
+            _ => {}
+        }
+    }
+    say(
+        out,
+        if status.calibrated {
+            tr("CALIBRATED")
+        } else {
+            tr("NOT CALIBRATED")
+        },
+    );
+}
+
+/// The tilt of the selected pad: empty without a sample when it is calibrated, or its angles with a sample.
+pub fn tilt_text(
+    has_sample: bool,
+    has_tilt: bool,
+    calibrated: bool,
+    tilt: &Tilt,
+    template: &[u8],
+    out: &mut dyn FnMut(Shown),
+) {
+    if !has_sample {
+        if !calibrated {
+            say(out, tr("NOT CALIBRATED"));
+        }
+        return;
+    }
+    if has_tilt {
+        put(out, &format_tilt(template, tilt.right, tilt.down));
+    } else {
+        say(out, tr("NOT CALIBRATED"));
+    }
+}
+
+/// Whether the page refreshes its values now. The timer is counted in milliseconds.
+pub fn refresh_due(timer: &mut i32, delta: i32) -> bool {
+    *timer = timer.wrapping_add(delta);
+    if *timer < 100 {
+        return false;
+    }
+    *timer = 0;
+    true
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -672,5 +859,199 @@ mod tests {
         .unwrap();
         assert!(!save(&path, b"guid", b"Pad", &calibration).unwrap());
         std::fs::remove_file(&path).unwrap();
+    }
+    fn text(out: impl FnOnce(&mut dyn FnMut(Shown))) -> String {
+        let mut bytes = Vec::new();
+        let mut append = |piece: Shown| {
+            if piece.is_translated {
+                bytes.extend_from_slice(b"_");
+            }
+            bytes.extend_from_slice(piece.text);
+        };
+        out(&mut append);
+        String::from_utf8(bytes).unwrap()
+    }
+
+    #[test]
+    fn calibration_page_texts() {
+        assert_eq!(
+            text(|out| status_text(
+                &Status {
+                    selected_device: 1,
+                    status_device: 1,
+                    stage: 1,
+                    samples: 50,
+                    target: 100,
+                    calibrated: false
+                },
+                b"CALIBRATING %d%%",
+                out
+            )),
+            "CALIBRATING 50%"
+        );
+        assert_eq!(
+            text(|out| status_text(
+                &Status {
+                    selected_device: 1,
+                    status_device: 1,
+                    stage: 1,
+                    samples: 500,
+                    target: 100,
+                    calibrated: false
+                },
+                b"CALIBRAGE %d%%",
+                out
+            )),
+            "CALIBRAGE 100%"
+        );
+        assert_eq!(
+            text(|out| status_text(
+                &Status {
+                    selected_device: 1,
+                    status_device: 1,
+                    stage: 1,
+                    samples: 5,
+                    target: 0,
+                    calibrated: false
+                },
+                b"%d%% done",
+                out
+            )),
+            "0% done"
+        );
+        assert_eq!(
+            text(|out| status_text(
+                &Status {
+                    selected_device: 1,
+                    status_device: 1,
+                    stage: 3,
+                    samples: 0,
+                    target: 0,
+                    calibrated: false
+                },
+                b"",
+                out
+            )),
+            "_CONTROLLER MOVED, TRY AGAIN"
+        );
+        assert_eq!(
+            text(|out| status_text(
+                &Status {
+                    selected_device: 1,
+                    status_device: 1,
+                    stage: 4,
+                    samples: 0,
+                    target: 0,
+                    calibrated: false
+                },
+                b"",
+                out
+            )),
+            "_CALIBRATION FAILED"
+        );
+        assert_eq!(
+            text(|out| status_text(
+                &Status {
+                    selected_device: 2,
+                    status_device: 1,
+                    stage: 1,
+                    samples: 0,
+                    target: 0,
+                    calibrated: true
+                },
+                b"",
+                out
+            )),
+            "_CALIBRATED"
+        );
+        assert_eq!(
+            text(|out| status_text(
+                &Status {
+                    selected_device: 2,
+                    status_device: 1,
+                    stage: 1,
+                    samples: 0,
+                    target: 0,
+                    calibrated: false
+                },
+                b"",
+                out
+            )),
+            "_NOT CALIBRATED"
+        );
+    }
+
+    #[test]
+    fn templates_keep_literals_and_fill_their_arguments() {
+        assert_eq!(format_count(b"%d%%", 42), b"42%");
+        assert_eq!(format_count(b"100%%", 2), b"100%");
+        assert_eq!(format_count(b"%s / %d", 7), b"%s / 7");
+        let sample = Sample {
+            gyro: Vec3::new(DEG_TO_RAD, -2.0 * DEG_TO_RAD, 0.0),
+            accel: Vec3::new(0.0, GRAVITY, -GRAVITY / 2.0),
+        };
+        assert_eq!(gyro_text(&sample), b"X +1.0  Y -2.0  Z +0.0");
+        assert_eq!(accel_text(&sample), b"X +0.00  Y +1.00  Z -0.50");
+        assert_eq!(
+            format_tilt(b"RIGHT %+.1f  DOWN %+.1f", 30.0, -0.04),
+            b"RIGHT +30.0  DOWN -0.0"
+        );
+        assert_eq!(
+            format_tilt(b"DROITE %+.1f  BAS %+.1f", -12.34, 0.0),
+            b"DROITE -12.3  BAS +0.0"
+        );
+    }
+
+    #[test]
+    fn calibration_page_tilt_rules() {
+        let tilt = Tilt {
+            right: 12.0,
+            down: -3.0,
+        };
+        assert_eq!(
+            text(|out| tilt_text(true, true, true, &tilt, b"RIGHT %+.1f  DOWN %+.1f", out)),
+            "RIGHT +12.0  DOWN -3.0"
+        );
+        assert_eq!(
+            text(|out| tilt_text(false, false, true, &tilt, b"", out)),
+            ""
+        );
+        assert_eq!(
+            text(|out| tilt_text(false, false, false, &tilt, b"", out)),
+            "_NOT CALIBRATED"
+        );
+        assert_eq!(
+            text(|out| tilt_text(true, false, true, &tilt, b"%+.1f", out)),
+            "_NOT CALIBRATED"
+        );
+    }
+
+    #[test]
+    fn calibration_page_width_and_refresh() {
+        let width = value_width(500.0, |label| match label.text {
+            "GYROSCOPE (DEG/S)" => 120.0,
+            _ => 80.0,
+        });
+        assert_eq!(width, 348.0);
+        assert_eq!(value_width(100.0, |_| 200.0), 0.0);
+        let labels: Vec<_> = PAGE_LABELS.iter().map(|label| label.text).collect();
+        assert_eq!(
+            labels,
+            [
+                "CONTROLLER",
+                "CALIBRATION",
+                "GYROSCOPE (DEG/S)",
+                "ACCELEROMETER (G)",
+                "TILT (RIGHT / DOWN)"
+            ]
+        );
+        let mut timer = 0;
+        assert!(!refresh_due(&mut timer, 99));
+        assert_eq!(timer, 99);
+        assert!(refresh_due(&mut timer, 1));
+        assert_eq!(timer, 0);
+        assert!(refresh_due(&mut timer, 150));
+        assert_eq!(timer, 0);
+        assert!(!refresh_due(&mut timer, 0));
     }
 }

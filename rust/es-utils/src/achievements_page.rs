@@ -381,6 +381,67 @@ pub fn sounds(installed: &[&[u8]], current: &[u8]) -> Option<Vec<SoundChoice>> {
     Some(choices)
 }
 
+/// The `%d` and `%%` of a translated template, filled with the numbers in order.
+pub fn format_ints(template: &[u8], values: &[i32]) -> Vec<u8> {
+    let mut numbers = values.iter().map(i32::to_string);
+    let mut out = Vec::with_capacity(template.len() + 16);
+    let mut at = 0;
+    while at < template.len() {
+        if template[at] == b'%' && at + 1 < template.len() {
+            match template[at + 1] {
+                b'%' => {
+                    out.push(b'%');
+                    at += 2;
+                    continue;
+                }
+                b'd' => {
+                    if let Some(number) = numbers.next() {
+                        out.extend_from_slice(number.as_bytes());
+                    } else {
+                        out.extend_from_slice(b"%d");
+                    }
+                    at += 2;
+                    continue;
+                }
+                _ => {}
+            }
+        }
+        out.push(template[at]);
+        at += 1;
+    }
+    out
+}
+
+/// The points written under the name of a game of the overview.
+pub fn entry_points_text(
+    points: &EntryPoints,
+    softcore_template: &[u8],
+    hardcore_template: &[u8],
+) -> Vec<u8> {
+    let mut text = Vec::new();
+    if points.has_softcore {
+        text.extend(format_ints(
+            softcore_template,
+            &[points.softcore, points.softcore_possible],
+        ));
+    }
+    if points.has_hardcore {
+        if !text.is_empty() {
+            text.extend_from_slice(b" - ");
+        }
+        text.extend(format_ints(
+            hardcore_template,
+            &[points.hardcore, points.hardcore_possible],
+        ));
+    }
+    text
+}
+
+/// The label of a completion percentage.
+pub fn progress_text(template: &[u8], percent: i32, won: i32, total: i32) -> Vec<u8> {
+    format_ints(template, &[percent, won, total])
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -652,5 +713,61 @@ mod tests {
         assert!(unknown[0].selected && !unknown[1].selected);
         let none = sounds(&[b"Beep"], b"none").unwrap();
         assert!(none[0].selected && !none[1].selected);
+    }
+    #[test]
+    fn achievement_progress_texts() {
+        assert_eq!(
+            format_ints(b"%d%% (%d of %d)", &[42, 21, 50]),
+            b"42% (21 of 50)"
+        );
+        assert_eq!(format_ints(b"100%%", &[7]), b"100%");
+        assert_eq!(format_ints(b"%s %d", &[7]), b"%s 7");
+        assert_eq!(format_ints(b"%d %d", &[7]), b"7 %d");
+        let both = EntryPoints {
+            has_softcore: true,
+            softcore: 12,
+            softcore_possible: 100,
+            has_hardcore: true,
+            hardcore: 7,
+            hardcore_possible: 100,
+        };
+        assert_eq!(
+            entry_points_text(
+                &both,
+                b"%d of %d softcore points",
+                b"%d of %d hardcore points"
+            ),
+            b"12 of 100 softcore points - 7 of 100 hardcore points"
+        );
+        let only_soft = EntryPoints {
+            has_hardcore: false,
+            ..both
+        };
+        assert_eq!(
+            entry_points_text(
+                &only_soft,
+                b"%d of %d softcore points",
+                b"%d of %d hardcore points"
+            ),
+            b"12 of 100 softcore points"
+        );
+        let none = EntryPoints {
+            has_softcore: false,
+            has_hardcore: false,
+            ..both
+        };
+        assert_eq!(
+            entry_points_text(
+                &none,
+                b"%d of %d softcore points",
+                b"%d of %d hardcore points"
+            ),
+            b""
+        );
+        assert_eq!(progress_text(b"%d%% complete", 75, 0, 0), b"75% complete");
+        assert_eq!(
+            progress_text(b"%d%% (%d of %d)", 50, 25, 50),
+            b"50% (25 of 50)"
+        );
     }
 }

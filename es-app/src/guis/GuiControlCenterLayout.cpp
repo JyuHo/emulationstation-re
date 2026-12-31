@@ -10,6 +10,7 @@
 #include "resources/Font.h"
 #include "LocaleES.h"
 #include "utils/FileSystemUtil.h"
+#include "es_rust_control_center.h"
 
 namespace
 {
@@ -17,6 +18,11 @@ namespace
 	{
 		text.setPosition(x, y);
 		text.setSize(width, height);
+	}
+
+	void place(TextComponent& text, const EsPanelRect& rect)
+	{
+		place(text, rect.x, rect.y, rect.width, rect.height);
 	}
 
 	float fontHeight(const std::shared_ptr<TextComponent>& text)
@@ -34,10 +40,8 @@ void GuiControlCenter::onSizeChanged()
 void GuiControlCenter::update(int deltaTime)
 {
 	GuiComponent::update(deltaTime);
-	mStatsElapsed += deltaTime;
-	if (mStatsElapsed < 1000)
+	if (!es_control_center_refresh_due(&mStatsElapsed, deltaTime))
 		return;
-	mStatsElapsed = 0;
 
 	const auto known = [this]
 	{ return std::pair(mRam.usage.total > 0, mVram.usage.total > 0); };
@@ -68,7 +72,7 @@ void GuiControlCenter::refresh()
 	refreshMemory(mVram, mLayout.vramY);
 
 	const bool isSaves = mPanel.page == EsPanelPage::SaveStates;
-	place(*mEmptyStates, mLayout.padding, mLayout.rowsY + (mLayout.rowHeight - mLayout.textHeight) * 0.5f, mLayout.width - 2 * mLayout.padding, mLayout.textHeight);
+	place(*mEmptyStates, es_side_panel_empty_save(&mLayout));
 	mEmptyStates->setVisible(isSaves && es_panel_seen_save(&mPanel, 0) == ES_PANEL_NO_SAVE);
 	for (int seen = 0; seen < ES_PANEL_SEEN_SAVES; ++seen)
 		refreshSaveRow(seen);
@@ -99,11 +103,10 @@ void GuiControlCenter::refreshLayout()
 
 void GuiControlCenter::refreshHeader()
 {
-	const float width = mLayout.width - 2 * mLayout.padding;
-	place(*mTitle, mLayout.padding, mLayout.padding, width, mLayout.titleHeight);
-	place(*mGame, mLayout.padding, mLayout.padding + mLayout.titleHeight, width, mLayout.gameHeight);
+	place(*mTitle, es_side_panel_header_title(&mLayout));
+	place(*mGame, es_side_panel_header_game(&mLayout));
 	mGame->setVisible(!mGame->getText().empty());
-	place(*mHint, mLayout.padding, Renderer::getScreenHeight() - mLayout.padding - mLayout.hintHeight, width, mLayout.hintHeight);
+	place(*mHint, es_side_panel_header_hint(&mLayout, Renderer::getScreenHeight()));
 
 	const EsPanelWords words = es_panel_words(&mPanel);
 	mTitle->setText(settingsRowText(words.title));
@@ -120,17 +123,14 @@ void GuiControlCenter::refreshMainRow(EsPanelRow row)
 	const bool isSelected = at == mPanel.row;
 
 	// The bar of the volume is under its text
-	const float above = row == EsPanelRow::Volume ? mLayout.rowHeight * 0.14f : (mLayout.rowHeight - mLayout.textHeight) * 0.5f;
-	const float y = mLayout.rowsY + at * mLayout.rowHeight + above;
-	const float width = mLayout.width - 2 * mLayout.padding;
-	const float labelWidth = width * shown.labelShare;
+	const EsPanelRowPlace rowPlace = es_side_panel_main_row(&mLayout, at, row == EsPanelRow::Volume, shown.labelShare);
 
-	place(*shown.label, mLayout.padding, y, labelWidth, mLayout.textHeight);
+	place(*shown.label, rowPlace.label);
 	shown.label->setColor(isSelected ? ControlCenterColors::selected() : ControlCenterColors::text());
 	shown.label->setVisible(isVisible);
 	if (shown.value == nullptr)
 		return;
-	place(*shown.value, mLayout.padding + labelWidth, y, width * (1.0f - shown.labelShare), mLayout.textHeight);
+	place(*shown.value, rowPlace.value);
 	shown.value->setColor(isSelected ? ControlCenterColors::selected() : shown.valueColor);
 	shown.value->setVisible(isVisible);
 }
@@ -145,8 +145,8 @@ void GuiControlCenter::refreshSaveRow(int seen)
 	if (!isVisible)
 		return;
 
-	const float y = mLayout.rowsY + seen * mLayout.rowHeight;
-	place(*row.text, mLayout.saveX, y + (mLayout.rowHeight - mLayout.saveHeight) * 0.5f, mLayout.saveWidth, mLayout.saveHeight);
+	const EsPanelSaveRowPlace rowPlace = es_side_panel_save_row(&mLayout, seen);
+	place(*row.text, rowPlace.text);
 	row.text->setColor(mPanel.firstSave + seen == mPanel.saveRow ? ControlCenterColors::selected() : ControlCenterColors::text());
 	if (save == ES_PANEL_NEW_SAVE)
 	{
@@ -158,8 +158,8 @@ void GuiControlCenter::refreshSaveRow(int seen)
 	row.text->setText(state.label + "\n" + state.date);
 	if (state.thumbnail.empty() || !Utils::FileSystem::exists(state.thumbnail))
 		return;
-	row.thumbnail->setPosition(mLayout.padding, y + (mLayout.rowHeight - mLayout.thumb[1]) * 0.5f);
-	row.thumbnail->setMaxSize(mLayout.thumb[0], mLayout.thumb[1]);
+	row.thumbnail->setPosition(rowPlace.thumbX, rowPlace.thumbY);
+	row.thumbnail->setMaxSize(rowPlace.thumbWidth, rowPlace.thumbHeight);
 	if (row.thumbnail->getImagePath() != state.thumbnail)
 		row.thumbnail->setImage(state.thumbnail);
 	row.thumbnail->setVisible(true);
@@ -170,28 +170,24 @@ void GuiControlCenter::refreshShortcut(int index)
 	const Shortcut& shortcut = mShortcuts[index];
 	const int seen = index - mLayout.firstShortcut;
 	const bool isVisible = mPanel.page == EsPanelPage::Shortcuts && seen >= 0 && seen < mLayout.seenShortcuts;
-	const float y = mLayout.rowsY + seen * mLayout.shortcutHeight;
-
-	float x = mLayout.padding;
-	for (const auto& button : shortcut.buttons)
+	for (size_t button = 0; button < shortcut.buttons.size(); ++button)
 	{
-		button->setPosition(x, y + (mLayout.shortcutHeight - mLayout.icon) * 0.5f);
-		button->setMaxSize(mLayout.icon, mLayout.icon);
-		button->setVisible(isVisible);
-		x += mLayout.icon + mLayout.iconGap;
+		const EsPanelRect place = es_side_panel_shortcut_button(&mLayout, seen, button);
+		shortcut.buttons[button]->setPosition(place.x, place.y);
+		shortcut.buttons[button]->setMaxSize(place.width, place.height);
+		shortcut.buttons[button]->setVisible(isVisible);
 	}
-	x += mLayout.iconGap * 0.5f;
 
-	place(*shortcut.label, x, y + (mLayout.shortcutHeight - mLayout.shortcutLabelHeight) * 0.5f, std::max(1.0f, mLayout.width - mLayout.padding - x), mLayout.shortcutLabelHeight);
+	place(*shortcut.label, es_side_panel_shortcut_label(&mLayout, seen, shortcut.buttons.size()));
 	shortcut.label->setVisible(isVisible);
 }
 
 void GuiControlCenter::refreshMemory(const Memory& memory, float y)
 {
 	const bool isVisible = mPanel.page == EsPanelPage::Main && memory.usage.total > 0;
-	const float width = mLayout.width - 2 * mLayout.padding;
-	place(*memory.label, mLayout.padding, y, width * 0.25f, mLayout.memoryHeight);
-	place(*memory.value, mLayout.padding + width * 0.25f, y, width * 0.75f, mLayout.memoryHeight);
+	const EsPanelRowPlace rowPlace = es_side_panel_memory_row(&mLayout, y);
+	place(*memory.label, rowPlace.label);
+	place(*memory.value, rowPlace.value);
 	memory.label->setVisible(isVisible);
 	memory.value->setVisible(isVisible);
 }

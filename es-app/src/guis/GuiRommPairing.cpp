@@ -46,10 +46,9 @@ GuiRommPairing::GuiRommPairing(Window* window, const Romm::RommConfig& config, c
 	mButtonGrid = makeButtonGrid(mWindow, buttons);
 	mGrid.setEntry(mButtonGrid, Vector2i(0, 3), true, false, Vector2i(1, 1), GridFlags::BORDER_TOP);
 
-	float width = Renderer::getScreenWidth() * (Renderer::isSmallScreen() ? 0.95f : 0.6f);
-	float height = Renderer::getScreenHeight() * (Renderer::isSmallScreen() ? 0.95f : 0.85f);
-	setSize(width, height);
-	setPosition((Renderer::getScreenWidth() - mSize.x()) / 2.0f, (Renderer::getScreenHeight() - mSize.y()) / 2.0f);
+	const EsRommPairingPlacement place = es_romm_pairing_placement(Renderer::getScreenWidth(), Renderer::getScreenHeight(), Renderer::isSmallScreen());
+	setSize(place.width, place.height);
+	setPosition(place.x, place.y);
 
 	addChild(&mBackground);
 	addChild(&mGrid);
@@ -73,13 +72,11 @@ void GuiRommPairing::onSizeChanged()
 	mGrid.setSize(mSize);
 
 	// Keep the text rows tight: the QR code (row 1) gets all the remaining height
-	float titleHeight = mTitle->getFont()->getHeight() * 1.5f;
-	float messageHeight = mMessage->getFont()->getHeight() * 4.4f; // 4 lines of text
-	float buttonsHeight = mButtonGrid->getSize().y();
+	const EsRommPairingRows rows = es_romm_pairing_rows(mSize.y(), mTitle->getFont()->getHeight(), mMessage->getFont()->getHeight(), mButtonGrid->getSize().y());
 
-	mGrid.setRowHeightPerc(0, titleHeight / mSize.y(), false);
-	mGrid.setRowHeightPerc(2, messageHeight / mSize.y(), false);
-	mGrid.setRowHeightPerc(3, buttonsHeight / mSize.y(), false);
+	mGrid.setRowHeightPerc(0, rows.row0, false);
+	mGrid.setRowHeightPerc(2, rows.row2, false);
+	mGrid.setRowHeightPerc(3, rows.row3, false);
 	mGrid.onSizeChanged();
 
 	mBackground.fitTo(mSize, Vector3f::Zero(), Vector2f(-32, -32));

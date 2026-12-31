@@ -23,17 +23,7 @@ namespace GuiEmulatorCatalogDetail
 {
 	EsInstallState shown(State state)
 	{
-		switch (state)
-		{
-		case State::Installed:
-			return EsInstallState::Installed;
-		case State::UpdateAvailable:
-			return EsInstallState::UpdateAvailable;
-		case State::System:
-			return EsInstallState::System;
-		default:
-			return EsInstallState::Available;
-		}
+		return es_installer_state_of_catalog(static_cast<uint8_t>(state));
 	}
 
 	static EsInstallBuildKind kindOf(BuildType type)

@@ -3,7 +3,8 @@
 use crate::settings_page::Label;
 use crate::text::{sink, Append, Text};
 use es_utils::installer_rows::{
-    self as rows, BuildKind, Choice, Columns, Kind, Lines, Sizes, State,
+    self as rows, BezelReload, BuildKind, Choice, Columns, Kind, Lines, ListKey, PageHeights,
+    Placement, Reload, ReloadStep, Sizes, State,
 };
 use es_utils::theme_page::Shown;
 use std::ffi::c_void;
@@ -190,6 +191,126 @@ pub extern "C" fn es_installer_columns(kind: Kind, sizes: &Sizes) -> Columns {
 #[no_mangle]
 pub extern "C" fn es_installer_lines(kind: Kind, sizes: &Sizes, title: f32, details: f32) -> Lines {
     rows::lines(kind, sizes, title, details)
+}
+
+/// Where the shared page of the installers is.
+#[no_mangle]
+pub extern "C" fn es_installer_page_placement(
+    screen_width: f32,
+    screen_height: f32,
+    full_screen: bool,
+) -> Placement {
+    rows::page_placement(screen_width, screen_height, full_screen)
+}
+
+/// The heights of the rows and of the header of the shared page.
+#[no_mangle]
+pub extern "C" fn es_installer_page_heights(
+    size_height: f32,
+    screen_height: f32,
+    title: f32,
+    subtitle: f32,
+    buttons: f32,
+) -> PageHeights {
+    rows::page_heights(size_height, screen_height, title, subtitle, buttons)
+}
+
+/// What the shared page does when it comes back on screen.
+#[no_mangle]
+pub extern "C" fn es_installer_reload_step(reload: Reload) -> ReloadStep {
+    rows::reload_step(reload)
+}
+
+/// Whether the tab changed, and keeps the new one.
+#[no_mangle]
+pub extern "C" fn es_installer_tab_changed(shown: &mut usize, index: usize) -> bool {
+    rows::tab_changed(shown, index)
+}
+
+/// What an unhandled direction key does on the shared page.
+#[no_mangle]
+pub extern "C" fn es_installer_list_key(down: bool, up: bool) -> ListKey {
+    rows::list_key(down, up)
+}
+
+/// The state shown for the state of an item of the catalog. The value is `catalog::State`.
+#[no_mangle]
+pub extern "C" fn es_installer_state_of_catalog(state: u8) -> State {
+    rows::state_of_catalog(state)
+}
+
+/// The name and the text of a message box, one under the other.
+///
+/// # Safety
+/// The texts are valid and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_installer_named_message(
+    name: Text,
+    text: Text,
+    out: *mut c_void,
+    append: Append,
+) {
+    // SAFETY: guaranteed by the caller
+    let (name, text) = unsafe { (name.get(), text.get()) };
+    let message = rows::named_message(name, text);
+    // SAFETY: guaranteed by the caller
+    unsafe { sink(out, append)(&message) }
+}
+
+/// What the page of the bezels does when it comes back on screen.
+#[no_mangle]
+pub extern "C" fn es_bezel_reload_step(code: i32) -> BezelReload {
+    rows::bezel_reload_step(code)
+}
+
+/// Whether a content type is the installation or the removal of the bezels.
+#[no_mangle]
+pub extern "C" fn es_bezel_is_content(content_type: i32) -> bool {
+    rows::is_bezel_content(content_type)
+}
+
+/// Whether a content type is the installation of the bezels.
+#[no_mangle]
+pub extern "C" fn es_bezel_content_installs(content_type: i32) -> bool {
+    rows::bezel_content_installs(content_type)
+}
+
+/// The state shown in the choices of a bezel set.
+#[no_mangle]
+pub extern "C" fn es_bezel_state(installed: bool) -> State {
+    rows::bezel_state(installed)
+}
+
+/// What the list of the bezels says when it is empty.
+///
+/// # Safety
+/// The texts are valid and `say` accepts `context`. See `pieces`.
+#[no_mangle]
+pub unsafe extern "C" fn es_bezel_list_error(error: Text, context: *mut c_void, say: Say) {
+    // SAFETY: guaranteed by the caller
+    let error = unsafe { error.get() };
+    // SAFETY: guaranteed by the caller
+    let mut out = unsafe { pieces(context, say) };
+    rows::bezel_list_error(error, &mut out);
+}
+
+/// What the removal of the bezels of a system says.
+///
+/// # Safety
+/// The texts are valid and `say` accepts `context`. See `pieces`.
+#[no_mangle]
+pub unsafe extern "C" fn es_bezel_remove_text(
+    system: Text,
+    error: Text,
+    code: i32,
+    context: *mut c_void,
+    say: Say,
+) {
+    // SAFETY: guaranteed by the caller
+    let (system, error) = unsafe { (system.get(), error.get()) };
+    // SAFETY: guaranteed by the caller
+    let mut out = unsafe { pieces(context, say) };
+    rows::bezel_remove_text(system, error, code, &mut out);
 }
 
 /// Whether a theme is in the tab of the page: 0 all, 1 installed, 2 available.

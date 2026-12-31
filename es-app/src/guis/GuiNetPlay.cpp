@@ -23,8 +23,8 @@
 #include "animations/LambdaAnimation.h"
 
 #include "utils/Sockets.h"
+#include "es_rust_netplay_page.h"
 
-#define WINDOW_WIDTH (float)Math::min(Renderer::getScreenHeight() * 1.125f, Renderer::getScreenWidth() * 0.90f)
 // The screen is a fullscreen menu with the lobby list and two buttons; a refresh keeps the same
 // object and fills the list again.
 GuiNetPlay::GuiNetPlay(Window* window)
@@ -88,12 +88,9 @@ GuiNetPlay::GuiNetPlay(Window* window)
 	});
 
 	// Position & Size
-	if (Renderer::ScreenSettings::fullScreenMenus())
-		setSize(Renderer::getScreenWidth(), Renderer::getScreenHeight());
-	else
-		setSize(WINDOW_WIDTH, Renderer::getScreenHeight() * 0.90f);
-
-	setPosition((Renderer::getScreenWidth() - mSize.x()) / 2, (Renderer::getScreenHeight() - mSize.y()) / 2);
+	const EsNetplayPlacement place = es_netplay_page_placement(Renderer::getScreenWidth(), Renderer::getScreenHeight(), Renderer::ScreenSettings::fullScreenMenus());
+	setSize(place.width, place.height);
+	setPosition(place.x, place.y);
 
 	// Loading
     mBusyAnim.setSize(Vector2f(Renderer::getScreenWidth(), Renderer::getScreenHeight()));
@@ -115,19 +112,16 @@ void GuiNetPlay::onSizeChanged()
 	GuiComponent::onSizeChanged();
 
 	mBackground.fitTo(mSize, Vector3f::Zero(), Vector2f(-32, -32));
-	
+
 	mGrid.setSize(mSize);
-	
-	const float titleHeight = mTitle->getFont()->getLetterHeight();
-	const float subtitleHeight = mSubtitle->getFont()->getLetterHeight();
-	const float titleSubtitleSpacing = mSize.y() * 0.03f;
 
-	mGrid.setRowHeight(0, (titleHeight + titleSubtitleSpacing + subtitleHeight + TITLE_VERT_PADDING));
-	mGrid.setRowHeight(2, mButtonGrid->getSize().y());
+	const EsNetplayRows rows = es_netplay_page_rows(mSize.y(), Renderer::getScreenHeight(), mTitle->getFont()->getLetterHeight(), mSubtitle->getFont()->getLetterHeight(), mButtonGrid->getSize().y());
+	mGrid.setRowHeight(0, rows.row0);
+	mGrid.setRowHeight(2, rows.row2);
 
-	mHeaderGrid->setRowHeight(1, titleHeight);
-	mHeaderGrid->setRowHeight(2, titleSubtitleSpacing);
-	mHeaderGrid->setRowHeight(3, subtitleHeight);
+	mHeaderGrid->setRowHeight(1, rows.headerTitle);
+	mHeaderGrid->setRowHeight(2, rows.headerSpace);
+	mHeaderGrid->setRowHeight(3, rows.headerSubtitle);
 }
 
 bool GuiNetPlay::input(InputConfig* config, Input input)

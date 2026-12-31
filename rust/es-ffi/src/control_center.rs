@@ -198,3 +198,9 @@ pub extern "C" fn es_control_center_melonds_slot_valid(slot: i32) -> bool {
 pub extern "C" fn es_control_center_exit_poll(pressed: bool, polls: &mut i32) -> bool {
     rules::exit_poll(polls, pressed)
 }
+
+/// Counts the time between two readings of the memory: true when it is time to read it again.
+#[no_mangle]
+pub extern "C" fn es_control_center_refresh_due(timer: &mut i32, delta: i32) -> bool {
+    es_utils::control_center::refresh_due(timer, delta)
+}
