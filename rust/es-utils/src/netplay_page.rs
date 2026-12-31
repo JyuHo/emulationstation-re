@@ -297,6 +297,30 @@ pub fn rows(
     }
 }
 
+/// A choice of how to start a game of the lobby: as a player or watching it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LaunchChoice {
+    pub icon: &'static str,
+    pub label: Label,
+    pub is_watch: bool,
+}
+
+/// The choices offered when a game of the lobby is started.
+pub fn launch_choices() -> [LaunchChoice; 2] {
+    [
+        LaunchChoice {
+            icon: "\u{F144} ",
+            label: tr("JOIN GAME"),
+            is_watch: false,
+        },
+        LaunchChoice {
+            icon: "\u{F06E} ",
+            label: tr("WATCH GAME"),
+            is_watch: true,
+        },
+    ]
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -532,5 +556,18 @@ mod tests {
         assert_eq!(page.header_title, 30.0);
         assert_eq!(page.header_space, 27.0);
         assert_eq!(page.header_subtitle, 20.0);
+    }
+
+    #[test]
+    fn a_game_starts_as_a_player_or_is_watched() {
+        let choices = launch_choices();
+        assert_eq!(choices[0].icon, "\u{F144} ");
+        assert_eq!(choices[0].label.text, "JOIN GAME");
+        assert!(choices[0].label.is_translated);
+        assert!(!choices[0].is_watch);
+        assert_eq!(choices[1].icon, "\u{F06E} ");
+        assert_eq!(choices[1].label.text, "WATCH GAME");
+        assert!(choices[1].label.is_translated);
+        assert!(choices[1].is_watch);
     }
 }

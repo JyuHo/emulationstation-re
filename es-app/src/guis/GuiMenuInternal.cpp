@@ -1,17 +1,21 @@
 #include "guis/GuiMenuInternal.h"
 
+#include "es_rust_network_pages.h"
+#include "es_rust_ui_final_guards.h"
+#include "utils/RustText.h"
+
 // Shared helpers of the main menu.
 
 namespace GuiMenuInternal
 {
 	bool isRetroArchEmulator(const std::string& emulator)
 	{
-		return emulator == "libretro" || emulator == "retroarch";
+		return es_emulator_is_retroarch(Utils::RustText::view(emulator));
 	}
 
 	bool isStandaloneBezelEmulator(const std::string& emulator)
 	{
-		return emulator == "pcsx2" || emulator == "dolphin" || emulator == "duckstation";
+		return es_emulator_is_standalone_bezel(Utils::RustText::view(emulator));
 	}
 
 	void useWifiNetwork(Window* window, const std::string& ssid, const std::function<void()>& onComplete)
@@ -19,7 +23,7 @@ namespace GuiMenuInternal
 		// the script provisions connman from the saved file
 		SystemConf::getInstance()->saveSystemConf();
 
-		if (!ssid.empty() && ssid == ApiSystem::getInstance()->getConnectedWifiSsid())
+		if (!ssid.empty() && es_wifi_already_connected(Utils::RustText::view(ssid), Utils::RustText::view(ApiSystem::getInstance()->getConnectedWifiSsid())))
 		{
 			if (onComplete)
 				onComplete();

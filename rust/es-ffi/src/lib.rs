@@ -228,6 +228,7 @@ mod theme;
 mod theme_files;
 mod theme_page;
 mod time;
+mod ui_final_guards;
 mod ui_finish;
 mod ui_mode;
 mod ui_more;

@@ -3,21 +3,21 @@
 
 #include "Settings.h"
 #include "SystemConf.h"
-#include "math/Misc.h"
+#include "es_rust_ui_final_guards.h"
 #include "utils/StringUtil.h"
 
 bool SettingsRowValue::isOn() const
 {
 	if (store == EsRowStore::SystemBool)
 		return SystemConf::getInstance()->getBool(key);
-	return Settings::getInstance()->getBool(key) != (store == EsRowStore::NotBool);
+	return es_settings_row_bool(Settings::getInstance()->getBool(key), store == EsRowStore::NotBool);
 }
 
 bool SettingsRowValue::turn(bool isOn) const
 {
 	if (store == EsRowStore::SystemBool)
 		return SystemConf::getInstance()->setBool(key, isOn);
-	return Settings::getInstance()->setBool(key, isOn != (store == EsRowStore::NotBool));
+	return Settings::getInstance()->setBool(key, es_settings_row_bool(isOn, store == EsRowStore::NotBool));
 }
 
 // A number of a list is given as a text, as its choices are
@@ -44,12 +44,12 @@ float SettingsRowValue::number() const
 {
 	if (store == EsRowStore::Float)
 		return Settings::getInstance()->getFloat(key);
-	return static_cast<float>(Settings::getInstance()->getInt(key) / scale);
+	return es_settings_row_number(Settings::getInstance()->getInt(key), scale);
 }
 
 bool SettingsRowValue::setNumber(float number) const
 {
 	if (store == EsRowStore::Float)
 		return Settings::getInstance()->setFloat(key, number);
-	return Settings::getInstance()->setInt(key, static_cast<int>(Math::round(number)) * scale);
+	return Settings::getInstance()->setInt(key, es_settings_row_set_number(number, scale));
 }

@@ -1,6 +1,7 @@
 #include "guis/GuiMenuInternal.h"
 
 #include "es_rust.h"
+#include "es_rust_ui_final_guards.h"
 #include "utils/RustText.h"
 
 // Custom feature rows: dispatch and inheritance of their values.
@@ -15,8 +16,8 @@ void GuiMenuPages::addFeatureItem(Window* window, GuiSettings* settings, const C
 		return;
 
 	// The decoration preset is RetroArch's, or the experimental external overlay for PCSX2, Dolphin and DuckStation.
-	if (control == EsFeatureControl::Decorations && configName != "global" &&
-	    !GuiMenuInternal::isRetroArchEmulator(emulator) && !(GuiMenuInternal::isStandaloneBezelEmulator(emulator) && GameBezel::isEnabled()))
+	if (control == EsFeatureControl::Decorations && !es_feature_decorations_shown(Utils::RustText::view(emulator), configName == "global", +[]
+	                                                    { return GameBezel::isEnabled(); }))
 		return;
 
 	FeatureContext context;

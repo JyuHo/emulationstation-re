@@ -10,18 +10,26 @@
 #include "utils/StringUtil.h"
 
 #include "es_rust.h"
+#include "es_rust_ui_final_guards.h"
 
 namespace
 {
 	// Why ES cannot install the release by itself, empty if it can
 	std::string whyNot(const selfupdate::Release& release, const std::string& platform)
 	{
-		if (platform == "not-packaged")
+		const EsUpdateBlock block = es_update_block(Utils::RustText::view(platform), release.packages.count(platform) != 0, +[](EsText text)
+		    { return SelfUpdater::canInstall(Utils::RustText::text(text)); });
+		switch (block)
+		{
+		case EsUpdateBlock::NotPackaged:
 			return _("EMULATIONSTATION WAS NOT INSTALLED FROM ITS PACKAGE: UPDATE IT THE WAY YOU INSTALLED IT.");
-		if (platform.empty() || platform == "unsupported" || release.packages.count(platform) == 0)
+		case EsUpdateBlock::NoPackage:
 			return _("THIS RELEASE HAS NO PACKAGE FOR THIS SYSTEM.");
-		if (!SelfUpdater::canInstall(platform))
+		case EsUpdateBlock::NeedPkexec:
 			return _("PKEXEC (POLKIT) IS NEEDED TO INSTALL UPDATES.");
+		case EsUpdateBlock::None:
+			return "";
+		}
 		return "";
 	}
 

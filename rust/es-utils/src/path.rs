@@ -324,6 +324,14 @@ pub(crate) fn resolve_with(
     }
 }
 
+/// How the settings keep a folder: `~/` for what is inside the home folder, with the slash that follows it.
+pub fn home_setting(path: &[u8], home_with_slash: &[u8]) -> Vec<u8> {
+    match path.strip_prefix(home_with_slash) {
+        Some(rest) => [b"~/", rest].concat(),
+        None => path.to_vec(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -473,5 +481,19 @@ mod tests {
         assert_eq!(resolve(b"~/a", b"/r", HOME), (b"/home/me/a".to_vec(), true));
         assert_eq!(resolve(b"~/a", b"/r", b""), (b"~/a".to_vec(), false));
         assert_eq!(resolve(b".", b"/r/", HOME), (b"/r".to_vec(), false));
+    }
+
+    #[test]
+    fn folders_inside_home_are_kept_with_a_tilde() {
+        let home = b"/home/me/";
+        assert_eq!(home_setting(b"/home/me/roms", home), b"~/roms");
+        assert_eq!(home_setting(b"/home/me/roms/nes/", home), b"~/roms/nes/");
+        assert_eq!(home_setting(b"/home/me/", home), b"~/");
+        assert_eq!(home_setting(b"/home/me", home), b"/home/me");
+        assert_eq!(home_setting(b"/home/you/roms", home), b"/home/you/roms");
+        assert_eq!(home_setting(b"relative", home), b"relative");
+        assert_eq!(home_setting(b"", home), b"");
+        assert_eq!(home_setting(b"/mnt/roms", b"/"), b"~/mnt/roms");
+        assert_eq!(home_setting(b"/mnt/roms", b""), b"~//mnt/roms");
     }
 }

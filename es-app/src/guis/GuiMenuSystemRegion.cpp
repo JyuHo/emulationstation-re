@@ -1,7 +1,9 @@
 #include "guis/GuiMenuInternal.h"
 
 #include "es_rust.h"
+#include "es_rust_ui_final_guards.h"
 #include "utils/RustText.h"
+#include "utils/RustTexts.h"
 
 // System region settings: language, keyboard layout and variant.
 //
@@ -67,33 +69,44 @@ void GuiMenuPages::addSystemKeyboardOptions(GuiSettings* s)
 		auto keyboard_variant = std::make_shared<OptionListComponent<std::string>>(window, _("KEYBOARD VARIANT"), false);
 
 		// Entries are "code\tlabel"
-		auto split = [](const std::string& entry)
-		{ auto tab = entry.find('\t'); return std::make_pair(entry.substr(0, tab), entry.substr(tab + 1)); };
-
-		bool layoutFound = false;
-		for (const auto& entry : SystemServices::Keyboard::layouts())
+		struct LayoutList
 		{
-			auto [code, label] = split(entry);
-			layoutFound |= code == curLayout;
-			keyboard_layout->add(label, code, code == curLayout);
-		}
-		if (!layoutFound)
-			keyboard_layout->add(curLayout, curLayout, true);
+			OptionListComponent<std::string>* list;
+		};
+		const auto layouts = SystemServices::Keyboard::layouts();
+		const auto layoutViews = Utils::RustText::views(layouts);
+		LayoutList layoutList = { keyboard_layout.get() };
+		es_keyboard_layouts({ layoutViews.data(), layoutViews.size() }, Utils::RustText::view(curLayout), &layoutList,
+		    [](void* out, const EsKeyboardEntry* entry)
+		    {
+			    auto* list = static_cast<LayoutList*>(out)->list;
+			    list->add(Utils::RustText::text(entry->label), Utils::RustText::text(entry->code), entry->selected);
+		    });
 
 		// "" is the layout without variant
-		auto populateVariants = [keyboard_variant, split](const std::string& layout, const std::string& selected)
+		auto populateVariants = [keyboard_variant](const std::string& layout, const std::string& selected)
 		{
-			auto variants = SystemServices::Keyboard::variants(layout);
-			bool found = std::any_of(variants.cbegin(), variants.cend(), [&](const std::string& entry)
-			    { return split(entry).first == selected; });
+			const auto variants = SystemServices::Keyboard::variants(layout);
+			const auto variantViews = Utils::RustText::views(variants);
+			struct Choice
+			{
+				std::string label;
+				std::string code;
+				bool selected;
+			};
+			std::vector<Choice> choices;
+			bool noneSelected = false;
+			es_keyboard_variants({ variantViews.data(), variantViews.size() }, Utils::RustText::view(selected), &noneSelected, &choices,
+			    [](void* out, const EsKeyboardEntry* entry)
+			    {
+				    static_cast<std::vector<Choice>*>(out)->push_back(
+				        { Utils::RustText::text(entry->label), Utils::RustText::text(entry->code), entry->selected });
+			    });
 
 			keyboard_variant->clear();
-			keyboard_variant->add(_("NONE"), "", !found);
-			for (const auto& entry : variants)
-			{
-				auto [code, label] = split(entry);
-				keyboard_variant->add(label, code, found && code == selected);
-			}
+			keyboard_variant->add(_("NONE"), "", noneSelected);
+			for (const auto& choice : choices)
+				keyboard_variant->add(choice.label, choice.code, choice.selected);
 			keyboard_variant->invalidate();
 		};
 
@@ -109,7 +122,7 @@ void GuiMenuPages::addSystemKeyboardOptions(GuiSettings* s)
 		    {
 			std::string layout = keyboard_layout->getSelected();
 			std::string variant = keyboard_variant->getSelected();
-			if (layout == curLayout && variant == curVariant)
+			if (!es_keyboard_changed(Utils::RustText::view(layout), Utils::RustText::view(variant), Utils::RustText::view(curLayout), Utils::RustText::view(curVariant)))
 				return;
 
 			bool appliedNow = false;

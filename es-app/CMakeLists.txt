@@ -73,6 +73,7 @@ set(ES_HEADERS
 
     # Guis    
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMetaDataEd.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/MetadataListChoices.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameScraper.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GameActions.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameOptions.h    

@@ -2,6 +2,7 @@
 //! `default.png`, in the folders of Batocera or of The Bezel Project. Names are found whatever their case.
 
 use crate::os::OsStrExt;
+use crate::{case, text};
 use std::ffi::OsStr;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -156,6 +157,53 @@ impl Search<'_> {
     }
 }
 
+/// The name of a choice of the list of decorations: AUTO and NONE have their translated names, a set replaces
+/// underscores by spaces and is in capitals.
+pub fn choice_label(data: &[u8], auto: &[u8], none: &[u8]) -> Vec<u8> {
+    if data.is_empty() {
+        return auto.to_vec();
+    }
+    if data == b"none" {
+        return none.to_vec();
+    }
+    let mut label = Vec::new();
+    text::replace(data, b"_", b" ", |piece| label.extend_from_slice(piece));
+    case::upper(&label)
+}
+
+/// Whether a choice is the one that the setting `bezel` names.
+pub fn choice_selected(bezel: &[u8], item: &[u8], auto: &[u8], none: &[u8]) -> bool {
+    bezel == item || (bezel == b"none" && item == none) || (bezel.is_empty() && item == auto)
+}
+
+/// The value that the setting keeps for the chosen name.
+pub fn saved_value<'a>(selected: &'a [u8], auto: &[u8], none: &[u8]) -> &'a [u8] {
+    if selected == none {
+        b"none"
+    } else if selected == auto {
+        b""
+    } else {
+        selected
+    }
+}
+
+/// The places of the sets by name, keeping the first of two sets that have the same name. The sort is stable, so
+/// a set of the player that comes before the one of the system keeps its place.
+pub fn order(names: &[&[u8]]) -> Vec<usize> {
+    let mut places: Vec<usize> = (0..names.len()).collect();
+    places.sort_by(|&left, &right| names[left].cmp(names[right]));
+    let mut unique: Vec<usize> = Vec::with_capacity(places.len());
+    for place in places {
+        let same = unique
+            .last()
+            .is_some_and(|&last| names[last] == names[place]);
+        if !same {
+            unique.push(place);
+        }
+    }
+    unique
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -194,5 +242,37 @@ mod tests {
         assert_eq!(search(Kind::Overlay, b"nes").find(b"None", true), None);
         assert_eq!(search(Kind::Overlay, b"nes").find(b"other", false), None);
         fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn the_choices_of_the_decorations() {
+        assert_eq!(choice_label(b"", b"AUTO", b"AUCUN"), b"AUTO");
+        assert_eq!(choice_label(b"none", b"AUTO", b"AUCUN"), b"AUCUN");
+        assert_eq!(choice_label(b"my_set", b"AUTO", b"NONE"), b"MY SET");
+        assert_eq!(
+            choice_label("pokémon_set".as_bytes(), b"AUTO", b"NONE"),
+            "POKÉMON SET".as_bytes()
+        );
+
+        assert!(choice_selected(b"AUTO", b"AUTO", b"AUTO", b"NONE"));
+        assert!(choice_selected(b"", b"AUTO", b"AUTO", b"NONE"));
+        assert!(choice_selected(b"none", b"NONE", b"AUTO", b"NONE"));
+        assert!(choice_selected(b"none", b"AUCUN", b"AUTO", b"AUCUN"));
+        assert!(choice_selected(b"NONE", b"NONE", b"AUTO", b"NONE"));
+        assert!(choice_selected(b"set", b"set", b"AUTO", b"NONE"));
+        assert!(!choice_selected(b"none", b"AUTO", b"AUTO", b"NONE"));
+        assert!(!choice_selected(b"", b"NONE", b"AUTO", b"NONE"));
+        assert!(!choice_selected(b"set", b"other", b"AUTO", b"NONE"));
+
+        assert_eq!(saved_value(b"NONE", b"AUTO", b"NONE"), b"none");
+        assert_eq!(saved_value(b"AUTO", b"AUTO", b"NONE"), b"");
+        assert_eq!(saved_value(b"set", b"AUTO", b"NONE"), b"set");
+        assert_eq!(saved_value(b"same", b"same", b"same"), b"none");
+
+        let names: [&[u8]; 5] = [b"b", b"a", b"c", b"a", b"b"];
+        assert_eq!(order(&names), [1, 0, 2]);
+        let names: [&[u8]; 3] = [b"same", b"other", b"same"];
+        assert_eq!(order(&names), [1, 0]);
+        assert!(order(&[]).is_empty());
     }
 }
