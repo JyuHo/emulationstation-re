@@ -48,17 +48,9 @@ void GuiSettings::addChoiceRow(const EsSettingsRow& row, const SettingsPartLinks
 	const SettingsRowValue value = settingsRowValue(row);
 	const std::string current = value.text();
 	auto component = makeChoices(mWindow, row, current.empty() && row.unknown == EsRowUnknown::Auto ? "auto" : current);
-	auto lastSelected = std::make_shared<std::string>(component->getSelected());
-	const auto save = [component = component.get(), value, lastSelected]
-	{
-		const std::string selected = component->getSelected();
-		if (selected == *lastSelected)
-			return false;
-		if (!value.write(selected))
-			return false;
-		*lastSelected = selected;
-		return true;
-	};
+	const std::string initial = component->getSelected();
+	const auto save = [component = component.get(), value, initial]
+	{ return component->getSelected() != initial && value.write(component->getSelected()); };
 	addValueRow(row, links, component, save);
 	if (row.reopens)
 		component->setSelectedChangedCallback([moved = onMoved(row, links, save)](const std::string&)
