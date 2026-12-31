@@ -93,6 +93,16 @@ pub fn exit_poll(polls: &mut i32, pressed: bool) -> bool {
     *polls >= 2
 }
 
+/// Whether the panel reads the memory again. The timer is counted in milliseconds.
+pub fn refresh_due(timer: &mut i32, delta: i32) -> bool {
+    *timer = timer.wrapping_add(delta);
+    if *timer < 1000 {
+        return false;
+    }
+    *timer = 0;
+    true
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -187,5 +197,16 @@ mod tests {
         assert!(exit_poll(&mut polls, true));
         assert!(!exit_poll(&mut polls, false));
         assert!(!exit_poll(&mut polls, true));
+    }
+    #[test]
+    fn memory_refresh_timer() {
+        let mut timer = 0;
+        assert!(!refresh_due(&mut timer, 999));
+        assert_eq!(timer, 999);
+        assert!(refresh_due(&mut timer, 1));
+        assert_eq!(timer, 0);
+        assert!(refresh_due(&mut timer, 1500));
+        assert_eq!(timer, 0);
+        assert!(!refresh_due(&mut timer, 0));
     }
 }

@@ -137,6 +137,167 @@ fn place_shortcuts(out: &mut Layout, content: &Content, available: f32) {
     out.first_shortcut = content.first_shortcut.clamp(0, last);
 }
 
+/// A rectangle on the screen, in pixels.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[repr(C)]
+pub struct Rect {
+    pub x: f32,
+    pub y: f32,
+    pub width: f32,
+    pub height: f32,
+}
+
+/// The places of a label and of its value on one row.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[repr(C)]
+pub struct RowPlace {
+    pub label: Rect,
+    pub value: Rect,
+}
+
+/// The places of a save state row: its text and its thumbnail.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[repr(C)]
+pub struct SaveRowPlace {
+    pub text: Rect,
+    pub thumb_x: f32,
+    pub thumb_y: f32,
+    pub thumb_width: f32,
+    pub thumb_height: f32,
+}
+
+pub fn header_title(layout: &Layout) -> Rect {
+    Rect {
+        x: layout.padding,
+        y: layout.padding,
+        width: layout.width - 2.0 * layout.padding,
+        height: layout.title_height,
+    }
+}
+
+pub fn header_game(layout: &Layout) -> Rect {
+    Rect {
+        x: layout.padding,
+        y: layout.padding + layout.title_height,
+        width: layout.width - 2.0 * layout.padding,
+        height: layout.game_height,
+    }
+}
+
+pub fn header_hint(layout: &Layout, screen_height: f32) -> Rect {
+    Rect {
+        x: layout.padding,
+        y: screen_height - layout.padding - layout.hint_height,
+        width: layout.width - 2.0 * layout.padding,
+        height: layout.hint_height,
+    }
+}
+
+pub fn empty_save(layout: &Layout) -> Rect {
+    Rect {
+        x: layout.padding,
+        y: layout.rows_y + (layout.row_height - layout.text_height) * 0.5,
+        width: layout.width - 2.0 * layout.padding,
+        height: layout.text_height,
+    }
+}
+
+pub fn main_row(layout: &Layout, at: i32, is_volume: bool, label_share: f32) -> RowPlace {
+    let above = if is_volume {
+        layout.row_height * 0.14
+    } else {
+        (layout.row_height - layout.text_height) * 0.5
+    };
+    let y = layout.rows_y + at as f32 * layout.row_height + above;
+    let width = layout.width - 2.0 * layout.padding;
+    let label_width = width * label_share;
+    RowPlace {
+        label: Rect {
+            x: layout.padding,
+            y,
+            width: label_width,
+            height: layout.text_height,
+        },
+        value: Rect {
+            x: layout.padding + label_width,
+            y,
+            width: width * (1.0 - label_share),
+            height: layout.text_height,
+        },
+    }
+}
+
+pub fn save_row(layout: &Layout, seen: i32) -> SaveRowPlace {
+    let y = layout.rows_y + seen as f32 * layout.row_height;
+    SaveRowPlace {
+        text: Rect {
+            x: layout.save_x,
+            y: y + (layout.row_height - layout.save_height) * 0.5,
+            width: layout.save_width,
+            height: layout.save_height,
+        },
+        thumb_x: layout.padding,
+        thumb_y: y + (layout.row_height - layout.thumb[1]) * 0.5,
+        thumb_width: layout.thumb[0],
+        thumb_height: layout.thumb[1],
+    }
+}
+
+fn shortcut_start(layout: &Layout, buttons: usize) -> f32 {
+    let mut x = layout.padding;
+    for _ in 0..buttons {
+        x += layout.icon + layout.icon_gap;
+    }
+    x += layout.icon_gap * 0.5;
+    x
+}
+
+pub fn shortcut_button(layout: &Layout, seen: i32, button: usize) -> Rect {
+    let mut x = layout.padding;
+    for _ in 0..button {
+        x += layout.icon + layout.icon_gap;
+    }
+    let y = layout.rows_y
+        + seen as f32 * layout.shortcut_height
+        + (layout.shortcut_height - layout.icon) * 0.5;
+    Rect {
+        x,
+        y,
+        width: layout.icon,
+        height: layout.icon,
+    }
+}
+
+pub fn shortcut_label(layout: &Layout, seen: i32, buttons: usize) -> Rect {
+    let x = shortcut_start(layout, buttons);
+    Rect {
+        x,
+        y: layout.rows_y
+            + seen as f32 * layout.shortcut_height
+            + (layout.shortcut_height - layout.shortcut_label_height) * 0.5,
+        width: (layout.width - layout.padding - x).max(1.0),
+        height: layout.shortcut_label_height,
+    }
+}
+
+pub fn memory_row(layout: &Layout, y: f32) -> RowPlace {
+    let width = layout.width - 2.0 * layout.padding;
+    RowPlace {
+        label: Rect {
+            x: layout.padding,
+            y,
+            width: width * 0.25,
+            height: layout.memory_height,
+        },
+        value: Rect {
+            x: layout.padding + width * 0.25,
+            y,
+            width: width * 0.75,
+            height: layout.memory_height,
+        },
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -188,5 +349,52 @@ mod tests {
             ..CONTENT
         });
         assert_eq!(shortcuts.first_shortcut, 30 - shortcuts.seen_shortcuts);
+    }
+    #[test]
+    fn panel_places() {
+        let layout = layout(&CONTENT);
+        let title = header_title(&layout);
+        assert_eq!(
+            title,
+            Rect {
+                x: layout.padding,
+                y: layout.padding,
+                width: layout.width - 2.0 * layout.padding,
+                height: layout.title_height
+            }
+        );
+        let game = header_game(&layout);
+        assert_eq!(game.y, layout.padding + layout.title_height);
+        let hint = header_hint(&layout, 1080.0);
+        assert_eq!(hint.y, 1080.0 - layout.padding - layout.hint_height);
+        let empty = empty_save(&layout);
+        assert_eq!(empty.height, layout.text_height);
+        let row = main_row(&layout, 2, true, 0.6);
+        let width = layout.width - 2.0 * layout.padding;
+        assert_eq!(row.label.width, width * 0.6);
+        assert_eq!(row.value.x, layout.padding + width * 0.6);
+        assert!((row.value.width - width * 0.4).abs() < 1e-4);
+        assert_eq!(
+            row.label.y,
+            layout.rows_y + 2.0 * layout.row_height + layout.row_height * 0.14
+        );
+        let save = save_row(&layout, 1);
+        assert_eq!(save.text.x, layout.save_x);
+        assert_eq!(save.thumb_width, layout.thumb[0]);
+        assert_eq!(save.thumb_height, layout.thumb[1]);
+        let button = shortcut_button(&layout, 0, 2);
+        assert!((button.x - (layout.padding + 2.0 * (layout.icon + layout.icon_gap))).abs() < 1e-4);
+        let label = shortcut_label(&layout, 0, 2);
+        assert!(
+            (label.x
+                - (layout.padding + 2.0 * (layout.icon + layout.icon_gap) + layout.icon_gap * 0.5))
+                .abs()
+                < 1e-4
+        );
+        assert!((label.width - (layout.width - layout.padding - label.x).max(1.0)).abs() < 1e-4);
+
+        let memory = memory_row(&layout, layout.memory_y);
+        assert_eq!(memory.label.width, width * 0.25);
+        assert_eq!(memory.value.width, width * 0.75);
     }
 }
