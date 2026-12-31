@@ -6,6 +6,8 @@
 #include "components/VideoComponent.h"
 #include "utils/MathExpr.h"
 #include "utils/StringUtil.h"
+#include "es_rust_core_input.h"
+#include "utils/RustText.h"
 #include "LocaleES.h"
 
 #include <time.h>
@@ -53,25 +55,18 @@ GridTemplateBinding::GridTemplateBinding(GuiComponent* comp, const std::string& 
 
 BindableProperty GridTemplateBinding::getProperty(const std::string& name)
 {
-	if (name == "label")
-		return mLabel;
-
-	if (name == "h")
+	using Utils::RustText::text;
+	using Utils::RustText::view;
+	if (name == "label" || name == "h" || name == "y")
 	{
-		auto size = mComponent->getSize();
-		if (size.x() != 0)
-			return (size.y() / size.x());
-
-		return 1.0f;
-	}
-
-	if (name == "y")
-	{
-		auto size = mComponent->getSize();
-		if (size.y() != 0)
-			return (size.x() / size.y());
-
-		return 1.0f;
+		const auto size = mComponent->getSize();
+		EsText label{};
+		float number = 0.0f;
+		const EsCoreTemplateKind kind = es_core_grid_template_property(view(name), view(mLabel), size.x(), size.y(), &label, &number);
+		if (kind == ES_CORE_TEMPLATE_LABEL)
+			return text(label);
+		if (kind == ES_CORE_TEMPLATE_NUMBER)
+			return number;
 	}
 
 	return ComponentBinding::getProperty(name);

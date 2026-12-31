@@ -12,7 +12,6 @@
 
 class InputConfig;
 class Window;
-class Stabilizer;
 union SDL_Event;
 
 class GunData
@@ -66,7 +65,6 @@ public:
 		mIndex = 0;
 		mNeedBorders = false;
 		m_isMouse = false;
-		m_pStabilizer = nullptr;
 		m_lastTick = 0;
 
 #ifdef HAVE_UDEV
@@ -86,9 +84,7 @@ public:
 
 	bool isLastTickElapsed();
 
-private:
-	Stabilizer* m_pStabilizer;
-
+  private:
 	std::string mName;
 	int  mIndex;
 	bool mNeedBorders;

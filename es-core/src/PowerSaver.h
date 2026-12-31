@@ -30,52 +30,16 @@ public:
 
 	// Paired calls when you want to pause PS briefly till you finish animating
 	// or processing over cycles
-	static void pause() 
-	{ 
-		mPauseCounter++;
-		setState(false); 
-	}
-
-	static void resume() 
-	{ 
-		mPauseCounter--;
-		if (mPauseCounter < 0)
-			mPauseCounter = 0;
-
-		if (mPauseCounter == 0)
-			setState(true); 
-	}
-
-	static void lock(bool state)
-	{
-		if (state)
-		{
-			if (mPauseCounter == 0)
-				setState(true);
-		}
-		else
-			setState(false);
-	}
-
+	static void pause();
+	static void resume();
+	static void lock(bool state);
 
 	// This is used by ScreenSaver to let PS know when to switch to SS timeouts
 	static void runningScreenSaver(bool state);
 	static bool isScreenSaverActive();
 
 private:
-	static void setState(bool state);
-
-	static bool mHasPushedEvent;
-	static int  mPushEventID;
-
-	static bool mState;
-	static bool mRunningScreenSaver;
-
-	static mode mMode;
-	static int mWakeupTimeout;
-	static int mScreenSaverTimeout;
-
-	static int mPauseCounter;
+  static void setState(bool state);
 };
 
 #endif // ES_CORE_POWER_SAVER_H

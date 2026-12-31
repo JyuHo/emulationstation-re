@@ -1,5 +1,7 @@
 #include "InputManager.h"
 #include "InputManagerInternal.h"
+#include "es_rust_core_input.h"
+#include "utils/RustText.h"
 
 #include "utils/FileSystemUtil.h"
 #include "CECInput.h"
@@ -113,7 +115,8 @@ void InputManager::rebuildAllJoysticks(bool deinit)
 		}
 
 		// when SDL has no device path, store a value containing index + guid
-		std::string devicePath = Utils::String::padLeft(std::to_string(idx), 4, '0') + "@" + std::string(guid);
+		std::string devicePath;
+		es_core_fallback_device_path(idx, Utils::RustText::view(guid), &devicePath, Utils::RustText::append);
 
 		if (const char* sdlPath = SDL_GetJoystickPath(joy))
 			devicePath = sdlPath;

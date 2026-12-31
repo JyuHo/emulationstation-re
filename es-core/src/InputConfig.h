@@ -6,7 +6,6 @@
 #include <SDL3/SDL_joystick.h>
 #include <SDL3/SDL_keyboard.h>
 #include <map>
-#include <sstream>
 #include <vector>
 
 #define DEVICE_KEYBOARD -1
@@ -51,63 +50,33 @@ public:
 	{
 	}
 
-	std::string getHatDir(int val)
-	{
-		if(val & SDL_HAT_UP)
-			return "up";
-		else if(val & SDL_HAT_DOWN)
-			return "down";
-		else if(val & SDL_HAT_LEFT)
-			return "left";
-		else if(val & SDL_HAT_RIGHT)
-			return "right";
-		return "neutral?";
-	}
-
+	std::string getHatDir(int val);
 	std::string getCECButtonName(int keycode)
 	{
 		return CECInput::getKeyCodeString(keycode);
 	}
 
-	std::string string()
-	{
-		std::stringstream stream;
-		switch(type)
-		{
-			case TYPE_BUTTON:
-				stream << "Button " << id;
-				break;
-			case TYPE_AXIS:
-				stream << "Axis " << id << (value > 0 ? "+" : "-");
-				break;
-			case TYPE_HAT:
-				stream << "Hat " << id << " " << getHatDir(value);
-				break;
-			case TYPE_KEY:
-				stream << "Key " << SDL_GetKeyName((SDL_Keycode)id);
-				break;
-			case TYPE_CEC_BUTTON:
-				stream << "CEC-Button " << getCECButtonName(id);
-				break;
-			default:
-				stream << "Input to string error";
-				break;
-		}
-
-		return stream.str();
-	}
+	std::string string();
 };
+
+struct EsCoreInputConfig;
 
 class InputConfig
 {
 public:
-	InputConfig(int deviceId, int deviceIndex, const std::string& deviceName, const std::string& deviceGUID, int deviceNbButtons, int deviceNbHats, int deviceNbAxes, const std::string& devicePath = ""); 
+  InputConfig(int deviceId, int deviceIndex, const std::string& deviceName, const std::string& deviceGUID, int deviceNbButtons, int deviceNbHats, int deviceNbAxes, const std::string& devicePath = "");
+  ~InputConfig();
+  InputConfig(const InputConfig&) = delete;
+  InputConfig& operator=(const InputConfig&) = delete;
 
-	void clear();
-	void mapInput(const std::string& name, Input input);
-	void unmapInput(const std::string& name); // unmap all Inputs mapped to this name
+  void clear();
+  void mapInput(const std::string& name, Input input);
+  void unmapInput(const std::string& name);   // unmap all Inputs mapped to this name
 
-	inline int getDeviceId() const { return mDeviceId; };
+  inline int getDeviceId() const
+  {
+	  return mDeviceId;
+  };
 
 	inline int getDeviceIndex() const
 	{
@@ -137,7 +106,7 @@ public:
 	// Returns true if there is an Input mapped to this name, false otherwise.
 	// Writes Input mapped to this name to result if true.
 	bool getInputByName(const std::string& name, Input* result);
-	const std::map<std::string, Input>& getInputs() const { return mNameMap; }
+	std::map<std::string, Input> getInputs() const;
 
 	bool isConfigured();
 
@@ -148,19 +117,19 @@ public:
 	void updateBatteryLevel(int level) { mBatteryLevel = level; }; 
 
 private:
-	std::map<std::string, Input> mNameMap;
-	const int mDeviceId;
-	const int mDeviceIndex; 
-	const std::string mDeviceName;
-	std::string mDeviceParentSysPath;
-	const std::string mDeviceGUID;
-	const int mDeviceNbButtons; // number of buttons of the device 
-	const int mDeviceNbHats;    // number of hats    of the device 
-	const int mDeviceNbAxes;    // number of axes    of the device 
-	std::string mDevicePath;
+  EsCoreInputConfig* mInputs;
+  const int mDeviceId;
+  const int mDeviceIndex;
+  const std::string mDeviceName;
+  std::string mDeviceParentSysPath;
+  const std::string mDeviceGUID;
+  const int mDeviceNbButtons;   // number of buttons of the device
+  const int mDeviceNbHats;      // number of hats    of the device
+  const int mDeviceNbAxes;      // number of axes    of the device
+  std::string mDevicePath;
 
-	int mBatteryLevel;
-	bool mIsWheel;
+  int mBatteryLevel;
+  bool mIsWheel;
 
 public:
 	static void AssignActionButtons();

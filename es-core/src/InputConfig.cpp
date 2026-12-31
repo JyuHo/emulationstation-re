@@ -15,9 +15,8 @@
 
 #include "Log.h"
 #include "Settings.h"
-#include "es_rust.h"
+#include "es_rust_core_input.h"
 #include "utils/RustText.h"
-#include "utils/StringUtil.h"
 
 #ifdef HAVE_UDEV
 #include <libudev.h>
@@ -27,78 +26,59 @@
 using Utils::RustText::text;
 using Utils::RustText::view;
 
-// some util functions
-std::string toLower(std::string str)
+namespace
 {
-	for(unsigned int i = 0; i < str.length(); i++)
+	EsCoreInputValue coreValue(const Input& input)
 	{
-		str[i] = (char)tolower(str[i]);
+		return { input.device, static_cast<int32_t>(input.type), input.id, input.value, input.configured };
 	}
 
-	return str;
-}
+	Input coreInput(const EsCoreInputValue& input)
+	{
+		return Input(input.device, static_cast<InputType>(input.kind), input.id, input.value, input.configured);
+	}
+}   // namespace
 
 #ifdef HAVE_UDEV
 
-std::string getDeviceParentSyspath(const std::string& path) {
-  struct udev *udev;
-  struct udev_list_entry *devs = NULL;
-  struct udev_list_entry *item = NULL;
-  std::string res;
+std::string getDeviceParentSyspath(const std::string& path)
+{
+	udev* context = udev_new();
+	if (context == nullptr)
+		return "";
 
-  udev = udev_new();
-  if (udev != NULL)
-    {
-      struct udev_enumerate *enumerate = udev_enumerate_new(udev);
-      udev_enumerate_add_match_subsystem(enumerate, "input");
-      udev_enumerate_scan_devices(enumerate);
-      devs = udev_enumerate_get_list_entry(enumerate);
+	udev_enumerate* devices = udev_enumerate_new(context);
+	udev_enumerate_add_match_subsystem(devices, "input");
+	udev_enumerate_scan_devices(devices);
+	const std::string file = Utils::FileSystem::getFileName(path);
+	std::string found;
+	for (udev_list_entry* item = udev_enumerate_get_list_entry(devices); item; item = udev_list_entry_get_next(item))
+	{
+		const char* name = udev_list_entry_get_name(item);
+		if (Utils::FileSystem::getFileName(name) != file)
+			continue;
 
-      for (item = devs; item; item = udev_list_entry_get_next(item)) {
-	  const char *name = udev_list_entry_get_name(item);
-	  if(Utils::FileSystem::getFileName(name) == Utils::FileSystem::getFileName(path)) {
-
-	    struct udev_device* ud = udev_device_new_from_syspath(udev, name);
-	    if(ud != NULL) {
-	      // have a bluetooth parent ?
-	      udev_device* bt_parent = udev_device_get_parent_with_subsystem_devtype(ud, "bluetooth", NULL);
-	      if(bt_parent != NULL) {
-		const char *bt_parent_sysname = udev_device_get_syspath(bt_parent);
-		res = bt_parent_sysname;
-		udev_device_unref(ud);
-		udev_unref(udev);
-		return res;
-	      }
-
-	      // have a usb parent ?
-	      udev_device* usb_parent = udev_device_get_parent_with_subsystem_devtype(ud, "usb", NULL);
-	      if(usb_parent != NULL) {
-		const char *usb_parent_sysname = udev_device_get_syspath(usb_parent);
-		res = usb_parent_sysname;
-		udev_device_unref(ud);
-		udev_unref(udev);
-		return res;
-	      }
-	      udev_device_unref(ud);
-	    }
-
-	    // fallback (should not happen) ; return the device path
-	    res = name;
-	    udev_unref(udev);
-	    return name;
-	  }
+		found = name;
+		udev_device* device = udev_device_new_from_syspath(context, name);
+		if (device != nullptr)
+		{
+			if (udev_device* parent = udev_device_get_parent_with_subsystem_devtype(device, "bluetooth", nullptr))
+				found = udev_device_get_syspath(parent);
+			else if (udev_device* usb = udev_device_get_parent_with_subsystem_devtype(device, "usb", nullptr))
+				found = udev_device_get_syspath(usb);
+			udev_device_unref(device);
+		}
+		break;
 	}
-      udev_unref(udev);
-    }
-  return "";
+	udev_unref(context);
+	return found;
 }
-
 #endif
 
 //end util functions
 
-InputConfig::InputConfig(int deviceId, int deviceIndex, const std::string& deviceName, const std::string& deviceGUID, int deviceNbButtons, int deviceNbHats, int deviceNbAxes, const std::string& devicePath) 
-	: mDeviceId(deviceId), mDeviceIndex(deviceIndex), mDeviceName(deviceName), mDeviceGUID(deviceGUID), mDeviceNbButtons(deviceNbButtons), mDeviceNbHats(deviceNbHats), mDeviceNbAxes(deviceNbAxes), mDevicePath(devicePath)
+InputConfig::InputConfig(int deviceId, int deviceIndex, const std::string& deviceName, const std::string& deviceGUID, int deviceNbButtons, int deviceNbHats, int deviceNbAxes, const std::string& devicePath)
+    : mInputs(es_core_input_config_new()), mDeviceId(deviceId), mDeviceIndex(deviceIndex), mDeviceName(deviceName), mDeviceGUID(deviceGUID), mDeviceNbButtons(deviceNbButtons), mDeviceNbHats(deviceNbHats), mDeviceNbAxes(deviceNbAxes), mDevicePath(devicePath)
 {
 	mBatteryLevel = -1;
 	mIsWheel = false;
@@ -110,117 +90,117 @@ InputConfig::InputConfig(int deviceId, int deviceIndex, const std::string& devic
 #endif
 }
 
+InputConfig::~InputConfig()
+{
+	es_core_input_config_free(mInputs);
+}
+
+std::string Input::getHatDir(int val)
+{
+	return text(es_core_input_hat_direction(val));
+}
+
+std::string Input::string()
+{
+	std::string keyName;
+	std::string cecName;
+	if (type == TYPE_KEY)
+	{
+		const char* name = SDL_GetKeyName(static_cast<SDL_Keycode>(id));
+		keyName = name != nullptr ? name : "";
+	}
+	else if (type == TYPE_CEC_BUTTON)
+		cecName = getCECButtonName(id);
+
+	const EsCoreInputValue value = coreValue(*this);
+	std::string result;
+	es_core_input_text(&value, view(keyName), view(cecName), &result, Utils::RustText::append);
+	return result;
+}
+
 #ifdef HAVE_UDEV
-bool InputConfig::isWheel(const std::string path) {
-	struct udev *udev;
-	struct udev_list_entry *devs = NULL;
-	struct udev_list_entry *item = NULL;
-	bool res = false;
+bool InputConfig::isWheel(const std::string path)
+{
+	udev* context = udev_new();
+	if (context == nullptr)
+		return false;
 
-	udev = udev_new();
-	if (udev != NULL)
-	  {
-	    struct udev_enumerate *enumerate = udev_enumerate_new(udev);
-	    udev_enumerate_add_match_property(enumerate, "ID_INPUT_WHEEL", "1");
-	    udev_enumerate_add_match_subsystem(enumerate, "input");
-	    udev_enumerate_scan_devices(enumerate);
-	    devs = udev_enumerate_get_list_entry(enumerate);
-
-	    for (item = devs; item; item = udev_list_entry_get_next(item))
-	      {
-	    	const char *name = udev_list_entry_get_name(item);
-	    	struct udev_device *dev = udev_device_new_from_syspath(udev, name);
-
-		const char* devnode;
-	    	devnode = udev_device_get_devnode(dev);
-	    	if (devnode != NULL) {
-		  std::string strdevnode = devnode;
-		  if(strdevnode == path) {
-		    res = true;
-		  }
-	    	}
-	    	udev_device_unref(dev);
-	      }
-	    udev_unref(udev);
-	  }
-	return res;
+	udev_enumerate* devices = udev_enumerate_new(context);
+	udev_enumerate_add_match_property(devices, "ID_INPUT_WHEEL", "1");
+	udev_enumerate_add_match_subsystem(devices, "input");
+	udev_enumerate_scan_devices(devices);
+	bool found = false;
+	for (udev_list_entry* item = udev_enumerate_get_list_entry(devices); item; item = udev_list_entry_get_next(item))
+	{
+		udev_device* device = udev_device_new_from_syspath(context, udev_list_entry_get_name(item));
+		const char* node = device != nullptr ? udev_device_get_devnode(device) : nullptr;
+		if (node != nullptr && path == node)
+			found = true;
+		if (device != nullptr)
+			udev_device_unref(device);
+	}
+	udev_unref(context);
+	return found;
 }
 #endif
 
 void InputConfig::clear()
 {
-	mNameMap.clear();
+	es_core_input_config_clear(mInputs);
 }
 
 bool InputConfig::isConfigured()
 {
-	return mNameMap.size() > 0;
+	return es_core_input_config_is_configured(mInputs);
 }
 
 void InputConfig::mapInput(const std::string& name, Input input)
 {
-	mNameMap[toLower(name)] = input;
+	const EsCoreInputValue value = coreValue(input);
+	es_core_input_config_map(mInputs, view(name), &value);
 }
 
 void InputConfig::unmapInput(const std::string& name)
 {
-	auto it = mNameMap.find(toLower(name));
-	if(it != mNameMap.cend())
-		mNameMap.erase(it);
+	es_core_input_config_unmap(mInputs, view(name));
 }
 
 bool InputConfig::getInputByName(const std::string& name, Input* result)
 {
-	auto it = mNameMap.find(toLower(name));
-	if(it != mNameMap.cend())
-	{
-		*result = it->second;
-		return true;
-	}
+	EsCoreInputValue value{};
+	if (!es_core_input_config_get(mInputs, view(name), &value))
+		return false;
 
-	return false;
-}
-
-// Whether "used" is the input "mapped"
-static bool isSameInput(const Input& mapped, const Input& used)
-{
-	const EsInput first = { mapped.type, mapped.id, mapped.value };
-	const EsInput second = { used.type, used.id, used.value };
-	return mapped.configured && es_input_is(&first, &second);
+	*result = coreInput(value);
+	return true;
 }
 
 bool InputConfig::isMappedTo(const std::string& name, Input input, bool reversedAxis)
 {
-	Input comp;
-	if (!getInputByName(name, &comp))
-		return false;
-
-	if (reversedAxis)
-		comp.value *= -1;
-
-	return isSameInput(comp, input);
+	const EsCoreInputValue value = coreValue(input);
+	return es_core_input_config_is_mapped_to(mInputs, view(name), &value, reversedAxis);
 }
 
 bool InputConfig::isMappedLike(const std::string& name, Input input)
 {
-	if (isMappedTo(name, input))
-		return true;
-
-	// The left stick does the same as the directions of the pad
-	bool isReversed = false;
-	const EsText stick = es_input_stick(view(name), &isReversed);
-	return stick.length > 0 && isMappedTo(text(stick), input, isReversed);
+	const EsCoreInputValue value = coreValue(input);
+	return es_core_input_config_is_mapped_like(mInputs, view(name), &value);
 }
 
 std::vector<std::string> InputConfig::getMappedTo(Input input)
 {
 	std::vector<std::string> maps;
-
-	for (const auto& [name, mapped] : mNameMap)
-		if (mapped.device == input.device && isSameInput(mapped, input))
-			maps.push_back(name);
-
+	const EsCoreInputValue value = coreValue(input);
+	es_core_input_config_mapped_to(mInputs, &value, &maps, Utils::RustText::addItem);
 	return maps;
+}
+
+std::map<std::string, Input> InputConfig::getInputs() const
+{
+	std::map<std::string, Input> inputs;
+	es_core_input_config_each(mInputs, &inputs, [](void* out, EsText name, const EsCoreInputValue* value) noexcept
+	    { static_cast<std::map<std::string, Input>*>(out)->emplace(text(name), coreInput(*value)); });
+	return inputs;
 }
 
 static char ABUTTON[2] = "a";
@@ -233,9 +213,9 @@ char* BUTTON_BACK = BBUTTON;
 static std::string buttonSign(const std::string& button, EsButtonSign sign)
 {
 #ifdef INVERTEDINPUTCONFIG
-	const bool isASouth = !Settings::getInstance()->getBool("InvertButtons");
+	const bool isASouth = es_core_button_is_a_south(Settings::getInstance()->getBool("InvertButtons"), true);
 #else
-	const bool isASouth = false;
+	const bool isASouth = es_core_button_is_a_south(false, false);
 #endif
 
 	return text(es_button_sign(view(button), sign, isASouth));
@@ -258,24 +238,21 @@ std::string InputConfig::buttonImage(const std::string& button)
 
 void InputConfig::AssignActionButtons()
 {
-	bool invertButtons = Settings::getInstance()->getBool("InvertButtons");
-	
 #ifdef INVERTEDINPUTCONFIG
-	BUTTON_OK = invertButtons ? BBUTTON : ABUTTON;
-	BUTTON_BACK = invertButtons ? ABUTTON : BBUTTON;
+	const bool invertedBuild = true;
 #else
-	BUTTON_OK = invertButtons ? ABUTTON : BBUTTON;
-	BUTTON_BACK = invertButtons ? BBUTTON : ABUTTON;
+	const bool invertedBuild = false;
 #endif
+	const EsCoreActionButtons buttons = es_core_action_buttons(Settings::getInstance()->getBool("InvertButtons"), invertedBuild);
+	BUTTON_OK = buttons.ok == 'a' ? ABUTTON : BBUTTON;
+	BUTTON_BACK = buttons.back == 'a' ? ABUTTON : BBUTTON;
 }
 
 std::string InputConfig::getSortDevicePath()
 {
-
 #ifdef HAVE_UDEV
-	if (!mDeviceParentSysPath.empty()) return mDeviceParentSysPath;
+	return text(es_core_sort_device_path(view(mDeviceParentSysPath), view(mDevicePath)));
+#else
+	return text(es_core_sort_device_path(view(""), view(mDevicePath)));
 #endif
-
-	return mDevicePath;
 }
-

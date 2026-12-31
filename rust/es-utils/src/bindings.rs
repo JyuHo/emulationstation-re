@@ -308,6 +308,112 @@ pub fn order(items: &[Named]) -> Vec<usize> {
     order
 }
 
+/// A property of an object of C++ (`BindableProperty`), with the conversions of `BindingManager.cpp`.
+#[derive(Clone, Debug, PartialEq)]
+pub enum StoredValue {
+    Text(Vec<u8>, bool),
+    Integer(i32),
+    Number(f64),
+    Bool(bool),
+    Bindable,
+    Null,
+}
+
+impl StoredValue {
+    pub fn is_string(&self) -> bool {
+        matches!(self, StoredValue::Text(..))
+    }
+
+    /// `BindableProperty::toString`.
+    pub fn to_text(&self) -> Vec<u8> {
+        match self {
+            StoredValue::Text(text, _) => text.clone(),
+            StoredValue::Integer(value) => value.to_string().into_bytes(),
+            StoredValue::Number(value) => fixed(*value).into_bytes(),
+            StoredValue::Bool(true) => b"true".to_vec(),
+            StoredValue::Bool(false) => b"false".to_vec(),
+            StoredValue::Bindable | StoredValue::Null => Vec::new(),
+        }
+    }
+
+    /// `BindableProperty::toBoolean`: the first letter of a text, as `Utils::String::toBoolean` did.
+    pub fn to_boolean(&self) -> bool {
+        match self {
+            StoredValue::Text(text, _) => text
+                .first()
+                .is_some_and(|byte| matches!(byte, b'1' | b't' | b'T' | b'y' | b'Y')),
+            StoredValue::Integer(value) => *value != 0,
+            StoredValue::Number(value) => *value != 0.0,
+            StoredValue::Bool(value) => *value,
+            StoredValue::Bindable | StoredValue::Null => false,
+        }
+    }
+
+    /// `BindableProperty::toInteger`.
+    pub fn to_integer(&self) -> i32 {
+        match self {
+            StoredValue::Text(text, _) => numbers::to_integer(text),
+            StoredValue::Integer(value) => *value,
+            StoredValue::Bool(value) => i32::from(*value),
+            StoredValue::Number(value) => *value as i32,
+            StoredValue::Bindable | StoredValue::Null => 0,
+        }
+    }
+
+    /// `BindableProperty::toFloat`, which returns an `int` in C++ and therefore keeps its truncation.
+    pub fn to_float_integer(&self) -> i32 {
+        match self {
+            StoredValue::Text(text, _) => numbers::to_float(text) as i32,
+            StoredValue::Integer(value) => (*value as f32) as i32,
+            StoredValue::Bool(value) => i32::from(*value),
+            StoredValue::Number(value) => *value as i32,
+            StoredValue::Bindable | StoredValue::Null => 0,
+        }
+    }
+}
+
+/// What the properties of a `GridTemplateBinding` answer, before it falls back to its component.
+#[derive(Clone, Debug, PartialEq)]
+pub enum TemplateProperty {
+    Label(Vec<u8>),
+    Number(f32),
+}
+
+/// `GridTemplateBinding::getProperty`: the label, and the height and width ratios of the grid cells.
+pub fn grid_template_property(
+    name: &[u8],
+    label: &[u8],
+    width: f32,
+    height: f32,
+) -> Option<TemplateProperty> {
+    match name {
+        b"label" => Some(TemplateProperty::Label(label.to_vec())),
+        b"h" => Some(TemplateProperty::Number(if width != 0.0 {
+            height / width
+        } else {
+            1.0
+        })),
+        b"y" => Some(TemplateProperty::Number(if height != 0.0 {
+            width / height
+        } else {
+            1.0
+        })),
+        _ => None,
+    }
+}
+
+/// The kind of value that `updateProperty` computes, from a `ThemeElement::Property::PropertyType`:
+/// None for the positions, pairs and rects, which cannot depend on what is shown.
+pub fn property_kind(property_type: i32) -> Option<Kind> {
+    match property_type {
+        0 => Some(Kind::Text),    // String
+        1 => Some(Kind::Integer), // Int
+        2 => Some(Kind::Number),  // Float
+        3 => Some(Kind::Bool),    // Bool
+        _ => None,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -465,5 +571,71 @@ mod tests {
         assert_eq!(binder.text(b"{game:rating}"), Ok(b"0.500000".to_vec()));
         assert_eq!(binder.text(b"{system:name}"), Ok(b"snes".to_vec()));
         assert!(binder.text(b"oops").is_err());
+    }
+    #[test]
+    fn stored_property_conversions() {
+        let text = |value: &[u8]| StoredValue::Text(value.to_vec(), false);
+        assert!(text(b"12").to_boolean());
+        assert!(text(b"true").to_boolean());
+        assert!(text(b"Yes").to_boolean());
+        assert!(!text(b"").to_boolean());
+        assert!(!text(b"0").to_boolean());
+        assert!(StoredValue::Integer(-2).to_boolean());
+        assert!(!StoredValue::Integer(0).to_boolean());
+        assert!(StoredValue::Number(0.5).to_boolean());
+        assert!(!StoredValue::Number(0.0).to_boolean());
+        assert!(StoredValue::Bool(true).to_boolean());
+        assert!(!StoredValue::Null.to_boolean());
+        assert!(!StoredValue::Bindable.to_boolean());
+
+        assert_eq!(text(b" -12").to_integer(), -12);
+        assert_eq!(text(b" -12x").to_integer(), 0);
+        assert_eq!(StoredValue::Bool(true).to_integer(), 1);
+        assert_eq!(StoredValue::Number(-2.9).to_integer(), -2);
+        assert_eq!(StoredValue::Null.to_integer(), 0);
+
+        assert_eq!(text(b"1.75").to_float_integer(), 1);
+        assert_eq!(StoredValue::Number(-2.9).to_float_integer(), -2);
+        assert_eq!(StoredValue::Integer(42).to_float_integer(), 42);
+        assert_eq!(StoredValue::Bool(true).to_float_integer(), 1);
+
+        assert_eq!(text(b"x").to_text(), b"x");
+        assert_eq!(StoredValue::Integer(-3).to_text(), b"-3");
+        assert_eq!(StoredValue::Number(0.5).to_text(), b"0.500000");
+        assert_eq!(StoredValue::Number(f64::NAN).to_text(), b"nan");
+        assert_eq!(StoredValue::Bool(true).to_text(), b"true");
+        assert_eq!(StoredValue::Bool(false).to_text(), b"false");
+        assert_eq!(StoredValue::Null.to_text(), b"");
+        assert!(text(b"").is_string() && !StoredValue::Integer(1).is_string());
+    }
+
+    #[test]
+    fn template_ratios_and_kinds() {
+        assert_eq!(
+            grid_template_property(b"label", b"Tile", 10.0, 20.0),
+            Some(TemplateProperty::Label(b"Tile".to_vec()))
+        );
+        assert_eq!(
+            grid_template_property(b"h", b"", 10.0, 20.0),
+            Some(TemplateProperty::Number(2.0))
+        );
+        assert_eq!(
+            grid_template_property(b"y", b"", 10.0, 20.0),
+            Some(TemplateProperty::Number(0.5))
+        );
+        assert_eq!(
+            grid_template_property(b"h", b"", 0.0, 20.0),
+            Some(TemplateProperty::Number(1.0))
+        );
+        assert_eq!(
+            grid_template_property(b"y", b"", 10.0, 0.0),
+            Some(TemplateProperty::Number(1.0))
+        );
+        assert_eq!(grid_template_property(b"other", b"", 10.0, 20.0), None);
+        assert_eq!(property_kind(0), Some(Kind::Text));
+        assert_eq!(property_kind(1), Some(Kind::Integer));
+        assert_eq!(property_kind(2), Some(Kind::Number));
+        assert_eq!(property_kind(3), Some(Kind::Bool));
+        assert_eq!(property_kind(4), None);
     }
 }
