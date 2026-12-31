@@ -53,7 +53,7 @@ namespace Romm
 		for (int attempt = 0; attempt < 6 && !sCancel; attempt++)
 		{
 			res = client.get("/api/platforms", &sCancel);
-			if (res.ok() || res.unauthorized() || res.cancelled)
+			if (!es_romm_sync_can_retry(res.ok(), res.cancelled, res.unauthorized()))
 				break;
 
 			for (int w = 0; w < 10 && !sCancel; w++)
@@ -201,7 +201,7 @@ namespace Romm
 				for (int attempt = 0; attempt < 3 && !sCancel; attempt++)
 				{
 					page = client.get(query, &sCancel);
-					if (page.ok() || page.cancelled || page.unauthorized())
+					if (!es_romm_sync_can_retry(page.ok(), page.cancelled, page.unauthorized()))
 						break;
 
 					for (int w = 0; w < 10 && !sCancel; w++)
@@ -271,7 +271,7 @@ namespace Romm
 				long long total = Json::integer(doc.root(), "total", -1);
 				offset += count;
 
-				if (count == 0 || (total >= 0 ? offset >= total : count < pageSize))
+				if (es_romm_sync_page_finished(count, total, offset, pageSize))
 					return;
 			}
 		};

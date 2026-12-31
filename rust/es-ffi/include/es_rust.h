@@ -1975,6 +1975,33 @@ extern "C"
 	// policy: as RommSaves::ConflictPolicy. isHere: this device has a save in the slot. hasPlace: the emulator can have one
 	EsRommStep es_romm_sync_step(EsText action, EsText slot, uint8_t policy, bool isHere, bool hasPlace);
 
+	// What a synchronization compares and chooses
+	struct EsRommSyncSnapshotRecord
+	{
+		int32_t romId;
+		EsText system;
+		EsText fileName;
+		int32_t inPlaylist;
+		EsTexts mediaUrl;   // one for each Romm::Media
+		EsTexts mediaFiles;
+	};
+	struct EsRommSyncChanges
+	{
+		int32_t added;
+		int32_t removed;
+		bool mediaChanged;
+		bool changed;
+		uint8_t notify;   // 0 none, 1 library, 2 collections
+	};
+	bool es_romm_sync_media_changed(EsTexts urlsA, EsTexts filesA, EsTexts urlsB, EsTexts filesB);
+	void es_romm_sync_changes(const EsRommSyncSnapshotRecord* previous, size_t previousCount, const EsRommSyncSnapshotRecord* records, size_t recordsCount, bool collectionsChanged, EsRommSyncChanges* out);
+	void es_romm_sync_stale_media(const EsRommSyncSnapshotRecord* previous, size_t previousCount, const EsRommSyncSnapshotRecord* records, size_t recordsCount, EsTexts directories, bool (*isDirectory)(EsText path), void* out, void (*add)(void* out, EsText path));
+	void es_romm_sync_candidates(const EsRommSyncSnapshotRecord* records, size_t recordsCount, EsTexts hiddenSystems, EsTexts collectionsKeys, EsText snapshot, void* systemContext, void (*systemPath)(void* context, EsText system, void* out, EsAppend append), bool (*exists)(EsText path), void* out, void (*add)(void* out, int32_t romId, bool pinned));
+	void es_romm_sync_stale_snapshots(EsTexts files, EsTexts written, void* out, void (*add)(void* out, EsText path));
+	bool es_romm_sync_can_retry(bool ok, bool cancelled, bool unauthorized);
+	bool es_romm_sync_page_finished(int32_t count, int64_t total, int32_t offset, int32_t pageSize);
+	uint8_t es_romm_stored_media_failure(int32_t status, bool cancelled);
+
 	// The state of the last library synchronization (state.json)
 	void es_romm_sync_state_json(EsText server, EsText mapping, int64_t watermark, int32_t games, EsText lastSync, int32_t format, void* out, EsAppend append);
 

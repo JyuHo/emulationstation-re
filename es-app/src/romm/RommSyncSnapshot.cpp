@@ -8,11 +8,15 @@
 #include "romm/RommFirmwareList.h"
 #include "romm/RommPlaySessions.h"
 #include "romm/RommSync.h"
+#include "romm/RommSyncRunInternal.h"
 
 #include "LocaleES.h"
 #include "Log.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/JsonDocument.h"
+#include "es_rust.h"
+#include "utils/RustText.h"
+#include "utils/RustTexts.h"
 #include "utils/StringUtil.h"
 
 #include <algorithm>
@@ -43,7 +47,7 @@ namespace Romm
 		Utils::FileSystem::createDirectory(libraryDir);
 
 		bool writeOk = true;
-		std::set<std::string> written;
+		std::vector<std::string> written;
 		for (auto& system : bySystem)
 		{
 			if (!writeSnapshotFile(libraryDir + "/" + system.first + ".xml", system.first, system.second))
@@ -52,7 +56,7 @@ namespace Romm
 				break;
 			}
 
-			written.insert(system.first);
+			written.push_back(system.first);
 		}
 
 		if (!writeOk)
@@ -61,14 +65,17 @@ namespace Romm
 			return false;
 		}
 
+		std::vector<std::string> files;
 		for (const auto& file : Utils::FileSystem::getDirContent(libraryDir, false, false))
-		{
-			if (Utils::String::toLower(Utils::FileSystem::getExtension(file)) != ".xml")
-				continue;
-
-			if (written.find(Utils::FileSystem::getStem(file)) == written.cend())
-				Utils::FileSystem::removeFile(file);
-		}
+			files.push_back(file);
+		const std::vector<EsText> fileViews = Utils::RustText::views(files);
+		const std::vector<EsText> writtenViews = Utils::RustText::views(written);
+		std::vector<std::string> stale;
+		es_romm_sync_stale_snapshots({ fileViews.data(), fileViews.size() }, { writtenViews.data(), writtenViews.size() }, &stale,
+		    [](void* out, EsText path)
+		    { static_cast<std::vector<std::string>*>(out)->emplace_back(Utils::RustText::text(path)); });
+		for (const auto& file : stale)
+			Utils::FileSystem::removeFile(file);
 
 		return true;
 	}
@@ -191,32 +198,20 @@ namespace Romm
 		state.lastSync = localTimeString();
 		writeState(statePath, state);
 
-		int added = 0;
-		int removed = 0;
-		bool mediaChangedFlag = false;
+		std::vector<SyncRun::RecordBacking> previousBacking, recordBacking;
+		const std::vector<EsRommSyncSnapshotRecord> previousNative = SyncRun::nativeRecords(previous, previousBacking);
+		const std::vector<EsRommSyncSnapshotRecord> recordNative = SyncRun::nativeRecords(records, recordBacking);
+		EsRommSyncChanges changes{};
+		es_romm_sync_changes(previousNative.data(), previousNative.size(), recordNative.data(), recordNative.size(), collectionsChanged, &changes);
 
-		for (auto& r : records)
-		{
-			auto old = previous.find(r.first);
-			if (old == previous.cend())
-				added++;
-			else if (mediaChanged(old->second, r.second))
-				mediaChangedFlag = true;
-		}
-
-		for (auto& old : previous)
-			if (records.find(old.first) == records.cend())
-				removed++;
-
-		bool changed = added > 0 || removed > 0 || mediaChangedFlag || collectionsChanged;
-		if (changed)
+		if (changes.changed)
 			sPendingChanges = true;
 
-		if (changed && added + removed > 0)
+		if (changes.notify == 1)
 		{
-			notify(std::string(_("ROMM LIBRARY UPDATED")) + " (+" + std::to_string(added) + " / -" + std::to_string(removed) + ")");
+			notify(std::string(_("ROMM LIBRARY UPDATED")) + " (+" + std::to_string(changes.added) + " / -" + std::to_string(changes.removed) + ")");
 		}
-		else if (collectionsChanged)
+		else if (changes.notify == 2)
 		{
 			notify(_("ROMM COLLECTIONS UPDATED"));
 		}
@@ -225,7 +220,7 @@ namespace Romm
 		if (!sCancel)
 			RommPlaySessions::flush();
 
-		ctx.added = added;
-		ctx.removed = removed;
+		ctx.added = changes.added;
+		ctx.removed = changes.removed;
 	}
 }   // namespace Romm

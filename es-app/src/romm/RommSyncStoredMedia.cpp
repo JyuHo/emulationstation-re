@@ -48,13 +48,14 @@ namespace Romm
 			HttpResult res = mClient.get(query, &cancel, 0, true);
 			if (!res.ok())
 			{
+				const uint8_t failure = es_romm_stored_media_failure(res.status, res.cancelled);
 				// An older RomM has no such route: /api/roms/{id} rejects "media" (422), or 404/405
-				if (res.status == 404 || res.status == 405 || res.status == 422)
+				if (failure == 1)
 				{
 					if (mEndpoint.exchange(false))
 						LOG(LogInfo) << "RomM: server without /api/roms/media, media taken as recorded";
 				}
-				else if (!res.cancelled && ++mFailures >= 3 && mEndpoint.exchange(false))
+				else if (failure == 2 && ++mFailures >= 3 && mEndpoint.exchange(false))
 					LOG(LogWarning) << "RomM: /api/roms/media failing (" << errorDetail(res) << "), media taken as recorded for this sync";
 
 				return false;

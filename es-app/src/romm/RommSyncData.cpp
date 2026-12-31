@@ -5,6 +5,7 @@
 #include "romm/RommSync.h"
 
 #include "utils/RustText.h"
+#include "utils/RustTexts.h"
 
 #include <ctime>
 
@@ -46,11 +47,16 @@ namespace Romm
 	// copy has to be dropped before it is downloaded again.
 	bool mediaChanged(const CatalogRecord& a, const CatalogRecord& b)
 	{
+		std::vector<EsText> urlsA, filesA, urlsB, filesB;
 		for (size_t i = 0; i < (size_t)Media::Count; i++)
-			if (a.mediaUrl[i] != b.mediaUrl[i] || a.mediaFile[i] != b.mediaFile[i])
-				return true;
-
-		return false;
+		{
+			urlsA.push_back(view(a.mediaUrl[i]));
+			filesA.push_back(view(a.mediaFile[i]));
+			urlsB.push_back(view(b.mediaUrl[i]));
+			filesB.push_back(view(b.mediaFile[i]));
+		}
+		return es_romm_sync_media_changed({ urlsA.data(), urlsA.size() }, { filesA.data(), filesA.size() },
+		    { urlsB.data(), urlsB.size() }, { filesB.data(), filesB.size() });
 	}
 
 	// state.json, read by the next run to decide whether an incremental synchronization can start

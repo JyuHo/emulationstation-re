@@ -212,6 +212,7 @@ pub mod romm_saves;
 pub mod romm_sessions;
 pub mod romm_stored_media;
 pub mod romm_sync;
+pub mod romm_sync_run;
 pub mod romm_sync_state;
 pub mod romm_viewed;
 pub mod scraper;
