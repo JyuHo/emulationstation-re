@@ -1155,9 +1155,8 @@ mod tests {
         state.current_theme_music_directory = theme.clone();
         assert!(state.find_songs(&mut music, &user, &es, false, None));
         // the theme has a song, so it is chosen before the user and ES
-        let mut expected = theme.clone();
-        expected.push(std::path::MAIN_SEPARATOR as u8);
-        expected.extend(b"theme.ogg");
+        let mut expected = path::generic(&theme).into_owned();
+        expected.extend(b"/theme.ogg");
         assert_eq!(music.choose(|_| 0), Some(expected.as_slice()));
 
         state.current_theme_music_directory = folder
@@ -1168,9 +1167,8 @@ mod tests {
             .as_bytes()
             .to_vec();
         assert!(state.find_songs(&mut music, &user, &es, false, None));
-        let mut expected = user.clone();
-        expected.push(std::path::MAIN_SEPARATOR as u8);
-        expected.extend(b"user.ogg");
+        let mut expected = path::generic(&user).into_owned();
+        expected.extend(b"/user.ogg");
         assert_eq!(music.choose(|_| 0), Some(expected.as_slice()));
 
         let empty = folder.join("missing");
@@ -1194,11 +1192,8 @@ mod tests {
         let mut music = Music::default();
         assert!(state.find_songs(&mut music, &[], &path, true, None));
         assert_eq!(music.count(), 1);
-        let mut expected = path.clone();
-        expected.push(std::path::MAIN_SEPARATOR as u8);
-        expected.extend(b"snes");
-        expected.push(std::path::MAIN_SEPARATOR as u8);
-        expected.extend(b"a.ogg");
+        let mut expected = path::generic(&path).into_owned();
+        expected.extend(b"/snes/a.ogg");
         assert_eq!(music.choose(|_| 0), Some(expected.as_slice()));
         assert!(state.find_songs(&mut music, &[], &path, false, None));
         assert_eq!(music.count(), 2);
