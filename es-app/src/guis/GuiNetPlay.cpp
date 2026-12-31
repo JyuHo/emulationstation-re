@@ -112,7 +112,7 @@ void GuiNetPlay::onSizeChanged()
 	GuiComponent::onSizeChanged();
 
 	mBackground.fitTo(mSize, Vector3f::Zero(), Vector2f(-32, -32));
-	
+
 	mGrid.setSize(mSize);
 
 	const EsNetplayRows rows = es_netplay_page_rows(mSize.y(), Renderer::getScreenHeight(), mTitle->getFont()->getLetterHeight(), mSubtitle->getFont()->getLetterHeight(), mButtonGrid->getSize().y());
