@@ -1,6 +1,7 @@
 #include "FavoriteMusicManager.h"
 #include "Paths.h"
 #include "Settings.h"
+#include "es_rust_core_audio.h"
 #include "es_rust_small_lists.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/RustText.h"
@@ -25,10 +26,9 @@ std::string FavoriteMusicManager::getFavoriteMusicFilePath()
 
 std::string FavoriteMusicManager::getFavoriteMusicPath()
 {
-	if (!Paths::getUserMusicPath().empty())
-		return Paths::getUserMusicPath();
-
-	return Paths::getMusicPath();
+	std::string path;
+	es_audio_favorite_folder(view(Paths::getUserMusicPath()), view(Paths::getMusicPath()), &path, Utils::RustText::append);
+	return path;
 }
 
 std::vector<std::pair<std::string, std::string>> FavoriteMusicManager::loadFavoriteSongs(const std::string& favoritesFile)

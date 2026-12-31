@@ -1,56 +1,47 @@
 #include "AudioManager.h"
 
 #include "Log.h"
-#include "Sound.h"
-#include <SDL3/SDL.h>
-#include "utils/StringUtil.h"
 #include "Settings.h"
+#include "es_rust_core_audio.h"
+#include "utils/RustText.h"
+
+using Utils::RustText::append;
+using Utils::RustText::view;
 
 void AudioManager::playMusic(const std::string& path)
 {
-	if (!mInitialized)
-		return;
-
-	// free the previous music
-	stopMusic(false);
-
-	if (!Settings::BackgroundMusic())
+	const EsPlayMusicPlan plan = es_audio_play_music_plan(mState, Settings::BackgroundMusic());
+	if (plan.stop)
+		Audio::Mixer::getInstance().stopMusic();
+	if (!plan.play)
 		return;
 
 	// load a new music
 	if (!Audio::Mixer::getInstance().playMusic(path, 1000))
 		return;
 
-	mCurrentMusic = true;
-	mCurrentMusicPath = path;
+	es_audio_music_started(mState, view(path));
 }
 
-void AudioManager::musicEnd_callback()
+void AudioManager::replayThemeMusic()
 {
-	if (!AudioManager::getInstance()->mPlayingSystemThemeSong.empty())
-	{
-		AudioManager::getInstance()->playMusic(AudioManager::getInstance()->mPlayingSystemThemeSong);
-		return;
-	}
-
-	AudioManager::getInstance()->playRandomMusic(false);
+	std::string song;
+	es_audio_playing_theme_song(mState, &song, append);
+	playMusic(song);
 }
 
 void AudioManager::stopMusic(bool fadeOut)
 {
-	if (!mCurrentMusic)
-		return;
-
-	if (fadeOut)
-		Audio::Mixer::getInstance().fadeOutMusic(500);   // Fade-out is nicer !
-	else
-		Audio::Mixer::getInstance().stopMusic();
-
-	mCurrentMusicPath = "";
-	mCurrentMusic = false;
+	const EsStopMusicPlan plan = es_audio_stop_music(mState, fadeOut);
+	if (plan.action == 1)
+		Audio::Mixer::getInstance().stopMusic();   // Fade-out is nicer !
+	else if (plan.action == 2)
+		Audio::Mixer::getInstance().fadeOutMusic(plan.fadeMs);
 }
 
 std::string AudioManager::getCurrentSongPath() const
 {
-	return mCurrentMusicPath;
+	std::string path;
+	es_audio_current_music_path(mState, &path, append);
+	return path;
 }

@@ -2,6 +2,7 @@
 #include "audio/AudioDecoder.h"
 
 #include "Log.h"
+#include "es_rust_core_audio.h"
 #include "es_rust_sound.h"
 
 #include <SDL3/SDL.h>
@@ -19,10 +20,26 @@ namespace Audio
 	// their decoder returns no more frames.
 	static constexpr int MIXER_RATE = 48000;
 	static constexpr int MIXER_CHANNELS = 2;
-	static constexpr int MAX_VOICES = 16;
+	static constexpr int MAX_VOICES = 16;   // as MAX_VOICES in core_audio.rs
 	static constexpr int CHUNK_FRAMES = 1024;
 
 	static const SDL_AudioSpec OUTPUT_SPEC = { SDL_AUDIO_F32, MIXER_CHANNELS, MIXER_RATE };
+
+	// Keeps the samples whose place is set in the mask, in their order.
+	static void keepSamples(std::vector<SamplePtr>& samples, uint32_t kept)
+	{
+		size_t count = 0;
+		for (size_t i = 0; i < samples.size(); ++i)
+		{
+			if ((kept & (1u << i)) != 0)
+			{
+				if (count != i)
+					samples[count] = std::move(samples[i]);
+				++count;
+			}
+		}
+		samples.resize(count);
+	}
 
 	//////////////////////////////////////////////////////////////////////////
 	// Mixer
@@ -33,9 +50,15 @@ namespace Audio
 		return instance;
 	}
 
+	Mixer::Mixer()
+	    : mVoices(es_audio_voices_new())
+	{
+	}
+
 	Mixer::~Mixer()
 	{
 		close();
+		es_audio_voices_free(mVoices);
 	}
 
 	bool Mixer::open()
@@ -64,7 +87,8 @@ namespace Audio
 		mStream = nullptr;
 
 		std::lock_guard<std::mutex> lock(mLock);
-		mVoices.clear();
+		es_audio_voices_clear(mVoices);
+		mSamples.clear();
 		if (mMusic && mMusic->converter)
 			SDL_DestroyAudioStream(mMusic->converter);
 		mMusic.reset();
@@ -108,32 +132,26 @@ namespace Audio
 
 		std::lock_guard<std::mutex> lock(mLock);
 
-		if (mVoices.size() >= MAX_VOICES)
-			mVoices.erase(mVoices.begin());   // drop the oldest voice
+		const EsVoiceAdded added = es_audio_voice_add(mVoices);
+		if (added.droppedOldest && !mSamples.empty())
+			mSamples.erase(mSamples.begin());   // drop the oldest voice
 
-		Voice voice;
-		voice.sample = sample;
-		voice.id = mNextVoiceId++;
-		if (mNextVoiceId <= 0)
-			mNextVoiceId = 1;
-
-		mVoices.push_back(voice);
-		return voice.id;
+		mSamples.push_back(sample);
+		return added.id;
 	}
 
 	bool Mixer::isVoicePlaying(int voice)
 	{
 		std::lock_guard<std::mutex> lock(mLock);
-		return std::any_of(mVoices.cbegin(), mVoices.cend(), [voice](const Voice& v)
-		    { return v.id == voice; });
+		return es_audio_voice_is_playing(mVoices, voice);
 	}
 
 	void Mixer::stopVoice(int voice)
 	{
 		std::lock_guard<std::mutex> lock(mLock);
-		mVoices.erase(std::remove_if(mVoices.begin(), mVoices.end(), [voice](const Voice& v)
-		                  { return v.id == voice; }),
-		    mVoices.end());
+		const uint32_t removed = es_audio_voice_stop(mVoices, voice);
+		if (removed != 0)
+			keepSamples(mSamples, ~removed);
 	}
 
 	bool Mixer::playMusic(const std::string& path, int fadeInMs)
@@ -246,15 +264,16 @@ namespace Audio
 		if (mMusic)
 			mixMusic(out, frames);
 
-		for (auto it = mVoices.begin(); it != mVoices.end();)
+		const size_t count = mSamples.size();
+		EsSamples sounds[MAX_VOICES];
+		for (size_t i = 0; i < count; ++i)
 		{
-			const auto& pcm = it->sample->frames;
-			it->position = es_sound_add(out, samples, { pcm.data(), pcm.size() }, it->position);
-			if (it->position >= pcm.size())
-				it = mVoices.erase(it);
-			else
-				++it;
+			const auto& pcm = mSamples[i]->frames;
+			sounds[i] = { pcm.data(), pcm.size() };
 		}
+
+		const uint32_t kept = es_audio_voices_mix(mVoices, out, samples, { sounds, count });
+		keepSamples(mSamples, kept);
 
 		es_sound_limit(out, samples);
 	}
@@ -289,14 +308,16 @@ namespace Audio
 		const size_t samples = (size_t)gotFrames * MIXER_CHANNELS;
 		const bool fadedOut = !es_sound_add_music(out, samples, { musicBuffer, samples }, mMusicVolume, &music.fade);
 
-		const bool ended = music.decoderDone && gotFrames < frames && SDL_GetAudioStreamAvailable(music.converter) <= 0;
+		const EsMusicMixEnd outcome = es_audio_music_mix_end(
+		    fadedOut, music.decoderDone, gotFrames, frames, SDL_GetAudioStreamAvailable(music.converter));
 
-		if (fadedOut || ended)
+		if (outcome.destroy)
 		{
-			SDL_DestroyAudioStream(music.converter);
+			if (music.converter)
+				SDL_DestroyAudioStream(music.converter);
 			mMusic.reset();
 
-			if (ended && !fadedOut)
+			if (outcome.finished)
 				mMusicFinished = true;
 		}
 

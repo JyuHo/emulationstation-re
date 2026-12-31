@@ -361,3 +361,5 @@ pub mod core_log;
 pub mod core_renderers;
 pub mod core_resources;
 pub mod core_watchers;
+
+pub mod core_audio;

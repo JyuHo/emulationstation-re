@@ -1,7 +1,7 @@
 #include "audio/AudioDecoder.h"
 
-#include "utils/StringUtil.h"
-#include "utils/FileSystemUtil.h"
+#include "es_rust_core_audio.h"
+#include "utils/RustText.h"
 
 #include <algorithm>
 #include <memory>
@@ -143,29 +143,33 @@ namespace Audio
 
 	std::unique_ptr<Decoder> Decoder::open(const std::string& path)
 	{
-		const std::string ext = Utils::String::toLower(Utils::FileSystem::getExtension(path));
+		uint8_t kinds[5];
+		const size_t count = es_audio_decoder_order(Utils::RustText::view(path), kinds, 5);
+		for (size_t i = 0; i < count; ++i)
+		{
+			std::unique_ptr<Decoder> decoder;
+			switch (kinds[i])
+			{
+			case ES_AUDIO_DECODER_WAV:
+				decoder = tryOpen<WavDecoder>(path);
+				break;
+			case ES_AUDIO_DECODER_VORBIS:
+				decoder = tryOpen<VorbisDecoder>(path);
+				break;
+			case ES_AUDIO_DECODER_FLAC:
+				decoder = tryOpen<FlacDecoder>(path);
+				break;
+			case ES_AUDIO_DECODER_MP3:
+				decoder = tryOpen<Mp3Decoder>(path);
+				break;
+			default:
+				break;
+			}
+			if (decoder)
+				return decoder;
+		}
 
-		std::unique_ptr<Decoder> decoder;
-		if (ext == ".mp3")
-			decoder = tryOpen<Mp3Decoder>(path);
-		else if (ext == ".ogg" || ext == ".oga")
-			decoder = tryOpen<VorbisDecoder>(path);
-		else if (ext == ".flac")
-			decoder = tryOpen<FlacDecoder>(path);
-		else if (ext == ".wav")
-			decoder = tryOpen<WavDecoder>(path);
-
-		// Wrong or missing extension : probe every format
-		if (!decoder)
-			decoder = tryOpen<WavDecoder>(path);
-		if (!decoder)
-			decoder = tryOpen<VorbisDecoder>(path);
-		if (!decoder)
-			decoder = tryOpen<FlacDecoder>(path);
-		if (!decoder)
-			decoder = tryOpen<Mp3Decoder>(path);
-
-		return decoder;
+		return nullptr;
 	}
 
 }   // namespace Audio

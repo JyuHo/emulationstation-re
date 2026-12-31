@@ -12,6 +12,8 @@
 #include <string>
 #include <vector>
 
+struct EsVoices;
+
 namespace Audio
 {
 	class Decoder;
@@ -56,34 +58,27 @@ namespace Audio
 		bool takeMusicFinished() { return mMusicFinished.exchange(false); }
 
 	private:
-		Mixer() = default;
-		~Mixer();
-		Mixer(const Mixer&) = delete;
-		Mixer& operator=(const Mixer&) = delete;
+	  Mixer();
+	  ~Mixer();
+	  Mixer(const Mixer&) = delete;
+	  Mixer& operator=(const Mixer&) = delete;
 
-		static void SDLCALL audioCallback(void* userdata, SDL_AudioStream* stream, int additionalAmount, int totalAmount);
-		void mix(float* out, int frames);
-		int  mixMusic(float* out, int frames);
+	  static void SDLCALL audioCallback(void* userdata, SDL_AudioStream* stream, int additionalAmount, int totalAmount);
+	  void mix(float* out, int frames);
+	  int mixMusic(float* out, int frames);
 
-		struct Voice
-		{
-			SamplePtr sample;
-			size_t    position = 0; // in floats
-			int       id = 0;
-		};
-
-		struct Music
-		{
-			std::unique_ptr<Decoder> decoder;
-			SDL_AudioStream*         converter = nullptr;
-			bool                     decoderDone = false;
-			EsFade fade = {};
-		};
+	  struct Music
+	  {
+		  std::unique_ptr<Decoder> decoder;
+		  SDL_AudioStream* converter = nullptr;
+		  bool decoderDone = false;
+		  EsFade fade = {};
+	  };
 
 		SDL_AudioStream*   mStream = nullptr;
 		std::mutex         mLock;
-		std::vector<Voice> mVoices;
-		int                mNextVoiceId = 1;
+		EsVoices* mVoices = nullptr;
+		std::vector<SamplePtr> mSamples;
 		std::unique_ptr<Music> mMusic;
 		float              mMusicVolume = 1.0f;
 		std::atomic<bool>  mMusicFinished { false };

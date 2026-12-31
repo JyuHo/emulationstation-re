@@ -4,9 +4,12 @@
 #include "Log.h"
 #include "Settings.h"
 #include "ThemeData.h"
+#include "es_rust_core_audio.h"
 #include "resources/ResourceManager.h"
+#include "utils/FileSystemUtil.h"
+#include "utils/RustText.h"
 
-std::map< std::string, std::shared_ptr<Sound> > Sound::sMap;
+std::map<std::string, std::shared_ptr<Sound>> Sound::sMap;
 
 std::shared_ptr<Sound> Sound::get(const std::string& path)
 {
@@ -41,7 +44,8 @@ std::shared_ptr<Sound> Sound::getFromTheme(const std::shared_ptr<ThemeData>& the
 	return get(elem->get<std::string>("path"));
 }
 
-Sound::Sound(const std::string & path) : mSampleData(nullptr), mPlayingChannel(-1)
+Sound::Sound(const std::string& path)
+    : mState(es_audio_sound_new()), mSampleData(nullptr)
 {
 	loadFile(path);
 }
@@ -49,11 +53,12 @@ Sound::Sound(const std::string & path) : mSampleData(nullptr), mPlayingChannel(-
 Sound::~Sound()
 {
 	deinit();
+	es_audio_sound_free(mState);
 }
 
-void Sound::loadFile(const std::string & path)
+void Sound::loadFile(const std::string& path)
 {
-	mPath = path;
+	es_audio_sound_set_path(mState, Utils::RustText::view(path));
 	init();
 }
 
@@ -61,20 +66,20 @@ void Sound::init()
 {
 	deinit();
 
-	if (!AudioManager::isInitialized())
-		return;
-
-	if (mPath.empty() || !Utils::FileSystem::exists(mPath))
-		return;
-
-	if (!Settings::getInstance()->getBool("EnableSounds"))
+	std::string path;
+	es_audio_sound_path(mState, &path, Utils::RustText::append);
+	const bool enableSounds = Settings::getInstance()->getBool("EnableSounds");
+	const bool shouldLoad = es_audio_sound_should_load(mState, AudioManager::isInitialized(), enableSounds, nullptr,
+	    [](void*, EsText file)
+	    { return Utils::FileSystem::exists(Utils::RustText::text(file)); });
+	if (!shouldLoad)
 		return;
 
 	// decode the whole file to the mixer format
-	mSampleData = Audio::Mixer::loadSample(mPath);
+	mSampleData = Audio::Mixer::loadSample(path);
 	if (mSampleData == nullptr)
 	{
-		LOG(LogError) << "Error loading sound \"" << mPath << "\"";
+		LOG(LogError) << "Error loading sound \"" << path << "\"";
 		return;
 	}
 }
@@ -85,30 +90,29 @@ void Sound::deinit()
 		return;
 
 	stop();
-	mSampleData = nullptr;	
+	mSampleData = nullptr;
 }
 
 void Sound::play()
 {
-	if (mSampleData == nullptr)
+	if (!es_audio_sound_can_play(mState, mSampleData != nullptr, Settings::getInstance()->getBool("EnableSounds")))
 		return;
 
-	if (!Settings::getInstance()->getBool("EnableSounds"))
-		return;
-
-	mPlayingChannel = Audio::Mixer::getInstance().playSample(mSampleData);
+	es_audio_sound_set_channel(mState, Audio::Mixer::getInstance().playSample(mSampleData));
 }
 
 bool Sound::isPlaying() const
-{	
-	return mPlayingChannel >= 0 && Audio::Mixer::getInstance().isVoicePlaying(mPlayingChannel);
+{
+	return es_audio_sound_is_playing(mState, nullptr,
+	    [](void*, int32_t channel)
+	    { return Audio::Mixer::getInstance().isVoicePlaying(channel); });
 }
 
 void Sound::stop()
 {
-	if (mPlayingChannel < 0)
+	const int32_t channel = es_audio_sound_take_channel(mState);
+	if (channel < 0)
 		return;
 
-	Audio::Mixer::getInstance().stopVoice(mPlayingChannel);
-	mPlayingChannel = -1;
+	Audio::Mixer::getInstance().stopVoice(channel);
 }

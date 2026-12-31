@@ -11,33 +11,25 @@
 #include <math.h>
 
 class Sound;
+struct EsAudioState;
 struct EsMusic;
 class ThemeData;
 
 class AudioManager
-{	
-private:
+{
+  private:
 	AudioManager();
 
 	static std::vector<std::shared_ptr<Sound>> sSoundVector;
 	static AudioManager* sInstance;
 
-	bool mCurrentMusic;   // a song is loaded in the mixer
 	void playMusic(const std::string& path);
-	static void musicEnd_callback();	
+	void replayThemeMusic();
 
-	std::string mSystemName;			// Per system music folder
-	std::string mCurrentSong;			// Song name displayed in pop-ups
-	std::string mCurrentThemeMusicDirectory;
-	std::string mCurrentMusicPath;   //  Stores the full path of the currently playing song
-
-	bool		mInitialized;
-	std::string	mPlayingSystemThemeSong;
-
-public:
+  public:
 	static AudioManager* getInstance();
 	static bool isInitialized();
-	
+
 	void init();
 	void deinit();
 
@@ -48,42 +40,35 @@ public:
 	void stop();
 
 	void playRandomMusic(bool continueIfPlaying = true);
-	void stopMusic(bool fadeOut=true);
-	
-	inline const std::string getSongName() const { return mCurrentSong; }
+	void stopMusic(bool fadeOut = true);
 
-	bool songNameChanged() { return mSongNameChanged; }
-	void resetSongNameChangedFlag() { mSongNameChanged = false; }
-	
-	inline bool isSongPlaying() { return mCurrentMusic; }
+	std::string getSongName() const;
+
+	bool songNameChanged() const;
+	void resetSongNameChangedFlag();
+
+	bool isSongPlaying() const;
 
 	void changePlaylist(const std::shared_ptr<ThemeData>& theme, bool force = false);
 
 	virtual ~AudioManager();
-
-	float mMusicVolume;
-	int mVideoPlaying;
 
 	static void setVideoPlaying(bool state);
 	static void update(int deltaTime);
 
 	static int getMaxMusicVolume();
 
-	//  New function to get the full path of the currently playing song
-
 private:
-	void playSong(const std::string& song);
-	void setSongName(const std::string& song);
-	bool findSongs();
-	bool playFavorite(bool continueIfPlaying);
-	void songStarted(const std::string& song, size_t count);
+  void songStarted(const std::string& song, size_t count);
+  bool findSongs();
+  bool playFavorite(bool continueIfPlaying);
 
-	bool mSongNameChanged;
+  EsAudioState* mState;
 
-	struct FreeMusic
-	{
-		void operator()(EsMusic* music) const;
-	};
+  struct FreeMusic
+  {
+	  void operator()(EsMusic* music) const;
+  };
 	std::unique_ptr<EsMusic, FreeMusic> mSongs;   // to choose from, and the last ones played
 };
 
