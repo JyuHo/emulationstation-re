@@ -7,6 +7,7 @@
 mod calls;
 mod compute;
 mod condition;
+pub mod methods;
 
 use crate::text::{find, replace, until_zero};
 use std::borrow::Cow;

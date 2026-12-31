@@ -1374,6 +1374,7 @@ if(ES_TESTS)
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/HtmlColor.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/MathExpr.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/MathExprMethods.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/MathExprServices.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/TimeUtil.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/TimeUtilDateTime.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/ZipFile.cpp
