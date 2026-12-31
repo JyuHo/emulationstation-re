@@ -2360,6 +2360,16 @@ extern "C"
 	uint8_t es_random_playlist_type(EsText name);   // as SystemRandomPlaylist::PlaylistType
 	void es_random_playlist_key(EsText system, uint8_t kind, void* out, EsAppend append);
 	int32_t es_random_playlist_next(EsTexts paths, size_t start, void* context, bool (*exists)(void* context, EsText path));   // -1 if none exists
+
+	// Where the files of a system are (SystemDataTheme)
+	EsText es_system_config_path(EsText custom, bool customExists, EsText found, EsText fallback);
+	void es_system_gamelist_path(EsText root, EsText name, EsText data, bool rootExists, bool localExists, void* out, EsAppend append);
+	void es_system_theme_path(EsText rootTheme, bool rootExists, EsText localTheme, bool localExists, void* out, EsAppend append);
+
+	// Paths and settings of the emulator of a game (FileDataEmulator)
+	void es_game_key_mapping_path(EsText path, bool isDirectory, void* out, EsAppend append);
+	void es_game_p2k_path(EsText path, bool isDirectory, void* out, EsAppend append);
+	EsText es_game_current_setting(EsText game, EsText system, EsText global);
 }
 
 #endif   // ES_RUST_H
