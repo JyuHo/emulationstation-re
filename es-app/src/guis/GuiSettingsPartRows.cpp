@@ -31,13 +31,15 @@ void GuiSettings::addSwitchRow(const EsSettingsRow& row, const SettingsPartLinks
 
 	const bool wasOn = isText ? value.text() == on : value.isOn();
 
-	// A text that is neither of the two is kept if the switch does not move
+	// A text that is neither of the two is kept if the switch does not move.
+	// A value that did not move is not written: writing the default of a setting that is not in the
+	// file yet reports a change and would run the reload marks of the page.
 	auto component = std::make_shared<SwitchComponent>(mWindow, wasOn);
 	const auto save = [component = component.get(), value, isText, on, off, wasOn]
 	{
 		const bool isOn = component->getState();
 		if (!isText)
-			return value.turn(isOn);
+			return isOn != value.isOn() && value.turn(isOn);
 		EsText written;
 		if (!es_text_switch_write(wasOn, isOn, Utils::RustText::view(on), Utils::RustText::view(off), &written))
 			return false;
@@ -54,7 +56,7 @@ void GuiSettings::addSliderRow(const EsSettingsRow& row, const SettingsPartLinks
 	auto component = std::make_shared<SliderComponent>(mWindow, row.range[0], row.range[1], row.range[2], Utils::RustText::text(row.unit));
 	component->setValue(value.number());
 	const auto save = [component = component.get(), value]
-	{ return value.setNumber(component->getValue()); };
+	{ return component->getValue() != value.number() && value.setNumber(component->getValue()); };
 	addValueRow(row, links, component, save);
 	if (row.isLive)
 		component->setOnValueChanged([moved = onMoved(row, links, save)](const float&)

@@ -295,6 +295,8 @@ pub unsafe extern "C" fn es_feature_layout(
     // SAFETY: guaranteed by the caller
     let default_group = unsafe { default_group.get() };
     for row in feature_rows::layout(&infos, default_group, default_only_if_not_first) {
+        // The submenu items must outlive the call to `add`.
+        let items_storage: Vec<usize>;
         let built = match row {
             feature_rows::LayoutRow::Group { title, is_default } => LayoutRow {
                 kind: LayoutKind::Group,
@@ -314,17 +316,65 @@ pub unsafe extern "C" fn es_feature_layout(
                 items: std::ptr::null(),
                 item_count: 0,
             },
-            feature_rows::LayoutRow::Submenu { submenu, items } => LayoutRow {
-                kind: LayoutKind::Submenu,
-                has_title: true,
-                is_default: false,
-                title: submenu.into(),
-                index: 0,
-                items: items.as_ptr(),
-                item_count: items.len(),
-            },
+            feature_rows::LayoutRow::Submenu { submenu, items } => {
+                items_storage = items;
+                LayoutRow {
+                    kind: LayoutKind::Submenu,
+                    has_title: true,
+                    is_default: false,
+                    title: submenu.into(),
+                    index: 0,
+                    items: items_storage.as_ptr(),
+                    item_count: items_storage.len(),
+                }
+            }
         };
         // SAFETY: guaranteed by the caller
         unsafe { add(context, &built) };
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::text::Text;
+    use std::ffi::c_void;
+
+    unsafe extern "C" fn collect_submenu_items(context: *mut c_void, row: &LayoutRow) {
+        if let LayoutKind::Submenu = row.kind {
+            // SAFETY: the caller gives a `Vec<usize>` and valid items for the callback
+            let out = unsafe { &mut *context.cast::<Vec<usize>>() };
+            // SAFETY: the FFI contract keeps the items valid during the callback
+            let items = unsafe { std::slice::from_raw_parts(row.items, row.item_count) };
+            out.extend_from_slice(items);
+        }
+    }
+
+    #[test]
+    fn submenu_items_stay_valid_during_the_callback() {
+        let feature =
+            |group: &'static [u8], submenu: &'static [u8], preset: &'static [u8]| FeatureInfo {
+                group: Text::from(group),
+                submenu: Text::from(submenu),
+                preset: Text::from(preset),
+            };
+        let features = [
+            feature(b"group", b"sub", b"preset1"),
+            feature(b"group", b"sub", b"preset2"),
+            feature(b"group", b"", b"preset3"),
+        ];
+        let mut items: Vec<usize> = Vec::new();
+        // SAFETY: valid pointers and a context accepted by `collect_submenu_items`
+        unsafe {
+            es_feature_layout(
+                features.as_ptr(),
+                features.len(),
+                Text::from(b"default".as_slice()),
+                true,
+                (&raw mut items).cast(),
+                collect_submenu_items,
+            );
+        }
+        assert_eq!(items, [0, 1]);
     }
 }
