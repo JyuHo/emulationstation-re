@@ -43,6 +43,40 @@
 #include "Gamelist.h"
 #include "utils/RustText.h"
 #include "es_rust.h"
+#include "es_rust_ui_views.h"
+
+namespace
+{
+	struct ViewFilesContext
+	{
+		FolderData* folder;
+		std::vector<FileData*> files;
+		bool loaded = false;
+	};
+
+	size_t viewFileCount(void* context) noexcept
+	{
+		auto* seen = static_cast<ViewFilesContext*>(context);
+		if (!seen->loaded)
+		{
+			seen->files = seen->folder->getFilesRecursive(GAME | FOLDER);
+			seen->loaded = true;
+		}
+		return seen->files.size();
+	}
+
+	bool viewFileHasVideo(void* context, size_t index) noexcept
+	{
+		const auto& files = static_cast<ViewFilesContext*>(context)->files;
+		return index < files.size() && !files[index]->getVideoPath().empty();
+	}
+
+	bool viewFileHasThumbnail(void* context, size_t index) noexcept
+	{
+		const auto& files = static_cast<ViewFilesContext*>(context)->files;
+		return index < files.size() && !files[index]->getThumbnailPath().empty();
+	}
+}   // namespace
 
 // The view that the settings and the theme ask for. The text of its name is one of those of wanted
 static EsGameViewChoice chooseGameView(ThemeData* theme, const EsGameViewWanted& wanted)
@@ -64,20 +98,9 @@ static EsGameViewChoice chooseGameView(ThemeData* theme, const EsGameViewWanted&
 // Without a choice, a system whose games have videos or thumbnails gets a view that shows them
 ViewController::GameListViewType ViewController::findGameListViewType(SystemData* system, bool looksForVideos, bool looksForThumbnails, GameListViewType otherwise)
 {
-	if (!looksForVideos && !looksForThumbnails)
-		return otherwise;
-
-	bool hasThumbnail = false;
-	for (auto file : system->getRootFolder()->getFilesRecursive(GAME | FOLDER))
-	{
-		if (looksForVideos && !file->getVideoPath().empty())
-			return VIDEO;
-
-		hasThumbnail = hasThumbnail || !file->getThumbnailPath().empty();
-		if (hasThumbnail && !looksForVideos)
-			break;
-	}
-	return hasThumbnail ? DETAILED : otherwise;
+	ViewFilesContext context = { system->getRootFolder(), {}, false };
+	const EsViewFiles files = { &context, viewFileCount, viewFileHasVideo, viewFileHasThumbnail };
+	return static_cast<GameListViewType>(es_game_view_find_kind(looksForVideos, looksForThumbnails, static_cast<uint8_t>(otherwise), &files));
 }
 
 std::shared_ptr<IGameListView> ViewController::getGameListView(SystemData* system, bool loadIfnull, const std::function<void()>& createAsPopupAndSetExitFunction)

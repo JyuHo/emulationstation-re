@@ -7,51 +7,48 @@
 #include "guis/GuiGameAchievements.h"
 #include "guis/GuiImageViewer.h"
 #include "guis/GuiVideoViewer.h"
-#include "utils/FileSystemUtil.h"
-#include "utils/StringUtil.h"
+#include "utils/RustText.h"
+#include "es_rust_ui_views.h"
 
 namespace
 {
-	bool isPdf(const std::string& path)
-	{
-		return Utils::String::toLower(Utils::FileSystem::getExtension(path)) == ".pdf";
-	}
-
-	void showFile(Window* window, EsGameListAction action, const std::string& path)
+	void showFile(Window* window, EsGameListMediaTarget target, const std::string& path)
 	{
 		if (path.empty())
 			return;
 
-		if (action == EsGameListAction::Video)
+		if (target == EsGameListMediaTarget::Video)
 			GuiVideoViewer::playVideo(window, path);
-		else if (action == EsGameListAction::Manual)
+		else if (target == EsGameListMediaTarget::Manual)
 			GuiImageViewer::showPdf(window, path);
 		else
-			GuiImageViewer::showImage(window, path, !isPdf(path));
+			GuiImageViewer::showImage(window, path, !es_game_list_is_pdf(Utils::RustText::view(path)));
 	}
 }   // namespace
 
 void GameMedia::show(Window* window, FileData* game, EsGameListAction action)
 {
-	using enum EsGameListAction;
 	if (game == nullptr)
 		return;
 
-	if (action == Medias)
+	const EsGameListMediaTarget target = es_game_list_media_target(action);
+	if (target == EsGameListMediaTarget::AllMedias)
 	{
 		auto images = game->getSourceFileData()->getFileMedias();
 		if (!images.empty())
 			GuiImageViewer::showImages(window, images);
 	}
-	else if (action == Achievements)
+	else if (target == EsGameListMediaTarget::Achievements)
 	{
-		const int id = Utils::String::toInteger(game->getMetadata(MetaDataId::CheevosId));
+		const int id = es_game_list_cheevo_id(Utils::RustText::view(game->getMetadata(MetaDataId::CheevosId)));
 		if (id != 0)
 			GuiGameAchievements::show(window, id);
 	}
-	else
+	else if (target != EsGameListMediaTarget::None)
 	{
-		const MetaDataId media = action == Video ? MetaDataId::Video : (action == Manual ? MetaDataId::Manual : MetaDataId::Map);
-		showFile(window, action, game->getMetadata(media));
+		const MetaDataId media = target == EsGameListMediaTarget::Video ? MetaDataId::Video
+		    : target == EsGameListMediaTarget::Manual                   ? MetaDataId::Manual
+		                                                                : MetaDataId::Map;
+		showFile(window, target, game->getMetadata(media));
 	}
 }

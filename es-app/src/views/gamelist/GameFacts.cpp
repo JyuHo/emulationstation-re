@@ -8,6 +8,7 @@
 #include "SystemConf.h"
 #include "SystemData.h"
 #include "utils/FileSystemUtil.h"
+#include "views/gamelist/GameFactsHost.h"
 
 namespace
 {
@@ -19,20 +20,17 @@ namespace
 	// With the preloaded medias, those that do not exist are already forgotten
 	bool hasFile(FileData* game, MetaDataId id)
 	{
-		const std::string path = game->getMetadata(id);
-		return Settings::getInstance()->getBool("PreloadMedias") ? !path.empty() : Utils::FileSystem::exists(path);
+		return GameFactsHost::hasMedia(game, id);
 	}
 
 	EsGameAnswer saveStates(FileData* game)
 	{
-		if (!SaveStateRepository::isEnabled(game))
-			return EsGameAnswer::None;
-		return answer(game->getSourceFileData()->getSystem()->getSaveStateRepository()->hasSaveStates(game));
+		return GameFactsHost::saveStatesAnswer(game);
 	}
 
 	bool hasSeveralSystems(FileData* game)
 	{
-		return game->getSystem()->isCollection() || !game->getSystem()->isGameSystem();
+		return es_game_has_several_systems(game->getSystem()->isCollection(), game->getSystem()->isGameSystem());
 	}
 
 	EsGameAnswer achievements(FileData* game)

@@ -35,14 +35,11 @@
 #include "guis/GuiNetPlay.h"
 #include "Gamelist.h"
 #include "resources/ResourceManager.h"
+#include "es_rust_ui_views.h"
 
 void ViewController::changeVolume(int increment)
 {
-	int newVal = VolumeControl::getInstance()->getVolume() + increment;
-	if (newVal > 100)
-		newVal = 100;
-	if (newVal < 0)
-		newVal = 0;
+	const int newVal = es_view_volume_step(VolumeControl::getInstance()->getVolume(), increment);
 
 	VolumeControl::getInstance()->setVolume(newVal);
 	SystemConf::getInstance()->set("audio.volume", std::to_string(VolumeControl::getInstance()->getVolume()));

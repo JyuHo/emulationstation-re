@@ -11,6 +11,7 @@
 #include "MultiStateInput.h"
 #include "watchers/WatchersManager.h"
 #include "es_rust_game_list.h"
+#include "es_rust_ui_views.h"
 
 #include <atomic>
 
@@ -81,6 +82,7 @@ protected:
 
 	virtual std::string getQuickSystemSelectRightButton() = 0;
 	virtual std::string getQuickSystemSelectLeftButton() = 0;
+	static std::string quickSystemSelectButton(EsQuickButton button);
 	virtual void populateList(const std::vector<FileData*>& files) = 0;
 	
 	bool cursorHasSaveStatesEnabled();

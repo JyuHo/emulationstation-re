@@ -32,6 +32,7 @@
 #include "BindingManager.h"
 #include "guis/GuiRetroAchievements.h"
 #include "components/CarouselComponent.h"
+#include "es_rust_ui_views.h"
 
 bool SystemView::input(InputConfig* config, Input input)
 {
@@ -48,75 +49,41 @@ bool SystemView::input(InputConfig* config, Input input)
 	}
 
 	// Move selection fast using group (manufacturers)
-	if (mCarousel.isCarousel() || mCarousel.isTextList())
+	const EsSystemsListKind kind = mCarousel.isCarousel() ? EsSystemsListKind::Carousel : mCarousel.isTextList() ? EsSystemsListKind::TextList
+	                                                                                                             : EsSystemsListKind::None;
+	if (kind != EsSystemsListKind::None)
 	{
-		if (input.value != 0)
+		const auto carousel = mCarousel.asCarousel();
+		const bool horizontal = carousel != nullptr && carousel->isHorizontalCarousel();
+		const int mCursor = mCarousel.getCursorIndex();
+		const EsSystemKeys keys = {
+			.left = config->isMappedLike("left", input),
+			.right = config->isMappedLike("right", input),
+			.up = config->isMappedLike("up", input),
+			.down = config->isMappedLike("down", input),
+			.pageUp = config->isMappedLike("pageup", input),
+			.pageDown = config->isMappedLike("pagedown", input),
+			.mappedPageUp = config->isMappedTo("pageup", input),
+			.mappedPageDown = config->isMappedTo("pagedown", input),
+			.l2 = config->isMappedLike("l2", input),
+			.r2 = config->isMappedLike("r2", input)
+		};
+		const EsSystemMove move = es_systems_move_action(kind, horizontal, input.value == 0, Settings::getInstance()->getBool("QuickSystemSelect"), &keys);
+		if (move.kind == EsSystemMoveKind::By)
 		{
-			auto mCursor = mCarousel.getCursorIndex();
-
-			auto carousel = mCarousel.asCarousel();
-			if (carousel != nullptr && carousel->isHorizontalCarousel())
-			{
-				if (config->isMappedLike("left", input) || config->isMappedLike("l2", input))
-				{
-					mCarousel.moveSelectionBy(-1);
-					return true;
-				}
-				if (config->isMappedLike("right", input) || config->isMappedLike("r2", input))
-				{
-					mCarousel.moveSelectionBy(1);
-					return true;
-				}
-				if ((Settings::getInstance()->getBool("QuickSystemSelect") && config->isMappedLike("down", input)) || config->isMappedTo("pagedown", input))
-				{
-					int cursor = moveCursorFast(true);
-					mCarousel.moveSelectionBy(cursor - mCursor);
-					return true;
-				}
-				if ((Settings::getInstance()->getBool("QuickSystemSelect") && config->isMappedLike("up", input)) || config->isMappedTo("pageup", input))
-				{
-					int cursor = moveCursorFast(false);
-					mCarousel.moveSelectionBy(cursor - mCursor);
-					return true;
-				}
-			}
-			else
-			{
-				if (config->isMappedLike("up", input) || config->isMappedLike("l2", input))
-				{
-					mCarousel.moveSelectionBy(-1);
-					return true;
-				}
-				if (config->isMappedLike("down", input) || config->isMappedLike("r2", input))
-				{
-					mCarousel.moveSelectionBy(1);
-					return true;
-				}
-				if ((Settings::getInstance()->getBool("QuickSystemSelect") && config->isMappedLike("right", input)) || config->isMappedTo("pagedown", input))
-				{
-					int cursor = moveCursorFast(true);
-					mCarousel.moveSelectionBy(cursor - mCursor);
-					return true;
-				}
-				if ((Settings::getInstance()->getBool("QuickSystemSelect") && config->isMappedLike("left", input)) || config->isMappedTo("pageup", input))
-				{
-					int cursor = moveCursorFast(false);
-					mCarousel.moveSelectionBy(cursor - mCursor);
-					return true;
-				}
-			}
+			mCarousel.moveSelectionBy(move.by);
+			return true;
 		}
-		else
+		if (move.kind == EsSystemMoveKind::Recenter)
 		{
-			if (config->isMappedLike("left", input) ||
-			    config->isMappedLike("right", input) ||
-			    config->isMappedLike("up", input) ||
-			    config->isMappedLike("down", input) ||
-			    config->isMappedLike("pagedown", input) ||
-			    config->isMappedLike("pageup", input) ||
-			    config->isMappedLike("l2", input) ||
-			    config->isMappedLike("r2", input))
-				mCarousel.moveSelectionBy(0);
+			mCarousel.moveSelectionBy(0);
+			return true;
+		}
+		if (move.kind == EsSystemMoveKind::FastForward || move.kind == EsSystemMoveKind::FastBackward)
+		{
+			const int cursor = moveCursorFast(move.kind == EsSystemMoveKind::FastForward);
+			mCarousel.moveSelectionBy(cursor - mCursor);
+			return true;
 		}
 	}
 

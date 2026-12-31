@@ -102,6 +102,49 @@ pub unsafe extern "C" fn es_game_pictures(source: usize, is_video: bool, ids: *m
     pictures.len()
 }
 
+/// `EsViewFiles` of `es_rust_ui_views.h`.
+#[repr(C)]
+pub struct ViewFiles {
+    context: *mut c_void,
+    count: unsafe extern "C" fn(*mut c_void) -> usize,
+    has_video: unsafe extern "C" fn(*mut c_void, usize) -> bool,
+    has_thumbnail: unsafe extern "C" fn(*mut c_void, usize) -> bool,
+}
+
+/// The view that a system gets when its games show videos or pictures.
+///
+/// # Safety
+/// `files` is valid, and its functions accept its context and the places of its games.
+#[no_mangle]
+pub unsafe extern "C" fn es_game_view_find_kind(
+    looks_for_videos: bool,
+    looks_for_thumbnails: bool,
+    otherwise: Kind,
+    files: &ViewFiles,
+) -> Kind {
+    // SAFETY: guaranteed by the caller
+    let count = if looks_for_videos || looks_for_thumbnails {
+        // SAFETY: guaranteed above
+        unsafe { (files.count)(files.context) }
+    } else {
+        0
+    };
+    game_views::find_kind(
+        looks_for_videos,
+        looks_for_thumbnails,
+        otherwise,
+        count,
+        |index| {
+            // SAFETY: guaranteed by the caller
+            unsafe { (files.has_video)(files.context, index) }
+        },
+        |index| {
+            // SAFETY: guaranteed by the caller
+            unsafe { (files.has_thumbnail)(files.context, index) }
+        },
+    )
+}
+
 /// Gives how many can play, in one digit.
 ///
 /// # Safety

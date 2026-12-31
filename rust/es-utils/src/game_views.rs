@@ -116,6 +116,37 @@ pub fn turn(current: i32, count: i32) -> i32 {
     }
 }
 
+/// The view that a system gets when the settings and the theme do not choose one and its games show videos or
+/// pictures. `count` is the number of games of the system, in the order of its folder; the two functions ask whether
+/// a game has a video or a thumbnail, only when they are needed.
+pub fn find_kind(
+    looks_for_videos: bool,
+    looks_for_thumbnails: bool,
+    otherwise: Kind,
+    count: usize,
+    mut has_video: impl FnMut(usize) -> bool,
+    mut has_thumbnail: impl FnMut(usize) -> bool,
+) -> Kind {
+    if !looks_for_videos && !looks_for_thumbnails {
+        return otherwise;
+    }
+    let mut has_thumbnail_found = false;
+    for index in 0..count {
+        if looks_for_videos && has_video(index) {
+            return Kind::Video;
+        }
+        has_thumbnail_found |= has_thumbnail(index);
+        if has_thumbnail_found && !looks_for_videos {
+            break;
+        }
+    }
+    if has_thumbnail_found {
+        Kind::Detailed
+    } else {
+        otherwise
+    }
+}
+
 /// Where the views find the picture of a game. The numbers are those of `ImageSource`.
 const SOURCES: [Option<Id>; 10] = [
     Some(Id::Thumbnail),
@@ -269,6 +300,89 @@ mod tests {
         );
         assert_eq!(transition(b"fade", b"", true), Transition::Instant);
         assert_eq!((turn(0, 5), turn(4, 5), turn(1, 2)), (2, -2, 0));
+    }
+
+    #[test]
+    fn a_view_that_follows_the_medias_of_the_games() {
+        let find = |videos, thumbnails, otherwise, files: &[(bool, bool)]| {
+            find_kind(
+                videos,
+                thumbnails,
+                otherwise,
+                files.len(),
+                |index| files[index].0,
+                |index| files[index].1,
+            )
+        };
+        assert_eq!(
+            find(true, true, Kind::Basic, &[(false, false), (true, false)]),
+            Kind::Video
+        );
+        assert_eq!(
+            find(true, false, Kind::Basic, &[(false, false), (false, true)]),
+            Kind::Detailed
+        );
+        assert_eq!(
+            find(false, true, Kind::Basic, &[(false, false), (false, true)]),
+            Kind::Detailed
+        );
+        assert_eq!(
+            find(true, true, Kind::Grid, &[(false, false), (false, true)]),
+            Kind::Detailed
+        );
+        assert_eq!(find(true, true, Kind::Grid, &[(false, false)]), Kind::Grid);
+        assert_eq!(find(false, false, Kind::Grid, &[(true, true)]), Kind::Grid);
+
+        // Without the videos, the walk stops at the first thumbnail, and videos are not looked at.
+        let files = [(false, false), (false, true), (true, false)];
+        let mut asked = 0;
+        let found = find_kind(
+            false,
+            true,
+            Kind::Basic,
+            files.len(),
+            |_| panic!("videos are asked while not looked for"),
+            |index| {
+                asked += 1;
+                files[index].1
+            },
+        );
+        assert_eq!((found, asked), (Kind::Detailed, 2));
+
+        // With the videos, a video wins over a thumbnail, and the games after it are not looked at.
+        let files = [(false, true), (true, true), (true, true)];
+        let (mut videos, mut thumbnails) = (0, 0);
+        let found = find_kind(
+            true,
+            true,
+            Kind::Basic,
+            files.len(),
+            |index| {
+                videos += 1;
+                files[index].0
+            },
+            |index| {
+                thumbnails += 1;
+                files[index].1
+            },
+        );
+        assert_eq!((found, videos, thumbnails), (Kind::Video, 2, 1));
+
+        // With the videos, all the thumbnails are looked at when no game has one.
+        let files = [(false, true), (false, false)];
+        let mut videos = 0;
+        let found = find_kind(
+            true,
+            true,
+            Kind::Basic,
+            files.len(),
+            |_| {
+                videos += 1;
+                false
+            },
+            |index| files[index].1,
+        );
+        assert_eq!((found, videos), (Kind::Detailed, 2));
     }
 
     #[test]

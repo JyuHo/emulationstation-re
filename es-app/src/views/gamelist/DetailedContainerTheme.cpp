@@ -18,6 +18,7 @@
 
 #include "components/VideoVlcComponent.h"
 #include "utils/RustText.h"
+#include "es_rust_ui_views.h"
 
 void DetailedContainer::onThemeChanged(const std::shared_ptr<ThemeData>& theme)
 {
@@ -118,11 +119,12 @@ GuiComponent* findGameMedia(GuiComponent* comp)
 
 	auto bindings = comp->getBindingExpressions();
 	auto path = bindings.find("path");
-	if (path != bindings.cend() && path->second.find("{game:") != std::string::npos)
+	if (path != bindings.cend() && es_game_list_binding_is_game_media(Utils::RustText::view(path->second)))
 	{
 		auto image = dynamic_cast<ImageComponent*>(comp);
 		auto video = dynamic_cast<VideoComponent*>(comp);
-		if ((image != nullptr && image->hasImage()) || (video != nullptr && !video->getVideoPath().empty()))
+		const bool hasMedia = (image != nullptr && image->hasImage()) || (video != nullptr && !video->getVideoPath().empty());
+		if (es_game_list_shows_game_media(Utils::RustText::view(path->second), hasMedia))
 			return comp;
 	}
 

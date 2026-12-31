@@ -20,6 +20,8 @@
 #include "FileTag.h"
 #include "utils/RustTexts.h"
 #include "es_rust.h"
+#include "es_rust_ui_views.h"
+#include "views/gamelist/GameNameFormatterHost.h"
 
 std::string getLangFlag(const std::string& lang)
 {
@@ -47,10 +49,9 @@ GameNameFormatter::GameNameFormatter(SystemData* system)
 	mShowFlags = system->getShowFlags();
 	mShowTags = system->getShowTags();
 
-	mShowSystemName = (!system->isGameSystem() || system->isCollection()) && Settings::getInstance()->getBool("CollectionShowSystemInfo");
-
-	if (mShowSystemName && !system->isGameSystem() && system->getFolderViewMode() != "never")
-		mShowSystemName = false;
+	GameNameHost::SystemNameContext nameContext = { system };
+	const EsSystemNameHost nameHost = GameNameHost::systemNameHost(nameContext);
+	mShowSystemName = es_game_name_system_name_shown(&nameHost);
 }
 
 std::string GameNameFormatter::getDisplayName(FileData* fd, bool showFolderIcon, bool favoriteIcon, bool tagIcons)
@@ -58,7 +59,8 @@ std::string GameNameFormatter::getDisplayName(FileData* fd, bool showFolderIcon,
 	FileData* source = fd->getSourceFileData();
 
 	const bool isInCollections = fd->getType() != GAME && fd->getParent() != nullptr && fd->getParent()->getName() == "collections";
-	const bool showSystem = mShowSystemName && !isInCollections && fd->getSystem()->isGameSystem();
+	const bool systemIsGame = mShowSystemName && !isInCollections && fd->getSystem()->isGameSystem();
+	const bool showSystem = es_game_name_entry_shows_system(mShowSystemName, isInCollections, systemIsGame);
 
 	std::vector<std::string> tags;
 	if (tagIcons && (mShowTags == 0 || mShowTags == 1))

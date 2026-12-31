@@ -85,7 +85,7 @@ void CarouselGameListView::populateList(const std::vector<FileData*>& files)
 			mList.add(formatter.getDisplayName(file), file);
 
 		// if we have the ".." PLACEHOLDER, then select the first game instead of the placeholder
-		if (showParentFolder && mCursorStack.size() && mList.size() > 1 && mList.getCursorIndex() == 0)
+		if (es_game_list_starts_on_parent(showParentFolder, mCursorStack.size() != 0, mList.size(), mList.getCursorIndex()))
 			mList.setCursorIndex(1);
 	}
 	else
@@ -142,18 +142,14 @@ void CarouselGameListView::addPlaceholder()
 
 std::string CarouselGameListView::getQuickSystemSelectRightButton()
 {
-	if (mList.isHorizontalCarousel())
-		return "r2";
-
-	return "right";
+	const EsQuickButtons buttons = es_game_list_quick_buttons(EsGameListViewKind::Carousel, mList.isHorizontalCarousel());
+	return quickSystemSelectButton(buttons.right);
 }
 
 std::string CarouselGameListView::getQuickSystemSelectLeftButton()
 {
-	if (mList.isHorizontalCarousel())
-		return "l2";
-
-	return "left";
+	const EsQuickButtons buttons = es_game_list_quick_buttons(EsGameListViewKind::Carousel, mList.isHorizontalCarousel());
+	return quickSystemSelectButton(buttons.left);
 }
 
 Vector3f CarouselGameListView::getLaunchTarget(Vector2f* size)

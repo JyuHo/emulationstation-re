@@ -167,6 +167,34 @@ fn before(value: &[u8], name: &[u8]) -> Vec<u8> {
     [b"[", value, b"] ", name].concat()
 }
 
+/// What the settings and the system say of the names of its games, asked only when needed.
+pub trait SystemNameProbe {
+    fn is_game_system(&self) -> bool;
+    fn is_collection(&self) -> bool;
+    fn collection_show_system_info(&self) -> bool;
+    fn folder_view_mode(&self) -> Vec<u8>;
+}
+
+/// Whether a list of a system shows, in the names of its games, the system that each one comes from.
+pub fn system_name_shown(probe: &impl SystemNameProbe) -> bool {
+    let shown =
+        (!probe.is_game_system() || probe.is_collection()) && probe.collection_show_system_info();
+    if shown && !probe.is_game_system() && probe.folder_view_mode() != b"never" {
+        false
+    } else {
+        shown
+    }
+}
+
+/// Whether one entry of a list shows its system in its name.
+pub fn entry_shows_system(
+    show_system_name: bool,
+    is_in_collections: bool,
+    system_is_game_system: bool,
+) -> bool {
+    show_system_name && !is_in_collections && system_is_game_system
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -304,6 +332,89 @@ mod tests {
         assert_eq!(
             (flag(b"au"), flag(b"pl"), flag(b"xx")),
             ("\u{F300}".into(), "\u{F315}".into(), String::new())
+        );
+    }
+
+    struct NameSystem {
+        game: bool,
+        collection: bool,
+        info: bool,
+        mode: &'static str,
+        calls: std::cell::RefCell<Vec<&'static str>>,
+    }
+
+    impl SystemNameProbe for NameSystem {
+        fn is_game_system(&self) -> bool {
+            self.calls.borrow_mut().push("game");
+            self.game
+        }
+        fn is_collection(&self) -> bool {
+            self.calls.borrow_mut().push("collection");
+            self.collection
+        }
+        fn collection_show_system_info(&self) -> bool {
+            self.calls.borrow_mut().push("info");
+            self.info
+        }
+        fn folder_view_mode(&self) -> Vec<u8> {
+            self.calls.borrow_mut().push("mode");
+            self.mode.as_bytes().to_vec()
+        }
+    }
+
+    #[test]
+    fn system_names_in_the_lists() {
+        let shown = |game, collection, info, mode: &'static str| {
+            let probe = NameSystem {
+                game,
+                collection,
+                info,
+                mode,
+                calls: std::cell::RefCell::new(Vec::new()),
+            };
+            system_name_shown(&probe)
+        };
+        assert!(!shown(true, false, true, "never"));
+        assert!(shown(true, true, true, "never"));
+        assert!(shown(false, false, true, "never"));
+        assert!(!shown(false, false, true, "always"));
+        assert!(!shown(false, false, true, "auto"));
+        assert!(!shown(false, false, false, "never"));
+        let lazy = |game, collection, info, mode: &'static str| {
+            let probe = NameSystem {
+                game,
+                collection,
+                info,
+                mode,
+                calls: std::cell::RefCell::new(Vec::new()),
+            };
+            let shown = system_name_shown(&probe);
+            (shown, probe.calls.into_inner())
+        };
+        assert_eq!(
+            lazy(true, false, true, "always"),
+            (false, vec!["game", "collection"])
+        );
+        assert_eq!(
+            lazy(true, true, false, "always"),
+            (false, vec!["game", "collection", "info"])
+        );
+        assert_eq!(
+            lazy(false, false, true, "never"),
+            (true, vec!["game", "info", "game", "mode"])
+        );
+        assert_eq!(
+            lazy(false, false, true, "always"),
+            (false, vec!["game", "info", "game", "mode"])
+        );
+        assert_eq!(
+            (
+                entry_shows_system(true, false, true),
+                entry_shows_system(true, true, true),
+                entry_shows_system(true, false, false),
+                entry_shows_system(false, false, true)
+            ),
+            (true, false, false, false)
         );
     }
 }
