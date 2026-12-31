@@ -1496,8 +1496,21 @@ extern "C"
 		size_t count;
 	};
 
+	// A BIOS file of the snapshot kept in the cache of a server (firmware.xml)
+	struct EsRommFirmwareRecord
+	{
+		int32_t id;
+		int32_t platformId;
+		EsText system;
+		EsText fileName;
+		EsText md5;
+		int64_t size;
+	};
+
 	void es_romm_bios_report(EsTexts lines, void* out, void (*add)(void* out, const EsRommMissing* missing));
 	size_t es_romm_bios_find(const EsRommMissing* missing, EsRommFirmwares firmware);   // the count if there is none
+	bool es_romm_firmware_write(EsText file, const EsRommFirmwareRecord* firmware, size_t count);
+	bool es_romm_firmware_read(EsText file, void* out, void (*add)(void* out, const EsRommFirmwareRecord* firmware));
 
 	// The saves of the games. The texts are only valid during the call
 	struct EsRommSaveRule
@@ -1757,6 +1770,29 @@ extern "C"
 	void es_romm_collection_file(EsText name, void* out, EsAppend append);   // a name for a file
 	void es_romm_collection_free_name(EsText name, const void* context, bool (*isTaken)(const void* context, EsText name), void* out, EsAppend append);   // isTaken must not throw
 	void es_romm_server_files(const EsJson* json, size_t node, void* out, void (*add)(void* out, const EsRommServerFile* file));   // its BIOS files
+
+	// The collections snapshot kept in the cache of a server (collections.xml)
+	struct EsRommSnapshotGame
+	{
+		EsText system;
+		EsText file;
+	};
+
+	struct EsRommSnapshotCollection
+	{
+		EsText key;
+		bool smart;
+		bool favorite;
+		bool mine;
+		EsText owner;
+		EsText name;
+		EsText updated;
+		const EsRommSnapshotGame* games;
+		size_t count;
+	};
+
+	bool es_romm_collections_write(EsText file, const EsRommSnapshotCollection* collections, size_t count);
+	bool es_romm_collections_read(EsText file, void* out, void (*add)(void* out, const EsRommSnapshotCollection* collection));
 
 	// The catalog of the emulators. The texts and the lists are only valid during the call that gives them, and the
 	// functions that receive them must not throw.

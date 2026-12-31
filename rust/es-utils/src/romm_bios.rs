@@ -2,8 +2,14 @@
 
 use crate::case::lower;
 use crate::json_view::View;
+use crate::numbers;
 use crate::path::file_name;
+use crate::replace::{replace, Kind};
 use crate::text::trim;
+use crate::xml;
+use crate::xml_tree::{Tree, ROOT};
+use std::borrow::Cow;
+use std::path::Path;
 
 /// A BIOS file that is not there
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -123,6 +129,90 @@ pub fn find(missing: &Missing, firmware: &[Firmware]) -> Option<usize> {
     found(&|file| has_content(file) && has_name(file)).or_else(|| found(&has_content))
 }
 
+/// A BIOS file of the cache of a server: the record kept in `firmware.xml`.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Record {
+    pub id: i32,
+    pub platform_id: i32,
+    pub system: Vec<u8>,
+    pub file_name: Vec<u8>,
+    pub md5: Vec<u8>,
+    pub size: i64,
+}
+
+/// The contents of `firmware.xml`.
+pub fn snapshot_xml(firmware: &[Record]) -> Vec<u8> {
+    let mut tree = Tree::default();
+    let root = tree.append(ROOT, b"rommFirmware");
+    tree.add_attribute(root, b"version", b"1");
+    for file in firmware {
+        let node = tree.append(root, b"firmware");
+        tree.add_attribute(node, b"id", file.id.to_string().as_bytes());
+        tree.add_attribute(node, b"platform", file.platform_id.to_string().as_bytes());
+        tree.add_attribute(node, b"system", &file.system);
+        tree.add_attribute(node, b"file", &file.file_name);
+        tree.add_attribute(node, b"md5", &file.md5);
+        tree.add_attribute(node, b"size", file.size.to_string().as_bytes());
+    }
+    tree.to_xml(b"\t")
+}
+
+fn attribute_integer(text: &[u8], min: i64, max: i64) -> i64 {
+    numbers::integer(text, min, max)
+}
+
+/// Reads `firmware.xml`. None if it cannot be read or is damaged.
+pub fn read_snapshot(data: &[u8]) -> Option<Vec<Record>> {
+    let owned;
+    let text = match xml::to_utf8(data) {
+        Cow::Owned(text) => {
+            owned = text;
+            &owned[..]
+        }
+        Cow::Borrowed(text) => text,
+    };
+    let (tree, error) = Tree::parse(text.to_vec(), false);
+    if error.is_some() {
+        return None;
+    }
+    let root = tree.child(ROOT, b"rommFirmware");
+    let mut firmware = Vec::new();
+    let mut node = tree.first_child(root);
+    while node != ROOT {
+        if tree.name(node) == b"firmware" {
+            let attribute = |name: &[u8]| tree.attribute(node, name).unwrap_or_default();
+            let id = attribute_integer(attribute(b"id"), i32::MIN.into(), i32::MAX.into()) as i32;
+            let file_name = attribute(b"file").to_vec();
+            if id > 0 && !file_name.is_empty() {
+                firmware.push(Record {
+                    id,
+                    platform_id: attribute_integer(
+                        attribute(b"platform"),
+                        i32::MIN.into(),
+                        i32::MAX.into(),
+                    ) as i32,
+                    system: attribute(b"system").to_vec(),
+                    file_name,
+                    md5: attribute(b"md5").to_vec(),
+                    size: attribute_integer(attribute(b"size"), i64::MIN, i64::MAX),
+                });
+            }
+        }
+        node = tree.next(node);
+    }
+    Some(firmware)
+}
+
+/// Writes `firmware.xml`; the old file stays whole until the new one is complete.
+pub fn write_snapshot(path: &Path, firmware: &[Record]) -> bool {
+    replace(path, &snapshot_xml(firmware), Kind::Temporary).is_ok()
+}
+
+/// Reads `firmware.xml` from its file.
+pub fn read_snapshot_file(path: &Path) -> Option<Vec<Record>> {
+    read_snapshot(&std::fs::read(path).ok()?)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -188,5 +278,54 @@ mod tests {
             .collect();
         let first = (1, 2, &b"b.bin"[..], b"ab".to_vec(), 5_000_000_000);
         assert_eq!(files, [first, (4, 0, b"c.bin", Vec::new(), 0)]);
+    }
+
+    #[test]
+    fn firmware_snapshot() {
+        let firmware = [
+            Record {
+                id: 7,
+                platform_id: 2,
+                system: b"snes".to_vec(),
+                file_name: b"bios/a & b.bin".to_vec(),
+                md5: b"0123456789abcdef0123456789abcdef".to_vec(),
+                size: 5_000_000_000,
+            },
+            Record {
+                id: 9,
+                platform_id: 0,
+                system: Vec::new(),
+                file_name: b"c.bin".to_vec(),
+                md5: Vec::new(),
+                size: 0,
+            },
+        ];
+        let xml = snapshot_xml(&firmware);
+        let text = String::from_utf8(xml.clone()).unwrap();
+        assert!(text.starts_with("<?xml version=\"1.0\"?>\n<rommFirmware version=\"1\">\n\t<firmware id=\"7\" platform=\"2\" system=\"snes\" file=\"bios/a &amp; b.bin\" md5=\"0123456789abcdef0123456789abcdef\" size=\"5000000000\" />\n"));
+        assert_eq!(read_snapshot(&xml), Some(firmware.to_vec()));
+
+        let skipped = br#"<rommFirmware version="1"><firmware id="0" file="a.bin"/><firmware id="3" file=""/><firmware id="4" platform="0x10" file="d.bin" size="abc"/></rommFirmware>"#;
+        assert_eq!(
+            read_snapshot(skipped),
+            Some(vec![Record {
+                id: 4,
+                platform_id: 16,
+                system: Vec::new(),
+                file_name: b"d.bin".to_vec(),
+                md5: Vec::new(),
+                size: 0,
+            }])
+        );
+        assert_eq!(read_snapshot(b"<other/>"), Some(Vec::new()));
+        assert_eq!(read_snapshot(b"<rommFirmware>"), None);
+
+        let folder = std::env::temp_dir().join(format!("es-firmware-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let path = folder.join("firmware.xml");
+        assert!(write_snapshot(&path, &firmware));
+        assert_eq!(read_snapshot_file(&path), Some(firmware.to_vec()));
+        assert!(!write_snapshot(&folder, &firmware)); // a folder cannot be replaced
+        std::fs::remove_dir_all(&folder).unwrap();
     }
 }

@@ -16,8 +16,9 @@
 #include "Paths.h"
 #include "Settings.h"
 #include "SystemData.h"
+#include "es_rust.h"
 #include "utils/FileSystemUtil.h"
-#include "utils/XmlDocument.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
 #include "utils/ZipFile.h"
 
@@ -34,49 +35,30 @@ namespace Romm
 
 	bool writeFirmwareSnapshot(const std::string& path, const std::vector<FirmwareRecord>& firmware)
 	{
-		Utils::Xml::Document doc;
-		Utils::Xml::Node root = doc.root().appendChild("rommFirmware");
-		root.addAttribute("version", "1");
+		using Utils::RustText::view;
+		std::vector<EsRommFirmwareRecord> records;
+		records.reserve(firmware.size());
+		for (const auto& f : firmware)
+			records.push_back({ f.id, f.platformId, view(f.system), view(f.fileName), view(f.md5), f.size });
 
-		for (auto& f : firmware)
-		{
-			Utils::Xml::Node node = root.appendChild("firmware");
-			node.addAttribute("id", std::to_string(f.id));
-			node.addAttribute("platform", std::to_string(f.platformId));
-			node.addAttribute("system", f.system);
-			node.addAttribute("file", f.fileName);
-			node.addAttribute("md5", f.md5);
-			node.addAttribute("size", std::to_string(f.size));
-		}
-
-		return doc.save(path, true);
+		return es_romm_firmware_write(view(path), records.data(), records.size());
 	}
 
 	bool readFirmwareSnapshot(const std::string& path, std::vector<FirmwareRecord>& firmware)
 	{
-		if (!Utils::FileSystem::exists(path, false))
-			return false;
-
-		Utils::Xml::Document doc;
-		std::string error;
-		if (!doc.read(path, error))
-			return false;
-
-		for (const auto& node : doc.root().child("rommFirmware").children("firmware"))
-		{
-			FirmwareRecord f;
-			f.id = node.integerAttribute("id");
-			f.platformId = node.integerAttribute("platform");
-			f.system = node.attribute("system");
-			f.fileName = node.attribute("file");
-			f.md5 = node.attribute("md5");
-			f.size = node.longAttribute("size");
-
-			if (f.id > 0 && !f.fileName.empty())
-				firmware.push_back(f);
-		}
-
-		return true;
+		using Utils::RustText::text;
+		using Utils::RustText::view;
+		return es_romm_firmware_read(view(path), &firmware, [](void* out, const EsRommFirmwareRecord* record)
+		    {
+			    auto& list = *static_cast<std::vector<FirmwareRecord>*>(out);
+			    FirmwareRecord f;
+			    f.id = record->id;
+			    f.platformId = record->platformId;
+			    f.system = text(record->system);
+			    f.fileName = text(record->fileName);
+			    f.md5 = text(record->md5);
+			    f.size = record->size;
+			    list.push_back(std::move(f)); });
 	}
 
 	std::vector<MissingBios> findMissingBios(const std::string& system)

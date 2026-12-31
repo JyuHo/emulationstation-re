@@ -5,8 +5,9 @@
 #include "GamesFolder.h"
 #include "Paths.h"
 #include "Settings.h"
+#include "es_rust.h"
 #include "utils/FileSystemUtil.h"
-#include "utils/XmlDocument.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
 
 #include <algorithm>
@@ -21,69 +22,48 @@ namespace Romm
 
 	bool writeCollectionsSnapshot(const std::string& path, const std::vector<RommCollection>& collections)
 	{
-		Utils::Xml::Document doc;
-		Utils::Xml::Node root = doc.root().appendChild("rommCollections");
-		root.addAttribute("version", "1");
-
-		for (auto& c : collections)
+		using Utils::RustText::view;
+		std::vector<EsRommSnapshotCollection> native;
+		std::vector<std::vector<EsRommSnapshotGame>> games;
+		native.reserve(collections.size());
+		games.reserve(collections.size());
+		for (const auto& c : collections)
 		{
-			Utils::Xml::Node node = root.appendChild("collection");
-			node.addAttribute("key", c.key);
-			node.addAttribute("smart", c.smart ? "true" : "false");
-			if (c.favorite)
-				node.addAttribute("favorite", "true");
-
-			if (!c.mine)
-				node.addAttribute("mine", "false");
-
-			if (!c.owner.empty())
-				node.addAttribute("owner", c.owner);
-			node.addAttribute("name", c.name);
-			node.addAttribute("updated", c.updatedAt);
-
-			for (auto& g : c.games)
-			{
-				Utils::Xml::Node game = node.appendChild("game");
-				game.addAttribute("system", g.first);
-				game.addAttribute("file", g.second);
-			}
+			std::vector<EsRommSnapshotGame> collectionGames;
+			collectionGames.reserve(c.games.size());
+			for (const auto& g : c.games)
+				collectionGames.push_back({ view(g.first), view(g.second) });
+			games.push_back(std::move(collectionGames));
+			const auto& own = games.back();
+			native.push_back({ view(c.key), c.smart, c.favorite, c.mine, view(c.owner), view(c.name), view(c.updatedAt), own.data(), own.size() });
 		}
-
-		return doc.save(path, true);
+		return es_romm_collections_write(view(path), native.data(), native.size());
 	}
 
 	bool readCollectionsSnapshot(const std::string& path, std::vector<RommCollection>& collections)
 	{
+		using Utils::RustText::text;
+		using Utils::RustText::view;
 		if (!Utils::FileSystem::exists(path, false))
 			return false;
 
-		Utils::Xml::Document doc;
-		std::string error;
-		if (!doc.read(path, error))
-		{
+		const bool isRead = es_romm_collections_read(view(path), &collections, [](void* out, const EsRommSnapshotCollection* collection)
+		    {
+			    auto& list = *static_cast<std::vector<RommCollection>*>(out);
+			    RommCollection c;
+			    c.key = text(collection->key);
+			    c.smart = collection->smart;
+			    c.favorite = collection->favorite;
+			    c.mine = collection->mine;
+			    c.owner = text(collection->owner);
+			    c.name = text(collection->name);
+			    c.updatedAt = text(collection->updated);
+			    for (size_t i = 0; i < collection->count; ++i)
+				    c.games.emplace_back(text(collection->games[i].system), text(collection->games[i].file));
+			    list.push_back(std::move(c)); });
+		if (!isRead)
 			LOG(LogError) << "RomM: unable to parse " << path;
-			return false;
-		}
-
-		for (const auto& node : doc.root().child("rommCollections").children("collection"))
-		{
-			RommCollection c;
-			c.key = node.attribute("key");
-			c.smart = node.booleanAttribute("smart");
-			c.favorite = node.booleanAttribute("favorite");
-			c.mine = !node.hasAttribute("mine") || node.booleanAttribute("mine");
-			c.owner = node.attribute("owner");
-			c.name = node.attribute("name");
-			c.updatedAt = node.attribute("updated");
-
-			for (const auto& game : node.children("game"))
-				c.games.push_back(std::make_pair(game.attribute("system"), game.attribute("file")));
-
-			if (!c.key.empty())
-				collections.push_back(c);
-		}
-
-		return true;
+		return isRead;
 	}
 
 	static std::string collectionsFolder()
