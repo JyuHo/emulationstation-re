@@ -919,3 +919,20 @@ pub unsafe extern "C" fn es_catalog_core_subtitle(
     // SAFETY: guaranteed by the caller
     unsafe { sink(out, append)(&subtitle) }
 }
+
+/// Writes the message that explains why an emulator or a core cannot be changed here. False if choices apply.
+///
+/// # Safety
+/// `say` accepts `context`. See `pieces`.
+#[no_mangle]
+pub unsafe extern "C" fn es_catalog_open_text(
+    state: State,
+    has_build: bool,
+    is_core: bool,
+    context: *mut c_void,
+    say: Say,
+) -> bool {
+    // SAFETY: guaranteed by the caller
+    let mut out = unsafe { pieces(context, say) };
+    catalog::open_text(state, has_build, is_core, &mut out)
+}

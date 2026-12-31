@@ -7,17 +7,9 @@
 #include "guis/GuiLoading.h"
 #include "guis/GuiMsgBox.h"
 #include "system/SystemServices.h"
+#include "guis/SettingsRow.h"
 #include "es_rust_network_pages.h"
 #include "utils/RustText.h"
-
-namespace
-{
-	std::string networkLabel(EsRowLabel label)
-	{
-		const std::string words = Utils::RustText::text(label.text);
-		return label.isTranslated ? _(words.c_str()) : words;
-	}
-}   // namespace
 
 GuiBluetoothDevices::GuiBluetoothDevices(Window* window)
     : MenuComponent(window, _("BLUETOOTH DEVICE LIST")), mHasDevices(false)
@@ -52,7 +44,7 @@ void GuiBluetoothDevices::load()
 
 	clear();
 	if (devices.empty())
-		addEntry(networkLabel(es_bluetooth_empty_label()), false);
+		addEntry(settingsRowText(es_bluetooth_empty_label()), false);
 
 	for (const auto& device : devices)
 	{
@@ -92,7 +84,7 @@ void GuiBluetoothDevices::removeAll()
 	    {
 		    Window* window = mWindow;
 		    delete this;
-		    window->pushGui(new GuiMsgBox(window, networkLabel(es_bluetooth_removed_label(isDone)), _("OK")));
+		    window->pushGui(new GuiMsgBox(window, settingsRowText(es_bluetooth_removed_label(isDone)), _("OK")));
 	    }));
 }
 

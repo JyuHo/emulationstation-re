@@ -173,6 +173,7 @@ extern "C"
 	void es_catalog_remove_question(EsText name, void* context, EsSay say);
 	void es_catalog_empty_text(bool hasCatalog, EsText error, void* context, EsSay say);
 	bool es_catalog_is_emulator_content(int32_t contentType);
+	bool es_catalog_open_text(uint8_t state, bool hasBuild, bool isCore, void* context, EsSay say);
 	void es_catalog_core_subtitle(EsText id, EsText version, void* out, EsAppend append);
 
 }

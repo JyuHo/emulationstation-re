@@ -16,13 +16,9 @@ void GuiEmulatorCatalog::openEmulator(const Emulator& emulator)
 {
 	const auto state = CatalogInstaller::state(emulator, mInstalled);
 	const auto* build = preferredBuild(emulator, CatalogInstaller::isFlatpakAvailable());
-	const EsCatalogOpenAction action = es_catalog_emulator_open(static_cast<uint8_t>(state), build != nullptr);
-	if (action != EsCatalogOpenAction::Choices)
-	{
-		std::string message;
-		es_catalog_emulator_open_text(action, &message, sayInstallerText);
+	std::string message;
+	if (es_catalog_open_text(static_cast<uint8_t>(state), build != nullptr, false, &message, sayInstallerText))
 		return say(emulator.name, message);
-	}
 
 	const std::string subtitle = emulator.homepage.empty() ? GuiEmulatorCatalogDetail::ShownBuild(build).text() : emulator.homepage;
 	showInstallerChoices(mWindow, emulator.name, subtitle, GuiEmulatorCatalogDetail::shown(state), false, [this, id = emulator.id, name = emulator.name](EsInstallChoice choice)
@@ -55,13 +51,9 @@ void GuiEmulatorCatalog::removeEmulator(const std::string& id, const std::string
 void GuiEmulatorCatalog::openCore(const Core& core)
 {
 	const auto state = CatalogInstaller::state(core, mInstalled);
-	const EsCatalogOpenAction action = es_catalog_core_open(static_cast<uint8_t>(state));
-	if (action != EsCatalogOpenAction::Choices)
-	{
-		std::string message;
-		es_catalog_core_open_text(action, &message, sayInstallerText);
+	std::string message;
+	if (es_catalog_open_text(static_cast<uint8_t>(state), false, true, &message, sayInstallerText))
 		return say(core.name, message);
-	}
 
 	std::string subtitle;
 	es_catalog_core_subtitle(Utils::RustText::view(core.id), Utils::RustText::view(core.version), &subtitle, Utils::RustText::append);

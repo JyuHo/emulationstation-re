@@ -622,6 +622,24 @@ pub fn core_subtitle(id: &[u8], version: &[u8]) -> Vec<u8> {
     [id, b"_libretro  ", version].concat()
 }
 
+/// Writes the message that explains why an emulator or a core cannot be changed here. False if choices apply.
+pub fn open_text(state: State, has_build: bool, is_core: bool, out: &mut dyn FnMut(Shown)) -> bool {
+    let action = if is_core {
+        core_open(state)
+    } else {
+        emulator_open(state, has_build)
+    };
+    if action == OpenAction::Choices {
+        return false;
+    }
+    if is_core {
+        core_open_text(action, out);
+    } else {
+        emulator_open_text(action, out);
+    }
+    true
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -869,5 +887,18 @@ mod tests {
             "_Cannot load the catalog: offline"
         );
         assert_eq!(core_subtitle(b"mgba", b"1.0"), b"mgba_libretro  1.0");
+        assert_eq!(
+            text(|out| {
+                assert!(open_text(State::System, true, false, out));
+            }),
+            "_This emulator is installed by your distribution. Update or remove it with your package manager."
+        );
+        assert_eq!(
+            text(|out| {
+                assert!(open_text(State::System, true, true, out));
+            }),
+            "_This core is installed by your distribution. Update or remove it with your package manager."
+        );
+        assert!(!open_text(State::Available, true, false, &mut |_| {}));
     }
 }
