@@ -594,8 +594,10 @@ pub unsafe extern "C" fn es_core_grid_template_property(
     // SAFETY: guaranteed by the caller
     let (name, label) = unsafe { (name.get(), label.get()) };
     match bindings::grid_template_property(name, label, width, height) {
-        Some(TemplateProperty::Label(value)) => {
-            *label_out = value.as_slice().into();
+        Some(TemplateProperty::Label(_)) => {
+            // Borrow the label given by the caller for as long as it uses the result; the temporary
+            // `value` of `TemplateProperty::Label` would be freed when this arm returns.
+            *label_out = label.into();
             TemplateKind::Label
         }
         Some(TemplateProperty::Number(value)) => {
