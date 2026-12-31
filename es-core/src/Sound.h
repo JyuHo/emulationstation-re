@@ -8,14 +8,14 @@
 #include <string>
 
 class ThemeData;
+struct EsSoundState;
 
 class Sound
 {
-	std::string mPath;
+	EsSoundState* mState;
 	Audio::SamplePtr mSampleData;
-	int mPlayingChannel;
 
-public:
+  public:
 	static std::shared_ptr<Sound> get(const std::string& path);
 	static std::shared_ptr<Sound> getFromTheme(const std::shared_ptr<ThemeData>& theme, const std::string& view, const std::string& elem);
 
@@ -24,15 +24,18 @@ public:
 	void init();
 	void deinit();
 
-	void loadFile(const std::string & path);
+	void loadFile(const std::string& path);
 
 	void play();
 	bool isPlaying() const;
 	void stop();
 
 private:
-	Sound(const std::string & path = "");
-	static std::map< std::string, std::shared_ptr<Sound> > sMap;
+  Sound(const std::string& path = "");
+  Sound(const Sound&) = delete;
+  Sound& operator=(const Sound&) = delete;
+
+  static std::map<std::string, std::shared_ptr<Sound>> sMap;
 };
 
 #endif // ES_CORE_SOUND_H

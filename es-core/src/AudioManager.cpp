@@ -1,31 +1,23 @@
-#include "FavoriteMusicManager.h"
 #include "AudioManager.h"
 
 #include "Log.h"
 #include "Settings.h"
 #include "Sound.h"
 #include <SDL3/SDL.h>
-#include "utils/FileSystemUtil.h"
-#include "utils/StringUtil.h"
-#include "utils/Randomizer.h"
-#include "SystemConf.h"
 #include "ThemeData.h"
-#include "Paths.h"
+#include "es_rust_core_audio.h"
 #include "es_rust_music.h"
+#include "utils/FileSystemUtil.h"
+#include "utils/RustText.h"
 
-#include <fstream>
-#include <sstream>
-#include <vector>
-#include <string>
-#include <algorithm>
-
-#include <unistd.h>
+using Utils::RustText::append;
+using Utils::RustText::view;
 
 AudioManager* AudioManager::sInstance = NULL;
 std::vector<std::shared_ptr<Sound>> AudioManager::sSoundVector;
 
 AudioManager::AudioManager()
-    : mCurrentMusic(false), mInitialized(false), mMusicVolume(Audio::MAX_VOLUME), mVideoPlaying(false), mSongs(es_music_new())
+    : mState(es_audio_state_new()), mSongs(es_music_new())
 {
 	init();
 }
@@ -33,6 +25,7 @@ AudioManager::AudioManager()
 AudioManager::~AudioManager()
 {
 	deinit();
+	es_audio_state_free(mState);
 }
 
 AudioManager* AudioManager::getInstance()
@@ -46,19 +39,15 @@ AudioManager* AudioManager::getInstance()
 
 bool AudioManager::isInitialized()
 {
-	if (sInstance == nullptr)
-		return false;
-
-	return sInstance->mInitialized;
+	return sInstance != nullptr && es_audio_is_initialized(sInstance->mState);
 }
 
 void AudioManager::init()
 {
-	if (mInitialized)
+	if (es_audio_is_initialized(mState))
 		return;
 
-	mSongNameChanged = false;
-	mPlayingSystemThemeSong = "none";
+	es_audio_reset_for_init(mState);
 
 #ifdef __linux__
 	SDL_SetHint(SDL_HINT_AUDIO_DRIVER, "pipewire,pulseaudio,alsa");
@@ -74,31 +63,31 @@ void AudioManager::init()
 	// Open the audio device and pause
 	if (!Audio::Mixer::getInstance().open())
 	{
-		mMusicVolume = 0;
+		es_audio_set_music_volume(mState, 0);
 		LOG(LogError) << "MUSIC Error - Unable to open the audio mixer: " << SDL_GetError();
 	}
 	else
 	{
 		LOG(LogInfo) << "SDL AUDIO Initialized";
-		mInitialized = true;
+		es_audio_set_initialized(mState, true);
 
 		// Reload known sounds
 		for (unsigned int i = 0; i < sSoundVector.size(); i++)
 			sSoundVector[i]->init();
 
-		mMusicVolume = getMaxMusicVolume();
-		Audio::Mixer::getInstance().setMusicVolume((int)mMusicVolume);
+		es_audio_set_music_volume(mState, static_cast<float>(getMaxMusicVolume()));
+		Audio::Mixer::getInstance().setMusicVolume((int)es_audio_music_volume(mState));
 	}
 }
 
 void AudioManager::deinit()
 {
-	if (!mInitialized)
+	if (!es_audio_is_initialized(mState))
 		return;
 
 	LOG(LogDebug) << "AudioManager::deinit";
 
-	mInitialized = false;
+	es_audio_set_initialized(mState, false);
 
 	// stop all playback
 	stop();
@@ -134,13 +123,26 @@ void AudioManager::stop()
 			sSoundVector[i]->stop();
 }
 
-void AudioManager::setSongName(const std::string& song)
+std::string AudioManager::getSongName() const
 {
-	if (song == mCurrentSong)
-		return;
+	std::string song;
+	es_audio_current_song(mState, &song, append);
+	return song;
+}
 
-	mCurrentSong = song;
-	mSongNameChanged = true;
+bool AudioManager::songNameChanged() const
+{
+	return es_audio_song_name_changed(mState);
+}
+
+void AudioManager::resetSongNameChangedFlag()
+{
+	es_audio_reset_song_name_changed(mState);
+}
+
+bool AudioManager::isSongPlaying() const
+{
+	return es_audio_is_song_playing(mState);
 }
 
 void AudioManager::changePlaylist(const std::shared_ptr<ThemeData>& theme, bool force)
@@ -148,57 +150,66 @@ void AudioManager::changePlaylist(const std::shared_ptr<ThemeData>& theme, bool 
 	if (theme == nullptr)
 		return;
 
-	if (!force && mSystemName == theme->getSystemThemeFolder())
+	const std::string systemFolder = theme->getSystemThemeFolder();
+	if (!es_audio_change_playlist_start(mState, view(systemFolder), force))
 		return;
-
-	mSystemName = theme->getSystemThemeFolder();
-	mCurrentThemeMusicDirectory = "";
 
 	if (!Settings::BackgroundMusic())
 		return;
 
 	const ThemeData::ThemeElement* elem = theme->getElement("system", "directory", "sound");
+	std::string directoryPath;
+	const bool hasDirectory = elem && elem->has("path");
+	if (hasDirectory)
+		directoryPath = elem->get<std::string>("path");
 
-	if (Settings::getInstance()->getBool("audio.thememusics"))
+	const bool themeMusic = Settings::getInstance()->getBool("audio.thememusics");
+
+	std::string bgsoundPath;
+	bool hasBgsound = false;
+	if (themeMusic)
 	{
-		if (elem && elem->has("path") && !Settings::getInstance()->getBool("audio.persystem"))
-			mCurrentThemeMusicDirectory = elem->get<std::string>("path");
-
-		std::string bgSound;
-
 		elem = theme->getElement("system", "bgsound", "sound");
-		if (elem && elem->has("path") && Utils::FileSystem::exists(elem->get<std::string>("path")))
+		if (elem && elem->has("path"))
 		{
-			bgSound = Utils::FileSystem::getCanonicalPath(elem->get<std::string>("path"));
-			if (bgSound == mCurrentMusicPath)
-				return;
-		}
-
-		// Found a music for the system
-		if (!bgSound.empty())
-		{
-			mPlayingSystemThemeSong = bgSound;
-			playMusic(bgSound);
-			return;
+			bgsoundPath = elem->get<std::string>("path");
+			hasBgsound = true;
 		}
 	}
 
-	if (force || !mPlayingSystemThemeSong.empty() || Settings::getInstance()->getBool("audio.persystem"))
+	const EsText directoryText = view(directoryPath);
+	const EsText bgsoundText = view(bgsoundPath);
+	const uint8_t action = es_audio_choose_playlist(
+	    mState, force, themeMusic, Settings::getInstance()->getBool("audio.persystem"),
+	    hasDirectory ? &directoryText : nullptr,
+	    hasBgsound ? &bgsoundText : nullptr,
+	    nullptr,
+	    [](void*, EsText path)
+	    { return Utils::FileSystem::exists(Utils::RustText::text(path)); },
+	    [](void*, EsText path, void* out, EsAppend add)
+	    {
+		    const std::string canonical = Utils::FileSystem::getCanonicalPath(Utils::RustText::text(path));
+		    add(out, reinterpret_cast<const uint8_t*>(canonical.data()), canonical.size());
+	    });
+
+	if (action == 2)
+	{
+		std::string song;
+		es_audio_playing_theme_song(mState, &song, append);
+		playMusic(song);
+	}
+	else if (action == 3)
 		playRandomMusic(false);
 }
 
 void AudioManager::setVideoPlaying(bool state)
 {
-	if (sInstance == nullptr || !sInstance->mInitialized || !Settings::BackgroundMusic())
+	if (sInstance == nullptr)
 		return;
 
-	if (state && (!Settings::getInstance()->getBool("VideoLowersMusic") || !Settings::getInstance()->getBool("VideoAudio")))
-	{
-		sInstance->mVideoPlaying = false;
-		return;
-	}
-
-	sInstance->mVideoPlaying = state;
+	es_audio_set_video_playing(sInstance->mState, state, Settings::BackgroundMusic(),
+	    Settings::getInstance()->getBool("VideoLowersMusic"),
+	    Settings::getInstance()->getBool("VideoAudio"));
 }
 
 int AudioManager::getMaxMusicVolume()
@@ -208,22 +219,22 @@ int AudioManager::getMaxMusicVolume()
 
 void AudioManager::update(int deltaTime)
 {
-	if (sInstance == nullptr || !sInstance->mInitialized)
+	if (sInstance == nullptr || !es_audio_is_initialized(sInstance->mState))
 		return;
 
 	// The mixer only flags the end of a song : chain the next one here, on the main thread
 	if (Audio::Mixer::getInstance().takeMusicFinished())
 	{
-		sInstance->mCurrentMusic = false;
-		sInstance->mCurrentMusicPath = "";
-
-		if (Settings::BackgroundMusic())
-			musicEnd_callback();
+		const uint8_t action = es_audio_music_finished(sInstance->mState, Settings::BackgroundMusic());
+		if (action == 1)
+			sInstance->replayThemeMusic();
+		else if (action == 2)
+			sInstance->playRandomMusic(false);
 	}
 
 	if (!Settings::BackgroundMusic())
 		return;
 
-	if (es_music_next_volume(&sInstance->mMusicVolume, getMaxMusicVolume(), sInstance->mVideoPlaying, deltaTime))
-		Audio::Mixer::getInstance().setMusicVolume((int)sInstance->mMusicVolume);
+	if (es_audio_update_volume(sInstance->mState, getMaxMusicVolume(), deltaTime))
+		Audio::Mixer::getInstance().setMusicVolume((int)es_audio_music_volume(sInstance->mState));
 }

@@ -3,7 +3,7 @@
 #ifdef _ENABLE_PULSE_
 
 #include "Log.h"
-#include "utils/StringUtil.h"
+#include "es_rust_core_audio.h"
 
 #include <condition_variable>
 #include <mutex>
@@ -120,7 +120,7 @@ class PulseAudioControl
 		if (is_last == 0)
 		{
 			pThis->mMute = i->mute;
-			pThis->mVolume = (unsigned)(((uint64_t)i->volume.values[channel] * 100 + (uint64_t)PA_VOLUME_NORM / 2) / (uint64_t)PA_VOLUME_NORM);
+			pThis->mVolume = es_audio_pulse_percent(i->volume.values[channel]);
 		}
 	}
 
@@ -132,7 +132,7 @@ class PulseAudioControl
 
 		if (is_last == 0)
 		{
-			pa_cvolume_set(&cv, i->channel_map.channels, (pa_volume_t)(pThis->mVolume * (double)PA_VOLUME_NORM / 100));
+			pa_cvolume_set(&cv, i->channel_map.channels, (pa_volume_t)es_audio_pulse_volume(pThis->mVolume));
 			pa_operation_unref(pa_context_set_sink_volume_by_name(c, DEFAULT_SINK_NAME, &cv, simple_callback, NULL));
 		}
 	}

@@ -5,6 +5,7 @@
 #include <string>
 #include <memory>
 
+struct EsTextToSpeech;
 
 /*!
 Singleton pattern. Call getInstance() to get an object.
@@ -25,17 +26,13 @@ public:
 
 private:
 	TextToSpeech();
-	
+
 	static std::weak_ptr<TextToSpeech> sInstance;
 
-	bool m_isAvailable;
-	bool m_initialized;
-	bool m_enabled;
+	EsTextToSpeech* mState;
 
 	void init();
 	void deinit();
-
-
 };
 
 #endif // ES_APP_TEXTTOSPEECH_H

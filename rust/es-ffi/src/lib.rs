@@ -274,3 +274,5 @@ unsafe fn bytes<'a>(data: *const u8, length: usize) -> &'a [u8] {
 
 mod core_components_a;
 mod core_socle;
+
+mod core_audio;

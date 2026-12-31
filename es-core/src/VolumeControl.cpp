@@ -4,6 +4,8 @@
 #include "math/Misc.h"
 #include "Log.h"
 #include "Settings.h"
+#include "es_rust_core_audio.h"
+#include "utils/RustText.h"
 
 #if defined(__linux__)
 std::string VolumeControl::mixerName = "Master";    // NOLINT
@@ -51,8 +53,8 @@ void VolumeControl::init()
 
 #ifdef _ENABLE_PULSE_
 	// Read initial volume from systemconf
-	std::string volume = SystemConf::getInstance()->get("audio.volume");
-	setPulseAudioVolume(volume.empty() ? 100 : Utils::String::toInteger(volume), false);
+	const std::string volume = SystemConf::getInstance()->get("audio.volume");
+	setPulseAudioVolume(es_audio_initial_pulse_volume(Utils::RustText::view(volume)), false);
 	return;
 #endif
 
@@ -60,13 +62,14 @@ void VolumeControl::init()
 	if (mixerHandle == nullptr)
 	{
 		// Allow users to override the AudioCard and MixerName in es_settings.cfg
-		auto audioCard = Settings::getInstance()->getString("AudioCard");
-		if (!audioCard.empty())
-			mixerCard = audioCard;
+		const std::string audioCard = Settings::getInstance()->getString("AudioCard");
+		std::string selected;
+		es_audio_setting_override(Utils::RustText::view(mixerCard), Utils::RustText::view(audioCard), &selected, Utils::RustText::append);
+		mixerCard = selected;
 
-		auto audioDevice = Settings::getInstance()->getString("AudioDevice");
-		if (!audioDevice.empty())
-			mixerName = audioDevice;
+		const std::string audioDevice = Settings::getInstance()->getString("AudioDevice");
+		es_audio_setting_override(Utils::RustText::view(mixerName), Utils::RustText::view(audioDevice), &selected, Utils::RustText::append);
+		mixerName = selected;
 
 		snd_mixer_selem_id_alloca(&mixerSelemId);
 		// sets simple-mixer index and name
@@ -99,7 +102,7 @@ void VolumeControl::init()
 
 							for (snd_mixer_elem_t* mxe = snd_mixer_first_elem(mixerHandle); mxe != nullptr; mxe = snd_mixer_elem_next(mxe))
 							{
-								if (snd_mixer_selem_has_playback_volume(mxe) != 0 && snd_mixer_selem_is_active(mxe) != 0)
+								if (es_audio_mixer_control_usable(snd_mixer_selem_has_playback_volume(mxe) != 0, snd_mixer_selem_is_active(mxe) != 0))
 								{
 									snd_mixer_selem_get_id(mxe, mxid);
 									mixerName = snd_mixer_selem_id_get_name(mxid);
@@ -208,9 +211,7 @@ int VolumeControl::getVolume() const
 			if (snd_mixer_selem_get_playback_volume(mixerElem, SND_MIXER_SCHN_MONO, &rawVolume) == 0)
 			{
 				// worked. bring into range 0-100
-				rawVolume -= minVolume;
-				if (rawVolume > 0)
-					volume = (rawVolume * 100.0) / (maxVolume - minVolume) + 0.5;
+				volume = es_audio_alsa_percent(rawVolume, minVolume, maxVolume);
 			}
 			else
 			{
@@ -225,11 +226,7 @@ int VolumeControl::getVolume() const
 #endif
 
 	// clamp to 0-100 range
-	if (volume < 0)
-		volume = 0;
-
-	if (volume > 100)
-		volume = 100;
+	volume = es_audio_clamp_volume(volume);
 
 	return volume;
 }
@@ -237,14 +234,7 @@ int VolumeControl::getVolume() const
 void VolumeControl::setVolume(int volume)
 {
 	// clamp to 0-100 range
-	if (volume < 0)
-	{
-		volume = 0;
-	}
-	if (volume > 100)
-	{
-		volume = 100;
-	}
+	volume = es_audio_clamp_volume(volume);
 	// store values in internal variables
 	internalVolume = volume;
 #if defined(__linux__)
@@ -265,7 +255,7 @@ void VolumeControl::setVolume(int volume)
 		if (snd_mixer_selem_get_playback_volume_range(mixerElem, &minVolume, &maxVolume) == 0)
 		{
 			// ok. bring into minVolume-maxVolume range and set
-			long rawVolume = (volume * (maxVolume - minVolume) / 100) + minVolume;
+			const long rawVolume = (long)es_audio_alsa_raw(volume, minVolume, maxVolume);
 			if (snd_mixer_selem_set_playback_volume(mixerElem, SND_MIXER_SCHN_FRONT_LEFT, rawVolume) < 0 || snd_mixer_selem_set_playback_volume(mixerElem, SND_MIXER_SCHN_FRONT_RIGHT, rawVolume) < 0)
 			{
 				LOG(LogError) << "VolumeControl::getVolume() - Failed to set mixer volume!";
