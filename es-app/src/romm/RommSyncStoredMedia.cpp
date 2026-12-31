@@ -20,18 +20,9 @@
 
 namespace Romm
 {
-	static void readStoredMedia(const Utils::Json::Value& games, std::unordered_map<int, StoredMedia>& stored)
+	static void addStoredMedia(void* out, int32_t rom, EsText path, int64_t size) noexcept
 	{
-		for (const Utils::Json::Value& game : games.children())
-		{
-			StoredMedia& files = stored[Json::smallInteger(game, "rom_id", 0)];
-			const Utils::Json::Value media = game["media"];
-			if (!media.isArray())
-				continue;
-
-			for (const Utils::Json::Value& file : media.children())
-				files[resourceKey(Json::str(file, "path"))] = Json::integer(file, "size_bytes", 0);
-		}
+		(*static_cast<std::unordered_map<int, StoredMedia>*>(out))[rom][Utils::RustText::text(path)] = size;
 	}
 
 	bool StoredMediaFetcher::fetch(const Utils::Json::Value& items, std::unordered_map<int, StoredMedia>& stored, const std::atomic<bool>& cancel)
@@ -73,7 +64,8 @@ namespace Romm
 			if (!doc.parse(res.body) || !doc.root()["items"].isArray())
 				return false;
 
-			readStoredMedia(doc.root()["items"], stored);
+			const Utils::Json::Value items = doc.root()["items"];
+			es_romm_stored_media_read(items.document(), items.index(), &stored, addStoredMedia);
 		}
 
 		return !cancel;

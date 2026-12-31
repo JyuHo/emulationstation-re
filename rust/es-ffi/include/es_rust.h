@@ -1929,6 +1929,8 @@ extern "C"
 
 	bool es_romm_collections_write(EsText file, const EsRommSnapshotCollection* collections, size_t count);
 	bool es_romm_collections_read(EsText file, void* out, void (*add)(void* out, const EsRommSnapshotCollection* collection));
+	// The media that the server stores for a page of games (GET /api/roms/media)
+	void es_romm_stored_media_read(const EsJson* json, size_t node, void* out, void (*add)(void* out, int32_t rom, EsText path, int64_t size));
 
 	// The library snapshot kept in the cache of a server (one XML file per system). The texts are only valid during
 	// the call that gives them, and the functions that receive them must not throw.
