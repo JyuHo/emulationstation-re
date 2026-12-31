@@ -6,6 +6,8 @@
 #include "catalog/CatalogInstaller.h"
 #include "guis/GuiLoading.h"
 #include "guis/GuiMsgBox.h"
+#include "guis/InstallerTexts.h"
+#include "utils/RustText.h"
 
 #include <utility>
 
@@ -28,7 +30,7 @@ GuiEmulatorCatalog::GuiEmulatorCatalog(Window* window)
 
 bool GuiEmulatorCatalog::isMine(int contentType)
 {
-	return contentType >= ContentInstaller::CONTENT_EMULATOR_INSTALL && contentType <= ContentInstaller::CONTENT_EMULATOR_ERASE;
+	return es_catalog_is_emulator_content(contentType);
 }
 
 void GuiEmulatorCatalog::download()
@@ -56,10 +58,14 @@ void GuiEmulatorCatalog::readInstalled()
 
 std::string GuiEmulatorCatalog::getEmptyText()
 {
-	return mCatalog ? _("No items") : _("Cannot load the catalog") + std::string(": ") + mError;
+	std::string text;
+	es_catalog_empty_text(mCatalog.has_value(), Utils::RustText::view(mError), &text, sayInstallerText);
+	return text;
 }
 
 void GuiEmulatorCatalog::say(const std::string& name, const std::string& text)
 {
-	mWindow->pushGui(new GuiMsgBox(mWindow, name + "\n\n" + text, _("OK")));
+	std::string message;
+	es_installer_named_message(Utils::RustText::view(name), Utils::RustText::view(text), &message, Utils::RustText::append);
+	mWindow->pushGui(new GuiMsgBox(mWindow, message, _("OK")));
 }

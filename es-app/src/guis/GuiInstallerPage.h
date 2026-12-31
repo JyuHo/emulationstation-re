@@ -42,26 +42,18 @@ class GuiInstallerPage : public GuiComponent, IContentInstalledNotify
 	void showItems();
 	void refresh()
 	{
-		mReload = Reload::Installed;
+		mReload = EsInstallReload::Installed;
 	}
 	void enqueue(ContentInstaller::ContentType type, const std::string& id, const std::string& name);
 
   private:
-	enum class Reload
-	{
-		None,
-		All,
-		Installed,
-		List,   // only the tab changed
-	};
-
 	void addTitles(const std::string& title, const std::string& subtitle);
 	void addTabs(const std::vector<std::string>& tabs);
 	void addList();
 	void place();
 
 	EsInstallKind mKind;
-	Reload mReload;
+	EsInstallReload mReload;
 
 	NinePatchComponent mBackground;
 	ComponentGrid mGrid;

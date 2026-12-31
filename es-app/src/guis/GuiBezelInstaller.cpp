@@ -43,13 +43,13 @@ GuiBezelInstaller::~GuiBezelInstaller()
 // From the thread of the downloads
 void GuiBezelInstaller::OnContentInstalled(int contentType, std::string contentName, bool success)
 {
-	if (contentType != ContentInstaller::CONTENT_BEZEL_INSTALL && contentType != ContentInstaller::CONTENT_BEZEL_UNINSTALL)
+	if (!es_bezel_is_content(contentType))
 		return;
 
 	mWindow->postToUiThread([this, contentType, contentName, success]
 	    {
 		if (success)
-			setInstalled(contentName, contentType == ContentInstaller::CONTENT_BEZEL_INSTALL);
+			setInstalled(contentName, es_bezel_content_installs(contentType));
 		mReloadList = 2; },
 	    this);
 }
@@ -65,17 +65,15 @@ void GuiBezelInstaller::update(int deltaTime)
 {
 	GuiComponent::update(deltaTime);
 
-	if (mReloadList != 0)
-	{
-		bool silent = (mReloadList == 2);
+	const EsBezelReload reload = es_bezel_reload_step(mReloadList);
+	if (reload == EsBezelReload::None)
+		return;
 
-		mReloadList = 0;
-
-		if (silent)
-			loadList();
-		else
-			loadBezelsAsync();
-	}
+	mReloadList = 0;
+	if (reload == EsBezelReload::Silent)
+		loadList();
+	else
+		loadBezelsAsync();
 }
 
 void GuiBezelInstaller::loadList()
@@ -125,7 +123,11 @@ void GuiBezelInstaller::loadBezelsAsync()
 			loadList();
 
 			if (mBezels.empty())
-				window->pushGui(new GuiMsgBox(window, listing.second.empty() ? _("THE BEZEL PROJECT HAS NO BEZELS FOR YOUR SYSTEMS") : _("AN ERROR OCCURRED") + std::string(": ") + listing.second));
+		    {
+			    std::string message;
+			    es_bezel_list_error(view(listing.second), &message, sayInstallerText);
+			    window->pushGui(new GuiMsgBox(window, message));
+		    }
 		}
 	));
 }
@@ -147,7 +149,7 @@ void GuiBezelInstaller::processBezel(const bezelproject::Entry& bezel)
 		return;
 
 	// nothing says that there are new bezels: they can always be updated
-	const auto state = bezel.installed ? EsInstallState::UpdateAvailable : EsInstallState::Available;
+	const auto state = es_bezel_state(bezel.installed);
 	showInstallerChoices(mWindow, name, bezel.repository, state, false, [this, name](EsInstallChoice choice)
 	    {
 		if (choice == EsInstallChoice::Remove)
@@ -166,7 +168,8 @@ void GuiBezelInstaller::removeBezels(const std::string& system)
 		setInstalled(system, false);
 	}
 
-	const std::string text = status.second == 0 ? system + " : " + _("BEZELS UNINSTALLED SUCCESSFULLY") : _("AN ERROR OCCURRED") + std::string(": ") + status.first;
+	std::string text;
+	es_bezel_remove_text(view(system), view(status.first), status.second, &text, sayInstallerText);
 	mWindow->displayNotificationMessage(_U("\uF019 ") + text);
 }
 

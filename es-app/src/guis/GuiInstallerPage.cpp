@@ -10,7 +10,7 @@
 #include "views/ViewController.h"
 
 GuiInstallerPage::GuiInstallerPage(Window* window, EsInstallKind kind, const std::string& title, const std::string& subtitle, const std::vector<std::string>& tabs)
-    : GuiComponent(window), mKind(kind), mReload(Reload::All), mBackground(window, ":/frame.png"), mGrid(window, Vector2i(1, 4))
+    : GuiComponent(window), mKind(kind), mReload(EsInstallReload::All), mBackground(window, ":/frame.png"), mGrid(window, Vector2i(1, 4))
 {
 	addChild(&mBackground);
 	addChild(&mGrid);
@@ -53,13 +53,10 @@ void GuiInstallerPage::addTabs(const std::vector<std::string>& tabs)
 	for (const auto& tab : tabs)
 		mTabs->addTab(tab);
 
-	mTabs->setCursorChangedCallback([this, shown = 0](const CursorState& /*state*/) mutable
+	mTabs->setCursorChangedCallback([this, shown = size_t{ 0 }](const CursorState& /*state*/) mutable
 	    {
-		if (shown == mTabs->getCursorIndex())
-			return;
-
-		shown = mTabs->getCursorIndex();
-		mReload = Reload::List; });
+		if (es_installer_tab_changed(&shown, mTabs->getCursorIndex()))
+			mReload = EsInstallReload::List; });
 	mGrid.setEntry(mTabs, Vector2i(0, 1), false, true, Vector2i(1, 1), GridFlags::BORDER_BOTTOM);
 }
 
@@ -76,31 +73,28 @@ void GuiInstallerPage::addList()
 
 	mGrid.setUnhandledInputCallback([this](InputConfig* config, Input input) -> bool
 	    {
-		if (config->isMappedLike("down", input))
+		switch (es_installer_list_key(config->isMappedLike("down", input), config->isMappedLike("up", input)))
 		{
+		case EsInstallListKey::Down:
 			mGrid.setCursorTo(mList);
 			mList->setCursorIndex(0);
 			return true;
-		}
-		if (config->isMappedLike("up", input))
-		{
+		case EsInstallListKey::Up:
 			mList->setCursorIndex(mList->size() - 1);
 			mGrid.moveCursor(Vector2i(0, 1));
 			return true;
-		}
-		return false; });
+		default:
+			return false;
+		} });
 }
 
 void GuiInstallerPage::place()
 {
 	const float width = Renderer::getScreenWidth();
 	const float height = Renderer::getScreenHeight();
-	if (Renderer::ScreenSettings::fullScreenMenus())
-		setSize(width, height);
-	else
-		setSize(Math::min(height * 1.125f, width * 0.90f), height * 0.875f);
-
-	setPosition((width - getSize().x()) / 2, (height - getSize().y()) / 2);
+	const EsInstallPlacement place = es_installer_page_placement(width, height, Renderer::ScreenSettings::fullScreenMenus());
+	setSize(place.width, place.height);
+	setPosition(place.x, place.y);
 }
 
 void GuiInstallerPage::onSizeChanged()
@@ -112,15 +106,15 @@ void GuiInstallerPage::onSizeChanged()
 
 	const float title = mTitle->getFont()->getLetterHeight();
 	const float subtitle = mSubtitle->getFont()->getLetterHeight();
-	const float space = mSize.y() * 0.03f;
+	const EsInstallPageHeights heights = es_installer_page_heights(mSize.y(), Renderer::getScreenHeight(), title, subtitle, mButtonGrid->getSize().y());
 
-	mGrid.setRowHeight(0, title + space + subtitle + (Renderer::getScreenHeight() * 0.05f));
-	mGrid.setRowHeight(1, title * 2);
-	mGrid.setRowHeight(3, mButtonGrid->getSize().y());
+	mGrid.setRowHeight(0, heights.row0);
+	mGrid.setRowHeight(1, heights.row1);
+	mGrid.setRowHeight(3, heights.row3);
 
-	mHeaderGrid->setRowHeight(1, title);
-	mHeaderGrid->setRowHeight(2, space);
-	mHeaderGrid->setRowHeight(3, subtitle);
+	mHeaderGrid->setRowHeight(1, heights.headerTitle);
+	mHeaderGrid->setRowHeight(2, heights.headerSpace);
+	mHeaderGrid->setRowHeight(3, heights.headerSubtitle);
 }
 
 void GuiInstallerPage::OnContentInstalled(int contentType, std::string contentName, bool success)
@@ -140,15 +134,24 @@ void GuiInstallerPage::update(int deltaTime)
 {
 	GuiComponent::update(deltaTime);
 
-	const Reload reload = mReload;
-	mReload = Reload::None;
+	const EsInstallReload reload = mReload;
+	mReload = EsInstallReload::None;
 
-	if (reload == Reload::All)
+	switch (es_installer_reload_step(reload))
+	{
+	case EsInstallReloadStep::Download:
 		download();
-	if (reload == Reload::Installed)
+		break;
+	case EsInstallReloadStep::ReadInstalledAndShow:
 		readInstalled();
-	if (reload == Reload::Installed || reload == Reload::List)
 		showItems();
+		break;
+	case EsInstallReloadStep::Show:
+		showItems();
+		break;
+	default:
+		break;
+	}
 }
 
 void GuiInstallerPage::showItems()

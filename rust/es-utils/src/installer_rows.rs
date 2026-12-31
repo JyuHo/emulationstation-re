@@ -296,6 +296,196 @@ pub fn lines(kind: Kind, sizes: &Sizes, title: f32, details: f32) -> Lines {
     }
 }
 
+/// Where the shared page of the installers is on the screen.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[repr(C)]
+pub struct Placement {
+    pub width: f32,
+    pub height: f32,
+    pub x: f32,
+    pub y: f32,
+}
+
+/// The size and the place of the page: the whole screen in full screen, else the usual window.
+pub fn page_placement(screen_width: f32, screen_height: f32, full_screen: bool) -> Placement {
+    let (width, height) = if full_screen {
+        (screen_width, screen_height)
+    } else {
+        (
+            (screen_height * 1.125).min(screen_width * 0.90),
+            screen_height * 0.875,
+        )
+    };
+    Placement {
+        width,
+        height,
+        x: (screen_width - width) / 2.0,
+        y: (screen_height - height) / 2.0,
+    }
+}
+
+/// The heights of the rows and of the header of the shared page.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[repr(C)]
+pub struct PageHeights {
+    pub row0: f32,
+    pub row1: f32,
+    pub row3: f32,
+    pub header_title: f32,
+    pub header_subtitle: f32,
+    pub header_space: f32,
+}
+
+pub fn page_heights(
+    size_height: f32,
+    screen_height: f32,
+    title: f32,
+    subtitle: f32,
+    buttons: f32,
+) -> PageHeights {
+    let space = size_height * 0.03;
+    PageHeights {
+        row0: title + space + subtitle + (screen_height * 0.05),
+        row1: title * 2.0,
+        row3: buttons,
+        header_title: title,
+        header_subtitle: subtitle,
+        header_space: space,
+    }
+}
+
+/// What the shared page does when it comes back on screen.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
+pub enum Reload {
+    None,
+    All,
+    Installed,
+    List,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
+pub enum ReloadStep {
+    None,
+    Download,
+    ReadInstalledAndShow,
+    Show,
+}
+
+pub fn reload_step(reload: Reload) -> ReloadStep {
+    match reload {
+        Reload::None => ReloadStep::None,
+        Reload::All => ReloadStep::Download,
+        Reload::Installed => ReloadStep::ReadInstalledAndShow,
+        Reload::List => ReloadStep::Show,
+    }
+}
+
+/// Whether the tab changed, and keeps the new one.
+pub fn tab_changed(shown: &mut usize, index: usize) -> bool {
+    if *shown == index {
+        false
+    } else {
+        *shown = index;
+        true
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
+pub enum ListKey {
+    None,
+    Down,
+    Up,
+}
+
+/// What an unhandled direction key does on the shared page.
+pub fn list_key(down: bool, up: bool) -> ListKey {
+    if down {
+        ListKey::Down
+    } else if up {
+        ListKey::Up
+    } else {
+        ListKey::None
+    }
+}
+
+/// The state shown for the state of an item of the catalog. The value is `catalog::State`.
+pub fn state_of_catalog(state: u8) -> State {
+    match state {
+        1 => State::Installed,
+        2 => State::UpdateAvailable,
+        3 => State::System,
+        _ => State::Available,
+    }
+}
+
+/// The name and the text of a message box, one under the other.
+pub fn named_message(name: &[u8], text: &[u8]) -> Vec<u8> {
+    [name, b"\n\n", text].concat()
+}
+
+/// What the page of the bezels does when it comes back on screen. The code is its own state.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
+pub enum BezelReload {
+    None,
+    Async,
+    Silent,
+}
+
+pub fn bezel_reload_step(code: i32) -> BezelReload {
+    if code == 0 {
+        BezelReload::None
+    } else if code == 2 {
+        BezelReload::Silent
+    } else {
+        BezelReload::Async
+    }
+}
+
+/// Whether a content type is the installation or the removal of the bezels.
+pub fn is_bezel_content(content_type: i32) -> bool {
+    matches!(content_type, 2 | 3)
+}
+
+pub fn bezel_content_installs(content_type: i32) -> bool {
+    content_type == 2
+}
+
+pub fn bezel_state(installed: bool) -> State {
+    if installed {
+        State::UpdateAvailable
+    } else {
+        State::Available
+    }
+}
+
+/// What the list of the bezels says when it is empty.
+pub fn bezel_list_error(error: &[u8], out: Out) {
+    if error.is_empty() {
+        say(out, tr("THE BEZEL PROJECT HAS NO BEZELS FOR YOUR SYSTEMS"));
+    } else {
+        say(out, tr("AN ERROR OCCURRED"));
+        put(out, b": ");
+        put(out, error);
+    }
+}
+
+/// What the removal of the bezels of a system says.
+pub fn bezel_remove_text(system: &[u8], error: &[u8], code: i32, out: Out) {
+    if code == 0 {
+        put(out, system);
+        put(out, b" : ");
+        say(out, tr("BEZELS UNINSTALLED SUCCESSFULLY"));
+    } else {
+        say(out, tr("AN ERROR OCCURRED"));
+        put(out, b": ");
+        put(out, error);
+    }
+}
+
 /// Whether a theme is in the tab of the page: 0 all, 1 installed, 2 available. Any other tab shows the available ones,
 /// as the comparison of the old page did.
 pub fn theme_tab_shows(tab: u8, is_installed: bool) -> bool {
@@ -465,7 +655,83 @@ mod tests {
             (0.0, 0.0, 0.0)
         );
     }
+    #[test]
+    fn installer_page_layout_and_reloads() {
+        let full = page_placement(1920.0, 1080.0, true);
+        assert_eq!(
+            full,
+            Placement {
+                width: 1920.0,
+                height: 1080.0,
+                x: 0.0,
+                y: 0.0
+            }
+        );
+        let window = page_placement(1920.0, 1080.0, false);
+        assert_eq!((window.width, window.height), (1215.0, 945.0));
+        assert_eq!((window.x, window.y), (352.5, 67.5));
+        let narrow = page_placement(800.0, 1080.0, false);
+        assert_eq!((narrow.width, narrow.height), (720.0, 945.0));
 
+        let heights = page_heights(900.0, 1080.0, 30.0, 20.0, 50.0);
+        assert_eq!(heights.header_space, 27.0);
+        assert_eq!(heights.row0, 30.0 + 27.0 + 20.0 + 54.0);
+        assert_eq!(heights.row1, 60.0);
+        assert_eq!(heights.row3, 50.0);
+        assert_eq!(heights.header_title, 30.0);
+        assert_eq!(heights.header_subtitle, 20.0);
+
+        assert_eq!(reload_step(Reload::None), ReloadStep::None);
+        assert_eq!(reload_step(Reload::All), ReloadStep::Download);
+        assert_eq!(
+            reload_step(Reload::Installed),
+            ReloadStep::ReadInstalledAndShow
+        );
+        assert_eq!(reload_step(Reload::List), ReloadStep::Show);
+        let mut shown = 0;
+        assert!(!tab_changed(&mut shown, 0));
+        assert!(tab_changed(&mut shown, 1));
+        assert_eq!(shown, 1);
+        assert!(!tab_changed(&mut shown, 1));
+        assert_eq!(list_key(true, true), ListKey::Down);
+        assert_eq!(list_key(false, true), ListKey::Up);
+        assert_eq!(list_key(false, false), ListKey::None);
+        assert_eq!(state_of_catalog(0), State::Available);
+        assert_eq!(state_of_catalog(1), State::Installed);
+        assert_eq!(state_of_catalog(2), State::UpdateAvailable);
+        assert_eq!(state_of_catalog(3), State::System);
+        assert_eq!(state_of_catalog(9), State::Available);
+        assert_eq!(named_message(b"Name", b"Text"), b"Name\n\nText");
+    }
+
+    #[test]
+    fn bezel_page_rules() {
+        assert_eq!(bezel_reload_step(0), BezelReload::None);
+        assert_eq!(bezel_reload_step(1), BezelReload::Async);
+        assert_eq!(bezel_reload_step(2), BezelReload::Silent);
+        assert_eq!(bezel_reload_step(7), BezelReload::Async);
+        assert!(is_bezel_content(2) && is_bezel_content(3));
+        assert!(!is_bezel_content(1) && !is_bezel_content(4));
+        assert!(bezel_content_installs(2) && !bezel_content_installs(3));
+        assert_eq!(bezel_state(false), State::Available);
+        assert_eq!(bezel_state(true), State::UpdateAvailable);
+        assert_eq!(
+            text(|out| bezel_list_error(b"", out)),
+            "_THE BEZEL PROJECT HAS NO BEZELS FOR YOUR SYSTEMS"
+        );
+        assert_eq!(
+            text(|out| bezel_list_error(b"offline", out)),
+            "_AN ERROR OCCURRED: offline"
+        );
+        assert_eq!(
+            text(|out| bezel_remove_text(b"snes", b"", 0, out)),
+            "snes : _BEZELS UNINSTALLED SUCCESSFULLY"
+        );
+        assert_eq!(
+            text(|out| bezel_remove_text(b"snes", b"busy", 1, out)),
+            "_AN ERROR OCCURRED: busy"
+        );
+    }
     #[test]
     fn the_theme_tabs_filter_installed_and_available() {
         assert!(theme_tab_shows(0, true) && theme_tab_shows(0, false));
@@ -476,4 +742,5 @@ mod tests {
         assert_eq!(theme_open_state(false), State::Available);
         assert_eq!(theme_title(b"es_theme_dark"), b"es theme dark");
     }
+
 }

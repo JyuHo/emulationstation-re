@@ -5,6 +5,8 @@ use crate::emulator_folder::is_portable_mark;
 use crate::json::{Json, Value};
 use crate::json_view::View;
 use crate::path::{file_name, generic};
+use crate::settings_page::{tr, Label};
+use crate::theme_page::Shown;
 
 const FORMAT: i64 = 1;
 
@@ -522,6 +524,104 @@ pub fn zip_entry_allowed(name: &[u8]) -> bool {
     !name.is_empty() && name[0] != b'/' && crate::path::stays_in_folder(name)
 }
 
+/// What opening an emulator or a core of the catalog does.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
+pub enum OpenAction {
+    Choices,
+    /// Installed by the distribution.
+    System,
+    /// Only a Flatpak can run here, and this machine has none.
+    FlatpakOnly,
+}
+
+/// Whether the emulator can be installed or removed, or a message explains why not.
+pub fn emulator_open(state: State, has_build: bool) -> OpenAction {
+    if state == State::System {
+        OpenAction::System
+    } else if !has_build && state == State::Available {
+        OpenAction::FlatpakOnly
+    } else {
+        OpenAction::Choices
+    }
+}
+
+/// Whether a core can be installed or removed, or its distribution says it is managed elsewhere.
+pub fn core_open(state: State) -> OpenAction {
+    if state == State::System {
+        OpenAction::System
+    } else {
+        OpenAction::Choices
+    }
+}
+
+fn put(out: &mut dyn FnMut(Shown), text: &[u8]) {
+    out(Shown {
+        text,
+        is_translated: false,
+    });
+}
+
+fn say(out: &mut dyn FnMut(Shown), label: Label) {
+    out(label.into());
+}
+
+/// The message of an emulator that cannot be changed here.
+pub fn emulator_open_text(action: OpenAction, out: &mut dyn FnMut(Shown)) {
+    match action {
+        OpenAction::System => say(
+            out,
+            tr("This emulator is installed by your distribution. Update or remove it with your package manager."),
+        ),
+        OpenAction::FlatpakOnly => say(
+            out,
+            tr("On this machine, this emulator is only available as a Flatpak. Install Flatpak with your package manager first."),
+        ),
+        OpenAction::Choices => {}
+    }
+}
+
+/// The message of a core that cannot be changed here.
+pub fn core_open_text(action: OpenAction, out: &mut dyn FnMut(Shown)) {
+    if action == OpenAction::System {
+        say(
+            out,
+            tr("This core is installed by your distribution. Update or remove it with your package manager."),
+        );
+    }
+}
+
+/// The question before removing an emulator that keeps its own files.
+pub fn remove_question(name: &[u8], out: &mut dyn FnMut(Shown)) {
+    put(out, name);
+    put(out, b"\n\n");
+    say(
+        out,
+        tr("This emulator keeps settings, and maybe saves, in its folder. Keep them for the next time you install it?"),
+    );
+}
+
+/// What the list of the catalog says when it is empty: no items, or the catalog could not be read.
+pub fn empty_catalog(has_catalog: bool, error: &[u8], out: &mut dyn FnMut(Shown)) {
+    if has_catalog {
+        say(out, tr("No items"));
+    } else {
+        say(out, tr("Cannot load the catalog"));
+        put(out, b": ");
+        put(out, error);
+    }
+}
+
+/// Whether a content type belongs to the page of the catalog.
+pub fn is_emulator_content(content_type: i32) -> bool {
+    (6..=10).contains(&content_type)
+}
+
+/// The version line of a core: its name and its libretro file.
+pub fn core_subtitle(id: &[u8], version: &[u8]) -> Vec<u8> {
+    [id, b"_libretro  ", version].concat()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -716,5 +816,58 @@ mod tests {
         assert!(!zip_entry_allowed(b"/etc/passwd"));
         assert!(!zip_entry_allowed(b"../x"));
         assert!(!zip_entry_allowed(b"a/../b"));
+    }
+    fn text(out: impl FnOnce(&mut dyn FnMut(Shown))) -> String {
+        let mut bytes = Vec::new();
+        let mut append = |piece: Shown| {
+            if piece.is_translated {
+                bytes.extend_from_slice(b"_");
+            }
+            bytes.extend_from_slice(piece.text);
+        };
+        out(&mut append);
+        String::from_utf8(bytes).unwrap()
+    }
+
+    #[test]
+    fn catalog_page_rules() {
+        assert!(is_emulator_content(6));
+        assert!(is_emulator_content(10));
+        assert!(!is_emulator_content(5));
+        assert!(!is_emulator_content(11));
+        assert_eq!(emulator_open(State::System, true), OpenAction::System);
+        assert_eq!(
+            emulator_open(State::Available, false),
+            OpenAction::FlatpakOnly
+        );
+        assert_eq!(emulator_open(State::Available, true), OpenAction::Choices);
+        assert_eq!(
+            emulator_open(State::UpdateAvailable, false),
+            OpenAction::Choices
+        );
+        assert_eq!(core_open(State::System), OpenAction::System);
+        assert_eq!(core_open(State::Installed), OpenAction::Choices);
+        assert_eq!(
+            text(|out| emulator_open_text(OpenAction::System, out)),
+            "_This emulator is installed by your distribution. Update or remove it with your package manager."
+        );
+        assert_eq!(
+            text(|out| emulator_open_text(OpenAction::FlatpakOnly, out)),
+            "_On this machine, this emulator is only available as a Flatpak. Install Flatpak with your package manager first."
+        );
+        assert_eq!(
+            text(|out| core_open_text(OpenAction::System, out)),
+            "_This core is installed by your distribution. Update or remove it with your package manager."
+        );
+        assert_eq!(
+            text(|out| remove_question(b"PPSSPP", out)),
+            "PPSSPP\n\n_This emulator keeps settings, and maybe saves, in its folder. Keep them for the next time you install it?"
+        );
+        assert_eq!(text(|out| empty_catalog(true, b"", out)), "_No items");
+        assert_eq!(
+            text(|out| empty_catalog(false, b"offline", out)),
+            "_Cannot load the catalog: offline"
+        );
+        assert_eq!(core_subtitle(b"mgba", b"1.0"), b"mgba_libretro  1.0");
     }
 }
