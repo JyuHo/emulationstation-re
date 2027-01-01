@@ -260,6 +260,67 @@ pub fn custom_collection_name(
     }
 }
 
+/// The type, name and theme folder of a collection of a genre or of an arcade system.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Declaration {
+    pub kind: i32,
+    pub name: Vec<u8>,
+    pub theme_folder: Vec<u8>,
+}
+
+/// The declaration of the collection of a genre: type `10000 + id`, name `_<short>`, theme folder `auto-<short>`.
+pub fn genre_declaration(id: i32, short_name: &[u8]) -> Declaration {
+    Declaration {
+        kind: 10_000i32.wrapping_add(id),
+        name: [&b"_"[..], short_name].concat(),
+        theme_folder: [&b"auto-"[..], short_name].concat(),
+    }
+}
+
+/// The declaration of the collection of an arcade system: type `1000 + number`, name `z<short>`, theme folder
+/// `<short>`.
+pub fn arcade_declaration(number: u16, short_name: &[u8]) -> Declaration {
+    Declaration {
+        kind: 1_000i32.wrapping_add(i32::from(number)),
+        name: [&b"z"[..], short_name].concat(),
+        theme_folder: short_name.to_vec(),
+    }
+}
+
+/// The description of a non-empty collection: the translated template with the number of games and their list,
+/// cut at 1023 bytes like `snprintf` in a buffer of 1024 bytes.
+pub fn description(template: &[u8], count: i32, games_list: &[u8]) -> Vec<u8> {
+    let number = count.to_string();
+    let mut out = Vec::with_capacity(template.len() + games_list.len() + number.len());
+    let mut at = 0;
+    while at < template.len() {
+        if template[at] == b'%' && at + 1 < template.len() {
+            match template[at + 1] {
+                b'%' => {
+                    out.push(b'%');
+                    at += 2;
+                    continue;
+                }
+                b'i' | b'd' => {
+                    out.extend_from_slice(number.as_bytes());
+                    at += 2;
+                    continue;
+                }
+                b's' => {
+                    out.extend_from_slice(games_list);
+                    at += 2;
+                    continue;
+                }
+                _ => {}
+            }
+        }
+        out.push(template[at]);
+        at += 1;
+    }
+    out.truncate(1023);
+    out
+}
+
 /// The number of games to keep when a collection is limited to `limit`.
 pub fn kept_games(size: usize, limit: i32) -> usize {
     let limit = usize::try_from(limit).unwrap_or(0);
@@ -380,6 +441,30 @@ mod tests {
     fn a_collection_is_added_to_the_shown_list() {
         assert_eq!(appended(b"", b"RPG"), b"RPG");
         assert_eq!(appended(b"RPG", b"Shmups"), b"RPG,Shmups");
+    }
+
+    #[test]
+    fn declarations_and_descriptions() {
+        let genre = genre_declaration(7, b"platform");
+        assert_eq!(genre.kind, 10007);
+        assert_eq!(genre.name, b"_platform");
+        assert_eq!(genre.theme_folder, b"auto-platform");
+        let arcade = arcade_declaration(75, b"cps1");
+        assert_eq!(arcade.kind, 1075);
+        assert_eq!(arcade.name, b"zcps1");
+        assert_eq!(arcade.theme_folder, b"cps1");
+
+        assert_eq!(
+            description(
+                b"This collection contains %i games, including: %s",
+                3,
+                b"\n- A\n- B"
+            ),
+            b"This collection contains 3 games, including: \n- A\n- B"
+        );
+        assert_eq!(description(b"%s %% %d", 1, b"x"), b"x % 1");
+        let long = vec![b'x'; 1100];
+        assert_eq!(description(&long, 0, b"").len(), 1023);
     }
 }
 

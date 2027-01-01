@@ -1,6 +1,6 @@
 // Sort and grid overrides for the system view.
 #include "SystemData.h"
-#include "es_rust.h"
+#include "SystemDataSortHost.h"
 #include "utils/RustText.h"
 
 #include "SystemConf.h"
@@ -36,27 +36,23 @@ using namespace Utils;
 void SystemData::setSortId(const unsigned int sortId)
 {
 	mSortId = sortId;
-	Settings::getInstance()->setInt(getName() + ".sort", mSortId);
+	Settings::getInstance()->setInt(systemSettingKey(getName(), "sort"), mSortId);
 }
 
 bool SystemData::setSystemViewMode(std::string newViewMode, Vector2f gridSizeOverride, bool setChanged)
 {
-	using Utils::RustText::view;
-	const std::string viewMode = Utils::RustText::text(es_system_view_mode(view(newViewMode)));
-
-	if (mViewMode == viewMode && gridSizeOverride == mGridSizeOverride)
+	const SystemViewModeUpdate update = systemViewModeChange(mViewMode, newViewMode, mGridSizeOverride.x(), mGridSizeOverride.y(),
+	    gridSizeOverride.x(), gridSizeOverride.y(), gridSizeOverride.toString());
+	if (!update.changed)
 		return false;
 
 	mGridSizeOverride = gridSizeOverride;
-	mViewMode = viewMode;
+	mViewMode = update.mode;
 
 	if (setChanged)
 	{
-		Settings::getInstance()->setString(getName() + ".defaultView", Utils::RustText::text(es_system_view_mode(view(mViewMode))));
-		const std::string grid = mGridSizeOverride.toString();
-		std::string gridSetting;
-		es_system_grid_size_setting(view(grid), &gridSetting, Utils::RustText::append);
-		Settings::getInstance()->setString(getName() + ".gridSize", gridSetting);
+		Settings::getInstance()->setString(systemSettingKey(getName(), "defaultView"), update.defaultView);
+		Settings::getInstance()->setString(systemSettingKey(getName(), "gridSize"), update.gridSize);
 	}
 
 	return true;

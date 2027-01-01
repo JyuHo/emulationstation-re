@@ -13,6 +13,7 @@
 #include "MameNames.h"
 #include "es_rust_discs.h"
 #include "es_rust_game_scan.h"
+#include "es_rust_system_settings.h"
 #include "utils/Platform.h"
 #include "Settings.h"
 #include "ThemeData.h"
@@ -99,9 +100,7 @@ void SystemData::removeMultiDiskContent(std::unordered_map<std::string, FileData
 void SystemData::setIsGameSystemStatus()
 {
 	// we exclude non-game systems from specific operations
-	// if/when there are more in the future, maybe this can be a more complex method, with a proper list
-	// but for now a simple string comparison is more performant
-	mIsGameSystem = (mMetadata.name != "retropie" && mMetadata.name != "retrobat");
+	mIsGameSystem = es_system_is_game_system(RustText::view(mMetadata.name));
 }
 
 int SystemData::getIndexDirectoryDepth()
@@ -109,11 +108,11 @@ int SystemData::getIndexDirectoryDepth()
 	// Global value depth of subfolders to index under roms/<system> (0 = unlimited by default)
 	int maxDepth = Settings::IndexDirectoryDepth();
 	// Per-system override
-	auto sysDepth = Settings::getInstance()->getString(getName() + ".IndexDirectoryDepth");
-	if (!sysDepth.empty() && sysDepth != "auto")
-		maxDepth = Utils::String::toInteger(sysDepth);
+	std::string key;
+	es_system_setting_key(RustText::view(getName()), RustText::view("IndexDirectoryDepth"), &key, RustText::append);
+	auto sysDepth = Settings::getInstance()->getString(key);
 
-	return maxDepth > 0 ? maxDepth : 0;
+	return es_system_index_directory_depth(maxDepth, RustText::view(sysDepth));
 }
 
 namespace

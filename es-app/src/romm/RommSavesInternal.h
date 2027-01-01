@@ -34,9 +34,6 @@ namespace Romm
 	// helpers that prepare, transfer and delete one save slot.
 	namespace SaveDetail
 	{
-		// Size of one negotiation batch.
-		constexpr size_t MAX_ROMS = 500;
-
 		extern std::atomic<bool> cancel;
 		extern std::mutex syncMutex;
 		extern std::atomic<size_t> pendingConflicts;

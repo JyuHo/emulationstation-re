@@ -5,6 +5,7 @@
 #include "SaveStateConfigFile.h"
 #include "SystemData.h"
 #include "es_rust.h"
+#include "es_rust_romm_save_local.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/RustTexts.h"
 #include "utils/StringUtil.h"
@@ -69,9 +70,8 @@ namespace Romm
 
 		layout.emulator = source->getEmulator();
 		layout.core = source->getCore();
-		layout.bankCore = layout.emulator == "libretro" && !layout.core.empty() ? libretroCoreName(layout.core) : layout.emulator;
-		if (layout.emulator == "libretro" && layout.bankCore != layout.core)
-			layout.bankAlias = layout.core;
+		layout.bankCore = text(es_romm_save_bank_core(view(layout.emulator), view(layout.core)));
+		layout.bankAlias = text(es_romm_save_bank_alias(view(layout.emulator), view(layout.core)));
 		if (layout.bankCore.empty())
 			return layout;
 
@@ -106,10 +106,10 @@ namespace Romm
 		{
 			layout.states = states;
 			layout.statesDir = states->getDirectory(system);
-			layout.statesRomName = states->nofileextension ? Utils::FileSystem::getStem(path) : Utils::FileSystem::getFileName(path);
+			layout.statesRomName = text(es_romm_state_rom_name(states->nofileextension, view(path)));
 		}
 
-		layout.valid = layout.hasSave() || layout.hasStates();
+		layout.valid = es_romm_save_layout_valid(layout.hasSave(), layout.hasStates());
 		return layout;
 	}
 

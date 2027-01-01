@@ -20,6 +20,7 @@ set(ES_HEADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/src/SystemConfigFile.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/SystemConfigMerge.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/SystemData.h    
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataSortHost.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Gamelist.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/EmulatorChoices.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/GameVersions.h
@@ -413,6 +414,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataPropertyStats.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataSystems.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataSort.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataSortHost.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Gamelist.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/GameVersions.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/GamelistGames.h

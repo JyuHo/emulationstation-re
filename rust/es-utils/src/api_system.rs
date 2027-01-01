@@ -1,5 +1,8 @@
 //! Pure rules of the system API: the screen backlight, the version, the disk, the lists of resources and the themes.
 
+use crate::numbers::to_integer;
+use crate::xml_tree::Tree;
+
 /// The percentage of a screen backlight that goes from 0 to `max`.
 pub fn screen_percent(value: i32, max: i32) -> i32 {
     ((value as f32 / max as f32) * 100.0 + 0.5) as u32 as i32
@@ -205,6 +208,55 @@ pub fn wifi_needs_connect(ssid: &[u8], connected: &[u8]) -> bool {
     !ssid.is_empty() && ssid != connected
 }
 
+/// The command of an LED effect mode, or nothing for the static colors.
+pub fn led_mode_command(mode: &[u8]) -> Option<Vec<u8>> {
+    match mode {
+        b"rainbow" | b"chroma" | b"pulse" => {
+            Some([&b"batocera-led-handheld "[..], mode, b" &"].concat())
+        }
+        _ => None,
+    }
+}
+
+/// Whether the mode of the lights runs an effect of the script.
+pub fn led_mode_is_effect(mode: &[u8]) -> bool {
+    matches!(mode, b"rainbow" | b"chroma" | b"pulse")
+}
+
+/// A pad of `batocera-padsinfo`, from the attributes of its `<pad>`.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Pad {
+    pub device: Vec<u8>,
+    pub id: i32,
+    pub name: Vec<u8>,
+    pub battery: i32,
+    pub status: Vec<u8>,
+    pub path: Vec<u8>,
+}
+
+/// The pads of a `<pads>` element, in order. A missing text is empty and a missing number is 0; `toInteger` reads them
+/// as `Utils::String::toInteger` does.
+pub fn pads_info(tree: &Tree, root: u32) -> Vec<Pad> {
+    let mut pads = Vec::new();
+    let mut node = tree.first_child(root);
+    while node != 0 {
+        if tree.name(node) == b"pad" {
+            let number = |name: &[u8]| tree.attribute(node, name).map_or(0, to_integer);
+            let text = |name: &[u8]| tree.attribute(node, name).unwrap_or_default().to_vec();
+            pads.push(Pad {
+                device: text(b"device"),
+                id: number(b"id"),
+                name: text(b"name"),
+                battery: number(b"battery"),
+                status: text(b"status"),
+                path: text(b"path"),
+            });
+        }
+        node = tree.next(node);
+    }
+    pads
+}
+
 /// Whether changing the colors of the lights is allowed in this mode. Turning them off is always allowed.
 pub fn led_colors_allowed(mode: &[u8], red: i32, green: i32, blue: i32) -> bool {
     if red == 0 && green == 0 && blue == 0 {
@@ -374,5 +426,39 @@ mod tests {
         assert_eq!(ip_address(b"192.168.1.2"), b"192.168.1.2");
         assert!(!ip_connected(b"NOT CONNECTED"));
         assert!(ip_connected(b"192.168.1.2"));
+    }
+
+    #[test]
+    fn modes_and_pads() {
+        assert_eq!(
+            led_mode_command(b"rainbow"),
+            Some(b"batocera-led-handheld rainbow &".to_vec())
+        );
+        assert_eq!(
+            led_mode_command(b"pulse"),
+            Some(b"batocera-led-handheld pulse &".to_vec())
+        );
+        assert_eq!(led_mode_command(b"static"), None);
+        assert!(led_mode_is_effect(b"chroma"));
+        assert!(!led_mode_is_effect(b"static"));
+
+        let (tree, error) = Tree::parse(
+            b"<pads><pad device='/dev/a' id='2' name='Pad' battery='80' status='ok'/>              <other/><pad id=' 12x'/></pads>"
+                .to_vec(),
+            false,
+        );
+        assert!(error.is_none());
+        let root = tree.child(0, b"pads");
+        let pads = pads_info(&tree, root);
+        assert_eq!(pads.len(), 2);
+        assert_eq!(pads[0].device, b"/dev/a");
+        assert_eq!(pads[0].id, 2);
+        assert_eq!(pads[0].name, b"Pad");
+        assert_eq!(pads[0].battery, 80);
+        assert_eq!(pads[0].status, b"ok");
+        assert_eq!(pads[0].path, b"");
+        assert_eq!(pads[1].id, 0);
+        assert_eq!(pads[1].battery, 0);
+        assert!(pads_info(&tree, 0).is_empty());
     }
 }

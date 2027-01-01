@@ -2,6 +2,7 @@
 
 use crate::text::{sink, Append, Text, Texts};
 use es_utils::api_system;
+use es_utils::xml_tree::Tree;
 use std::ffi::c_void;
 
 #[no_mangle]
@@ -285,4 +286,75 @@ pub unsafe extern "C" fn es_api_ip_address(result: Text, out: *mut c_void, appen
 pub unsafe extern "C" fn es_api_ip_connected(address: Text) -> bool {
     // SAFETY: guaranteed by the caller
     api_system::ip_connected(unsafe { address.get() })
+}
+
+/// A pad of `batocera-padsinfo`.
+#[repr(C)]
+pub struct PadData {
+    device: Text,
+    id: i32,
+    name: Text,
+    battery: i32,
+    status: Text,
+    path: Text,
+}
+
+/// Gives the `<pad>` children of the root element of an XML document, in order.
+///
+/// # Safety
+/// The document is valid or null, and `add` accepts `out` and copies the texts.
+#[no_mangle]
+pub unsafe extern "C" fn es_api_pads(
+    document: *const Tree,
+    root: u32,
+    out: *mut c_void,
+    add: unsafe extern "C" fn(out: *mut c_void, pad: &PadData),
+) {
+    if document.is_null() {
+        return;
+    }
+    // SAFETY: guaranteed by the caller
+    let tree = unsafe { &*document };
+    for pad in api_system::pads_info(tree, root) {
+        let data = PadData {
+            device: pad.device.as_slice().into(),
+            id: pad.id,
+            name: pad.name.as_slice().into(),
+            battery: pad.battery,
+            status: pad.status.as_slice().into(),
+            path: pad.path.as_slice().into(),
+        };
+        // SAFETY: guaranteed by the caller; `add` copies the texts
+        unsafe { add(out, &data) }
+    }
+}
+
+/// The command of an LED effect mode; false for the static colors.
+///
+/// # Safety
+/// The text is valid, and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_api_led_mode_command(
+    mode: Text,
+    out: *mut c_void,
+    append: Append,
+) -> bool {
+    // SAFETY: guaranteed by the caller
+    let mode = unsafe { mode.get() };
+    let Some(command) = api_system::led_mode_command(mode) else {
+        return false;
+    };
+    // SAFETY: guaranteed by the caller
+    unsafe { sink(out, append)(&command) };
+    true
+}
+
+/// Whether the mode of the lights runs an effect of the script.
+///
+/// # Safety
+/// The text is valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_api_led_mode_effect(mode: Text) -> bool {
+    // SAFETY: guaranteed by the caller
+    api_system::led_mode_is_effect(unsafe { mode.get() })
 }

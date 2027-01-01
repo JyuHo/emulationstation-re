@@ -48,6 +48,31 @@ extern "C"
 
 	bool es_collection_is_enabled(EsText setting, EsText name);   // whether a comma-separated setting lists it
 
+	// Declarations of the collections of the genres and of the arcade systems
+	struct EsCollectionDeclaration
+	{
+		int32_t type;   // CollectionSystemType
+		EsText name;
+		EsText themeFolder;
+	};
+	void es_collection_genre_declaration(int32_t genreId, EsText shortName, void* out, void (*set)(void* out, const EsCollectionDeclaration* decl));
+	void es_collection_arcade_declaration(uint16_t arcadeNumber, EsText shortName, void* out, void (*set)(void* out, const EsCollectionDeclaration* decl));
+
+	// The description of a non-empty collection, with the template that ngettext chose
+	void es_collection_description(EsText format, int32_t count, EsText gamesList, void* out, EsAppend append);
+	size_t es_collection_summary_count(void);
+
+	// The theme folders of the collections, and the ones that no system uses
+	struct EsCollectionThemeDecl
+	{
+		bool isCustom;
+		EsText themeFolder;
+	};
+	// `custom`: -1 all, 0 automatic, 1 custom
+	void es_collection_theme_folders(const EsCollectionThemeDecl* decls, size_t count, int32_t custom, void* out, EsAppend add);
+	void es_collection_unused_theme_folders(EsTexts theme, EsTexts used, void* out, EsAppend add);
+	bool es_collection_theme_folder_exists(EsTexts folders, EsText folder);
+
 	// Paths and rules of the collections
 	void es_collections_folder(EsText dataPath, void* out, EsAppend append);
 	void es_collection_filtered_path(EsText dataPath, EsText name, void* out, EsAppend append);

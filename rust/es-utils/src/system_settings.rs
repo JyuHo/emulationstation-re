@@ -2,6 +2,17 @@
 
 use crate::numbers::to_integer;
 
+/// The key of a setting of a system: `<system>.<setting>`.
+pub fn setting_key(system: &[u8], setting: &[u8]) -> Vec<u8> {
+    [system, b".", setting].concat()
+}
+
+/// The key of the setting that shows file names: the one of the parent group when the system has one, else its own.
+pub fn show_filenames_key(has_group: bool, group: &[u8], system: &[u8]) -> Vec<u8> {
+    let name = if has_group { group } else { system };
+    setting_key(name, b"ShowFilenames")
+}
+
 /// A system setting with the global value as a fallback (`SystemData::getBoolSetting`).
 pub fn bool_setting(global: bool, scoped: &[u8]) -> bool {
     match scoped {
@@ -40,6 +51,27 @@ pub fn folder_view_mode<'a>(
 /// Whether a system shows the favorites icon (`SystemData::getShowFavoritesIcon`).
 pub fn show_favorites_icon(name: &[u8]) -> bool {
     name != b"favorites" && name != b"recent"
+}
+
+/// Whether a system shows favorites first: only when it shows the favorites icon (`SystemData::getShowFavoritesFirst`).
+pub fn favorites_first(name: &[u8], global: bool, scoped: &[u8]) -> bool {
+    show_favorites_icon(name) && bool_setting(global, scoped)
+}
+
+/// Whether a system is a game system: `retropie` and `retrobat` are placeholders (`SystemData::setIsGameSystemStatus`).
+pub fn is_game_system(name: &[u8]) -> bool {
+    name != b"retropie" && name != b"retrobat"
+}
+
+/// The depth of folders indexed under the roms of a system: its own setting unless it is empty or `auto`, else the
+/// global one. Zero or less means unlimited (`SystemData::getIndexDirectoryDepth`).
+pub fn index_directory_depth(global: i32, scoped: &[u8]) -> i32 {
+    let depth = if scoped.is_empty() || scoped == b"auto" {
+        global
+    } else {
+        to_integer(scoped)
+    };
+    depth.max(0)
 }
 
 /// Whether a system may show the RetroAchievements icon (`SystemData::getShowCheevosIcon`).
@@ -121,5 +153,41 @@ mod tests {
         assert_eq!(choice_setting(b"abc", b""), 0);
         assert_eq!(choice_setting(b"2", b"abc"), 0);
         assert_eq!(choice_setting(b"-1", b""), -1);
+    }
+
+    #[test]
+    fn keys_and_groups() {
+        assert_eq!(setting_key(b"snes", b"sort"), b"snes.sort");
+        assert_eq!(
+            show_filenames_key(false, b"", b"snes"),
+            b"snes.ShowFilenames"
+        );
+        assert_eq!(
+            show_filenames_key(true, b"nintendo", b"snes"),
+            b"nintendo.ShowFilenames"
+        );
+        assert!(is_game_system(b"snes"));
+        assert!(!is_game_system(b"retropie"));
+        assert!(!is_game_system(b"retrobat"));
+        assert!(is_game_system(b""));
+    }
+
+    #[test]
+    fn favorites_and_depth() {
+        assert!(!favorites_first(b"favorites", true, b"1"));
+        assert!(!favorites_first(b"recent", true, b"1"));
+        assert!(!favorites_first(b"snes", false, b""));
+        assert!(favorites_first(b"snes", false, b"1"));
+        assert!(favorites_first(b"snes", true, b""));
+        assert!(!favorites_first(b"snes", true, b"0"));
+
+        assert_eq!(index_directory_depth(3, b""), 3);
+        assert_eq!(index_directory_depth(3, b"auto"), 3);
+        assert_eq!(index_directory_depth(3, b"5"), 5);
+        assert_eq!(index_directory_depth(3, b"0"), 0);
+        assert_eq!(index_directory_depth(3, b"-2"), 0);
+        assert_eq!(index_directory_depth(-3, b""), 0);
+        assert_eq!(index_directory_depth(0, b"7"), 7);
+        assert_eq!(index_directory_depth(0, b"abc"), 0);
     }
 }

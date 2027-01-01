@@ -3,8 +3,9 @@
 use crate::list::List;
 use crate::text::{sink, Append, Text, Texts};
 use es_utils::collections::{
-    games, games_list, genre_decl, genre_name, has, is_enabled, is_favorites, kept_games,
-    name_of_file, new_name, toggled_favorite, Kind, Summary, LAST_PLAYED_MAX, SUMMARY_COUNT,
+    arcade_declaration, description, games, games_list, genre_decl, genre_declaration, genre_name,
+    has, is_enabled, is_favorites, kept_games, name_of_file, new_name, toggled_favorite, Kind,
+    Summary, LAST_PLAYED_MAX, SUMMARY_COUNT,
 };
 use es_utils::game_filters::Trait;
 use es_utils::genre::Genres;
@@ -181,4 +182,83 @@ pub extern "C" fn es_collection_last_played_max() -> i32 {
 #[no_mangle]
 pub extern "C" fn es_collection_kept_games(size: usize, limit: i32) -> usize {
     kept_games(size, limit)
+}
+
+/// The type, name and theme folder of a collection.
+#[repr(C)]
+pub struct DeclarationData {
+    kind: i32,
+    name: Text,
+    theme_folder: Text,
+}
+
+/// Gives the declaration of the collection of a genre.
+///
+/// # Safety
+/// The text is valid, and `set` accepts `out` and copies the texts.
+#[no_mangle]
+pub unsafe extern "C" fn es_collection_genre_declaration(
+    genre_id: i32,
+    short_name: Text,
+    out: *mut c_void,
+    set: unsafe extern "C" fn(out: *mut c_void, decl: &DeclarationData),
+) {
+    // SAFETY: guaranteed by the caller
+    let short_name = unsafe { short_name.get() };
+    let decl = genre_declaration(genre_id, short_name);
+    let data = DeclarationData {
+        kind: decl.kind,
+        name: decl.name.as_slice().into(),
+        theme_folder: decl.theme_folder.as_slice().into(),
+    };
+    // SAFETY: guaranteed by the caller
+    unsafe { set(out, &data) }
+}
+
+/// Gives the declaration of the collection of an arcade system.
+///
+/// # Safety
+/// The text is valid, and `set` accepts `out` and copies the texts.
+#[no_mangle]
+pub unsafe extern "C" fn es_collection_arcade_declaration(
+    arcade_number: u16,
+    short_name: Text,
+    out: *mut c_void,
+    set: unsafe extern "C" fn(out: *mut c_void, decl: &DeclarationData),
+) {
+    // SAFETY: guaranteed by the caller
+    let short_name = unsafe { short_name.get() };
+    let decl = arcade_declaration(arcade_number, short_name);
+    let data = DeclarationData {
+        kind: decl.kind,
+        name: decl.name.as_slice().into(),
+        theme_folder: decl.theme_folder.as_slice().into(),
+    };
+    // SAFETY: guaranteed by the caller
+    unsafe { set(out, &data) }
+}
+
+/// The description of a non-empty collection, with the template that ngettext chose.
+///
+/// # Safety
+/// The texts are valid, and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_collection_description(
+    template: Text,
+    count: i32,
+    games_list: Text,
+    out: *mut c_void,
+    append: Append,
+) {
+    // SAFETY: guaranteed by the caller
+    let (template, games_list) = unsafe { (template.get(), games_list.get()) };
+    let text = description(template, count, games_list);
+    // SAFETY: guaranteed by the caller
+    unsafe { sink(out, append)(&text) }
+}
+
+/// The number of games of a summary.
+#[no_mangle]
+pub extern "C" fn es_collection_summary_count() -> usize {
+    SUMMARY_COUNT
 }

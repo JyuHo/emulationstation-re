@@ -60,9 +60,10 @@ void CollectionSystemManager::updateCollectionFolderMetadata(SystemData* sys)
 
 	if (games.size() > 0)
 	{
+		const size_t shown = std::min<size_t>(games.size(), es_collection_summary_count());
 		std::vector<std::string> gameNames;
-		gameNames.reserve(std::min<size_t>(games.size(), 4));
-		for (size_t i = 0; i < std::min<size_t>(games.size(), 4); i++)
+		gameNames.reserve(shown);
+		for (size_t i = 0; i < shown; i++)
 			gameNames.push_back(games[i]->getName());
 		std::vector<EsText> nameViews;
 		nameViews.reserve(gameNames.size());
@@ -72,10 +73,11 @@ void CollectionSystemManager::updateCollectionFolderMetadata(SystemData* sys)
 		es_collection_games_list({ nameViews.data(), nameViews.size() }, &games_list, Utils::RustText::append);
 
 		const int games_counter = static_cast<int>(games.size());
-		char trstring[1024];
-		snprintf(trstring, 1024, ngettext("This collection contains %i game: %s", "This collection contains %i games, including: %s", games_counter), games_counter, games_list.c_str());
+		const char* translated = ngettext("This collection contains %i game: %s", "This collection contains %i games, including: %s", games_counter);
+		std::string formatted;
+		es_collection_description(Utils::RustText::view(translated != nullptr ? translated : ""), games_counter, Utils::RustText::view(games_list), &formatted, Utils::RustText::append);
 
-		desc = trstring;
+		desc = formatted;
 
 		FileData* randomGame = sys->getRandomGame();
 		if (randomGame != nullptr)

@@ -35,6 +35,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <algorithm>
+#include <vector>
 #include <fstream>
 #include <SDL3/SDL.h>
 
@@ -65,95 +66,80 @@ static std::string ledMultiIntensity(const std::string& ledPath, const LedColor&
 
 void ApiSystem::setLEDColours(int red, int green, int blue)
 {
+	using Utils::RustText::view;
 
 	if (mSystemLedType == LED_TYPE_NONE)
 		return;
 
 	// We allow this check to be bypassed ONLY if we are turning the LEDs OFF (red=0, green=0, blue=0).
 	const std::string currentMode = SystemConf::getInstance()->get("led.mode");
-	if (!es_api_led_colors_allowed(Utils::RustText::view(currentMode), red, green, blue))
+	if (!es_api_led_colors_allowed(view(currentMode), red, green, blue))
 		return;
 
 	// Ensure RGB values are within valid range
-	if (red < 0)
-		red = 0;
-	if (red > 255)
-		red = 255;
-	if (green < 0)
-		green = 0;
-	if (green > 255)
-		green = 255;
-	if (blue < 0)
-		blue = 0;
-	if (blue > 255)
-		blue = 255;
+	int32_t values[3] = { red, green, blue };
+	es_led_clamp_colour(&values);
+	red = values[0];
+	green = values[1];
+	blue = values[2];
 
 	const LedColor color{ { red, green, blue } };
-	if (mSystemLedType == LED_TYPE_UNIFIED)
+	switch (es_led_colour_target(static_cast<uint8_t>(mSystemLedType), view(LED_COLOUR_NAME)))
 	{
-		if (LED_COLOUR_NAME.empty() || LED_COLOUR_NAME == "notfound")
-			return;
+	case ES_LED_COLOUR_NONE:
+		return;
 
-		if (LED_COLOUR_NAME == "cubexx" || LED_COLOUR_NAME == "rg_vita_pro" || LED_COLOUR_NAME == "legiongos" || LED_COLOUR_NAME == "legiongo" || LED_COLOUR_NAME == "rg55g1")
-		{
-			executeScript("batocera-led-handheld set_color_force_dec " + color.toText());
-		}
+	case ES_LED_COLOUR_SCRIPT:
+		executeScript("batocera-led-handheld set_color_force_dec " + color.toText());
+		break;
+
+	case ES_LED_COLOUR_MONOCHROME:
+	{
 		// Handle monochrome power state mappings (1 = ON, 0 = OFF)
-		else if (LED_COLOUR_NAME == "monochrome")
-		{
-			int brightnessValue = (red > 0 || green > 0 || blue > 0) ? 1 : 0;
-			std::vector<std::string> mono_nodes = { "left_joystick", "right_joystick", "left_side", "right_side" };
-			for (const auto& node : mono_nodes)
-			{
-				std::string path = "/sys/class/leds/" + node + "/brightness";
-				if (Utils::FileSystem::exists(path))
-				{
-					Utils::FileSystem::writeAllText(path, std::to_string(brightnessValue) + "\n");
-				}
-			}
-		}
-		else if (LED_COLOUR_NAME.find("rgb:l") != std::string::npos)
-		{
-			auto allLeds = Utils::FileSystem::getDirContent("/sys/class/leds");
-			for (const auto& ledPath : allLeds)
-			{
-				if (ledPath.find("/rgb:l") != std::string::npos ||
-				    ledPath.find("/rgb:r") != std::string::npos)
-				{
-					std::string intensityPath = ledPath + "/multi_intensity";
-					if (Utils::FileSystem::exists(intensityPath))
-					{
-						Utils::FileSystem::writeAllText(intensityPath, ledMultiIntensity(ledPath, color));
-					}
-				}
-			}
-		}
-		else
-		{
-			Utils::FileSystem::writeAllText(LED_COLOUR_NAME, color.toText());
-		}
+		const int brightnessValue = es_led_monochrome_power(red, green, blue);
+		std::vector<std::string> nodes;
+		es_led_mono_node_paths(view("brightness"), &nodes, Utils::RustText::addItem);
+		for (const auto& path : nodes)
+			if (Utils::FileSystem::exists(path))
+				Utils::FileSystem::writeAllText(path, std::to_string(brightnessValue) + "\n");
+		break;
 	}
-	else if (mSystemLedType == LED_TYPE_ADDRESSABLE)
+
+	case ES_LED_COLOUR_RGB_PAIRS:
+	{
+		auto allLeds = Utils::FileSystem::getDirContent("/sys/class/leds");
+		for (const auto& ledPath : allLeds)
+		{
+			if (!es_led_rgb_pair(view(ledPath)))
+				continue;
+			std::string intensityPath = ledPath + "/multi_intensity";
+			if (Utils::FileSystem::exists(intensityPath))
+				Utils::FileSystem::writeAllText(intensityPath, ledMultiIntensity(ledPath, color));
+		}
+		break;
+	}
+
+	case ES_LED_COLOUR_FILE:
+		Utils::FileSystem::writeAllText(LED_COLOUR_NAME, color.toText());
+		break;
+
+	case ES_LED_COLOUR_ADDRESSABLE:
 	{
 		static std::vector<std::string> r_files, g_files, b_files;
 		if (r_files.empty())
 		{
-			auto all_files = Utils::FileSystem::getDirContent("/sys/class/leds");
-			for (const auto& file : all_files)
-			{
-				if (file.find(":r") != std::string::npos)
-					r_files.push_back(file + "/brightness");
-				if (file.find(":g") != std::string::npos)
-					g_files.push_back(file + "/brightness");
-				if (file.find(":b") != std::string::npos)
-					b_files.push_back(file + "/brightness");
-			}
+			auto allFiles = Utils::FileSystem::getDirContent("/sys/class/leds");
+			std::vector<EsText> entries;
+			entries.reserve(allFiles.size());
+			for (const auto& file : allFiles)
+				entries.push_back(view(file));
+			es_led_addressable_files({ entries.data(), entries.size() }, &r_files, &g_files, &b_files, Utils::RustText::addItem);
 		}
 
 		// the raw channels have no group brightness, so apply it to the colour
-		std::string brightnessStr = SystemConf::getInstance()->get("led.brightness");
+		const std::string brightnessStr = SystemConf::getInstance()->get("led.brightness");
 		int32_t dimmed[3] = { red, green, blue };
-		es_led_dim(&dimmed, brightnessStr.empty() ? 100 : Utils::String::toInteger(brightnessStr));
+		es_led_dim(&dimmed, es_led_setting_percent(view(brightnessStr)));
 
 		for (const auto& file : r_files)
 			Utils::FileSystem::writeAllText(file, std::to_string(dimmed[0]));
@@ -161,5 +147,7 @@ void ApiSystem::setLEDColours(int red, int green, int blue)
 			Utils::FileSystem::writeAllText(file, std::to_string(dimmed[1]));
 		for (const auto& file : b_files)
 			Utils::FileSystem::writeAllText(file, std::to_string(dimmed[2]));
+		break;
+	}
 	}
 }

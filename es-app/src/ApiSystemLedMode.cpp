@@ -4,6 +4,8 @@
 #include "ApiSystem.h"
 #include "ApiSystemInternal.h"
 #include "es_rust.h"
+#include "es_rust_api_system.h"
+#include "es_rust_led.h"
 #include "utils/RustText.h"
 #include "Settings.h"
 #include "Log.h"
@@ -54,18 +56,9 @@ void ApiSystem::setLEDMode(const std::string& mode)
 	executeScript("batocera-led-handheld unblock_color_changes");
 
 	// the effects run for seconds, don't hold the UI while they play
-	if (mode == "rainbow")
-	{
-		executeScript("batocera-led-handheld rainbow &");
-	}
-	else if (mode == "chroma")
-	{
-		executeScript("batocera-led-handheld chroma &");
-	}
-	else if (mode == "pulse")
-	{
-		executeScript("batocera-led-handheld pulse &");
-	}
+	std::string command;
+	if (es_api_led_mode_command(Utils::RustText::view(mode), &command, Utils::RustText::append))
+		executeScript(command);
 	else
 	{
 		// Fall back to the user's customized static colors
@@ -86,7 +79,7 @@ void ApiSystem::setLEDEnabled(bool enabled)
 	else
 	{
 		std::string mode = SystemConf::getInstance()->get("led.mode");
-		if (mode == "rainbow" || mode == "chroma" || mode == "pulse")
+		if (es_api_led_mode_effect(Utils::RustText::view(mode)))
 		{
 			setLEDMode(mode);
 		}
@@ -104,5 +97,5 @@ void ApiSystem::setLEDEnabled(bool enabled)
 
 bool ApiSystem::isLEDMonochrome()
 {
-	return (LED_COLOUR_NAME == "monochrome");
+	return es_led_is_monochrome(Utils::RustText::view(LED_COLOUR_NAME));
 }

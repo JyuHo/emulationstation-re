@@ -1,7 +1,25 @@
 #include "ApiSystem.h"
 #include "ApiSystemXml.h"
+#include "es_rust_api_system.h"
 #include "Log.h"
-#include "utils/StringUtil.h"
+#include "utils/RustText.h"
+
+#include <vector>
+
+namespace
+{
+	void addPad(void* out, const EsPadInfo* pad) noexcept
+	{
+		PadInfo info;
+		info.device = Utils::RustText::text(pad->device);
+		info.id = pad->id;
+		info.name = Utils::RustText::text(pad->name);
+		info.battery = pad->battery;
+		info.status = Utils::RustText::text(pad->status);
+		info.path = Utils::RustText::text(pad->path);
+		static_cast<std::vector<PadInfo>*>(out)->push_back(info);
+	}
+}   // namespace
 
 std::vector<PadInfo> ApiSystem::getPadsInfo()
 {
@@ -12,31 +30,7 @@ std::vector<PadInfo> ApiSystem::getPadsInfo()
 	auto res = executeEnumerationScript("batocera-padsinfo");
 	Utils::Xml::Document doc;
 	const auto root = ApiSystemXml::parse(doc, res, "pads");
-
-	for (const auto& pad : root.children("pad"))
-	{
-		PadInfo pi;
-
-		if (pad.hasAttribute("device"))
-			pi.device = pad.attribute("device");
-
-		if (pad.hasAttribute("id"))
-			pi.id = Utils::String::toInteger(pad.attribute("id"));
-
-		if (pad.hasAttribute("name"))
-			pi.name = pad.attribute("name");
-
-		if (pad.hasAttribute("battery"))
-			pi.battery = Utils::String::toInteger(pad.attribute("battery"));
-
-		if (pad.hasAttribute("status"))
-			pi.status = pad.attribute("status");
-
-		if (pad.hasAttribute("path"))
-			pi.path = pad.attribute("path");
-
-		ret.push_back(pi);
-	}
+	es_api_pads(root.document(), root.index(), &ret, addPad);
 
 	return ret;
 }

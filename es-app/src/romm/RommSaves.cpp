@@ -9,6 +9,8 @@
 #include "romm/RommConfig.h"
 #include "romm/RommSaveLayout.h"
 #include "romm/RommSync.h"
+#include "es_rust_romm_save_local.h"
+#include "utils/RustText.h"
 
 #include "Log.h"
 #include "SystemData.h"
@@ -45,7 +47,7 @@ namespace Romm
 
 		std::string emulatorOf(const SaveJob& job)
 		{
-			return job.layout.bankCore.empty() ? job.layout.emulator : job.layout.bankCore;
+			return Utils::RustText::text(es_romm_save_emulator_of(Utils::RustText::view(job.layout.emulator), Utils::RustText::view(job.layout.bankCore)));
 		}
 	}   // namespace SaveDetail
 
@@ -115,7 +117,7 @@ namespace Romm
 	bool RommSaves::isEnabled()
 	{
 		RommConfig config = RommConfig::load();
-		return config.syncSaves && config.isUsable();
+		return es_romm_save_sync_enabled(config.syncSaves, config.isUsable());
 	}
 
 	std::string RommSaves::getStatus()
@@ -142,19 +144,16 @@ namespace Romm
 	}
 	bool RommSaves::prepare(FileData* game, SaveJob& job)
 	{
-		if (game == nullptr || game->getType() != GAME)
-			return false;
-
-		FileData* source = game->getSourceFileData();
-		if (source == nullptr || source->isRemote())
-			return false;
-
-		int romId = RommCatalog::getRomId(source->getPath());
-		if (romId <= 0)
+		const bool isGame = game != nullptr && game->getType() == GAME;
+		FileData* source = isGame ? game->getSourceFileData() : nullptr;
+		const bool hasSource = source != nullptr;
+		const bool isRemote = hasSource && source->isRemote();
+		const int romId = hasSource && !isRemote ? RommCatalog::getRomId(source->getPath()) : 0;
+		if (!es_romm_save_can_prepare_source(isGame, hasSource, isRemote, romId))
 			return false;
 
 		SaveLayout layout = RommSaveLayout::forGame(source);
-		if (!layout.valid)
+		if (!es_romm_save_layout_valid(layout.hasSave(), layout.hasStates()))
 			return false;
 
 		job.path = source->getPath();

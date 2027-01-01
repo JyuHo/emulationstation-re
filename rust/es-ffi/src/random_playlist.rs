@@ -60,3 +60,33 @@ pub unsafe extern "C" fn es_random_playlist_next(
         .and_then(|place| i32::try_from(place).ok())
         .unwrap_or(-1)
 }
+
+/// Whether `BindableRandom` still has to ask its playlist for an item.
+///
+/// # Safety
+/// The text is valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_random_playlist_cache_needs(cached: Text) -> bool {
+    // SAFETY: guaranteed by the caller
+    random_playlist::cache_needs_item(unsafe { cached.get() })
+}
+
+/// What `BindableRandom` keeps in its cache: the item, or the mark of an empty playlist.
+///
+/// # Safety
+/// The text is valid. The result points into it or is a constant.
+#[no_mangle]
+pub unsafe extern "C" fn es_random_playlist_cache_store(item: Text) -> Text {
+    // SAFETY: guaranteed by the caller
+    random_playlist::cache_store(unsafe { item.get() }).into()
+}
+
+/// What `BindableRandom::getProperty` returns from its cache: nothing for the mark.
+///
+/// # Safety
+/// The text is valid. The result points into it or is a constant.
+#[no_mangle]
+pub unsafe extern "C" fn es_random_playlist_cache_value(cached: Text) -> Text {
+    // SAFETY: guaranteed by the caller
+    random_playlist::cache_value(unsafe { cached.get() }).into()
+}
