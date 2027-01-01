@@ -17,6 +17,8 @@
 #include "Window.h"
 #include "Log.h"
 #include "BindingManager.h"
+#include "es_rust_carousel_component.h"
+#include "utils/RustText.h"
 
 CarouselComponent::CarouselComponent(Window* window)
     : IList<CarouselComponentData, IBindable*>(window, ES_LIST_SLOW, ES_LIST_LOOP), mOptions(es_carousel_init(state()))
@@ -38,13 +40,14 @@ CarouselComponent::CarouselComponent(Window* window)
 	setSize((float)Renderer::getScreenWidth(), (float)Renderer::getScreenHeight());
 
 	mLogoAlignment = ALIGN_CENTER;
-	mLogoRotationOrigin.x() = -5;
-	mLogoRotationOrigin.y() = 0.5;
-	mOptions->logo[0] = 0.25f * mSize.x();
-	mOptions->logo[1] = 0.155f * mSize.y();
+	float origin[2];
+	es_carousel_component_default_rotation_origin(origin);
+	mLogoRotationOrigin.x() = origin[0];
+	mLogoRotationOrigin.y() = origin[1];
+	es_carousel_component_default_logo_size(mSize.x(), mSize.y(), mOptions->logo);
 	mScrollSound = "";
 	mDefaultTransition = "";
-	mTransitionSpeed = 500;
+	mTransitionSpeed = es_carousel_component_default_transition_speed();
 	mImageSource = CarouselImageSource::THUMBNAIL;
 
 	mAnyLogoHasScaleStoryboard = false;
@@ -81,8 +84,6 @@ void CarouselComponent::onShow()
 		return;
 	}
 
-	bool cursorStoryboardSet = false;
-
 	for (int i = 0; i < (int)mEntries.size(); i++)
 	{
 		auto logo = mEntries.at(i).data.logo;
@@ -90,35 +91,28 @@ void CarouselComponent::onShow()
 			logo->isShowing() = true;
 	}
 
-	if (mCursor >= 0 && mCursor < (int)mEntries.size())
-	{
-		auto logo = mEntries.at(mCursor).data.logo;
-		if (logo)
+	const EsCarouselLogoCalls calls = { this, [](void* context, EsCarouselLogoCall call, int32_t index, EsText name) -> bool
 		{
-			if (logo->selectStoryboard("activate"))
-			{
-				startLogoStoryboard(*logo);
-				cursorStoryboardSet = true;
-			}
-			else if (logo->selectStoryboard())
-			{
-				startLogoStoryboard(*logo);
-				cursorStoryboardSet = true;
-			}
-			else
-				logo->deselectStoryboard();
-		}
-	}
-
-	for (int i = 0; i < (int)mEntries.size(); i++)
-	{
-		if (cursorStoryboardSet && mCursor == i)
-			continue;
-
-		auto logo = mEntries.at(i).data.logo;
-		if (logo && (logo->selectStoryboard("scroll") || logo->selectStoryboard()))
-			startLogoStoryboard(*logo);
-	}
+		    auto* self = static_cast<CarouselComponent*>(context);
+		    const bool has = es_carousel_component_valid_index(index, (int32_t)self->mEntries.size()) && self->mEntries[index].data.logo;
+		    switch (call)
+		    {
+		    case EsCarouselLogoCall::Has:
+			    return has;
+		    case EsCarouselLogoCall::Select:
+			    return has && self->mEntries[index].data.logo->selectStoryboard(Utils::RustText::text(name));
+		    case EsCarouselLogoCall::Deselect:
+			    if (has)
+				    self->mEntries[index].data.logo->deselectStoryboard();
+			    return has;
+		    case EsCarouselLogoCall::Start:
+			    if (has)
+				    self->startLogoStoryboard(*self->mEntries[index].data.logo);
+			    return has;
+		    }
+		    return false;
+		} };
+	es_carousel_component_show_storyboards((int32_t)mEntries.size(), mCursor, &calls);
 }
 
 void CarouselComponent::onHide()
@@ -150,7 +144,7 @@ void CarouselComponent::topWindow(bool isTop)
 
 IBindable* CarouselComponent::getActiveObject()
 {
-	if (mCursor < 0 || mCursor >= (int)mEntries.size())
+	if (!es_carousel_component_valid_index(mCursor, (int32_t)mEntries.size()))
 		return nullptr;
 
 	return mEntries[mCursor].object;
@@ -171,7 +165,7 @@ void CarouselComponent::add(const std::string& name, IBindable* obj, bool preloa
 
 std::shared_ptr<GuiComponent> CarouselComponent::getLogo(int index)
 {
-	if (index >= 0 && index < (int)mEntries.size())
+	if (es_carousel_component_valid_index(index, (int32_t)mEntries.size()))
 		return mEntries.at(index).data.logo;
 
 	return nullptr;
@@ -228,25 +222,13 @@ void CarouselItemTemplate::updateBindings(IBindable* bindable)
 	{
 		auto childs = enumerateExtraChildrens();
 
-		if (Utils::String::containsIgnoreCase(mName, _U("\uF006 ")))
-		{
-			bool hasFavorite = false;
-
-			for (auto comp : childs)
-			{
-				for (const auto& xp : comp->getBindingExpressions())
-				{
-					if (xp.second.find("{game:favorite}") != std::string::npos)
-					{
-						hasFavorite = true;
-						break;
-					}
-				}
-			}
-
-			if (hasFavorite)
-				mName = Utils::String::replace(mName, _U("\uF006 "), "");
-		}
+		std::vector<EsText> expressions;
+		for (auto comp : childs)
+			for (const auto& xp : comp->getBindingExpressions())
+				expressions.push_back(Utils::RustText::view(xp.second));
+		std::string name;
+		es_carousel_component_template_name(Utils::RustText::view(mName), { expressions.data(), expressions.size() }, &name, Utils::RustText::append);
+		mName = name;
 
 		std::vector<IBindable*> bindables;
 
@@ -299,10 +281,10 @@ void CarouselItemTemplate::loadFromString(const std::string& xml, std::map<std::
 	(*mapPtr)["menu.text.color"] = Utils::String::toHexString(theme->Text.color);
 	(*mapPtr)["menu.text.selectedcolor"] = Utils::String::toHexString(theme->Text.selectedColor);
 	(*mapPtr)["menu.text.font.path"] = theme->Text.font->getPath();
-	(*mapPtr)["menu.text.font.size"] = std::to_string(theme->Text.font->getSize() / ((float)Math::min(Renderer::getScreenHeight(), Renderer::getScreenWidth())));
+	(*mapPtr)["menu.text.font.size"] = std::to_string(es_carousel_component_template_font_size(theme->Text.font->getSize(), Renderer::getScreenWidth(), Renderer::getScreenHeight()));
 	(*mapPtr)["menu.textsmall.color"] = Utils::String::toHexString(theme->TextSmall.color);
 	(*mapPtr)["menu.textsmall.font.path"] = theme->TextSmall.font->getPath();
-	(*mapPtr)["menu.textsmall.font.size"] = std::to_string(theme->TextSmall.font->getSize() / ((float)Math::min(Renderer::getScreenHeight(), Renderer::getScreenWidth())));
+	(*mapPtr)["menu.textsmall.font.size"] = std::to_string(es_carousel_component_template_font_size(theme->TextSmall.font->getSize(), Renderer::getScreenWidth(), Renderer::getScreenHeight()));
 	(*mapPtr)["menu.textsmall.selectedcolor"] = Utils::String::toHexString(theme->TextSmall.selectedColor);
 
 	try
@@ -338,19 +320,19 @@ void CarouselComponent::setThemedContext(const std::string& logoName, const std:
 	mImageSource = source;
 }
 
-CarouselType CarouselComponent::getType() const
-{
-	return static_cast<CarouselType>(mOptions->kind);
-}
-
 bool CarouselComponent::isWheel() const
 {
-	return getType() == CarouselType::VERTICAL_WHEEL || getType() == CarouselType::HORIZONTAL_WHEEL;
+	return es_carousel_component_is_wheel(mOptions->kind);
 }
 
 bool CarouselComponent::isVertical() const
 {
-	return getType() == CarouselType::VERTICAL || getType() == CarouselType::VERTICAL_WHEEL;
+	return es_carousel_component_is_vertical(mOptions->kind);
+}
+
+bool CarouselComponent::isHorizontalCarousel()
+{
+	return es_carousel_component_is_horizontal(mOptions->kind);
 }
 
 Vector2f CarouselComponent::getLogoSize() const

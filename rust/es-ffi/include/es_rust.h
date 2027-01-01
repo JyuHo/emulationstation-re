@@ -11,6 +11,7 @@
 #include "es_rust_arguments.h"
 #include "es_rust_bars.h"
 #include "es_rust_carousel.h"
+#include "es_rust_carousel_component.h"
 #include "es_rust_choices.h"
 #include "es_rust_component.h"
 #include "es_rust_details_motion.h"

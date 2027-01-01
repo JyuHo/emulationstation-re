@@ -10,6 +10,8 @@
 #include "Window.h"
 #include "Log.h"
 #include "BindingManager.h"
+#include "es_rust_carousel_component.h"
+#include "utils/RustText.h"
 
 void CarouselComponent::onCursorChanged(const CursorState& state)
 {
@@ -35,51 +37,28 @@ void CarouselComponent::onCursorChanged(const CursorState& state)
 
 	ensureLogos();
 
-	int oldCursor = mLastCursor;
-
-	bool oldCursorHasStoryboard = false;
-
-	if (oldCursor >= 0 && oldCursor < (int)mEntries.size())
-	{
-		auto logo = mEntries.at(oldCursor).data.logo;
-		if (logo)
+	const EsCarouselLogoCalls calls = { this, [](void* context, EsCarouselLogoCall call, int32_t index, EsText name) -> bool
 		{
-			if (logo->selectStoryboard("deactivate"))
-			{
-				startLogoStoryboard(*logo);
-				oldCursorHasStoryboard = true;
-			}
-			else
-				logo->deselectStoryboard();
-		}
-	}
-
-	bool cursorHasStoryboard = false;
-
-	if (mCursor >= 0 && mCursor < (int)mEntries.size())
-	{
-		auto logo = mEntries.at(mCursor).data.logo;
-		if (logo)
-		{
-			if (logo->selectStoryboard("activate"))
-			{
-				startLogoStoryboard(*logo);
-				cursorHasStoryboard = true;
-			}
-			else
-				logo->deselectStoryboard();
-		}
-	}
-
-	for (int i = 0; i < (int)mEntries.size(); i++)
-	{
-		if ((cursorHasStoryboard && i == mCursor) || (oldCursorHasStoryboard && i == oldCursor))
-			continue;
-
-		auto logo = mEntries.at(i).data.logo;
-		if (logo && logo->selectStoryboard("scroll"))
-			startLogoStoryboard(*logo);
-	}
+		    auto* self = static_cast<CarouselComponent*>(context);
+		    const bool has = es_carousel_component_valid_index(index, (int32_t)self->mEntries.size()) && self->mEntries[index].data.logo;
+		    switch (call)
+		    {
+		    case EsCarouselLogoCall::Has:
+			    return has;
+		    case EsCarouselLogoCall::Select:
+			    return has && self->mEntries[index].data.logo->selectStoryboard(Utils::RustText::text(name));
+		    case EsCarouselLogoCall::Deselect:
+			    if (has)
+				    self->mEntries[index].data.logo->deselectStoryboard();
+			    return has;
+		    case EsCarouselLogoCall::Start:
+			    if (has)
+				    self->startLogoStoryboard(*self->mEntries[index].data.logo);
+			    return has;
+		    }
+		    return false;
+		} };
+	es_carousel_component_cursor_storyboards((int32_t)mEntries.size(), mLastCursor, mCursor, &calls);
 
 	if (mCursorChangedCallback)
 		mCursorChangedCallback(state);

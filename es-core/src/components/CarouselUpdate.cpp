@@ -3,6 +3,7 @@
 // that storyboard running to its end (updateOffscreenLogos()).
 #include "CarouselComponent.h"
 #include "math/Misc.h"
+#include "es_rust_carousel_component.h"
 
 void CarouselComponent::startLogoStoryboard(GuiComponent& logo)
 {
@@ -41,16 +42,14 @@ void CarouselComponent::update(int deltaTime)
 		updateItems();
 		es_carousel_seen(state(), seen);
 		const auto [start, visible] = seen;
-		bool cursorUpdated = false;
 		for (int i = 0, index = start; i < visible; i++, index = (index + 1) % count)
 		{
 			if (mEntries[index].data.logo)
 				mEntries[index].data.logo->update(deltaTime);
-			cursorUpdated |= index == mCursor;
 		}
 
 		// a jump can activate a logo before it reaches the camera
-		if (!cursorUpdated && mCursor >= 0 && mCursor < count && mEntries[mCursor].data.logo)
+		if (!es_carousel_component_seen_cursor(start, visible, count, mCursor) && es_carousel_component_valid_index(mCursor, count) && mEntries[mCursor].data.logo)
 			mEntries[mCursor].data.logo->update(deltaTime);
 
 		if (mLogoStoryboardsRunning)

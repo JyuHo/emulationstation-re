@@ -77,6 +77,11 @@ pub fn carousel_theme_size(is_gamecarousel: bool, size: [f32; 2], screen: [f32; 
     }
 }
 
+/// The same from the name of the view: only the game carousel scales its values with its own size.
+pub fn carousel_theme_size_for_view(view: &[u8], size: [f32; 2], screen: [f32; 2]) -> [f32; 2] {
+    carousel_theme_size(view == b"gamecarousel", size, screen)
+}
+
 /// `Math::round` of ES truncates toward zero after adding 0.5 in a double.
 fn round_to_int(value: f32) -> i32 {
     let rounded = (f64::from(value) + 0.5) as i32;
