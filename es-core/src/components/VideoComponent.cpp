@@ -10,6 +10,8 @@
 #include <utility>
 #include "LocaleES.h"
 #include "Paths.h"
+#include "utils/RustText.h"
+#include "es_rust_core_grid_image.h"
 
 // Video theme element: owns playback state and the snapshot fallback. Drawing
 // is in VideoComponentRender.cpp, theme parsing in VideoComponentTheme.cpp and
@@ -63,13 +65,14 @@ VideoComponent::VideoComponent(Window* window)
 	mStaticImage.setAllowFading(false);
 
 	// Setup the default configuration
-	mConfig.showSnapshotDelay = false;
-	mConfig.showSnapshotNoVideo = false;
-	mConfig.snapshotSource = IMAGE;
-	mConfig.startDelay = 0;
-	mConfig.scaleSnapshot = true;
+	const EsVideoConfig config = es_core_video_default_config();
+	mConfig.showSnapshotDelay = config.showSnapshotDelay;
+	mConfig.showSnapshotNoVideo = config.showSnapshotNoVideo;
+	mConfig.snapshotSource = static_cast<ImageSource>(config.snapshotSource);
+	mConfig.startDelay = config.startDelay;
+	mConfig.scaleSnapshot = config.scaleSnapshot;
 
-	if (mWindow->getGuiStackSize() > 1)
+	if (!es_core_video_starts_top_window(static_cast<uint32_t>(mWindow->getGuiStackSize())))
 		topWindow(false);
 }
 
@@ -235,43 +238,30 @@ ThemeData::ThemeElement::Property VideoComponent::getProperty(const std::string 
 
 void VideoComponent::setProperty(const std::string name, const ThemeData::ThemeElement::Property& value)
 {
-	if (hasStoryBoard() && !mStaticImage.hasStoryBoard("snapshot"))
-	{
-		if (name == "offset" || name == "offsetX" || name == "offsetY" || name == "scale")
-			mStaticImage.setProperty(name, value);
-	}
+	const bool hasBoard = hasStoryBoard();
+	const bool hasSnapshotBoard = hasBoard && mStaticImage.hasStoryBoard("snapshot");
+	const EsVideoPropertyPlan plan = es_core_video_property_plan(hasBoard, hasSnapshotBoard, static_cast<uint8_t>(value.type), Utils::RustText::view(name));
+	if (plan.forwardSnapshot)
+		mStaticImage.setProperty(name, value);
 
-	if (value.type == ThemeData::ThemeElement::Property::PropertyType::String && name == "path")
+	if (plan.action == ES_VIDEO_PROPERTY_PATH)
 	{
-		if (Utils::FileSystem::exists(value.s))
-			setVideo(value.s, false);
-		else
-			setVideo(mConfig.defaultVideoPath);
-
+		const bool exists = Utils::FileSystem::exists(value.s);
+		std::string chosen;
+		es_core_video_property_path(Utils::RustText::view(value.s), exists, Utils::RustText::view(mConfig.defaultVideoPath), &chosen, Utils::RustText::append);
+		setVideo(chosen, false);
 		mThemedPath = mVideoPath;
 	}
-	else if (value.type == ThemeData::ThemeElement::Property::PropertyType::Bool && name == "enabled")
+	else if (plan.action == ES_VIDEO_PROPERTY_ENABLED)
 	{
 		mEnabled = value.b;
 
-		if (!mEnabled)
-		{
-			mVideoPath = "";
-			mPlayingVideoPath = "";
-			mFilm->playback.isDelayed = false;
-			mFilm->playback.isWaiting = false;
-
+		mVideoPath = "";
+		mPlayingVideoPath = "";
+		if (es_core_video_set_enabled(&mFilm->playback, value.b) == ES_VIDEO_ENABLED_STOP)
 			stopVideo();
-		}
 		else
-		{
-			mVideoPath = "";
-			mPlayingVideoPath = "";
-			mFilm->playback.isDelayed = false;
-			mFilm->playback.isWaiting = false;
-
 			setVideo(mThemedPath, false);
-		}
 	}
 	else
 		RustThemeComponent::setProperty(name, value);

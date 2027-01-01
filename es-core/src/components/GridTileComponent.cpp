@@ -19,6 +19,8 @@
 
 #include "Settings.h"
 #include "ImageGridComponent.h"
+#include "es_rust_core_grid_image.h"
+#include "utils/RustText.h"
 
 #define VIDEODELAY 100
 
@@ -56,10 +58,12 @@ void GridTileComponent::forceSize(Vector2f size, float selectedZoom)
 {
 	mSize = size;
 
-	const Vector2f selected = size * selectedZoom;
-	std::copy_n(&size.x(), 2, mOptions->looks[ES_TILE_DEFAULT].size);
-	std::copy_n(&selected.x(), 2, mOptions->looks[ES_TILE_SELECTED].size);
-	std::copy_n(&selected.x(), 2, mOptions->looks[ES_TILE_VIDEO].size);
+	const float sizeIn[2] = { size.x(), size.y() };
+	float selected[2];
+	es_tile_force_size(sizeIn, selectedZoom, selected);
+	std::copy_n(sizeIn, 2, mOptions->looks[ES_TILE_DEFAULT].size);
+	std::copy_n(selected, 2, mOptions->looks[ES_TILE_SELECTED].size);
+	std::copy_n(selected, 2, mOptions->looks[ES_TILE_VIDEO].size);
 }
 
 GridTileComponent::~GridTileComponent()
@@ -146,7 +150,7 @@ bool GridTileComponent::hasFavoriteMedia()
 {
 	for (auto comp : enumerateExtraChildrens())
 		for (const auto& xp : comp->getBindingExpressions())
-			if (xp.second == "{game:favorite}")
+			if (es_tile_favorite_binding(Utils::RustText::view(xp.second)))
 				return true;
 
 	return mPictures[ES_TILE_FAVORITE] != nullptr;

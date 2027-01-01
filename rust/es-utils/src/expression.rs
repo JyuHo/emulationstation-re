@@ -71,6 +71,11 @@ pub(crate) fn fixed(number: f64) -> String {
     }
 }
 
+/// `std::to_string` of a float in C++: six decimals as `%f`, with nan and inf as C writes them.
+pub(crate) fn fixed_float(value: f32) -> Vec<u8> {
+    fixed(f64::from(value)).into_bytes()
+}
+
 /// Why an expression has no value, for the log.
 pub type Error = Vec<u8>;
 

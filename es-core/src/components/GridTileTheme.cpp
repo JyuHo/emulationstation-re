@@ -14,6 +14,8 @@
 #include "Settings.h"
 #include "ImageGridComponent.h"
 #include "utils/RustText.h"
+#include "es_rust_core_components_a.h"
+#include "es_rust_core_grid_image.h"
 
 #define VIDEODELAY 100
 
@@ -30,31 +32,40 @@ static void read(const ThemeData::ThemeElement* elem, const char* property, T& o
 		out = elem->get<T>(property);
 }
 
+static unsigned int readColor(const ThemeData::ThemeElement* elem, const char* property, bool& has)
+{
+	has = elem->has(property);
+	return has ? elem->get<unsigned int>(property) : 0;
+}
+
 void GridTileComponent::applyThemeToLook(const ThemeData::ThemeElement* elem, EsTileKind kind)
 {
 	if (elem == nullptr)
 		return;
 
 	EsTileLook& look = mOptions->looks[kind];
-	Vector2f screen = Vector2f((float)Renderer::getScreenWidth(), (float)Renderer::getScreenHeight());
+	const float screen[2] = { (float)Renderer::getScreenWidth(), (float)Renderer::getScreenHeight() };
 
 	if (elem->has("size"))
 	{
-		const Vector2f size = elem->get<Vector2f>("size") * screen;
-		std::copy_n(&size.x(), 2, look.size);
+		const Vector2f value = elem->get<Vector2f>("size");
+		const float size[2] = { value.x(), value.y() };
+		float scaled[2];
+		es_components_theme_scaled_pair(size, screen, scaled);
+		std::copy_n(scaled, 2, look.size);
 	}
 
 	if (elem->has("padding"))
 	{
-		auto padding = elem->get<Vector4f>("padding");
-
-		if (es_tile_padding_scales(&padding.x()))
-			padding *= screen;
-		std::copy_n(&padding.x(), 4, look.padding);
+		const Vector4f value = elem->get<Vector4f>("padding");
+		const float padding[4] = { value.x(), value.y(), value.z(), value.w() };
+		float scaled[4];
+		es_tile_theme_padding(padding, screen, scaled);
+		std::copy_n(scaled, 4, look.padding);
 	}
 
 	if (elem->has("selectionMode"))
-		look.isAroundPicture = elem->get<std::string>("selectionMode") == "image";
+		look.isAroundPicture = es_tile_selection_around_picture(Utils::RustText::view(elem->get<std::string>("selectionMode")));
 
 	// Retrocompatibility for Background properties
 	GridNinePatchProperties& background = mAssets[kind].Background;
@@ -62,16 +73,24 @@ void GridTileComponent::applyThemeToLook(const ThemeData::ThemeElement* elem, Es
 		background.setImagePath(elem->get<std::string>("backgroundImage"));
 
 	read(elem, "backgroundCornerSize", background.cornerSize);
-	read(elem, "backgroundColor", background.centerColor);
-	read(elem, "backgroundColor", background.edgeColor);
-	read(elem, "backgroundCenterColor", background.centerColor);
-	read(elem, "backgroundEdgeColor", background.edgeColor);
+	bool hasColor = false;
+	bool hasCenter = false;
+	bool hasEdge = false;
+	const unsigned int color = readColor(elem, "backgroundColor", hasColor);
+	const unsigned int center = readColor(elem, "backgroundCenterColor", hasCenter);
+	const unsigned int edge = readColor(elem, "backgroundEdgeColor", hasEdge);
+	unsigned int colors[2];
+	es_tile_theme_background_colors(background.centerColor, background.edgeColor, hasColor, color, hasCenter, center, hasEdge, edge, colors);
+	background.centerColor = colors[0];
+	background.edgeColor = colors[1];
 
 	// Retrocompatibility for Image properties
 	EsTilePictureLook& picture = look.pictures[ES_TILE_PICTURE];
 	read(elem, "reflexion", picture.reflection);
-	read(elem, "imageColor", picture.color);
-	read(elem, "imageColor", picture.colorEnd);
+	const unsigned int imageColor = readColor(elem, "imageColor", hasColor);
+	es_tile_theme_picture_colors(picture.color, picture.colorEnd, hasColor, imageColor, false, 0, colors);
+	picture.color = colors[0];
+	picture.colorEnd = colors[1];
 
 	if (elem->has("imageSizeMode"))
 		picture.fit = static_cast<EsTileFit>(es_tile_fit_from_theme(Utils::RustText::view(elem->get<std::string>("imageSizeMode"))));
@@ -88,19 +107,22 @@ bool GridTileComponent::applyThemeToPicture(const ThemeData::ThemeElement* elem,
 	read(elem, "origin", look.origin);
 	read(elem, "pos", look.place);
 
-	for (const char* sizeMode : { "size", "minSize", "maxSize" })
+	const int8_t sizeMode = es_tile_picture_size_mode(elem->has("size"), elem->has("minSize"), elem->has("maxSize"));
+	if (sizeMode >= 0)
 	{
-		if (!elem->has(sizeMode))
-			continue;
-
-		look.fit = static_cast<EsTileFit>(es_tile_fit_from_theme(Utils::RustText::view(sizeMode)));
-		read(elem, sizeMode, look.size);
-		break;
+		static const char* const MODES[] = { "maxSize", "minSize", "size" };
+		look.fit = static_cast<EsTileFit>(sizeMode);
+		read(elem, MODES[sizeMode], look.size);
 	}
 
-	read(elem, "color", look.color);
-	read(elem, "color", look.colorEnd);
-	read(elem, "colorEnd", look.colorEnd);
+	bool hasColor = false;
+	bool hasColorEnd = false;
+	const unsigned int color = readColor(elem, "color", hasColor);
+	const unsigned int colorEnd = readColor(elem, "colorEnd", hasColorEnd);
+	unsigned int colors[2];
+	es_tile_theme_picture_colors(look.color, look.colorEnd, hasColor, color, hasColorEnd, colorEnd, colors);
+	look.color = colors[0];
+	look.colorEnd = colors[1];
 	read(elem, "reflexion", look.reflection);
 	read(elem, "roundCorners", look.roundCorners);
 
@@ -143,39 +165,39 @@ bool GridNinePatchProperties::applyTheme(const ThemeData::ThemeElement* elem)
 	}
 
 	Loaded = true;
-	Visible = true;
-
-	if (elem && elem->has("visible"))
-		Visible = elem->get<bool>("visible");
+	const bool hasVisible = elem->has("visible");
+	Visible = es_tile_nine_patch_visible(hasVisible, hasVisible && elem->get<bool>("visible"));
 	/*
-	if (elem && elem->has("pos"))
+	if (elem->has("pos"))
 	    pos = elem->get<Vector2f>("pos");
 
-	if (elem && elem->has("size"))
+	if (elem->has("size"))
 	    size = elem->get<Vector2f>("size");
 	    */
-	if (elem && elem->has("color"))
-		centerColor = edgeColor = elem->get<unsigned int>("color");
+	bool hasColor = false;
+	bool hasCenter = false;
+	bool hasEdge = false;
+	const unsigned int color = readColor(elem, "color", hasColor);
+	const unsigned int center = readColor(elem, "centerColor", hasCenter);
+	const unsigned int edge = readColor(elem, "edgeColor", hasEdge);
+	unsigned int colors[2];
+	es_tile_theme_background_colors(centerColor, edgeColor, hasColor, color, hasCenter, center, hasEdge, edge, colors);
+	centerColor = colors[0];
+	edgeColor = colors[1];
 
-	if (elem && elem->has("centerColor"))
-		centerColor = elem->get<unsigned int>("centerColor");
-
-	if (elem && elem->has("edgeColor"))
-		edgeColor = elem->get<unsigned int>("edgeColor");
-
-	if (elem && elem->has("cornerSize"))
+	if (elem->has("cornerSize"))
 		cornerSize = elem->get<Vector2f>("cornerSize");
 
-	if (elem && elem->has("path"))
+	if (elem->has("path"))
 		setImagePath(elem->get<std::string>("path"));
 
-	if (elem && elem->has("animateColor"))
+	if (elem->has("animateColor"))
 		animateColor = elem->get<unsigned int>("animateColor");
 
-	if (elem && elem->has("animateColorTime"))
+	if (elem->has("animateColorTime"))
 		animateTime = elem->get<float>("animateColorTime");
 
-	if (elem && elem->has("padding"))
+	if (elem->has("padding"))
 		padding = elem->get<Vector4f>("padding");
 
 	return true;

@@ -7,6 +7,7 @@
 #include "Window.h"
 #include "Paths.h"
 #include "utils/RustText.h"
+#include "es_rust_core_grid_image.h"
 #include <SDL3/SDL_timer.h>
 #include "LocaleES.h"
 
@@ -66,18 +67,17 @@ void VideoComponent::applyTheme(const std::shared_ptr<ThemeData>& theme, const s
 		if (elem->has("default"))
 			mConfig.defaultVideoPath = elem->get<std::string>("default");
 
-		if (elem->has("path"))
+		const bool hasPath = elem->has("path");
+		const std::string path = hasPath ? elem->get<std::string>("path") : "";
+		const uint8_t choice = es_core_video_theme_path(hasPath, Utils::RustText::view(path), !mConfig.defaultVideoPath.empty(), nullptr,
+		    [](void*, EsText candidate) -> bool
+		    { return Utils::FileSystem::exists(Utils::RustText::text(candidate)); });
+		if (choice == ES_VIDEO_THEME_USE_PATH)
 		{
-			auto path = elem->get<std::string>("path");
-
-			if (path[0] == '{' || Utils::FileSystem::exists(path))
-				mVideoPath = path;
-			else
-				mVideoPath = mConfig.defaultVideoPath;
-
+			mVideoPath = path;
 			mThemedPath = mVideoPath;
 		}
-		else if (!mConfig.defaultVideoPath.empty())
+		else if (choice == ES_VIDEO_THEME_USE_DEFAULT)
 		{
 			mVideoPath = mConfig.defaultVideoPath;
 			mThemedPath = mVideoPath;

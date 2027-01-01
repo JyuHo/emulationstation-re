@@ -2214,4 +2214,12 @@ if(ES_TESTS)
     target_compile_options(es-rust-core-window-helpers-parity-tests PRIVATE -ffp-contract=off)
     add_test(NAME es-rust-core-window-helpers-parity-tests COMMAND es-rust-core-window-helpers-parity-tests)
 
+    add_executable(es-rust-core-grid-image-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/core_grid_image_parity_tests.cpp)
+    target_include_directories(es-rust-core-grid-image-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-core-grid-image-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-core-grid-image-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-core-grid-image-parity-tests COMMAND es-rust-core-grid-image-parity-tests)
+
 endif()

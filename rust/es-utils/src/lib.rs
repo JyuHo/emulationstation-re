@@ -37,6 +37,7 @@ pub mod challenge_watch;
 pub mod change;
 
 pub mod core_components_b;
+pub mod core_grid_image;
 
 pub mod clock;
 pub mod collection_systems;

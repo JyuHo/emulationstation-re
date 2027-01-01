@@ -9,7 +9,9 @@
 #include "ThemeData.h"
 #include "renderers/Renderer.h"
 #include "resources/TextureResource.h"
-#include "utils/StringUtil.h"
+#include "utils/RustText.h"
+#include "es_rust_core_grid_image.h"
+#include "components/PropertyHelpers.h"
 
 #include <SDL3/SDL_mutex.h>
 #include <SDL3/SDL_timer.h>
@@ -20,21 +22,13 @@
 
 ThemeData::ThemeElement::Property VideoVlcComponent::getProperty(const std::string name)
 {
-	Vector2f scale = getParent() ? getParent()->getSize() : Vector2f((float)Renderer::getScreenWidth(), (float)Renderer::getScreenHeight());
+	const Vector2f scale = propertyScaleOf(this);
 
-	if (Utils::String::startsWith(name, "shader."))
-	{
-		auto prop = name.substr(7);
-
-		auto it = mCustomShader.parameters.find(prop);
-		if (it != mCustomShader.parameters.cend())
-			return Utils::String::toFloat(it->second);
-
-		return 0.0f;
-	}
-
-	if (name == "size" || name == "maxSize" || name == "minSize")
-		return mSize / scale;
+	const uint8_t kind = es_core_video_vlc_property_get(Utils::RustText::view(name));
+	if (kind == ES_VIDEO_VLC_GET_SHADER)
+		return shaderPropertyValue(mCustomShader, name);
+	if (kind == ES_VIDEO_VLC_GET_SIZE)
+		return relativePropertySize(mSize, scale);
 
 	return VideoComponent::getProperty(name);
 }

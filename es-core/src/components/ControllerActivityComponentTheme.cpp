@@ -7,6 +7,8 @@
 #include "InputManager.h"
 #include "Settings.h"
 #include "utils/Platform.h"
+#include "utils/RustText.h"
+#include "es_rust_core_components_b.h"
 
 void ControllerActivityComponent::applyTheme(const std::shared_ptr<ThemeData>& theme, const std::string& view, const std::string& element, unsigned int properties)
 {
@@ -98,13 +100,9 @@ void ControllerActivityComponent::applyTheme(const std::shared_ptr<ThemeData>& t
 	{
 		if (elem->has("horizontalAlignment"))
 		{
-			std::string str = elem->get<std::string>("horizontalAlignment");
-			if (str == "left")
-				setHorizontalAlignment(ALIGN_LEFT);
-			else if (str == "right")
-				setHorizontalAlignment(ALIGN_RIGHT);
-			else
-				setHorizontalAlignment(ALIGN_CENTER);
+			const std::string str = elem->get<std::string>("horizontalAlignment");
+			const int8_t alignment = es_align_horizontal_from_theme(Utils::RustText::view(str));
+			setHorizontalAlignment(alignment < 0 ? ALIGN_CENTER : static_cast<Alignment>(alignment));
 		}
 	}
 

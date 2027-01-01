@@ -354,6 +354,8 @@ set(CORE_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ImageComponentProperties.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ImageComponentRender.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ImageComponentTheme.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/PropertyScale.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/PropertyShader.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/MenuComponent.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/MenuComponentRows.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/MenuComponentTitle.cpp

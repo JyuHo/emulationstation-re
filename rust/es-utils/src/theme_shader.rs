@@ -88,6 +88,20 @@ pub fn parse(children: &[Child<'_>], shader_type: &[u8]) -> Shader {
     }
 }
 
+/// The value of a parameter when a theme sets the shader again: when the path did not change, an
+/// empty value keeps the previous one. None when the value has to stay as it is.
+pub fn merge_parameter<'a>(
+    same_path: bool,
+    current: &[u8],
+    previous: Option<&'a [u8]>,
+) -> Option<&'a [u8]> {
+    if same_path && current.is_empty() {
+        previous
+    } else {
+        None
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

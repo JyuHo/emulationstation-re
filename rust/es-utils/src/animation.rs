@@ -120,6 +120,41 @@ pub fn mix_colors(first: u32, second: u32, percent: f32) -> u32 {
     }))
 }
 
+/// The time of a controller after a frame, and whether it is still in its delay.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(C)]
+pub struct DelayStep {
+    pub time: i32,
+    pub is_waiting: bool,
+}
+
+/// Adds the elapsed time to a controller. The old code used signed overflow; the wrap is what a release
+/// build did.
+pub fn controller_delay(time: i32, delta_time: i32) -> DelayStep {
+    let time = time.wrapping_add(delta_time);
+    DelayStep {
+        time,
+        is_waiting: time < 0,
+    }
+}
+
+/// Where an animation is at a time of its controller, and whether that is its end.
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[repr(C)]
+pub struct ControllerProgress {
+    pub value: f32,
+    pub is_finished: bool,
+}
+
+/// The value that an animation receives, clamped from 0 to 1, and reversed when asked.
+pub fn controller_progress(time: i32, duration: i32, reverse: bool) -> ControllerProgress {
+    let t = (time as f32 / duration as f32).clamp(0.0, 1.0);
+    ControllerProgress {
+        value: if reverse { 1.0 - t } else { t },
+        is_finished: t == 1.0,
+    }
+}
+
 /// What follows the animations of a storyboard.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Next {

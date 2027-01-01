@@ -3,6 +3,7 @@
 #include <utility>
 
 #include "animations/Animation.h"
+#include "es_rust_core_grid_image.h"
 
 AnimationController::AnimationController(Animation* anim, int delay, std::function<void()> finishedCallback, bool reverse)
     : mAnimation(anim), mFinishedCallback(std::move(finishedCallback)), mReverse(reverse), mTime(-delay), mDelay(delay)
@@ -19,22 +20,12 @@ AnimationController::~AnimationController()
 
 bool AnimationController::update(int deltaTime)
 {
-	mTime += deltaTime;
-
-	if(mTime < 0) // are we still in delay?
+	const EsAnimationDelay delay = es_animation_controller_delay(mTime, deltaTime);
+	mTime = delay.time;
+	if (delay.isWaiting)   // are we still in delay?
 		return false;
 
-	float t = (float)mTime / mAnimation->getDuration();
-
-	if(t > 1.0f)
-		t = 1.0f;
-	else if(t < 0.0f)
-		t = 0.0f;
-
-	mAnimation->apply(mReverse ? 1.0f - t : t);
-
-	if(t == 1.0f)
-		return true;
-
-	return false;
+	const EsAnimationProgress progress = es_animation_controller_progress(mTime, mAnimation->getDuration(), mReverse);
+	mAnimation->apply(progress.value);
+	return progress.isFinished;
 }

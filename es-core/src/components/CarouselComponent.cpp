@@ -18,6 +18,7 @@
 #include "Log.h"
 #include "BindingManager.h"
 #include "es_rust_carousel_component.h"
+#include "es_rust_core_grid_image.h"
 #include "utils/RustText.h"
 
 CarouselComponent::CarouselComponent(Window* window)
@@ -264,28 +265,17 @@ void CarouselItemTemplate::loadFromString(const std::string& xml, std::map<std::
 	std::map<std::string, std::string> defMap;
 	std::map<std::string, std::string>* mapPtr = map ? map : &defMap;
 
-	std::string dataXML = R"=====(
-			<theme>
-				<formatVersion>7</formatVersion>
-				<view name="basic">
-					<container name="default" extra="true">
-			)=====" +
-	    xml +
-	    R"=====(</container>
-				</view>
-			</theme>
-			)=====";
+	std::string dataXML;
+	es_carousel_component_template_xml(Utils::RustText::view(xml), &dataXML, Utils::RustText::append);
 
 	auto theme = ThemeData::getMenuTheme();
-
-	(*mapPtr)["menu.text.color"] = Utils::String::toHexString(theme->Text.color);
-	(*mapPtr)["menu.text.selectedcolor"] = Utils::String::toHexString(theme->Text.selectedColor);
-	(*mapPtr)["menu.text.font.path"] = theme->Text.font->getPath();
-	(*mapPtr)["menu.text.font.size"] = std::to_string(es_carousel_component_template_font_size(theme->Text.font->getSize(), Renderer::getScreenWidth(), Renderer::getScreenHeight()));
-	(*mapPtr)["menu.textsmall.color"] = Utils::String::toHexString(theme->TextSmall.color);
-	(*mapPtr)["menu.textsmall.font.path"] = theme->TextSmall.font->getPath();
-	(*mapPtr)["menu.textsmall.font.size"] = std::to_string(es_carousel_component_template_font_size(theme->TextSmall.font->getSize(), Renderer::getScreenWidth(), Renderer::getScreenHeight()));
-	(*mapPtr)["menu.textsmall.selectedcolor"] = Utils::String::toHexString(theme->TextSmall.selectedColor);
+	const std::string textPath = theme->Text.font->getPath();
+	const std::string textSmallPath = theme->TextSmall.font->getPath();
+	const int32_t screen[2] = { Renderer::getScreenWidth(), Renderer::getScreenHeight() };
+	const EsCarouselTemplateMenu variables = { theme->Text.color, theme->Text.selectedColor, Utils::RustText::view(textPath), theme->Text.font->getSize(),
+		theme->TextSmall.color, Utils::RustText::view(textSmallPath), theme->TextSmall.font->getSize(), theme->TextSmall.selectedColor, { screen[0], screen[1] } };
+	es_carousel_component_template_menu(&variables, mapPtr, [](void* out, EsText key, EsText value)
+	    { (*static_cast<std::map<std::string, std::string>*>(out))[Utils::RustText::text(key)] = Utils::RustText::text(value); });
 
 	try
 	{

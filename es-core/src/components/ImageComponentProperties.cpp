@@ -7,79 +7,77 @@
 //
 #include "components/ImageComponent.h"
 
+#include "components/PropertyHelpers.h"
 #include "es_rust_picture.h"
+#include "es_rust_core_grid_image.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/RustText.h"
-#include "utils/StringUtil.h"
 #include "ThemeData.h"
 
 using Property = ThemeData::ThemeElement::Property;
 using PropertyType = Property::PropertyType;
 
-static const std::string SHADER = "shader.";
-
 Property ImageComponent::getProperty(const std::string name)   // NOLINT(performance-unnecessary-value-param)
 {
-	if (name == "size" || name == "maxSize" || name == "minSize")
-		return mSize / getThemeScale();
-	if (name == "path")
+	const uint8_t kind = es_core_image_property_get(Utils::RustText::view(name));
+	if (kind == ES_IMAGE_GET_SIZE)
+		return relativePropertySize(mSize, getThemeScale());
+	if (kind == ES_IMAGE_GET_PATH)
 		return mPath;
-	if (name == "default")
+	if (kind == ES_IMAGE_GET_DEFAULT)
 		return mDefaultPath;
-	if (!Utils::String::startsWith(name, SHADER) || name == "shader.enabled")
+	if (kind != ES_IMAGE_GET_SHADER)
 		return RustThemeComponent::getProperty(name);
 
-	const auto it = mCustomShader.parameters.find(name.substr(SHADER.size()));
-	return it != mCustomShader.parameters.cend() ? Utils::String::toFloat(it->second) : 0.0f;
+	return shaderPropertyValue(mCustomShader, name);
 }
 
 // The themes write the sizes as parts of the parent
 Vector2f ImageComponent::getThemeScale()
 {
-	return getParent() ? getParent()->getSize() : Vector2f((float)Renderer::getScreenWidth(), (float)Renderer::getScreenHeight());
+	return propertyScaleOf(this);
 }
 
 bool ImageComponent::setSizeProperty(const std::string& name, const Property& value)
 {
 	const Vector2f scale = getThemeScale();
 	const Vector2f target = getTargetSize();
-
-	if (value.type == PropertyType::Float && name == "w")
-	{
-		mSourceBounds.z() = value.f;
-		setTarget(value.f * scale.x(), target.y());
-	}
-	else if (value.type == PropertyType::Float && name == "h")
-	{
-		mSourceBounds.w() = value.f;
-		setTarget(target.x(), value.f * scale.y());
-	}
-	else if (value.type == PropertyType::Pair && (name == "maxSize" || name == "minSize"))
-	{
-		mSourceBounds.zw() = value.v;
-		setTarget(value.v.x() * scale.x(), value.v.y() * scale.y());
-	}
-	else
+	const float scaleIn[2] = { scale.x(), scale.y() };
+	const float targetIn[2] = { target.x(), target.y() };
+	const float pair[2] = { value.v.x(), value.v.y() };
+	const EsImageSizeProperty change = es_core_image_size_property(Utils::RustText::view(name), static_cast<uint8_t>(value.type), value.f, pair, scaleIn, targetIn);
+	if (!change.applies)
 		return false;
 
+	if (change.first == 2)
+	{
+		mSourceBounds.z() = change.source[0];
+		if (change.count > 1)
+			mSourceBounds.w() = change.source[1];
+	}
+	else
+		mSourceBounds.w() = change.source[0];
+
+	setTarget(change.target[0], change.target[1]);
 	resize();
 	return true;
 }
 
 bool ImageComponent::setPathProperty(const std::string& name, const Property& value)
 {
-	if (value.type != PropertyType::String || (name != "default" && name != "path"))
+	const uint8_t action = es_core_image_path_property(Utils::RustText::view(name), value.type == PropertyType::String);
+	if (action == ES_IMAGE_PATH_PROPERTY_NONE)
 		return false;
 
-	if (name == "path")
+	if (action == ES_IMAGE_PATH_PROPERTY_PATH)
 	{
 		setImage(value.s);
 		return true;
 	}
 
-	const bool candidate = mDefaultPath != value.s && !value.s.empty();
-	const bool exists = candidate && Utils::FileSystem::exists(value.s);
-	const bool isShown = es_image_default_path_shown(Utils::RustText::view(mDefaultPath), Utils::RustText::view(value.s), mPath.empty(), exists);
+	const bool isShown = es_core_image_default_path_shown(Utils::RustText::view(mDefaultPath), Utils::RustText::view(value.s), mPath.empty(), nullptr,
+	    [](void*, EsText candidate) -> bool
+	    { return Utils::FileSystem::exists(Utils::RustText::text(candidate)); });
 	setDefaultImage(value.s);
 	if (isShown)
 		setImage("");
@@ -91,22 +89,19 @@ void ImageComponent::setProperty(const std::string name, const Property& value) 
 	if (setSizeProperty(name, value) || setPathProperty(name, value))
 		return;
 
-	if (value.type != PropertyType::Float || (name != "roundCorners" && !Utils::String::startsWith(name, SHADER)))
+	const EsImageSetPlan plan = es_core_image_property_set(Utils::RustText::view(name), static_cast<uint8_t>(value.type));
+	if (plan.kind == ES_IMAGE_SET_BASE)
 	{
 		RustThemeComponent::setProperty(name, value);
-		if (name == "color" || name == "colorEnd")
+		if (plan.updateColors)
 			updateColors();
 		return;
 	}
 
-	if (name == "roundCorners")
+	if (plan.kind == ES_IMAGE_SET_ROUND_CORNERS)
 		setRoundCorners(value.f);
-	else if (name == "shader.enabled")
-		mPicture->hasShader = (int)value.f != 0;
+	else if (plan.kind == ES_IMAGE_SET_SHADER_ENABLED)
+		mPicture->hasShader = es_core_shader_enabled(value.f);
 	else
-	{
-		const auto it = mCustomShader.parameters.find(name.substr(SHADER.size()));
-		if (it != mCustomShader.parameters.cend())
-			it->second = std::to_string(value.f);
-	}
+		setShaderPropertyValue(mCustomShader, name, value.f);
 }

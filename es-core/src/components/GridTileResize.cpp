@@ -3,6 +3,7 @@
 #include "resources/TextureResource.h"
 #include "ThemeData.h"
 #include "es_rust_tile.h"
+#include "es_rust_core_grid_image.h"
 
 #include <algorithm>
 
@@ -64,17 +65,20 @@ void GridTileComponent::placePicture(const EsTileCurrent& now)
 	else
 	{
 		// Retrocompatibility : imagegrid.image is not defined
-		image->setOrigin(0.5f, 0.5f);
-		image->setPosition(place.x() + size.x() / 2.0f, place.y() + size.y() / 2.0f);
+		const float placeIn[2] = { place.x(), place.y() };
+		const float sizeIn[2] = { size.x(), size.y() };
+		const EsTileLegacyPicture legacy = es_tile_legacy_picture(placeIn, sizeIn, static_cast<uint8_t>(look.fit), isDefault);
+		image->setOrigin(legacy.origin[0], legacy.origin[1]);
+		image->setPosition(legacy.position[0], legacy.position[1]);
 		image->setColorShift(look.color);
 		image->setMirroring(Vector2f(look.reflection[0], look.reflection[1]));
 
-		if (look.fit == ES_TILE_COVER && !isDefault)
-			image->setMinSize(size);
-		else if (look.fit == ES_TILE_STRETCH)
-			image->setSize(size.x(), size.x());
+		if (legacy.mode == ES_TILE_LEGACY_MIN)
+			image->setMinSize(legacy.size[0], legacy.size[1]);
+		else if (legacy.mode == ES_TILE_LEGACY_RESIZE)
+			image->setSize(legacy.size[0], legacy.size[1]);
 		else
-			image->setMaxSize(size);
+			image->setMaxSize(legacy.size[0], legacy.size[1]);
 	}
 
 	// The other parts follow the size that the picture has found, unless the overlay is under it
@@ -116,7 +120,7 @@ void GridTileComponent::placeLabel(const EsTileCurrent& now)
 	mLabel.setGlowColor(look.glowColor);
 	mLabel.setGlowSize(look.glowSize);
 	mLabel.setAutoScroll(look.autoScroll);
-	mLabel.setFont(mAssets[now.kind].FontPath, look.fontSize * Math::min(Renderer::getScreenHeight(), Renderer::getScreenWidth()));
+	mLabel.setFont(mAssets[now.kind].FontPath, es_tile_label_font_size(look.fontSize, Renderer::getScreenWidth(), Renderer::getScreenHeight()));
 }
 
 void GridTileComponent::placeVideo(const EsTileCurrent& now)
