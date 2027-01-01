@@ -8,6 +8,8 @@
 #include "GameLauncher.h"
 #include "HotkeyExitWatcher.h"
 #include "es_rust.h"
+#include "es_rust_app_custom_filters.h"
+#include "FileDataEmulatorHost.h"
 #include "romm/RommMediaCache.h"
 #include "romm/RommPlaySessions.h"
 #include "romm/RommSaves.h"
@@ -97,7 +99,7 @@ bool FileData::isNetplaySupported()
 		return false;
 
 	auto file = getSourceFileData();
-	if (file->getType() != GAME)
+	if (file == nullptr || file->getType() != GAME)
 		return false;
 
 	auto system = file->getSystem();
@@ -110,7 +112,7 @@ bool FileData::isNetplaySupported()
 	if (!CustomFeatures::FeaturesLoaded)
 	{
 		std::string command = system->getLaunchCommand(emulName, coreName);
-		if (command.find("%NETPLAY%") != std::string::npos)
+		if (es_game_command_has_netplay(view(command)))
 			return true;
 	}
 
@@ -216,30 +218,17 @@ bool FileData::isFeatureSupported(EmulatorFeatures::Features feature)
 bool FileData::isExtensionCompatible()
 {
 	auto game = getSourceFileData();
-	auto extension = Utils::String::toLower(Utils::FileSystem::getExtension(game->getPath()));
+	if (game == nullptr)
+		return true;
 
+	const std::string path = game->getPath();
 	auto system = game->getSystem();
+	if (system == nullptr)
+		return true;
+
 	auto emulName = game->getEmulator();
 	auto coreName = game->getCore();
-
-	for (const auto& emul : system->getEmulators())
-	{
-		if (emulName == emul.name)
-		{
-			if (std::find(emul.incompatibleExtensions.cbegin(), emul.incompatibleExtensions.cend(), extension) != emul.incompatibleExtensions.cend())
-				return false;
-
-			for (const auto& core : emul.cores)
-			{
-				if (coreName == core.name)
-					return std::find(core.incompatibleExtensions.cbegin(), core.incompatibleExtensions.cend(), extension) == core.incompatibleExtensions.cend();
-			}
-
-			break;
-		}
-	}
-
-	return true;
+	return fileExtensionCompatible(path, emulName, coreName, system->getEmulators());
 }
 
 std::string FileData::getCurrentGameSetting(const std::string& settingName)

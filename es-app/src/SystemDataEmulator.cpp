@@ -3,6 +3,7 @@
 #include "EmulatorChoices.h"
 #include "SystemConf.h"
 #include "es_rust.h"
+#include "SystemDataEmulatorHost.h"
 #include "romm/RommCatalog.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/ThreadPool.h"
@@ -70,19 +71,7 @@ std::string SystemData::getLaunchCommand(const std::string& emulatorName, const 
 
 bool SystemData::hasEmulatorSelection()
 {
-	if (isCollection() || hasPlatformId(PlatformIds::PLATFORM_IGNORE))
-		return false;
-
-	int ec = 0;
-	int cc = 0;
-
-	for (auto& emulator : mEmulators)
-	{
-		ec++;
-		cc += (int)emulator.cores.size();
-	}
-
-	return ec > 1 || cc > 1;
+	return systemHasEmulatorSelection(isCollection(), hasPlatformId(PlatformIds::PLATFORM_IGNORE), mEmulators);
 }
 
 std::string SystemData::getKeyboardMappingFilePath()
@@ -117,11 +106,5 @@ KeyMappingFile SystemData::getKeyboardMapping()
 
 bool SystemData::shouldExtractHashesFromArchives()
 {
-	return !hasPlatformId(PlatformIds::ARCADE) &&
-	    !hasPlatformId(PlatformIds::NEOGEO) &&
-	    !hasPlatformId(PlatformIds::DAPHNE) &&
-	    !hasPlatformId(PlatformIds::LUTRO) &&
-	    !hasPlatformId(PlatformIds::SEGA_DREAMCAST) &&
-	    !hasPlatformId(PlatformIds::ATOMISWAVE) &&
-	    !hasPlatformId(PlatformIds::NAOMI);
+	return systemExtractsHashesFromArchives(getSystemEnvData());
 }

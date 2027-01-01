@@ -1,6 +1,7 @@
 //! The languages and the region of a game, that the name of its file tells: `Game (Europe) (En,Fr).zip`.
 
-use crate::text;
+use crate::metadata::{Id, Metadata};
+use crate::{case, path, text};
 
 /// The words that tell a language and a region. One of both can be empty.
 struct Tag {
@@ -239,6 +240,45 @@ impl Languages {
     }
 }
 
+/// The name of a game that [`Languages::parse`] reads, or `None` when the game has no language to read: an empty
+/// path, or a file of the image viewer. The file name is in small letters. On an arcade or Neo Geo system whose
+/// file is not a Japanese one (`j.zip`), the real name that `MameNames` gives the rom is used when it contains a
+/// parenthesis, in small letters too.
+pub fn prepare_name(
+    rom: &[u8],
+    is_image_viewer: bool,
+    is_arcade_or_neogeo: bool,
+    real_name: impl FnOnce(&[u8]) -> Vec<u8>,
+) -> Option<Vec<u8>> {
+    if rom.is_empty() || is_image_viewer {
+        return None;
+    }
+    let mut file_name = case::lower(path::file_name(rom));
+    if is_arcade_or_neogeo && !file_name.windows(5).any(|part| part == b"j.zip") {
+        let real_name = case::lower(&real_name(path::stem(rom)));
+        if real_name.contains(&b'(') {
+            file_name = real_name;
+        }
+    }
+    Some(file_name)
+}
+
+/// Whether `detectLanguageAndRegion` reads the name of a game: an overwrite, or no language and no region yet, and
+/// neither a collection nor a folder.
+pub fn should_detect_language(
+    overwrite: bool,
+    metadata: &Metadata,
+    is_collection: bool,
+    is_folder: bool,
+) -> bool {
+    if !overwrite
+        && (!metadata.get(Id::Language).is_empty() || !metadata.get(Id::Region).is_empty())
+    {
+        return false;
+    }
+    !(is_collection || is_folder)
+}
+
 /// The name of the flag for languages, separated by `,`, and a region.
 pub fn flag(languages: &[u8], region: &[u8], locale: &[u8]) -> Vec<u8> {
     let mut list = Vec::new();
@@ -388,5 +428,89 @@ mod tests {
         ] {
             assert_eq!(is_untranslated(locale.as_bytes()), expected, "{locale}");
         }
+    }
+
+    #[test]
+    fn names_are_prepared_for_the_parser() {
+        let no_real = |_: &[u8]| -> Vec<u8> { panic!("no lookup expected") };
+        assert_eq!(prepare_name(b"", false, false, no_real), None);
+        assert_eq!(
+            prepare_name(b"/roms/snes/Game (USA).zip", true, false, no_real),
+            None
+        );
+        assert_eq!(
+            prepare_name(b"/roms/snes/Game (USA).zip", false, false, no_real).unwrap(),
+            b"game (usa).zip"
+        );
+        assert_eq!(
+            prepare_name(b"/roms/snes/Game (Europe).ZIP", false, false, no_real).unwrap(),
+            b"game (europe).zip"
+        );
+
+        // Arcade and Neo Geo ask MameNames unless the file name ends in j.zip (case-insensitively, after lowering).
+        let calls = std::cell::Cell::new(0);
+        let real = |stem: &[u8]| -> Vec<u8> {
+            calls.set(calls.get() + 1);
+            match stem {
+                b"sf2" => b"Street Fighter (World)".to_vec(),
+                b"no_paren" => b"No Parenthesis".to_vec(),
+                b"empty" => Vec::new(),
+                _ => panic!("unexpected stem"),
+            }
+        };
+        assert_eq!(
+            prepare_name(b"/roms/mame/sf2.zip", false, true, real).unwrap(),
+            b"street fighter (world)"
+        );
+        assert_eq!(calls.get(), 1);
+        assert_eq!(
+            prepare_name(b"/roms/mame/no_paren.zip", false, true, real).unwrap(),
+            b"no_paren.zip"
+        );
+        assert_eq!(
+            prepare_name(b"/roms/mame/empty.zip", false, true, real).unwrap(),
+            b"empty.zip"
+        );
+        calls.set(0);
+        assert_eq!(
+            prepare_name(b"/roms/mame/GameJ.ZIP", false, true, real).unwrap(),
+            b"gamej.zip"
+        );
+        assert_eq!(calls.get(), 0);
+        assert_eq!(
+            prepare_name(b"/roms/mame/sf2j.zip", false, true, real).unwrap(),
+            b"sf2j.zip"
+        );
+        assert_eq!(calls.get(), 0);
+        // A path with a j.zip in a folder: the old search is on the file name only.
+        assert_eq!(
+            prepare_name(b"/roms/j.zip/sf2.zip", false, true, real).unwrap(),
+            b"street fighter (world)"
+        );
+        // Not arcade: no MameNames lookup.
+        calls.set(0);
+        assert_eq!(
+            prepare_name(b"/roms/snes/sf2.zip", false, false, real).unwrap(),
+            b"sf2.zip"
+        );
+        assert_eq!(calls.get(), 0);
+    }
+
+    #[test]
+    fn language_detection_is_skipped_for_collections_and_folders() {
+        let empty = Metadata::default();
+        assert!(should_detect_language(false, &empty, false, false));
+        assert!(!should_detect_language(false, &empty, true, false));
+        assert!(!should_detect_language(false, &empty, false, true));
+        assert!(!should_detect_language(true, &empty, true, true));
+        assert!(!should_detect_language(true, &empty, false, true));
+
+        let mut filled = Metadata::default();
+        filled.set(Id::Language, b"en", None, b"");
+        assert!(!should_detect_language(false, &filled, false, false));
+        assert!(should_detect_language(true, &filled, false, false));
+        let mut region = Metadata::default();
+        region.set(Id::Region, b"us", None, b"");
+        assert!(!should_detect_language(false, &region, false, false));
     }
 }

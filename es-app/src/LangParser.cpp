@@ -10,6 +10,7 @@
 // where only the parsed fields are stored.
 
 #include "es_rust.h"
+#include "es_rust_app_custom_filters.h"
 #include "utils/RustText.h"
 #include "utils/StringUtil.h"
 #include "utils/FileSystemUtil.h"
@@ -17,6 +18,15 @@
 #include "FileData.h"
 #include "LocaleES.h"
 #include "MameNames.h"
+
+namespace
+{
+	void appendRealName(void*, EsText stem, void* out, EsAppend append)
+	{
+		const std::string realName = MameNames::getInstance()->getRealName(Utils::RustText::text(stem));
+		append(out, reinterpret_cast<const uint8_t*>(realName.data()), realName.size());
+	}
+}   // namespace
 
 std::string LangInfo::getLanguageString()
 {
@@ -36,17 +46,11 @@ std::string LangInfo::getLanguageString()
 LangInfo LangInfo::parse(const std::string& rom, SystemData* system)
 {
 	LangInfo info;
-	if (rom.empty() || (system && system->hasPlatformId(PlatformIds::IMAGEVIEWER)))
+	const bool isImageViewer = system && system->hasPlatformId(PlatformIds::IMAGEVIEWER);
+	const bool isArcadeOrNeogeo = system && (system->hasPlatformId(PlatformIds::ARCADE) || system->hasPlatformId(PlatformIds::NEOGEO));
+	std::string fileName;
+	if (!es_language_prepare_name(Utils::RustText::view(rom), isImageViewer, isArcadeOrNeogeo, nullptr, appendRealName, &fileName, Utils::RustText::append))
 		return info;
-
-	std::string fileName = Utils::String::toLower(Utils::FileSystem::getFileName(rom));
-
-	if (system && (system->hasPlatformId(PlatformIds::ARCADE) || system->hasPlatformId(PlatformIds::NEOGEO)) && fileName.find("j.zip") == std::string::npos)
-	{
-		std::string realName = Utils::String::toLower(MameNames::getInstance()->getRealName(Utils::FileSystem::getStem(rom)));
-		if (!realName.empty() && realName.find('(') != std::string::npos)
-			fileName = Utils::String::toLower(MameNames::getInstance()->getRealName(Utils::FileSystem::getStem(rom)));
-	}
 
 	const std::string locale = EsLocale::language();
 	const std::string systemName = system ? system->getName() : "";

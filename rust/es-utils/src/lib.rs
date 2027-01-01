@@ -54,6 +54,7 @@ pub mod core_helpers;
 pub mod core_input;
 pub mod core_motion;
 pub mod crc32;
+pub mod custom_features;
 pub mod date_time;
 pub mod decorations;
 pub mod desktop_sound;

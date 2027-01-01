@@ -2,6 +2,7 @@
 
 #include "FileData.h"
 #include "GameLauncherFiles.h"
+#include "GameLauncherSelectionHost.h"
 #include "GamePads.h"
 #include "InputConfig.h"
 #include "InputManager.h"
@@ -9,7 +10,6 @@
 #include "Paths.h"
 #include "SaveState.h"
 #include "SaveStateRepository.h"
-#include "SaveStateSelection.h"
 #include "SystemConf.h"
 #include "SystemData.h"
 #include "catalog/CatalogInstaller.h"
@@ -207,52 +207,7 @@ namespace GameLauncher
 
 	Selection selectEmulator(FileData* game, const LaunchGameOptions& options)
 	{
-		using Utils::RustText::text;
-		using Utils::RustText::view;
-
-		// The addresses of a challenge or of a match are only right with its core
-		const std::string gameEmulator = game->getEmulator();
-		const std::string gameCore = game->getCore();
-		const bool hasChallenge = options.challenge != nullptr;
-		const std::string challengeCore = hasChallenge ? options.challenge->core : "";
-		const bool hasVersus = options.versus != nullptr;
-		const bool versusFlycast = hasVersus && options.versus->versus->isFlycast;
-		const std::string versusCore = hasVersus ? options.versus->versus->core : "";
-		const EsGameSelection base = es_game_base_selection(view(gameEmulator), view(gameCore), hasChallenge, view(challengeCore),
-		    hasVersus, versusFlycast, view(versusCore));
-		Selection selection{ text(base.emulator), text(base.core) };
-
-		// A save state made with another emulator or core is loaded with that one.
-		// The default state configuration has an empty emulator: keep the game's
-		// normal emulator instead of turning the launch into an empty selection.
-		if (options.saveStateInfo != nullptr && options.saveStateInfo->isSlotValid() &&
-		    SaveStateSelection::hasExplicitEmulator(options.saveStateInfo->config.get()) &&
-		    !options.saveStateInfo->config->isActiveConfig(game))
-		{
-			selection.emulator = SaveStateSelection::emulatorFor(selection.emulator, options.saveStateInfo->config.get());
-			selection.core = SaveStateSelection::coreFor(selection.core, options.saveStateInfo->config.get());
-		}
-
-		// A netplay client must run the core of the host
-		if (options.netPlayMode == CLIENT && !options.core.empty() && options.core != selection.core)
-		{
-			std::vector<EsText> emulators;
-			std::vector<EsText> cores;
-			for (auto& emulator : game->getSystem()->getEmulators())
-			{
-				for (auto& core : emulator.cores)
-				{
-					emulators.push_back(view(emulator.name));
-					cores.push_back(view(core.name));
-				}
-			}
-
-			const int32_t index = es_game_netplay_core(view(selection.core), view(options.core), { cores.data(), cores.size() });
-			if (index >= 0 && static_cast<size_t>(index) < emulators.size())
-				return { text(emulators[index]), text(cores[index]) };
-		}
-
-		return selection;
+		return selectEmulatorFromRules(game, options);
 	}
 
 	std::unique_ptr<launcher::Launch> create(FileData* game, const LaunchGameOptions& options)

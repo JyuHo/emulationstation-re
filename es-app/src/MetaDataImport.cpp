@@ -5,32 +5,21 @@
 
 #include "Settings.h"
 #include "es_rust.h"
+#include "es_rust_app_custom_filters.h"
+#include "utils/RustText.h"
 
 namespace
 {
-	uint64_t skippedMedias()
-	{
-		Settings* settings = Settings::getInstance();
-		if (settings->getString("Scraper") != "ScreenScraper")
-			return 0;
-
-		uint64_t skipped = 0;
-		const auto skipUnless = [&skipped](bool isWanted, MetaDataId id)
+	const EsScraperSettingsHost kSettingsHost = {
+		nullptr,
+		[](void*, EsText key, void* out, EsAppend append)
 		{
-			if (!isWanted)
-				skipped |= uint64_t{ 1 } << id;
-		};
-		skipUnless(!settings->getString("ScrapperImageSrc").empty(), MetaDataId::Image);
-		skipUnless(!settings->getString("ScrapperThumbSrc").empty(), MetaDataId::Thumbnail);
-		skipUnless(!settings->getString("ScrapperLogoSrc").empty(), MetaDataId::Marquee);
-		skipUnless(settings->getBool("ScrapeVideos"), MetaDataId::Video);
-		skipUnless(settings->getBool("ScrapeFanart"), MetaDataId::FanArt);
-		skipUnless(settings->getBool("ScrapeBoxBack"), MetaDataId::BoxBack);
-		skipUnless(settings->getBool("ScrapeTitleShot"), MetaDataId::TitleShot);
-		skipUnless(settings->getBool("ScrapeMap"), MetaDataId::Map);
-		skipUnless(settings->getBool("ScrapeManual"), MetaDataId::Manual);
-		return skipped;
-	}
+		    const std::string value = Settings::getInstance()->getString(Utils::RustText::text(key));
+		    append(out, reinterpret_cast<const uint8_t*>(value.data()), value.size());
+		},
+		[](void*, EsText key)
+		{ return Settings::getInstance()->getBool(Utils::RustText::text(key)); },
+	};
 }   // namespace
 
 void MetaDataList::importScrappedMetadata(const MetaDataList& source)
@@ -39,6 +28,7 @@ void MetaDataList::importScrappedMetadata(const MetaDataList& source)
 	const MetaDataDetail::Folder folder(mSystemFolder);
 	const MetaDataDetail::Folder sourceFolder(source.mSystemFolder);
 	const EsMetadataHost host = MetaDataDetail::host();
+	const uint64_t skipped = es_metadata_skipped_scraped_medias(&kSettingsHost);
 	es_metadata_import(mFields.get(), source.mFields.get(), settings->getBool("ScrapeNames"), settings->getBool("ScrapeDescription"),
-	    skippedMedias(), folder.get(), sourceFolder.get(), &host);
+	    skipped, folder.get(), sourceFolder.get(), &host);
 }

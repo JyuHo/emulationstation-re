@@ -427,6 +427,76 @@ impl Filters {
     }
 }
 
+/// The summary of the active filters shown in the header of a list: the search, then each active filter with a
+/// non-empty list of chosen values, separated by `, `. `decls` are the filter numbers and their localized labels in
+/// menu order; `genre_name` translates the value of the genre filter, when the genre is known.
+pub fn display_label<'a>(
+    filters: &Filters,
+    include_text: bool,
+    search_label: &[u8],
+    decls: impl IntoIterator<Item = (i32, &'a [u8])>,
+    mut genre_name: impl FnMut(&[u8]) -> Option<Vec<u8>>,
+) -> Vec<u8> {
+    let mut info = Vec::new();
+    let text = filters.text();
+    if include_text && !text.is_empty() {
+        info.extend_from_slice(search_label);
+        info.extend_from_slice(b" : ");
+        info.extend_from_slice(text);
+    }
+
+    for (number, menu_label) in decls {
+        let Some(filter) = from_number(number) else {
+            continue;
+        };
+        if !filters.is_active(filter) {
+            continue;
+        }
+
+        let mut items = Vec::new();
+        for item in filters.chosen(filter) {
+            if item.is_empty() {
+                continue;
+            }
+            let shown = if filter == Filter::Genre {
+                genre_name(item)
+            } else {
+                None
+            }
+            .unwrap_or_else(|| item.to_vec());
+            if !items.is_empty() {
+                items.extend_from_slice(b", ");
+            }
+            items.extend_from_slice(&shown);
+        }
+
+        if !items.is_empty() {
+            if !info.is_empty() {
+                info.extend_from_slice(b", ");
+            }
+            info.extend_from_slice(menu_label);
+            info.extend_from_slice(b" : ");
+            info.extend_from_slice(&items);
+        }
+    }
+    info
+}
+
+/// Kid mode restricts the list to the kid games unless the user disabled the filters. Each check is only made when
+/// the previous one did not decide. Returns whether the filter was set.
+pub fn apply_ui_mode_filters(
+    filters: &mut Filters,
+    force_disable_filters: impl FnOnce() -> bool,
+    is_kid: impl FnOnce() -> bool,
+) -> bool {
+    if force_disable_filters() || !is_kid() {
+        return false;
+    }
+    filters.choose(Filter::KidGame, &[b"TRUE"]);
+    filters.set_active(Filter::KidGame, true);
+    true
+}
+
 fn upper(value: &[u8]) -> Vec<u8> {
     let mut value = value.to_vec();
     let length = crate::case::make_upper(&mut value);
@@ -655,5 +725,91 @@ mod tests {
         assert!(!passes(&loaded, &game, &host));
         loaded.clear_systems();
         assert!(!loaded.is_filtered());
+    }
+
+    #[test]
+    fn display_label_follows_the_declarations_and_skips_empty_values() {
+        let mut filters = Filters::default();
+        filters.known[Filter::Tag as usize].insert(b"SLOW".to_vec(), 1);
+        filters.known[Filter::Tag as usize].insert(b"LIKED".to_vec(), 1);
+        filters.known[Filter::Tag as usize].insert(Vec::new(), 1);
+        filters.choose(Filter::Tag, &[b"SLOW", b"", b"LIKED"]);
+        filters.set_active(Filter::Tag, true);
+        filters.known[Filter::Genre as usize].insert(b"1".to_vec(), 1);
+        filters.choose(Filter::Genre, &[b"1"]);
+        filters.set_active(Filter::Genre, true);
+        filters.set_active(Filter::KidGame, true);
+        filters.set_active(Filter::Favorite, true);
+        filters.set_text(b"zelda", true);
+
+        let decls: [(i32, &[u8]); 5] = [
+            (4, b"TAG"),
+            (7, b"KIDGAME"),
+            (1, b"GENRE"),
+            (12, b"FAVORITES"),
+            (99, b"UNKNOWN"),
+        ];
+        let label = display_label(&filters, true, b"SEARCH", decls, |id| {
+            assert_eq!(id, b"1");
+            Some(b"Action".to_vec())
+        });
+        assert_eq!(
+            label,
+            b"SEARCH : zelda, TAG : LIKED, SLOW, GENRE : Action".as_slice()
+        );
+
+        let label = display_label(&filters, false, b"SEARCH", decls, |_| None);
+        assert_eq!(label, b"TAG : LIKED, SLOW, GENRE : 1".as_slice());
+
+        filters.choose(Filter::Genre, &[]);
+        filters.set_active(Filter::Genre, true);
+        let empty = display_label(&filters, true, b"SEARCH", decls, |_| Some(b"x".to_vec()));
+        assert_eq!(empty, b"SEARCH : zelda, TAG : LIKED, SLOW".as_slice());
+        // unknown filter numbers are ignored, as the old isFilteredBy
+        let only_unknown = display_label(
+            &filters,
+            false,
+            b"SEARCH",
+            [(99, b"UNKNOWN".as_slice())],
+            |_| None,
+        );
+        assert!(only_unknown.is_empty());
+    }
+
+    #[test]
+    fn ui_mode_filters_short_circuit_and_activate_kid_game() {
+        let mut filters = Filters::default();
+        let calls = std::cell::Cell::new(0);
+        assert!(!apply_ui_mode_filters(
+            &mut filters,
+            || {
+                calls.set(calls.get() + 1);
+                true
+            },
+            || {
+                calls.set(calls.get() + 10);
+                true
+            }
+        ));
+        assert_eq!(calls.get(), 1);
+        assert!(!filters.is_active(Filter::KidGame));
+
+        assert!(!apply_ui_mode_filters(
+            &mut filters,
+            || false,
+            || {
+                calls.set(calls.get() + 10);
+                false
+            }
+        ));
+        assert_eq!(calls.get(), 11);
+        assert!(!filters.is_active(Filter::KidGame));
+
+        filters.known[Filter::KidGame as usize].insert(b"TRUE".to_vec(), 1);
+        filters.known[Filter::KidGame as usize].insert(b"FALSE".to_vec(), 1);
+        assert!(apply_ui_mode_filters(&mut filters, || false, || true));
+        assert!(filters.is_active(Filter::KidGame));
+        assert!(filters.is_chosen(Filter::KidGame, b"TRUE"));
+        assert!(!filters.is_chosen(Filter::KidGame, b"FALSE"));
     }
 }

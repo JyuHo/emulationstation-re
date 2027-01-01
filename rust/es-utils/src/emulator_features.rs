@@ -6,7 +6,7 @@ use crate::text;
 use crate::xml_tree::{child, children, elements, Tree};
 use std::collections::BTreeMap;
 
-#[derive(Clone)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Choice {
     pub name: Vec<u8>,
     pub value: Vec<u8>,

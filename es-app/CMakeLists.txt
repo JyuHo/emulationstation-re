@@ -337,7 +337,10 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataLaunchGame.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataLaunchPrepare.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataContent.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataContentHost.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataEmulator.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataEmulatorHost.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataEmulatorViews.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataHash.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataMisc.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataFolder.cpp
@@ -351,6 +354,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataFolderChildren.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataCollection.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/GameLauncher.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/GameLauncherSelectionHost.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/GameLaunchInput.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/GameLauncherFiles.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/GamePads.cpp
@@ -401,6 +405,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataFeatureChecksHost.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataTheme.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataEmulator.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataEmulatorHost.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataCounts.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataGroupFolders.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataGroupMembers.cpp
@@ -436,6 +441,7 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/FileFilterIndex.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileFilterIndexDecls.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileFilterIndexDisplay.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/FileFilterIndexDisplayHost.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileFilterIndexFilters.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileFilterIndexKeys.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileFilterIndexManage.cpp
@@ -521,6 +527,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ThreadedHasher.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ThreadedBluetooth.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemRandomPlaylist.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemRandomPlaylistHost.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/LangParser.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/KeyboardMappingLoad.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/KeyboardMappingSave.cpp
@@ -577,6 +584,8 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateGameKey.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeatures.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeature.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeatureHost.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeaturesHost.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeaturesFiles.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeaturesLoader.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeaturesResult.cpp
@@ -1194,6 +1203,7 @@ if(ES_TESTS)
     add_executable(es-app-custom-features-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/custom_features_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeatures.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeaturesHost.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeaturesFiles.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeaturesLoader.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeaturesResult.cpp

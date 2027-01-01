@@ -12,6 +12,7 @@
 #include "StateHotkey.h"
 #include "bezel/GameBezel.h"
 
+#include "FileDataContentHost.h"
 #include "es_rust_discs.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/RustText.h"
@@ -60,14 +61,10 @@ bool FileData::hasContentFiles()
 {
 	// The entries of the collections have none of their own
 	const std::string path = getOwnPath();
-	if (path.empty() || getSourceFileData() != this)
+	FileData* source = getSourceFileData();
+	if (path.empty() || source != this)
 		return false;
-
-	std::string ext = Utils::String::toLower(Utils::FileSystem::getExtension(path));
-	if (es_disc_names_files(Utils::RustText::view(ext)))
-		return getSourceFileData()->getSystemEnvData()->isValidExtension(ext) && getSourceFileData()->getSystemEnvData()->mSearchExtensions.size() > 1;
-
-	return false;
+	return fileHasContentFiles(path, true, source->getSystemEnvData());
 }
 
 std::set<std::string> FileData::getContentFiles()
