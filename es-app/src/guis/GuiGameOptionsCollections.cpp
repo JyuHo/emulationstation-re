@@ -2,10 +2,11 @@
 
 #include "CollectionSystemManager.h"
 #include "es_rust_ui_more.h"
+#include "es_rust_ui_texts.h"
 #include "guis/SettingsRow.h"
+#include "guis/UiTextsHost.h"
 #include "utils/RustText.h"
 
-#include <cstdio>
 #include <vector>
 
 // Adds the favorites shortcut and the custom-collection shortcuts: games can be toggled in
@@ -38,10 +39,11 @@ void GuiGameOptions::addCollections()
 			    return;
 		    }
 
-		    char trstring[1024];
-		    snprintf(trstring, 1024, settingsRowText(entry->label).c_str(), settingsRowText(entry->target).c_str());
+		    std::string label;
+		    es_game_collection_entry_message(entry->label.text, entry->label.isTranslated, entry->target.text, entry->target.isTranslated,
+		        &UiTexts::host(), &label, Utils::RustText::append);
 		    const std::string collection = Utils::RustText::text(entry->collection);
-		    page->mMenu.addEntry(trstring, false, [page, game = context->game, collection]
+		    page->mMenu.addEntry(label, false, [page, game = context->game, collection]
 		        {
 			        CollectionSystemManager::get()->toggleGameInCollection(game, collection);
 			        page->close(); });

@@ -19,7 +19,9 @@
 #include "components/VideoVlcComponent.h"
 #include "utils/RustTexts.h"
 #include "views/gamelist/GamePictures.h"
+#include "es_rust_ui_texts.h"
 #include "es_rust_ui_views.h"
+#include "guis/UiTextsHost.h"
 #include "views/gamelist/DetailedContainerHosts.h"
 
 #include <algorithm>
@@ -144,13 +146,8 @@ void DetailedContainer::showFolderDescription(const std::vector<FileData*>& game
 	for (FileData* game : games)
 		names.push_back(game->getName());
 	const auto views = Utils::RustText::views(names);
-
-	std::string list;
-	es_folder_games({ views.data(), views.size() }, &list, Utils::RustText::append);
-
-	const int count = games.size();
-	char text[2048];
-	snprintf(text, sizeof(text), ngettext("This folder contains %i game, including: %s", "This folder contains %i games, including: %s", count), count, list.c_str());
+	std::string text;
+	es_folder_description({ views.data(), views.size() }, &UiTexts::host(), &text, Utils::RustText::append);
 	mDescription.setText(text);
 }
 

@@ -4,6 +4,7 @@ use crate::case::lower;
 use crate::path::file_name;
 use crate::settings_page::{raw, tr, Label};
 use crate::theme_page::Shown;
+use crate::ui_texts::{self, Texts, Value};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u8)]
@@ -462,6 +463,30 @@ pub fn bezel_state(installed: bool) -> State {
     }
 }
 
+/// What a list of the installers says when it has no item.
+pub fn empty_text() -> Label {
+    tr("No items")
+}
+
+/// What the removal of a theme says.
+pub fn theme_remove_text(name: &[u8], error: &[u8], code: i32, out: Out) {
+    if code == 0 {
+        put(out, name);
+        put(out, b" : ");
+        say(out, tr("THEME UNINSTALLED SUCCESSFULLY"));
+    } else {
+        say(out, tr("AN ERROR OCCURRED"));
+        put(out, b": ");
+        put(out, error);
+    }
+}
+
+/// The message that adds something to the download queue.
+pub fn queue_message(name: &[u8], texts: &mut impl Texts) -> Vec<u8> {
+    let template = texts.label(tr("'%s' ADDED TO DOWNLOAD QUEUE"));
+    ui_texts::format_limited(&template, &[Value::Text(name)], 1024)
+}
+
 /// What the list of the bezels says when it is empty.
 pub fn bezel_list_error(error: &[u8], out: Out) {
     if error.is_empty() {
@@ -731,6 +756,51 @@ mod tests {
             text(|out| bezel_remove_text(b"snes", b"busy", 1, out)),
             "_AN ERROR OCCURRED: busy"
         );
+        assert_eq!(
+            text(|out| theme_remove_text(b"dark", b"", 0, out)),
+            "dark : _THEME UNINSTALLED SUCCESSFULLY"
+        );
+        assert_eq!(
+            text(|out| theme_remove_text(b"dark", b"busy", 1, out)),
+            "_AN ERROR OCCURRED: busy"
+        );
+        assert_eq!(empty_text(), tr("No items"));
+        assert!(empty_text().is_translated);
+    }
+
+    struct QueueTexts(Vec<Vec<u8>>);
+
+    impl Texts for QueueTexts {
+        fn translate(&mut self, text: &[u8], is_translated: bool) -> Vec<u8> {
+            self.0.push(text.to_vec());
+            if is_translated {
+                b"%s ajoute (%%)".to_vec()
+            } else {
+                text.to_vec()
+            }
+        }
+
+        fn plural(&mut self, _plural: crate::ui_texts::Plural, _count: i32) -> Vec<u8> {
+            unreachable!()
+        }
+
+        fn joystick(&mut self, text: &[u8]) -> Vec<u8> {
+            text.to_vec()
+        }
+    }
+
+    #[test]
+    fn queued_and_empty_texts() {
+        let mut texts = QueueTexts(Vec::new());
+        assert_eq!(
+            queue_message(b"theme", &mut texts),
+            "theme ajoute (%)".as_bytes()
+        );
+        assert_eq!(texts.0, [b"'%s' ADDED TO DOWNLOAD QUEUE".to_vec()]);
+        let long = vec![b'x'; 2000];
+        assert_eq!(queue_message(&long, &mut texts).len(), 1023);
+        assert_eq!(queue_message(b"a\0b", &mut texts), b"a ajoute (%)");
+        assert_eq!(queue_message(b"", &mut texts), b" ajoute (%)");
     }
     #[test]
     fn the_theme_tabs_filter_installed_and_available() {

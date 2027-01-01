@@ -7,27 +7,19 @@
 #include "components/TextComponent.h"
 #include "es_rust_online_versus.h"
 #include "es_rust_ui_more.h"
-#include "utils/StringUtil.h"
+#include "es_rust_ui_texts.h"
+#include "guis/UiTextsHost.h"
+#include "utils/RustText.h"
 
 namespace
 {
 	std::string describePeriod(const Challenge& challenge)
 	{
 		int64_t days = 0;
-		switch (es_challenge_period_text(static_cast<EsChallengeState>(challenge.state(days)), days))
-		{
-		case EsChallengePeriodText::Coming:
-			return Utils::String::format(ngettext("Starts in %i day", "Starts in %i days", static_cast<int>(days)), static_cast<int>(days));
-		case EsChallengePeriodText::Over:
-			return _("Over");
-		case EsChallengePeriodText::NoEnd:
-			return _("No end date");
-		case EsChallengePeriodText::LastDay:
-			return _("Last day");
-		case EsChallengePeriodText::DaysLeft:
-			return Utils::String::format(ngettext("%i day left", "%i days left", static_cast<int>(days)), static_cast<int>(days));
-		}
-		return "";
+		const EsChallengeState state = static_cast<EsChallengeState>(challenge.state(days));
+		std::string text;
+		es_challenge_period_message(state, days, &UiTexts::host(), &text, Utils::RustText::append);
+		return text;
 	}
 }   // namespace
 

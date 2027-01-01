@@ -1,7 +1,9 @@
 //! The buttons and axes of the pads in ES: which one was used, what it is for, and which player has which pad.
 
 use crate::numbers::to_integer;
+use crate::settings_page::tr;
 use crate::text::split;
+use crate::ui_texts::{self, Texts, Value};
 
 /// The numbers are those of `InputType` in C++.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -269,6 +271,22 @@ pub fn pad_setting_key(player: i32, field: &[u8]) -> Vec<u8> {
     .concat()
 }
 
+/// The label of a player in the page of the controllers: "P%i'S CONTROLLER".
+pub fn player_title(player: i32, texts: &mut impl Texts) -> Vec<u8> {
+    let template = texts.label(tr("P%i'S CONTROLLER"));
+    ui_texts::format_template(&template, &[Value::Int(player.wrapping_add(1))])
+}
+
+/// The name of the pad that a player chose when it is not connected.
+pub fn missing_pad_label(chosen: &[u8], texts: &mut impl Texts) -> Vec<u8> {
+    let not_connected = texts.label(tr("NOT CONNECTED"));
+    let mut label = chosen.to_vec();
+    label.extend_from_slice(b" (");
+    label.extend_from_slice(&not_connected);
+    label.push(b')');
+    label
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -413,5 +431,45 @@ mod controller_pages_tests {
         assert_eq!(pad_save(true, 1, 3), PadSave::Pad(0));
         assert_eq!(pad_setting_key(0, b"PATH"), b"INPUT P1PATH");
         assert_eq!(pad_setting_key(3, b"GUID"), b"INPUT P4GUID");
+    }
+
+    struct PadTexts;
+
+    impl Texts for PadTexts {
+        fn translate(&mut self, text: &[u8], is_translated: bool) -> Vec<u8> {
+            if is_translated {
+                match text {
+                    b"P%i'S CONTROLLER" => b"MANETTE J%i".to_vec(),
+                    b"NOT CONNECTED" => b"NON CONNECTEE".to_vec(),
+                    _ => text.to_vec(),
+                }
+            } else {
+                text.to_vec()
+            }
+        }
+
+        fn plural(&mut self, _plural: crate::ui_texts::Plural, _count: i32) -> Vec<u8> {
+            unreachable!()
+        }
+
+        fn joystick(&mut self, text: &[u8]) -> Vec<u8> {
+            text.to_vec()
+        }
+    }
+
+    #[test]
+    fn the_labels_of_the_players() {
+        let mut texts = PadTexts;
+        assert_eq!(player_title(0, &mut texts), b"MANETTE J1");
+        assert_eq!(player_title(6, &mut texts), b"MANETTE J7");
+        assert_eq!(player_title(-1, &mut texts), b"MANETTE J0");
+        assert_eq!(
+            missing_pad_label(b"Xbox 360", &mut texts),
+            "Xbox 360 (NON CONNECTEE)".as_bytes()
+        );
+        assert_eq!(
+            missing_pad_label(b"a\0b", &mut texts),
+            b"a\0b (NON CONNECTEE)"
+        );
     }
 }

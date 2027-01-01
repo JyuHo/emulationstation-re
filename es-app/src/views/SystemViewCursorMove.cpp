@@ -34,7 +34,9 @@
 #include "components/CarouselComponent.h"
 #include "utils/RustText.h"
 #include "es_rust.h"
+#include "es_rust_ui_texts.h"
 #include "es_rust_ui_views.h"
+#include "guis/UiTextsHost.h"
 #include "views/SystemViewHosts.h"
 
 void SystemView::onCursorChanged(const CursorState& state)
@@ -124,25 +126,7 @@ void SystemView::hideOtherExtras()
 std::string SystemView::informationText()
 {
 	const EsSystemsInfo info = SystemViewHosts::information(getSelected(), mSystemInfoCountOnly);
-
-	const auto countOf = [](const char* text, int count)
-	{
-		char buffer[256];
-		snprintf(buffer, sizeof(buffer), text, count);
-		return std::string(buffer);
-	};
-	switch (info.kind)
-	{
-	case EsSystemsInfoKind::Configuration:
-		return _("CONFIGURATION");
-	case EsSystemsInfoKind::Count:
-		return std::to_string(info.count);
-	case EsSystemsInfoKind::Collections:
-		return countOf(ngettext("%i COLLECTION", "%i COLLECTIONS", info.count), info.count);
-	case EsSystemsInfoKind::Items:
-		return countOf(ngettext("%i ITEM", "%i ITEMS", info.count), info.count);
-	case EsSystemsInfoKind::Games:
-		return countOf(ngettext("%i GAME", "%i GAMES", info.count), info.count);
-	}
-	return "";
+	std::string text;
+	es_systems_information_text(static_cast<uint8_t>(info.kind), info.count, &UiTexts::host(), &text, Utils::RustText::append);
+	return text;
 }

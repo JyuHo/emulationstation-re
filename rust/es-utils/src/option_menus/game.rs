@@ -3,6 +3,7 @@
 use super::{entry, group, own, Action, Entry};
 use crate::case::upper;
 use crate::settings_page::{raw, tr, Label};
+use crate::ui_texts::{self, Texts, Value};
 
 pub mod fact {
     //! What is true of the game.
@@ -197,6 +198,19 @@ pub fn collection_entries(
     entries
 }
 
+/// The line of an entry of the collection submenu: its translated template filled with the target.
+pub fn collection_entry_message(
+    label: &[u8],
+    label_is_translated: bool,
+    target: &[u8],
+    target_is_translated: bool,
+    texts: &mut impl Texts,
+) -> Vec<u8> {
+    let template = texts.translate(label, label_is_translated);
+    let target = texts.translate(target, target_is_translated);
+    ui_texts::format_limited(&template, &[Value::Text(&target)], 1024)
+}
+
 /// Whether a custom collection is offered in the dialog that adds a game to one: static, enabled, and not
 /// already holding the game.
 pub fn collection_dialog_wanted(is_static: bool, is_enabled: bool, is_included: bool) -> bool {
@@ -353,6 +367,58 @@ mod page_tests {
         assert!(entries
             .iter()
             .all(|entry| entry.collection != b"Dynamic" && entry.collection != b"Disabled"));
+    }
+
+    struct CollectionTexts {
+        seen: Vec<(Vec<u8>, bool)>,
+    }
+
+    impl Texts for CollectionTexts {
+        fn translate(&mut self, text: &[u8], is_translated: bool) -> Vec<u8> {
+            self.seen.push((text.to_vec(), is_translated));
+            if is_translated {
+                match text {
+                    b"FAVORITES" => b"FAVORIS".to_vec(),
+                    _ => b"100%% %s !".to_vec(),
+                }
+            } else {
+                text.to_vec()
+            }
+        }
+
+        fn plural(&mut self, _plural: crate::ui_texts::Plural, _count: i32) -> Vec<u8> {
+            unreachable!()
+        }
+
+        fn joystick(&mut self, text: &[u8]) -> Vec<u8> {
+            text.to_vec()
+        }
+    }
+
+    #[test]
+    fn a_collection_entry_fills_its_translated_template() {
+        let mut texts = CollectionTexts { seen: Vec::new() };
+        assert_eq!(
+            collection_entry_message(b"ADD TO %s", true, b"FAVORITES", true, &mut texts),
+            b"100% FAVORIS !"
+        );
+        assert_eq!(
+            texts.seen,
+            [(b"ADD TO %s".to_vec(), true), (b"FAVORITES".to_vec(), true)]
+        );
+        assert_eq!(
+            collection_entry_message(b"RAW %s", false, b"x", false, &mut texts),
+            b"RAW x"
+        );
+        let long = vec![b'z'; 2000];
+        assert_eq!(
+            collection_entry_message(b"ADD TO %s", true, &long, false, &mut texts).len(),
+            1023
+        );
+        assert_eq!(
+            collection_entry_message(b"ADD TO %s", true, b"a\0b", false, &mut texts),
+            b"100% a !"
+        );
     }
 
     #[test]

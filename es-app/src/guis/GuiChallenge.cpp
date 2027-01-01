@@ -5,10 +5,12 @@
 #include "Window.h"
 #include "es_rust.h"
 #include "es_rust_ui_more.h"
+#include "es_rust_ui_texts.h"
 #include "guis/GuiChallengeText.h"
 #include "guis/GuiLoading.h"
 #include "guis/GuiMsgBox.h"
 #include "guis/SettingsRow.h"
+#include "guis/UiTextsHost.h"
 #include "utils/RustText.h"
 #include "utils/StringUtil.h"
 #include "views/ViewController.h"
@@ -28,16 +30,9 @@ void GuiChallenge::show(Window* window, const std::shared_ptr<const Challenge>& 
 
 std::string GuiChallenge::describe(const Challenge& challenge, const EsChallengeSession& session)
 {
-	const EsChallengeSessionResult result = es_challenge_session_text(session.readable, session.saved, session.valid, session.runs, challenge.isTimed, session.best);
-	if (result.kind == EsChallengeSessionText::NotReadable)
-		return _("The score could not be read: the core does not give the memory of this game.");
-	if (result.kind == EsChallengeSessionText::NotSaved)
-		return _("Your score could not be saved: check the free space.");
-	if (result.kind == EsChallengeSessionText::Score)
-		return Utils::String::format((result.timed ? _("Your time: %s") : _("Your score: %s")).c_str(), challenge.show(result.score).c_str());
-	if (result.kind == EsChallengeSessionText::DoesNotCount)
-		return _("This game does not count: it was continued, or its settings were not the right ones.");
-	return result.kind == EsChallengeSessionText::NoTime ? _("No time: only a finished race counts.") : _("No score this time.");
+	std::string text;
+	es_challenge_session_message(session.readable, session.saved, session.valid, session.runs, challenge.isTimed, session.best, &UiTexts::host(), &text, Utils::RustText::append);
+	return text;
 }
 
 GuiChallenge::GuiChallenge(Window* window, const std::shared_ptr<const Challenge>& challenge, const Challenges::Ranking& ranking, const std::string& news)

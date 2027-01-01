@@ -604,7 +604,7 @@ pub fn remove_question(name: &[u8], out: &mut dyn FnMut(Shown)) {
 /// What the list of the catalog says when it is empty: no items, or the catalog could not be read.
 pub fn empty_catalog(has_catalog: bool, error: &[u8], out: &mut dyn FnMut(Shown)) {
     if has_catalog {
-        say(out, tr("No items"));
+        say(out, crate::installer_rows::empty_text());
     } else {
         say(out, tr("Cannot load the catalog"));
         put(out, b": ");

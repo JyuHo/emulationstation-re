@@ -2,6 +2,7 @@
 
 use crate::metadata::Id;
 use crate::path;
+use crate::ui_texts::{self, Plural, Texts, Value};
 
 /// What a badge tells.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -141,6 +142,14 @@ pub fn folder_games<'a>(names: impl Iterator<Item = &'a [u8]>) -> Vec<u8> {
         text.extend_from_slice(name);
     }
     text
+}
+
+/// The description of a folder: how many games it contains, and the first ones.
+pub fn folder_description(names: &[&[u8]], texts: &mut impl Texts) -> Vec<u8> {
+    let list = folder_games(names.iter().copied());
+    let count = names.len() as i32;
+    let template = texts.plural(Plural::FolderGames, count);
+    ui_texts::format_limited(&template, &[Value::Int(count), Value::Text(&list)], 2048)
 }
 
 /// Where the part of the theme for one game can be: by the name of the game, then by its CRC.
@@ -367,6 +376,57 @@ mod tests {
             b"\n- a\n- b\n- c\n- d\n- e\n- f"
         );
         assert_eq!(folder_games(std::iter::empty()), b"\n");
+    }
+
+    struct FolderTexts {
+        plural: Option<(Plural, i32)>,
+        long: bool,
+    }
+
+    impl Texts for FolderTexts {
+        fn translate(&mut self, text: &[u8], _is_translated: bool) -> Vec<u8> {
+            text.to_vec()
+        }
+
+        fn plural(&mut self, plural: Plural, count: i32) -> Vec<u8> {
+            self.plural = Some((plural, count));
+            if self.long {
+                let mut template = b"%i games: ".to_vec();
+                template.extend_from_slice(&vec![b'x'; 2100]);
+                return template;
+            }
+            b"%i jeu(x), dont : %s".to_vec()
+        }
+
+        fn joystick(&mut self, text: &[u8]) -> Vec<u8> {
+            text.to_vec()
+        }
+    }
+
+    #[test]
+    fn a_folder_describes_its_games() {
+        let mut texts = FolderTexts {
+            plural: None,
+            long: false,
+        };
+        let names = [b"a".as_slice(), b"b", b"c"];
+        assert_eq!(
+            folder_description(&names, &mut texts),
+            b"3 jeu(x), dont : \n- a\n- b\n- c"
+        );
+        assert_eq!(texts.plural, Some((Plural::FolderGames, 3)));
+        assert_eq!(folder_description(&[], &mut texts), b"0 jeu(x), dont : \n");
+        assert_eq!(texts.plural, Some((Plural::FolderGames, 0)));
+        let names = [b"a\0b".as_slice(), b"\xff"];
+        assert_eq!(
+            folder_description(&names, &mut texts),
+            b"2 jeu(x), dont : \n- a"
+        );
+        let mut long = FolderTexts {
+            plural: None,
+            long: true,
+        };
+        assert_eq!(folder_description(&names, &mut long).len(), 2047);
     }
 
     #[test]

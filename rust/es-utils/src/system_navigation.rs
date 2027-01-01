@@ -2,6 +2,8 @@
 //! system.
 
 use crate::case;
+use crate::settings_page::tr;
+use crate::ui_texts::{self, Plural, Texts, Value};
 
 /// The actions that a theme gives to the view of the systems.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -308,6 +310,22 @@ pub enum InfoKind {
 pub struct Info {
     pub kind: InfoKind,
     pub count: i32,
+}
+
+/// The text shown for [`information`], with the plural chosen by gettext and cut at 255 bytes as the old buffer did.
+pub fn information_text(info: Info, texts: &mut impl Texts) -> Vec<u8> {
+    match info.kind {
+        InfoKind::Configuration => texts.label(tr("CONFIGURATION")),
+        InfoKind::Count => info.count.to_string().into_bytes(),
+        InfoKind::Collections => count_text(Plural::Collections, info.count, texts),
+        InfoKind::Items => count_text(Plural::Items, info.count, texts),
+        InfoKind::Games => count_text(Plural::Games, info.count, texts),
+    }
+}
+
+fn count_text(plural: Plural, count: i32, texts: &mut impl Texts) -> Vec<u8> {
+    let template = texts.plural(plural, count);
+    ui_texts::format_limited(&template, &[Value::Int(count)], 256)
 }
 
 /// What the view knows of the selected system, asked only when it is needed.
@@ -743,6 +761,85 @@ mod tests {
             })
             .0,
             InfoKind::Games
+        );
+    }
+
+    struct InfoTexts {
+        plural: Vec<(Plural, i32)>,
+        long: bool,
+    }
+
+    impl Texts for InfoTexts {
+        fn translate(&mut self, text: &[u8], is_translated: bool) -> Vec<u8> {
+            if is_translated {
+                b"CONFIG".to_vec()
+            } else {
+                text.to_vec()
+            }
+        }
+
+        fn plural(&mut self, plural: Plural, count: i32) -> Vec<u8> {
+            self.plural.push((plural, count));
+            if self.long {
+                return b"long %i long %i long %i long %i long %i long %i long %i long %i long %i long %i long %i long %i long %i long %i long %i long %i long %i long %i long %i long %i long %i long %i long %i long %i long %i long %i long %i long %i long %i long %i long %i long %i long %i long %i long %i long %i long %i long %i long %i long %i long %i long %i long %i".to_vec();
+            }
+            match plural {
+                Plural::Collections => b"%i COLLECTION(S)".to_vec(),
+                Plural::Items => b"%i ITEM(S)".to_vec(),
+                Plural::Games => b"%i GAME(S)".to_vec(),
+                _ => b"%i".to_vec(),
+            }
+        }
+
+        fn joystick(&mut self, text: &[u8]) -> Vec<u8> {
+            text.to_vec()
+        }
+    }
+
+    #[test]
+    fn the_information_texts() {
+        let mut texts = InfoTexts {
+            plural: Vec::new(),
+            long: false,
+        };
+        let info = |kind, count| Info { kind, count };
+        assert_eq!(
+            information_text(info(InfoKind::Configuration, 7), &mut texts),
+            b"CONFIG"
+        );
+        assert_eq!(information_text(info(InfoKind::Count, 7), &mut texts), b"7");
+        assert_eq!(
+            information_text(info(InfoKind::Count, -12), &mut texts),
+            b"-12"
+        );
+        assert_eq!(texts.plural, []);
+        assert_eq!(
+            information_text(info(InfoKind::Collections, 3), &mut texts),
+            b"3 COLLECTION(S)"
+        );
+        assert_eq!(
+            information_text(info(InfoKind::Items, 0), &mut texts),
+            b"0 ITEM(S)"
+        );
+        assert_eq!(
+            information_text(info(InfoKind::Games, 12), &mut texts),
+            b"12 GAME(S)"
+        );
+        assert_eq!(
+            texts.plural,
+            [
+                (Plural::Collections, 3),
+                (Plural::Items, 0),
+                (Plural::Games, 12)
+            ]
+        );
+        let mut long = InfoTexts {
+            plural: Vec::new(),
+            long: true,
+        };
+        assert_eq!(
+            information_text(info(InfoKind::Items, 4), &mut long).len(),
+            255
         );
     }
 }

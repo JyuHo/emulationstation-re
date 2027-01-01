@@ -33,9 +33,10 @@ namespace
 				addSongs(songs, file);
 			else if (Utils::FileSystem::isAudio(file))
 			{
-				const std::string name = Utils::FileSystem::getFileName(file);
+				std::string name;
+				es_song_name(Utils::RustText::view(file), &name, Utils::RustText::append);
 				songs.files.push_back(file);
-				songs.names.push_back(name.substr(0, name.find_last_of('.')));
+				songs.names.push_back(name);
 			}
 		}
 	}

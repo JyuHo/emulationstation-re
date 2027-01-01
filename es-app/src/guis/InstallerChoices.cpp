@@ -2,9 +2,11 @@
 
 #include "LocaleES.h"
 #include "Window.h"
+#include "es_rust_ui_texts.h"
 #include "guis/GuiSettings.h"
+#include "guis/UiTextsHost.h"
+#include "utils/RustText.h"
 
-#include <cstdio>
 #include <vector>
 
 static std::string nameOf(EsInstallChoice choice)
@@ -43,9 +45,9 @@ void showInstallerChoices(Window* window, const std::string& title, const std::s
 
 void enqueueInstall(Window* window, ContentInstaller::ContentType type, const std::string& id, const std::string& name)
 {
-	char text[1024];
-	snprintf(text, sizeof(text), _("'%s' ADDED TO DOWNLOAD QUEUE").c_str(), name.c_str());
-	window->displayNotificationMessage(_U("\uF019 ") + std::string(text));
+	std::string text;
+	es_installer_queue_message(Utils::RustText::view(name), &UiTexts::host(), &text, Utils::RustText::append);
+	window->displayNotificationMessage(_U("\uF019 ") + text);
 
 	ContentInstaller::Enqueue(window, type, id);
 }

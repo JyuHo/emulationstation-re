@@ -9,7 +9,8 @@ mod quit;
 pub use game::fact as game_fact;
 pub use game::{
     achievements_row, collection_dialog_entries, collection_dialog_wanted, collection_entries,
-    game_options_panel, CollectionEntry, CollectionEntryKind, CollectionInfo, GameOptionsPanel,
+    collection_entry_message, game_options_panel, CollectionEntry, CollectionEntryKind,
+    CollectionInfo, GameOptionsPanel,
 };
 pub use list::fact as list_fact;
 pub use list::{

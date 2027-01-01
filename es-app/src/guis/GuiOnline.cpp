@@ -3,7 +3,10 @@
 #include "LocaleES.h"
 #include "Window.h"
 #include "es_rust_online_pages.h"
+#include "es_rust_ui_texts.h"
 #include "guis/GuiOnlineProfile.h"
+#include "guis/UiTextsHost.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
 #include "versus/VersusGames.h"
 
@@ -45,7 +48,8 @@ void GuiOnline::update(int deltaTime)
 	int count = 0;
 	for (const auto& versus : mGames)
 		count += mPlayers.waiting(*versus);
-	mWaiting = count > 0 ? Utils::String::format(ngettext("%i player is waiting", "%i players are waiting", count), count) : "";
+	mWaiting.clear();
+	es_online_waiting_message(count, &UiTexts::host(), &mWaiting, Utils::RustText::append);
 }
 
 // After the last panel comes the first one

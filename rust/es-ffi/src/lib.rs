@@ -259,6 +259,7 @@ mod ui_final_views;
 mod ui_finish;
 mod ui_mode;
 mod ui_more;
+mod ui_texts;
 mod ui_theme_meta;
 mod uinput;
 mod unicode;

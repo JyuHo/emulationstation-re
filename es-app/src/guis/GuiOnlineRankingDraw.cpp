@@ -4,8 +4,11 @@
 #include "LocaleES.h"
 #include "es_rust_online_versus.h"
 #include "es_rust_ui_more.h"
+#include "es_rust_ui_texts.h"
 #include "guis/SettingsRow.h"
+#include "guis/UiTextsHost.h"
 #include "online/OnlineAvatar.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
 
 #include <algorithm>
@@ -24,8 +27,9 @@ namespace
 
 	std::string results(const EsVersusRecord& record)
 	{
-		const std::string pattern = settingsRowText(es_online_ranking_format(EsOnlineRankingFormat::Results));
-		return Utils::String::format(pattern.c_str(), record.won, record.lost);
+		std::string text;
+		es_online_ranking_results(record.won, record.lost, &UiTexts::host(), &text, Utils::RustText::append);
+		return text;
 	}
 
 	void drawLine(OnlineCanvas& canvas, const OnlineArea& area, size_t place, const VersusRanking::Player& player, bool isOwn)
@@ -84,20 +88,11 @@ void GuiOnlineRanking::drawOwn(OnlineCanvas& canvas) const
 	if (ownState == EsOnlineRankingOwn::Known)
 	{
 		std::string place;
-		if (own.place > 0)
-		{
-			const std::string pattern = settingsRowText(es_online_ranking_format(EsOnlineRankingFormat::Place));
-			place = Utils::String::format(pattern.c_str(), own.place);
-		}
-		else
-		{
-			const EsOnlineRankingFormat format = es_online_ranking_place_format(own.missing);
-			const std::string pattern = settingsRowText(es_online_ranking_format(format));
-			place = Utils::String::format(pattern.c_str(), own.missing);
-		}
+		es_online_ranking_place(own.place, own.missing, &UiTexts::host(), &place, Utils::RustText::append);
 		canvas.text(place, { left, top, width, 60 }, { 40, OnlineColor::AMBER, ALIGN_LEFT, true });
-		const std::string pointsPattern = settingsRowText(es_online_ranking_format(EsOnlineRankingFormat::Points));
-		canvas.text(Utils::String::format(pointsPattern.c_str(), own.record.rating), { left, top + 66, width, 50 }, { 34, OnlineColor::LIGHT });
+		std::string points;
+		es_online_ranking_points(own.record.rating, &UiTexts::host(), &points, Utils::RustText::append);
+		canvas.text(points, { left, top + 66, width, 50 }, { 34, OnlineColor::LIGHT });
 		canvas.text(results(own.record), { left, top + 116, width, 46 }, { 30, OnlineColor::GREY });
 	}
 	else if (ownState == EsOnlineRankingOwn::Unplayed)
