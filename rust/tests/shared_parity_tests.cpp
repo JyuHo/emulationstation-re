@@ -465,8 +465,7 @@ namespace
 
 int main()
 {
-	const char* folder = getenv("TMPDIR");
-	home = std::string(folder != nullptr ? folder : "/tmp") + "/es-shared-" + std::to_string(getpid());
+	home = (std::filesystem::temp_directory_path() / ("es-shared-" + std::to_string(getpid()))).string();
 	std::filesystem::create_directories(home);
 	for (const char* name : { "/a.png", "/b.png", "/c.png" })
 		std::ofstream(home + name) << "a file";

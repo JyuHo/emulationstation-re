@@ -145,14 +145,25 @@ namespace
 
 int main()
 {
-	char folder[] = "/tmp/es-system-config-XXXXXX";
-	if (mkdtemp(folder) == nullptr)
+	struct TempFolder
+	{
+		std::string path;
+		~TempFolder()
+		{
+			std::error_code error;
+			fs::remove_all(path, error);
+		}
+	};
+
+	std::string pattern = (fs::temp_directory_path() / "es-system-config-XXXXXX").string();
+	if (mkdtemp(pattern.data()) == nullptr)
 		return 1;
+	const TempFolder temp{ pattern };
+	const std::string& folder = temp.path;
 
 	size_t changes = 0;
 	for (int i = 0; i < 1000; ++i)
 		changes += compare(folder);
-	fs::remove_all(folder);
 
 	std::printf("%zu changes\n", changes);
 	CHECK(changes > 1000, "the made-up data is not varied enough");

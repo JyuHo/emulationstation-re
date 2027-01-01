@@ -520,9 +520,12 @@ pub extern "C" fn es_fonts_memory(library: &Library) -> usize {
 }
 
 /// # Safety
-/// `font` comes from `es_font_open`, and it is not used after.
+/// `font` comes from `es_font_open`, and it is not used after. Null does nothing.
 #[no_mangle]
 pub unsafe extern "C" fn es_font_close(font: *mut Font) {
+    if font.is_null() {
+        return;
+    }
     // SAFETY: guaranteed by the caller
     drop(unsafe { Box::from_raw(font) });
 }
@@ -634,9 +637,12 @@ pub unsafe extern "C" fn es_font_write(
 }
 
 /// # Safety
-/// `text` comes from `es_font_write`, and it is not used after.
+/// `text` comes from `es_font_write`, and it is not used after. Null does nothing.
 #[no_mangle]
 pub unsafe extern "C" fn es_drawn_text_close(text: *mut DrawnText) {
+    if text.is_null() {
+        return;
+    }
     // SAFETY: guaranteed by the caller
     drop(unsafe { Box::from_raw(text) });
 }
@@ -706,4 +712,18 @@ pub unsafe extern "C" fn es_text_from_right(text: Text, out: *mut c_void, append
     // SAFETY: guaranteed by the caller
     let (text, mut out) = unsafe { (text.get(), sink(out, append)) };
     out(&from_right(text));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn null_handles_are_ignored() {
+        // SAFETY: null is accepted
+        unsafe {
+            es_font_close(std::ptr::null_mut());
+            es_drawn_text_close(std::ptr::null_mut());
+        }
+    }
 }

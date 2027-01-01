@@ -19,7 +19,8 @@ extern "C"
 	void es_game_pause(EsGame* game, bool isPaused);
 	int32_t es_game_code(EsGame* game);
 	bool es_game_is_in_front();   // the player is in the running game, not in ES nor in another program
-	void es_game_free(EsGame* game);   // what still runs goes on
+	// what still runs goes on. Null does nothing
+	void es_game_free(EsGame* game);
 }
 
 #endif   // ES_RUST_WINDOWS_GAME_H

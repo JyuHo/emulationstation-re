@@ -101,7 +101,7 @@ extern "C"
 	EsMusicMixEnd es_audio_music_mix_end(bool fadedOut, bool decoderDone, int32_t gotFrames, int32_t frames, int32_t available);
 
 	// Decoders: 0 wav, 1 vorbis, 2 flac, 3 mp3
-	enum EsAudioDecoderKind
+	enum EsAudioDecoderKind : uint8_t
 	{
 		ES_AUDIO_DECODER_WAV = 0,
 		ES_AUDIO_DECODER_VORBIS = 1,

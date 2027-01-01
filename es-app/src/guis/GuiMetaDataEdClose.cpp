@@ -24,7 +24,7 @@ void GuiMetaDataEd::close(bool closeAllWindows)
 		if (!closeAllWindows)
 			delete this;
 		else
-			while (window->peekGui() != ViewController::get())
+			while (window->peekGui() && window->peekGui() != ViewController::get())
 				delete window->peekGui();
 	};
 

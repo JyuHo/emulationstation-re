@@ -32,9 +32,12 @@ impl EsStoryboards {
 }
 
 /// # Safety
-/// `storyboards` comes from Rust and is not used afterwards.
+/// `storyboards` comes from Rust and is not used afterwards. Null does nothing.
 #[no_mangle]
 pub unsafe extern "C" fn es_storyboards_free(storyboards: *mut EsStoryboards) {
+    if storyboards.is_null() {
+        return;
+    }
     // SAFETY: guaranteed by the caller
     drop(unsafe { Box::from_raw(storyboards) });
 }
@@ -147,9 +150,12 @@ pub unsafe extern "C" fn es_story_player_new(
 }
 
 /// # Safety
-/// `player` comes from this file and is not used afterwards.
+/// `player` comes from this file and is not used afterwards. Null does nothing.
 #[no_mangle]
 pub unsafe extern "C" fn es_story_player_free(player: *const EsStoryPlayer) {
+    if player.is_null() {
+        return;
+    }
     // SAFETY: guaranteed by the caller
     let player = unsafe { Rc::from_raw(player) };
     // It may still be moving a property
@@ -159,68 +165,83 @@ pub unsafe extern "C" fn es_story_player_free(player: *const EsStoryPlayer) {
 /// The player stays until the end of the call, even if the component lets it go meanwhile.
 ///
 /// # Safety
-/// `player` comes from this file.
-unsafe fn held(player: *const EsStoryPlayer) -> Rc<EsStoryPlayer> {
+/// `player` comes from this file, or is null.
+unsafe fn held(player: *const EsStoryPlayer) -> Option<Rc<EsStoryPlayer>> {
+    if player.is_null() {
+        return None;
+    }
     // SAFETY: guaranteed by the caller, and the count is the one of the new `Rc`
-    unsafe {
+    Some(unsafe {
         Rc::increment_strong_count(player);
         Rc::from_raw(player)
+    })
+}
+
+/// # Safety
+/// `player` comes from this file, or is null.
+#[no_mangle]
+pub unsafe extern "C" fn es_story_player_start(player: *const EsStoryPlayer) {
+    // SAFETY: guaranteed by the caller
+    if let Some(player) = unsafe { held(player) } {
+        player.start();
     }
 }
 
 /// # Safety
-/// `player` comes from this file.
-#[no_mangle]
-pub unsafe extern "C" fn es_story_player_start(player: *const EsStoryPlayer) {
-    // SAFETY: guaranteed by the caller
-    unsafe { held(player) }.start();
-}
-
-/// # Safety
-/// `player` comes from this file.
+/// `player` comes from this file, or is null.
 #[no_mangle]
 pub unsafe extern "C" fn es_story_player_stop(player: *const EsStoryPlayer) {
     // SAFETY: guaranteed by the caller
-    unsafe { held(player) }.stop();
+    if let Some(player) = unsafe { held(player) } {
+        player.stop();
+    }
 }
 
 /// # Safety
-/// `player` comes from this file.
+/// `player` comes from this file, or is null.
 #[no_mangle]
 pub unsafe extern "C" fn es_story_player_update(
     player: *const EsStoryPlayer,
     elapsed: i32,
 ) -> bool {
     // SAFETY: guaranteed by the caller
-    unsafe { held(player) }.update(elapsed)
+    unsafe { held(player) }.is_some_and(|player| player.update(elapsed))
 }
 
 #[no_mangle]
-pub extern "C" fn es_story_player_pause(player: &EsStoryPlayer) {
-    player.pause();
+pub extern "C" fn es_story_player_pause(player: Option<&EsStoryPlayer>) {
+    if let Some(player) = player {
+        player.pause();
+    }
 }
 
 #[no_mangle]
-pub extern "C" fn es_story_player_is_playing(player: &EsStoryPlayer) -> bool {
-    player.is_playing()
+pub extern "C" fn es_story_player_is_playing(player: Option<&EsStoryPlayer>) -> bool {
+    player.is_some_and(|player| player.is_playing())
 }
 
 #[no_mangle]
-pub extern "C" fn es_story_player_is_ending(player: &EsStoryPlayer) -> bool {
-    player.is_ending()
+pub extern "C" fn es_story_player_is_ending(player: Option<&EsStoryPlayer>) -> bool {
+    player.is_some_and(|player| player.is_ending())
 }
 
 #[no_mangle]
-pub extern "C" fn es_story_player_forget_initial(player: &EsStoryPlayer) {
-    player.forget_initial();
+pub extern "C" fn es_story_player_forget_initial(player: Option<&EsStoryPlayer>) {
+    if let Some(player) = player {
+        player.forget_initial();
+    }
 }
 
 /// # Safety
 /// The text is valid.
 #[no_mangle]
-pub unsafe extern "C" fn es_story_player_is_for(player: &EsStoryPlayer, event: Text) -> bool {
+pub unsafe extern "C" fn es_story_player_is_for(
+    player: Option<&EsStoryPlayer>,
+    event: Text,
+) -> bool {
     // SAFETY: guaranteed by the caller
-    player.event() == unsafe { event.get() }
+    let event = unsafe { event.get() };
+    player.is_some_and(|player| player.event() == event)
 }
 
 /// Whether its storyboard moves this property, even if it is turned off.
@@ -229,10 +250,13 @@ pub unsafe extern "C" fn es_story_player_is_for(player: &EsStoryPlayer, event: T
 /// The text is valid.
 #[no_mangle]
 pub unsafe extern "C" fn es_story_player_moves(
-    player: &EsStoryPlayer,
+    player: Option<&EsStoryPlayer>,
     storyboards: Option<&EsStoryboards>,
     property: Text,
 ) -> bool {
+    let Some(player) = player else {
+        return false;
+    };
     // SAFETY: guaranteed by the caller
     let property = unsafe { property.get() };
     storyboards.is_some_and(|storyboards| storyboards.have(player.event(), property))
@@ -242,10 +266,38 @@ pub unsafe extern "C" fn es_story_player_moves(
 /// The text is valid.
 #[no_mangle]
 pub unsafe extern "C" fn es_story_player_enable(
-    player: &EsStoryPlayer,
+    player: Option<&EsStoryPlayer>,
     property: Text,
     is_enabled: bool,
 ) {
+    let Some(player) = player else {
+        return;
+    };
     // SAFETY: guaranteed by the caller
     player.enable_property(unsafe { property.get() }, is_enabled);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn null_handles_are_ignored() {
+        let empty = Text::from(&b""[..]);
+        // SAFETY: null handles are accepted
+        unsafe {
+            es_storyboards_free(std::ptr::null_mut());
+            es_story_player_free(std::ptr::null());
+            es_story_player_start(std::ptr::null());
+            es_story_player_stop(std::ptr::null());
+            assert!(!es_story_player_update(std::ptr::null(), 16));
+            assert!(!es_story_player_is_for(None, empty));
+            assert!(!es_story_player_moves(None, None, empty));
+            es_story_player_enable(None, empty, true);
+        }
+        es_story_player_pause(None);
+        assert!(!es_story_player_is_playing(None));
+        assert!(!es_story_player_is_ending(None));
+        es_story_player_forget_initial(None);
+    }
 }

@@ -403,9 +403,12 @@ pub unsafe extern "C" fn es_textures_open(functions: &Functions) -> *mut Store {
 /// Waits for the threads. The pictures that still exist can be closed after.
 ///
 /// # Safety
-/// `store` comes from `es_textures_open`, and it is not used after.
+/// `store` comes from `es_textures_open`, and it is not used after. Null does nothing.
 #[no_mangle]
 pub unsafe extern "C" fn es_textures_close(store: *mut Store) {
+    if store.is_null() {
+        return;
+    }
     // SAFETY: guaranteed by the caller
     unsafe { Box::from_raw(store) }.all.close();
 }
@@ -521,9 +524,12 @@ pub unsafe extern "C" fn es_texture_share(
 }
 
 /// # Safety
-/// `texture` comes from `es_texture_open`, and it is not used after.
+/// `texture` comes from `es_texture_open`, and it is not used after. Null does nothing.
 #[no_mangle]
 pub unsafe extern "C" fn es_texture_close(texture: *mut Texture) {
+    if texture.is_null() {
+        return;
+    }
     // SAFETY: guaranteed by the caller
     drop(unsafe { Box::from_raw(texture) });
 }
@@ -620,4 +626,18 @@ pub extern "C" fn es_texture_is_drawing(texture: &Texture) -> bool {
 #[no_mangle]
 pub extern "C" fn es_texture_set_required(texture: &Texture, is_required: bool) {
     texture.0.set_required(is_required);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn null_handles_are_ignored() {
+        // SAFETY: null is accepted
+        unsafe {
+            es_textures_close(std::ptr::null_mut());
+            es_texture_close(std::ptr::null_mut());
+        }
+    }
 }

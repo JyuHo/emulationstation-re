@@ -38,9 +38,12 @@ pub extern "C" fn es_filters_new() -> *mut Filters {
 }
 
 /// # Safety
-/// `filters` comes from `es_filters_new` and is not used afterwards.
+/// `filters` comes from `es_filters_new` and is not used afterwards. Null does nothing.
 #[no_mangle]
 pub unsafe extern "C" fn es_filters_close(filters: *mut Filters) {
+    if filters.is_null() {
+        return;
+    }
     // SAFETY: guaranteed by the caller
     drop(unsafe { Box::from_raw(filters) });
 }
@@ -253,4 +256,15 @@ pub unsafe extern "C" fn es_filters_save(
         unsafe { genre_name(id.into(), (&raw mut name).cast(), append_to_vec) };
         name
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn null_is_ignored() {
+        // SAFETY: null is accepted
+        unsafe { es_filters_close(std::ptr::null_mut()) };
+    }
 }

@@ -26,6 +26,7 @@ extern "C"
 	};
 	struct EsStoryPlayer;
 	const EsStoryPlayer* es_story_player_new(const EsStoryboards* storyboards, EsText event, const EsStoryActor* actor);   // null: no such event
+	// A null player is ignored: the functions that return bool give false
 	void es_story_player_free(const EsStoryPlayer* player);
 	void es_story_player_start(const EsStoryPlayer* player);   // from the start, with what the component had before
 	void es_story_player_stop(const EsStoryPlayer* player);    // gives back what the component had before

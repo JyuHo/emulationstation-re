@@ -1,5 +1,6 @@
 // The matches that go through the server. Included by es_rust.h.
 
+#pragma once
 #ifndef ES_RUST_TUNNEL_H
 #define ES_RUST_TUNNEL_H
 

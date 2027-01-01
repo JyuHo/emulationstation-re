@@ -57,7 +57,8 @@ extern "C"
 	struct EsCoreLogBatch;
 	EsCoreLogBatch* es_core_log_state_take_batch(EsCoreLogState* state);
 	size_t es_core_log_batch_count(const EsCoreLogBatch* batch);
-	const uint8_t* es_core_log_batch_line(const EsCoreLogBatch* batch, size_t index, size_t* length, bool* toStderr);   // null if out of range
+	// null if out of range. The returned text stays valid as long as the batch lives
+	const uint8_t* es_core_log_batch_line(const EsCoreLogBatch* batch, size_t index, size_t* length, bool* toStderr);
 	void es_core_log_batch_free(EsCoreLogBatch* batch);
 
 	// ---------------------------------------------------------------------------------------------

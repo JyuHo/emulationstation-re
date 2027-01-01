@@ -9,6 +9,7 @@
 
 #include <cstdio>
 #include <cstdlib>
+#include <filesystem>
 #include <fstream>
 #include <initializer_list>
 #include <random>
@@ -200,18 +201,28 @@ namespace
 
 int main()
 {
-	char path[] = "/tmp/es-screen-scraper-XXXXXX";
-	const int file = mkstemp(path);
+	struct TempFile
+	{
+		std::string path;
+		~TempFile()
+		{
+			std::remove(path.c_str());
+		}
+	};
+
+	std::string path = (std::filesystem::temp_directory_path() / "es-screen-scraper-XXXXXX").string();
+	const int file = mkstemp(path.data());
 	if (file < 0)
 		return 1;
 	close(file);
+	const TempFile temp{ path };
 	std::ofstream(path) << "<genres><genre><id>1</id><nom_en>Action</nom_en></genre><genre><id>10</id><nom_en>Platform</nom_en><parent>1</parent></genre>"
 	                       "<genre><id>2</id><nom_en>Shoot</nom_en></genre><genre><id>21</id><nom_en>Up</nom_en><parent>2</parent></genre>"
 	                       "<genre><id>413</id><nom_en>Adult</nom_en></genre><genre><id>3</id><nom_en>Sport</nom_en></genre><genre><id>30</id><nom_en>Race</nom_en><parent>3</parent></genre></genres>";
 	Reference::Genres::init(path);
 	std::string error;
 	EsGenres* genres = es_genres_open(view(path), nullptr, [](void*, const EsGenre*) {}, &error, append);
-	unlink(path);
+	unlink(path.c_str());
 	CHECK(genres != nullptr, error);
 
 	testOtherAnswers();

@@ -422,8 +422,7 @@ namespace
 
 int main()
 {
-	const char* folder = getenv("TMPDIR");
-	home = std::string(folder != nullptr ? folder : "/tmp") + "/es-texture-store-" + std::to_string(getpid());
+	home = (std::filesystem::temp_directory_path() / ("es-texture-store-" + std::to_string(getpid()))).string();
 	writeFiles();
 	for (int i = 0; i < 700 && failures == 0; ++i)
 	{

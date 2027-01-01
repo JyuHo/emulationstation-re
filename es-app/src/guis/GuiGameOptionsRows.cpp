@@ -69,6 +69,8 @@ void GuiGameOptions::follow(EsMenuAction action)
 
 	const auto link = std::find_if(std::cbegin(LINKS), std::cend(LINKS), [action](const Link& link)
 	    { return link.action == action; });
+	if (link == std::cend(LINKS))
+		return;
 	link->open(mWindow, mGame);
 	close();
 }
