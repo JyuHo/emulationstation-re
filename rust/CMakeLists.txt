@@ -2110,6 +2110,17 @@ if(ES_TESTS)
     target_link_libraries(es-rust-theme-view-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-theme-view-parity-tests COMMAND es-rust-theme-view-parity-tests)
 
+    add_executable(es-rust-app-versus-challenges-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/app_versus_challenges_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonDocument.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonValue.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonValueEdit.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5.cpp)
+    target_include_directories(es-rust-app-versus-challenges-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-app-versus-challenges-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-app-versus-challenges-parity-tests COMMAND es-rust-app-versus-challenges-parity-tests)
+
     add_executable(es-rust-theme-page-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/theme_page_parity_tests.cpp)
     target_include_directories(es-rust-theme-page-parity-tests PRIVATE
