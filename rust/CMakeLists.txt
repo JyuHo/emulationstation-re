@@ -401,6 +401,15 @@ if(ES_TESTS)
     add_test(NAME es-rust-launch-parity-tests-9
         COMMAND es-rust-launch-parity-tests libretro)
 
+    add_executable(es-rust-launcher-bezel-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/launcher_bezel_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/src/Command.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/src/Settings.cpp)
+    target_include_directories(es-rust-launcher-bezel-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-launcher/include ${CMAKE_SOURCE_DIR}/es-launcher/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-launcher-bezel-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-launcher-bezel-parity-tests COMMAND es-rust-launcher-bezel-parity-tests)
+
     add_executable(es-rust-json-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/json_parity_tests.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonDocument.cpp

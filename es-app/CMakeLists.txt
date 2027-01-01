@@ -1050,7 +1050,7 @@ if(PNG_FOUND AND WAYLAND_CLIENT_FOUND)
 		${CMAKE_CURRENT_SOURCE_DIR}/src/bezel/wayland/xdg-shell-protocol.c)
 	target_include_directories(es-bezel-overlay PRIVATE
 		${CMAKE_CURRENT_SOURCE_DIR}/src/bezel/wayland ${WAYLAND_CLIENT_INCLUDE_DIRS})
-	target_link_libraries(es-bezel-overlay PRIVATE PNG::PNG ${WAYLAND_CLIENT_LIBRARIES})
+	target_link_libraries(es-bezel-overlay PRIVATE es-rust PNG::PNG ${WAYLAND_CLIENT_LIBRARIES})
 	target_compile_definitions(es-bezel-overlay PRIVATE _GNU_SOURCE)
 	target_compile_options(es-bezel-overlay PRIVATE -Wall -Wextra)
 	set_target_properties(es-bezel-overlay PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})

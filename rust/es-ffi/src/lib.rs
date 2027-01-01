@@ -111,6 +111,8 @@ mod language;
 mod launch;
 mod launch_command;
 mod launch_exit;
+mod launcher_command;
+mod launcher_settings;
 mod led;
 mod led_brightness;
 mod list;
