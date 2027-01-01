@@ -11,6 +11,7 @@
 #include "math/Vector2i.h"
 #include <atomic>
 #include <functional>
+#include <map>
 #include <memory>
 #include <string>
 #include <vector>
@@ -34,6 +35,8 @@ class VolumeInfoComponent;
 class BatteryIndicatorComponent;
 class Splash;
 class IBindable;
+struct EsWindowNotificationAction;
+struct EsWindowNotifications;
 
 // Main application window.
 //
@@ -169,20 +172,21 @@ class Window
 	void updateStatistics(int deltaTime);
 	void updateClock(int deltaTime);
 
-	std::vector<AsyncNotificationComponent*> mAsyncNotificationComponent;
+	std::map<size_t, AsyncNotificationComponent*> mAsyncNotificationComponent;
 	void updateAsyncNotifications(int deltaTime);
 	void renderAsyncNotifications(const Transform4x4f& trans);
 
 	PostedFunctions mPosted;
 	std::atomic<bool> mHasPosted = false;
 
-	std::vector<GuiInfoPopup*> mNotificationPopups;
+	std::map<size_t, GuiInfoPopup*> mNotificationPopups;
 	void updateNotificationPopups(int deltaTime);
 	void layoutNotificationPopups();
 
 	void processNotificationMessages();
 	void queueNotificationMessage(const std::string& message, int duration, bool corner);
 	void processSongTitleNotifications();
+	void applyNotificationAction(const EsWindowNotificationAction* action);
 
 	HelpComponent* mHelp;
 	ImageComponent* mBackgroundOverlay;
@@ -192,13 +196,7 @@ class Window
 	std::vector<GuiComponent*> mScreenExtras;
 	std::vector<GuiComponent*> mGuiStack;
 
-	struct NotificationMessage
-	{
-		std::string first;   // message
-		int second;          // duration, ms
-		bool corner = false;
-	};
-	std::vector<NotificationMessage> mNotificationMessages;
+	EsWindowNotifications* mWindowNotifications;
 
 	std::vector<std::shared_ptr<Font>> mDefaultFonts;
 	std::shared_ptr<Splash> mSplash;

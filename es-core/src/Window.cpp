@@ -3,13 +3,15 @@
 #include "Splash.h"
 #include "components/HelpComponent.h"
 #include "components/ImageComponent.h"
+#include "es_rust_window_notifications.h"
 #include "utils/FileSystemUtil.h"
 
 #include <algorithm>
 #include <utility>
 
 Window::Window()
-    : mScreenSaver(nullptr), mRenderScreenSaver(false), mMouseCapture(nullptr), mMenuBackgroundShaderTextureCache(-1)
+    : mScreenSaver(nullptr), mRenderScreenSaver(false), mWindowNotifications(es_window_notifications_new()), mMouseCapture(nullptr),
+      mMenuBackgroundShaderTextureCache(-1)
 {
 	mHelp = new HelpComponent(this);
 	mBackgroundOverlay = new ImageComponent(this);
@@ -39,6 +41,8 @@ Window::~Window()
 		delete peekGui();
 
 	delete mHelp;
+
+	es_window_notifications_free(mWindowNotifications);
 }
 
 void Window::pushGui(GuiComponent* gui)

@@ -1750,6 +1750,12 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
     target_link_libraries(es-rust-input-config-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-input-config-parity-tests COMMAND es-rust-input-config-parity-tests)
+    add_executable(es-rust-window-notifications-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/window_notifications_parity_tests.cpp)
+    target_include_directories(es-rust-window-notifications-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-window-notifications-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-window-notifications-parity-tests COMMAND es-rust-window-notifications-parity-tests)
     add_executable(es-rust-option-list-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/option_list_parity_tests.cpp)
     target_include_directories(es-rust-option-list-parity-tests PRIVATE
