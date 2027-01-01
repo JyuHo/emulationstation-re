@@ -2,6 +2,7 @@
 
 #include "LocaleES.h"
 #include "es_rust.h"
+#include "es_rust_self_update.h"
 #include "utils/RustText.h"
 #include "Log.h"
 #include "updates/UpdateChannel.h"
@@ -9,7 +10,6 @@
 
 #include <cstdio>
 #include <cstdlib>
-#include <sys/wait.h>
 #include <unistd.h>
 
 #ifndef ES_UPDATE_HELPER
@@ -20,7 +20,9 @@ namespace
 {
 	bool inPath(const std::string& program)
 	{
-		return system(("command -v " + program + " >/dev/null 2>&1").c_str()) == 0;
+		std::string command;
+		es_self_update_in_path_command(Utils::RustText::view(program), &command, Utils::RustText::append);
+		return system(command.c_str()) == 0;
 	}
 
 	// Runs a shell command, gives each line it prints to onLine; returns its exit code
@@ -47,12 +49,15 @@ namespace
 		if (!line.empty())
 			onLine(line);
 
-		int status = pclose(pipe);
-		return WIFEXITED(status) ? WEXITSTATUS(status) : -1;
+		const int status = pclose(pipe);
+		return es_self_update_exit_code(status);
 	}
-}
+}   // namespace
 
-std::string SelfUpdater::helperPath() { return ES_UPDATE_HELPER; }
+std::string SelfUpdater::helperPath()
+{
+	return ES_UPDATE_HELPER;
+}
 
 std::string SelfUpdater::platform()
 {

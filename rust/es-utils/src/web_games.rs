@@ -4,6 +4,7 @@
 use crate::json::{Json, Value};
 use crate::json_view::View;
 use crate::json_write::Writer;
+use crate::md5::Md5;
 use crate::metadata::{find, Id, Kind, FIELDS};
 
 /// Spaces for each level of the answers.
@@ -74,6 +75,135 @@ impl Games {
             self.writer.close(b']');
         }
         self.writer.as_text().to_vec()
+    }
+}
+
+/// The MD5 of the path of a game, which is its id in the web API.
+pub fn game_id(path: &[u8]) -> Vec<u8> {
+    let mut md5 = Md5::new();
+    md5.update(path);
+    crate::hex(&md5.digest()).into_bytes()
+}
+
+/// The folders and games below a system, as the web API walks them. The children are in their order.
+pub trait FileTree {
+    type Node: Copy + Eq;
+
+    fn children(&self, folder: Self::Node) -> Vec<Self::Node>;
+    /// A folder is walked into; anything else is a game or a placeholder to test.
+    fn is_folder(&self, node: Self::Node) -> bool;
+    fn path(&self, node: Self::Node) -> Vec<u8>;
+}
+
+/// Whether a system is a folder of the file manager: a real game system with a root folder, not a collection
+/// or a group.
+pub fn is_folder_system(
+    collection: bool,
+    group_system: bool,
+    game_system: bool,
+    has_root: bool,
+) -> bool {
+    !collection && !group_system && game_system && has_root
+}
+
+/// The first file whose path has this MD5, walking the folders with a stack: the last folder pushed is searched first.
+pub fn find_file_by_id<T: FileTree>(tree: &T, root: T::Node, id: &[u8]) -> Option<T::Node> {
+    let mut stack = vec![root];
+    while let Some(current) = stack.pop() {
+        for child in tree.children(current) {
+            if tree.is_folder(child) {
+                stack.push(child);
+            } else if game_id(&tree.path(child)) == id {
+                return Some(child);
+            }
+        }
+    }
+    None
+}
+
+/// The files below a folder in the order of the walk of [`find_file_by_id`], folders left out.
+pub fn list_files<T: FileTree>(tree: &T, root: T::Node) -> Vec<T::Node> {
+    let mut files = Vec::new();
+    let mut stack = vec![root];
+    while let Some(current) = stack.pop() {
+        for child in tree.children(current) {
+            if tree.is_folder(child) {
+                stack.push(child);
+            } else {
+                files.push(child);
+            }
+        }
+    }
+    files
+}
+
+/// The systems and their games, for the launch page that finds a game by its path.
+pub trait SearchHost {
+    type System: Copy;
+    type Game: Copy;
+
+    fn systems(&self) -> Vec<Self::System>;
+    fn is_collection(&self, system: Self::System) -> bool;
+    fn is_game_system(&self, system: Self::System) -> bool;
+    fn games(&self, system: Self::System) -> Vec<Self::Game>;
+    fn full_path(&self, game: Self::Game) -> Vec<u8>;
+    fn path(&self, game: Self::Game) -> Vec<u8>;
+}
+
+/// The first game of a real system whose full path or path is `path`.
+pub fn find_game_by_path<H: SearchHost>(host: &H, path: &[u8]) -> Option<H::Game> {
+    for system in host.systems() {
+        // A group's parent is a real system with games of its own; synthetic groups are not.
+        if host.is_collection(system) || !host.is_game_system(system) {
+            continue;
+        }
+        for game in host.games(system) {
+            if host.full_path(game).as_slice() == path || host.path(game).as_slice() == path {
+                return Some(game);
+            }
+        }
+    }
+    None
+}
+
+/// The systems and collections that can hold a game path.
+pub trait CollectionsHost {
+    type System: Copy;
+
+    fn system_count(&self) -> usize;
+    fn system_at(&self, place: usize) -> Self::System;
+    fn is_collection(&self, system: Self::System) -> bool;
+    /// `collection->getRootFolder()->FindByPath(path) != nullptr`
+    fn has_path(&self, system: Self::System, path: &[u8]) -> bool;
+}
+
+/// The collections that hold a game, in the order of the systems.
+pub fn collections_with_path<H: CollectionsHost>(host: &H, path: &[u8]) -> Vec<H::System> {
+    let mut found = Vec::new();
+    for place in 0..host.system_count() {
+        let system = host.system_at(place);
+        if host.is_collection(system) && host.has_path(system, path) {
+            found.push(system);
+        }
+    }
+    found
+}
+
+/// The answer to the running game page: its JSON, or the message that none runs.
+pub fn running_game_reply(game: &[u8]) -> (u16, &[u8]) {
+    if game.is_empty() {
+        (201, br#"{"msg":"NO GAME RUNNING"}"#)
+    } else {
+        (200, game)
+    }
+}
+
+/// The answer to the idle page.
+pub fn idle_reply(is_idle: bool) -> (u16, &'static [u8]) {
+    if is_idle {
+        (200, b"[ true ]")
+    } else {
+        (201, b"[ false ]")
     }
 }
 
@@ -359,5 +489,199 @@ mod tests {
         assert!(list.starts_with("[\n    {\n        \"name\": \"nes\""));
         assert!(list.ends_with("\n    }\n]"));
         assert!(system_list_json(&[], false) == b"[]");
+    }
+    struct TestTree(Vec<(Vec<u8>, bool, Vec<usize>)>);
+
+    impl FileTree for TestTree {
+        type Node = usize;
+
+        fn children(&self, folder: usize) -> Vec<usize> {
+            self.0[folder].2.clone()
+        }
+
+        fn is_folder(&self, node: usize) -> bool {
+            self.0[node].1
+        }
+
+        fn path(&self, node: usize) -> Vec<u8> {
+            self.0[node].0.clone()
+        }
+    }
+
+    fn test_tree() -> TestTree {
+        TestTree(vec![
+            (b"/root".to_vec(), true, vec![1, 2, 3, 4]),
+            (b"/root/folder".to_vec(), true, vec![5]),
+            (b"/root/game".to_vec(), false, vec![]),
+            (b"/root/folder2".to_vec(), true, vec![6]),
+            (b"/root/missing".to_vec(), false, vec![]),
+            (b"/root/folder/sub".to_vec(), false, vec![]),
+            (b"/root/folder2/sub".to_vec(), false, vec![]),
+        ])
+    }
+
+    #[test]
+    fn folder_systems() {
+        for collection in [false, true] {
+            for group_system in [false, true] {
+                for game_system in [false, true] {
+                    for has_root in [false, true] {
+                        let expected = !collection && !group_system && game_system && has_root;
+                        assert_eq!(
+                            is_folder_system(collection, group_system, game_system, has_root),
+                            expected
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn ids_and_tree_walks() {
+        assert_eq!(game_id(b""), b"d41d8cd98f00b204e9800998ecf8427e");
+        assert_eq!(game_id(b"/roms/a.nes"), b"6a95a717ccd5837fe28186c9aab5ac25");
+        let tree = test_tree();
+        assert_eq!(list_files(&tree, 0), [2, 4, 6, 5]);
+        assert_eq!(
+            find_file_by_id(&tree, 0, &game_id(b"/root/folder/sub")),
+            Some(5)
+        );
+        assert_eq!(
+            find_file_by_id(&tree, 0, &game_id(b"/root/folder2/sub")),
+            Some(6)
+        );
+        assert_eq!(
+            find_file_by_id(&tree, 0, &game_id(b"/root/missing")),
+            Some(4)
+        );
+        assert_eq!(find_file_by_id(&tree, 0, &game_id(b"/root/folder")), None);
+        assert_eq!(find_file_by_id(&tree, 0, &game_id(b"/root/unknown")), None);
+        assert_eq!(
+            find_file_by_id(&tree, 0, &game_id(b"/root/folder/sub").to_ascii_uppercase()),
+            None
+        );
+        assert_eq!(list_files(&tree, 2), Vec::<usize>::new());
+    }
+
+    struct SearchSystem {
+        collection: bool,
+        game_system: bool,
+        games: Vec<(Vec<u8>, Vec<u8>)>,
+    }
+
+    struct Search {
+        systems: Vec<SearchSystem>,
+    }
+
+    impl SearchHost for Search {
+        type System = usize;
+        type Game = (usize, usize);
+
+        fn systems(&self) -> Vec<usize> {
+            (0..self.systems.len()).collect()
+        }
+
+        fn is_collection(&self, system: usize) -> bool {
+            self.systems[system].collection
+        }
+
+        fn is_game_system(&self, system: usize) -> bool {
+            self.systems[system].game_system
+        }
+
+        fn games(&self, system: usize) -> Vec<(usize, usize)> {
+            (0..self.systems[system].games.len())
+                .map(|game| (system, game))
+                .collect()
+        }
+
+        fn full_path(&self, game: (usize, usize)) -> Vec<u8> {
+            self.systems[game.0].games[game.1].0.clone()
+        }
+
+        fn path(&self, game: (usize, usize)) -> Vec<u8> {
+            self.systems[game.0].games[game.1].1.clone()
+        }
+    }
+
+    #[test]
+    fn finding_a_game_by_path() {
+        let system = |collection, game_system, games: Vec<(&[u8], &[u8])>| SearchSystem {
+            collection,
+            game_system,
+            games: games
+                .into_iter()
+                .map(|(full, path)| (full.to_vec(), path.to_vec()))
+                .collect(),
+        };
+        let search = Search {
+            systems: vec![
+                system(true, true, vec![(b"/a", b"/a")]),
+                system(false, false, vec![(b"/b", b"/b")]),
+                system(false, true, vec![(b"/full/c", b"/d")]),
+                system(false, true, vec![(b"/e", b"/e")]),
+            ],
+        };
+        assert_eq!(find_game_by_path(&search, b"/a"), None);
+        assert_eq!(find_game_by_path(&search, b"/b"), None);
+        assert_eq!(find_game_by_path(&search, b"/full/c"), Some((2, 0)));
+        assert_eq!(find_game_by_path(&search, b"/d"), Some((2, 0)));
+        assert_eq!(find_game_by_path(&search, b"/e"), Some((3, 0)));
+        assert_eq!(find_game_by_path(&search, b"/none"), None);
+    }
+
+    struct Collections {
+        systems: Vec<(bool, Vec<&'static [u8]>)>,
+    }
+
+    impl CollectionsHost for Collections {
+        type System = usize;
+
+        fn system_count(&self) -> usize {
+            self.systems.len()
+        }
+
+        fn system_at(&self, place: usize) -> usize {
+            place
+        }
+
+        fn is_collection(&self, system: usize) -> bool {
+            self.systems[system].0
+        }
+
+        fn has_path(&self, system: usize, path: &[u8]) -> bool {
+            self.systems[system].1.contains(&path)
+        }
+    }
+
+    #[test]
+    fn collections_holding_a_path() {
+        let collections = Collections {
+            systems: vec![
+                (false, vec![b"/a"]),
+                (true, vec![b"/a", b"/b"]),
+                (true, vec![]),
+                (true, vec![b"/b"]),
+                (true, vec![b"/a"]),
+            ],
+        };
+        assert_eq!(collections_with_path(&collections, b"/a"), [1, 4]);
+        assert_eq!(collections_with_path(&collections, b"/b"), [1, 3]);
+        assert_eq!(
+            collections_with_path(&collections, b"/c"),
+            Vec::<usize>::new()
+        );
+    }
+
+    #[test]
+    fn replies_of_the_api() {
+        assert_eq!(
+            running_game_reply(b""),
+            (201, &br#"{"msg":"NO GAME RUNNING"}"#[..])
+        );
+        assert_eq!(running_game_reply(b"{}"), (200, &b"{}"[..]));
+        assert_eq!(idle_reply(true), (200, &b"[ true ]"[..]));
+        assert_eq!(idle_reply(false), (201, &b"[ false ]"[..]));
     }
 }

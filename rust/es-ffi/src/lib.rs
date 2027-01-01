@@ -280,6 +280,7 @@ mod window_notifications;
 mod window_storage;
 #[cfg(windows)]
 mod windows_game;
+mod windows_information;
 #[cfg(windows)]
 mod windows_input;
 mod windows_layout;

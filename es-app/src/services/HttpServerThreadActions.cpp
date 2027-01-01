@@ -2,11 +2,11 @@
 // a storage event, launch a game and inject an input. Everything that touches the UI is posted to
 // the UI thread, since the server runs on its own thread.
 #include "services/HttpServerThreadInternal.h"
+#include "services/WebGamesHost.h"
 
 #include "FileData.h"
 #include "InputManager.h"
 #include "Scripting.h"
-#include "SystemData.h"
 #include "Window.h"
 #include "guis/GuiMenu.h"
 #include "guis/GuiMsgBox.h"
@@ -18,20 +18,7 @@ namespace
 {
 	FileData* findGame(const std::string& name)
 	{
-		const auto path = Utils::FileSystem::getAbsolutePath(name);
-		for (auto system : SystemData::sSystemVector)
-		{
-			// a group's parent (ports, megadrive) is a real system with games of its own; synthetic
-			// groups are not game systems
-			if (system->isCollection() || !system->isGameSystem())
-				continue;
-
-			for (auto file : system->getRootFolder()->getFilesRecursive(GAME))
-				if (file->getFullPath() == path || file->getPath() == path)
-					return file;
-		}
-
-		return nullptr;
+		return webFindGameByPath(Utils::FileSystem::getAbsolutePath(name));
 	}
 
 	void launch(FileData* game, Window* window)

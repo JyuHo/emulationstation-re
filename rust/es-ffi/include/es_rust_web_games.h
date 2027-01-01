@@ -54,6 +54,57 @@ extern "C"
 	};
 	void es_web_system_json(const EsWebSystem* system, bool localpaths, void* out, EsAppend append);
 	void es_web_system_list_json(const EsWebSystem* systems, size_t count, bool localpaths, void* out, EsAppend append);
+
+	// Whether a system is a folder of the file manager (not a collection, not a group, with a root folder)
+	bool es_web_is_folder_system(bool collection, bool groupSystem, bool gameSystem, bool hasRoot);
+
+	// The MD5 of a path, which is the id of a game in the web API
+	void es_web_game_id(EsText path, void* out, EsAppend append);
+
+	// A node of the tree of a system, a game or a folder. The callbacks are only valid during the call
+	typedef void (*EsWebObjectAdd)(void* out, void* object);
+	struct EsWebGameTreeHost
+	{
+		void* context;
+		void (*children)(void* context, void* folder, void* out, EsWebObjectAdd add);
+		// A folder is walked into; anything else is a game or a placeholder
+		bool (*isFolder)(void* context, void* child);
+		void (*path)(void* context, void* child, void* out, EsAppend append);
+	};
+	// The first non-folder whose path has this MD5, or null
+	void* es_web_find_file_by_id(const EsWebGameTreeHost* host, void* root, EsText id);
+	// The non-folder entries in the order of the recursive walk
+	void es_web_list_files(const EsWebGameTreeHost* host, void* root, void* out, EsWebObjectAdd add);
+
+	// The systems and their games, for the launch page that finds a game by its path
+	struct EsWebGameSearchHost
+	{
+		void* context;
+		void (*systems)(void* context, void* out, EsWebObjectAdd add);
+		bool (*isCollection)(void* context, void* system);
+		bool (*isGameSystem)(void* context, void* system);
+		void (*games)(void* context, void* system, void* out, EsWebObjectAdd add);
+		void (*path)(void* context, void* game, void* out, EsAppend append);
+		void (*fullPath)(void* context, void* game, void* out, EsAppend append);
+	};
+	// The first game of an eligible system whose full path or path matches, or null
+	void* es_web_find_game_by_path(const EsWebGameSearchHost* host, EsText path);
+
+	// The systems and collections that can hold a game path
+	struct EsWebCollectionsHost
+	{
+		void* context;
+		size_t (*systemCount)(void* context);
+		void* (*systemAt)(void* context, size_t place);
+		bool (*isCollection)(void* context, void* system);
+		// collection->getRootFolder()->FindByPath(path) != nullptr
+		bool (*hasPath)(void* context, void* system, EsText path);
+	};
+	void es_web_collections_with_path(const EsWebCollectionsHost* host, EsText path, void* out, EsWebObjectAdd add);
+
+	// The body and status of the running game and idle pages of the web API
+	void es_web_running_game_reply(EsText game, void* out, EsAppend append, uint16_t* status);
+	void es_web_idle_reply(bool isIdle, void* out, EsAppend append, uint16_t* status);
 }
 
 #endif   // ES_RUST_WEB_GAMES_H
