@@ -59,56 +59,6 @@
 
 using namespace Utils::Platform;
 
-// NOLINTNEXTLINE(bugprone-throwing-static-initialization): fixed property table
-std::map<std::string, std::function<BindableProperty(FileData*)>> sFileProperties = {
-	{ "name", [](FileData* file)
-	    { return file->getName(); } },
-	{ "rom", [](FileData* file)
-	    { return BindableProperty(Utils::FileSystem::getFileName(file->getPath()), BindablePropertyType::String); } },
-	{ "stem", [](FileData* file)
-	    { return BindableProperty(Utils::FileSystem::getStem(file->getPath()), BindablePropertyType::String); } },
-	{ "path", [](FileData* file)
-	    { return BindableProperty(file->getPath(), BindablePropertyType::Path); } },
-	{ "image", [](FileData* file)
-	    { return BindableProperty(file->getImagePath(), BindablePropertyType::Path); } },
-	{ "thumbnail", [](FileData* file)
-	    { return BindableProperty(file->getThumbnailPath(false), BindablePropertyType::Path); } },
-	{ "video", [](FileData* file)
-	    { return BindableProperty(file->getVideoPath(), BindablePropertyType::Path); } },
-	{ "marquee", [](FileData* file)
-	    { return BindableProperty(file->getMarqueePath(), BindablePropertyType::Path); } },
-	{ "favorite", [](FileData* file)
-	    { return file->getFavorite(); } },
-	{ "hidden", [](FileData* file)
-	    { return file->getHidden(); } },
-	{ "kidGame", [](FileData* file)
-	    { return file->getKidGame(); } },
-	{ "gunGame", [](FileData* file)
-	    { return file->isLightGunGame(); } },
-	{ "wheelGame", [](FileData* file)
-	    { return file->isWheelGame(); } },
-	{ "trackballGame", [](FileData* file)
-	    { return file->isTrackballGame(); } },
-	{ "spinnerGame", [](FileData* file)
-	    { return file->isSpinnerGame(); } },
-	{ "cheevos", [](FileData* file)
-	    { return file->hasCheevos(); } },
-	{ "remote", [](FileData* file)
-	    { return file->isRemote(); } },
-	{ "genre", [](FileData* file)
-	    { return file->getGenre(); } },
-	{ "hasKeyboardMapping", [](FileData* file)
-	    { return file->hasKeyboardMapping(); } },
-	{ "systemName", [](FileData* file)
-	    { return file->getSourceFileData()->getSystem()->getFullName(); } },
-	{ "fullName", [](FileData* file)
-	    { return GameNameFormatter(file->getSystem()).getDisplayName(file); } },
-	{ "fullNameNoFavorite", [](FileData* file)
-	    { return GameNameFormatter(file->getSystem()).getDisplayName(file, false, false); } },
-	{ "fullNameNoTags", [](FileData* file)
-	    { return GameNameFormatter(file->getSystem()).getDisplayName(file, false, false, false); } },
-};
-
 FileData* FileData::mRunningGame = nullptr;
 
 // A save state the control center asked to load once the current game has stopped.

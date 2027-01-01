@@ -53,6 +53,7 @@ mod emulator_shortcut;
 mod expression;
 mod favorite_songs;
 mod feature_rows;
+mod file_properties;
 mod files;
 mod film;
 mod filter_menu;
