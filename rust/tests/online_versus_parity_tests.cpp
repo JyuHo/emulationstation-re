@@ -411,6 +411,14 @@ namespace
 		static const char* TEXTS[] = { "No match was played until its end.", "YOU WIN!", "YOU LOSE", "DRAW" };
 		for (int outcome = 0; outcome < 4; ++outcome)
 			check(sameLabel(es_online_versus_score_text(static_cast<EsOnlineScoreOutcome>(outcome)), TEXTS[outcome]), "score text");
+
+		// As GuiVersus does: GCC 14 leaves the two flags of the info above the outcome in the register
+		for (uint32_t won = 0; won < 3; ++won)
+			for (uint32_t lost = 0; lost < 3; ++lost)
+			{
+				const int outcome = won + lost == 0 ? 0 : (won > lost ? 1 : (won < lost ? 2 : 3));
+				check(sameLabel(es_online_versus_score_text(es_online_versus_score(won, lost, won).outcome), TEXTS[outcome]), "score text of the info");
+			}
 	}
 }   // namespace
 

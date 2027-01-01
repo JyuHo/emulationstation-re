@@ -1,7 +1,7 @@
 //! What the pages and dialogs of `RomM` say.
 
 use crate::settings_page::Label;
-use crate::text::{Text, Texts};
+use crate::text::{ByValue, Text, Texts};
 use es_utils::romm_page::Pairing;
 use es_utils::romm_pages as page;
 use es_utils::theme_page::Shown;
@@ -185,7 +185,7 @@ pub unsafe extern "C" fn es_romm_pairing_failed(error: Text, out: *mut c_void, s
 /// The text is valid. See `pieces`.
 #[no_mangle]
 pub unsafe extern "C" fn es_romm_pairing_failure(
-    pairing: Pairing,
+    ByValue(pairing): ByValue<Pairing>,
     error: Text,
     out: *mut c_void,
     say: Say,

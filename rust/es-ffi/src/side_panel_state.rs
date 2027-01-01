@@ -1,7 +1,7 @@
 //! What the panel shown over a game does with the buttons, and what it says.
 
 use crate::settings_page::Label;
-use crate::text::{Text, Texts};
+use crate::text::{ByValue, Text, Texts};
 use es_utils::game_pause::{GamePause, Order};
 use es_utils::side_panel::{Content, Layout};
 use es_utils::side_panel_drawing::State;
@@ -16,12 +16,12 @@ pub extern "C" fn es_panel_new(options: Options, volume: i32, saves: i32) -> Pan
 
 /// The place of a row of the main page, or -1.
 #[no_mangle]
-pub extern "C" fn es_panel_place(panel: &Panel, row: Row) -> i32 {
+pub extern "C" fn es_panel_place(panel: &Panel, ByValue(row): ByValue<Row>) -> i32 {
     panel.place(row)
 }
 
 #[no_mangle]
-pub extern "C" fn es_panel_press(panel: &mut Panel, key: Key) -> Answer {
+pub extern "C" fn es_panel_press(panel: &mut Panel, ByValue(key): ByValue<Key>) -> Answer {
     panel.press(key)
 }
 

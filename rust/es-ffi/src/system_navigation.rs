@@ -1,7 +1,7 @@
 //! The navigation of the view of the systems.
 
 use crate::list::List;
-use crate::text::Text;
+use crate::text::{ByValue, Text};
 use es_utils::system_navigation::{
     self, Action, BarKind, BarSystem, FastGroup, Info, InformationProbe, Keys, ListKind, Move,
 };
@@ -17,7 +17,7 @@ pub unsafe extern "C" fn es_systems_named_action(name: Text) -> Action {
 
 #[no_mangle]
 pub extern "C" fn es_systems_move_action(
-    kind: ListKind,
+    ByValue(kind): ByValue<ListKind>,
     horizontal: bool,
     is_zero: bool,
     quick: bool,
@@ -79,7 +79,7 @@ pub struct FfiBarEntry {
 /// The lists and their texts are valid, and `add` copies the entries before returning.
 #[no_mangle]
 pub unsafe extern "C" fn es_systems_bar_entries(
-    kind: BarKind,
+    ByValue(kind): ByValue<BarKind>,
     systems: List<FfiBarSystem>,
     selected: i32,
     collections: Text,

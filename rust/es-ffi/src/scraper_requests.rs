@@ -1,6 +1,6 @@
 //! The requests of the scrapers.
 
-use crate::text::{append_to_vec, sink, Append, Text};
+use crate::text::{append_to_vec, sink, Append, ByValue, Text};
 use es_utils::metadata::{from_number, Id};
 use es_utils::scraper_requests::{
     effective_status, extension, finished_path, is_resized, media_request, place, resize_size,
@@ -9,7 +9,7 @@ use es_utils::scraper_requests::{
 use std::ffi::c_void;
 
 #[no_mangle]
-pub extern "C" fn es_scraper_tries(asked: Asked) -> Tries {
+pub extern "C" fn es_scraper_tries(ByValue(asked): ByValue<Asked>) -> Tries {
     Tries::new(asked)
 }
 

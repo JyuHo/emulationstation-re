@@ -1,7 +1,7 @@
 //! The last rules of the pages and views of the interface.
 
 use crate::settings_page::Label;
-use crate::text::{sink, Append, Text, Texts};
+use crate::text::{sink, Append, ByValue, Text, Texts};
 use es_utils::game_details::{Answer, Fact};
 use es_utils::screen_keyboard::{self, Place};
 use es_utils::theme_page::Shown;
@@ -355,7 +355,7 @@ pub struct FeatureChoiceItem {
 /// The texts are valid, and `add` copies the texts before returning.
 #[no_mangle]
 pub unsafe extern "C" fn es_feature_choices(
-    kind: ui_finish::FeatureChoiceKind,
+    ByValue(kind): ByValue<ui_finish::FeatureChoiceKind>,
     stored: Text,
     inherited: Text,
     items: *const FeatureChoiceItem,

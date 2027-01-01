@@ -1,6 +1,6 @@
 //! What the buttons, the themes and the help bar do in the lists of the games.
 
-use crate::text::Text;
+use crate::text::{ByValue, Text};
 use es_utils::list_actions::{self, Action, Button, Keys, Prompt, State};
 use std::ffi::c_void;
 
@@ -13,12 +13,12 @@ pub unsafe extern "C" fn es_game_list_named(name: Text) -> Action {
 }
 
 #[no_mangle]
-pub extern "C" fn es_game_list_pressed(state: &State, button: Button) -> Action {
+pub extern "C" fn es_game_list_pressed(state: &State, ByValue(button): ByValue<Button>) -> Action {
     state.pressed(button)
 }
 
 #[no_mangle]
-pub extern "C" fn es_game_list_held(state: &State, button: Button) -> Action {
+pub extern "C" fn es_game_list_held(state: &State, ByValue(button): ByValue<Button>) -> Action {
     state.held(button)
 }
 

@@ -1,6 +1,6 @@
 //! The ranking of the matches: the news of a match for the server, and the best players
 
-use crate::text::{sink, Append, Text};
+use crate::text::{sink, Append, ByValue, Text};
 use es_utils::online::Key;
 use es_utils::versus::Versus;
 use es_utils::versus_ranking::{self, Own, Record, Stage, Standing};
@@ -44,7 +44,7 @@ pub unsafe extern "C" fn es_versus_progress(
 pub unsafe extern "C" fn es_versus_news(
     ticket: Text,
     results: Text,
-    stage: VersusStage,
+    ByValue(stage): ByValue<VersusStage>,
     left: bool,
     out: *mut c_void,
     append: Append,

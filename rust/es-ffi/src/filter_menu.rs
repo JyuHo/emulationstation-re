@@ -1,7 +1,7 @@
 //! The page where the user filters the games. A filter is a `FilterIndexType`.
 
 use crate::settings_page::Label;
-use crate::text::{Text, Texts};
+use crate::text::{ByValue, Text, Texts};
 use es_utils::filter_menu::{self as menu, Mode};
 use es_utils::game_filters::{from_number, FILTERS};
 use std::ffi::c_void;
@@ -12,7 +12,7 @@ use std::ffi::c_void;
 /// `add` accepts `context`.
 #[no_mangle]
 pub unsafe extern "C" fn es_filter_menu(
-    mode: Mode,
+    ByValue(mode): ByValue<Mode>,
     context: *mut c_void,
     add: unsafe extern "C" fn(*mut c_void, filter: i32, label: Label),
 ) {

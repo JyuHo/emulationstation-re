@@ -1,6 +1,6 @@
 //! The options of the emulators in the menus.
 
-use crate::text::{append_to_vec, sink, Append, Text};
+use crate::text::{append_to_vec, sink, Append, ByValue, Text};
 use crate::theme_files::Get;
 use es_utils::feature_rows::{self, Control};
 use std::ffi::c_void;
@@ -25,13 +25,17 @@ pub unsafe extern "C" fn es_feature_control(preset: Text) -> Control {
 /// # Safety
 /// The text is valid.
 #[no_mangle]
-pub unsafe extern "C" fn es_feature_is_on(control: Control, value: Text) -> bool {
+pub unsafe extern "C" fn es_feature_is_on(ByValue(control): ByValue<Control>, value: Text) -> bool {
     // SAFETY: guaranteed by the caller
     feature_rows::is_on(control, unsafe { value.get() })
 }
 
 #[no_mangle]
-pub extern "C" fn es_feature_switch_value(control: Control, is_on: bool, is_auto: bool) -> Text {
+pub extern "C" fn es_feature_switch_value(
+    ByValue(control): ByValue<Control>,
+    is_on: bool,
+    is_auto: bool,
+) -> Text {
     feature_rows::switch_value(control, is_on, is_auto)
         .as_bytes()
         .into()

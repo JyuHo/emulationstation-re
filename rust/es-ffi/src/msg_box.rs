@@ -2,7 +2,7 @@
 
 use crate::component_tree::Node;
 use crate::list::List;
-use crate::text::Text;
+use crate::text::{ByValue, Text};
 use es_utils::menu_layout::Screen;
 use es_utils::msg_box::{self, Hints, Icon, MessageWindow, Parts, Press};
 
@@ -26,7 +26,7 @@ pub extern "C" fn es_message_button(node: &mut Node, press: Press) -> i32 {
 
 /// The picture of the message, or an empty text.
 #[no_mangle]
-pub extern "C" fn es_message_picture(icon: Icon, hints: Hints) -> Text {
+pub extern "C" fn es_message_picture(ByValue(icon): ByValue<Icon>, hints: Hints) -> Text {
     let picture = msg_box::picture(icon, hints).unwrap_or_default();
     picture.as_bytes().into()
 }

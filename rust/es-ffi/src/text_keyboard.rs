@@ -1,7 +1,7 @@
 //! The keyboard on the screen to type a text.
 
 use crate::component_tree::Node;
-use crate::text::Text;
+use crate::text::{ByValue, Text};
 use es_utils::component::Pair;
 use es_utils::text_keyboard::{Action, Kind, Place, TextKeyboard};
 
@@ -85,7 +85,7 @@ pub extern "C" fn es_typing_shift(node: &mut Node) {
 
 /// Whether the key is one that stays pressed, and is now.
 #[no_mangle]
-pub extern "C" fn es_typing_is_held(node: &mut Node, kind: Kind) -> bool {
+pub extern "C" fn es_typing_is_held(node: &mut Node, ByValue(kind): ByValue<Kind>) -> bool {
     let keyboard = get(node);
     (kind == Kind::Shift && keyboard.is_shifted) || (kind == Kind::Alt && keyboard.is_alt)
 }

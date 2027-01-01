@@ -1,7 +1,7 @@
 //! The page of the scraper.
 
 use crate::settings_page::Label;
-use crate::text::{sink, Append, Text};
+use crate::text::{sink, Append, ByValue, Text};
 use es_utils::metadata::Id;
 use es_utils::scraper::{
     self, any_media, media_set_of, supported, supports, DialogPlacement, DialogRows, Filters, Game,
@@ -17,7 +17,7 @@ use es_utils::theme_page::Shown;
 /// `add` accepts `context`.
 #[no_mangle]
 pub unsafe extern "C" fn es_scraper_choices(
-    list: List,
+    ByValue(list): ByValue<List>,
     supported: u32,
     context: *mut c_void,
     add: unsafe extern "C" fn(*mut c_void, &Label, Text),
@@ -30,7 +30,7 @@ pub unsafe extern "C" fn es_scraper_choices(
 
 /// The place that a filter starts with.
 #[no_mangle]
-pub extern "C" fn es_scraper_place(list: List, kept: i32) -> usize {
+pub extern "C" fn es_scraper_place(ByValue(list): ByValue<List>, kept: i32) -> usize {
     list.place(kept)
 }
 
@@ -135,7 +135,7 @@ pub unsafe extern "C" fn es_scraper_accounts(
 /// `add` accepts `out`.
 #[no_mangle]
 pub unsafe extern "C" fn es_scraper_supported_medias(
-    kind: Kind,
+    ByValue(kind): ByValue<Kind>,
     out: *mut c_void,
     add: unsafe extern "C" fn(*mut c_void, u8),
 ) {
@@ -147,13 +147,13 @@ pub unsafe extern "C" fn es_scraper_supported_medias(
 
 /// The bit mask of the medias of a scraper.
 #[no_mangle]
-pub extern "C" fn es_scraper_media_set(kind: Kind) -> u32 {
+pub extern "C" fn es_scraper_media_set(ByValue(kind): ByValue<Kind>) -> u32 {
     media_set_of(kind)
 }
 
 /// Whether a scraper supports a media.
 #[no_mangle]
-pub extern "C" fn es_scraper_supports_media(kind: Kind, media: u8) -> bool {
+pub extern "C" fn es_scraper_supports_media(ByValue(kind): ByValue<Kind>, media: u8) -> bool {
     let media = match media {
         1 => es_utils::scraper::Media::Screenshot,
         2 => es_utils::scraper::Media::Video,

@@ -1,6 +1,6 @@
 //! The keyboard on the screen.
 
-use crate::text::{sink, Append, Text, Texts};
+use crate::text::{sink, Append, ByValue, Text, Texts};
 use es_utils::screen_keyboard::{self, Direction, Place};
 use std::ffi::c_void;
 
@@ -20,7 +20,7 @@ pub extern "C" fn es_keyboard_key(place: Place) -> Text {
 }
 
 #[no_mangle]
-pub extern "C" fn es_keyboard_move(place: Place, direction: Direction) -> Place {
+pub extern "C" fn es_keyboard_move(place: Place, ByValue(direction): ByValue<Direction>) -> Place {
     place.moved(direction)
 }
 
