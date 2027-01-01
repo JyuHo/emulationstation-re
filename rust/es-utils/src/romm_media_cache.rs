@@ -283,29 +283,22 @@ pub fn wanted_types(wanted: &[bool], image: Option<i32>) -> Vec<usize> {
     types
 }
 
-/// The types that are missing from the cache, in their order. `exists` receives the path of the cached file.
+/// The types that are missing from the cache, in their order. `directories` and `files` have one text for each of
+/// `types`, at the same place. `exists` receives the path of the cached file.
 pub fn missing_types(
     types: &[i32],
     directories: &[&[u8]],
     files: &[&[u8]],
     exists: impl Fn(&[u8]) -> bool,
 ) -> Vec<i32> {
-    let mut missing = Vec::new();
-    for kind in types {
-        let Ok(index) = usize::try_from(*kind) else {
-            continue;
-        };
-        let file = files.get(index).copied().unwrap_or_default();
-        if file.is_empty() {
-            continue;
-        }
-        let directory = directories.get(index).copied().unwrap_or_default();
-        let path = [directory, b"/", file].concat();
-        if !exists(&path) {
-            missing.push(*kind);
-        }
-    }
-    missing
+    types
+        .iter()
+        .zip(directories.iter().zip(files))
+        .filter(|(_, (directory, file))| {
+            !file.is_empty() && !exists(&[directory, &b"/"[..], file].concat())
+        })
+        .map(|(kind, _)| *kind)
+        .collect()
 }
 
 #[cfg(test)]
@@ -424,6 +417,12 @@ mod tests {
             path == b"/cache/covers/1.png"
         });
         assert_eq!(missing, [2]);
+
+        // The place of a type in the list is not its number
+        let missing = missing_types(&[11, 5, 0], &dirs, &files, |path| {
+            path == b"/cache/covers/1.png"
+        });
+        assert_eq!(missing, [0]);
         assert_eq!(DEMAND_LIMIT, 50);
     }
 

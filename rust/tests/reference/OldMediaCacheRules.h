@@ -13,6 +13,14 @@ namespace OldMediaCacheRules
 	// RommMediaCacheDemand.cpp: latest selection first, each game once, up to 50 pending
 	std::vector<std::string> demandQueue(std::vector<std::string> queue, const std::string& path);
 
+	// RommMediaCacheDemand.cpp: the wanted types that are not in the cache. The files have one place for each type
+	std::vector<int32_t> missingTypes(const std::vector<int32_t>& types, const std::vector<std::string>& directories,
+	    const std::vector<std::string>& files, bool (*exists)(const std::string& path));
+
+	// RommDownloader.cpp: the medias downloaded with a rom, as "<type>|<directory>|<file>|<path>|<removed first>"
+	std::vector<std::string> fetchedWithRom(const std::vector<std::string>& directories, const std::vector<std::string>& files,
+	    const std::vector<std::string>& urls, const std::vector<uint8_t>& wanted, bool fresh, bool (*exists)(const std::string& path));
+
 	// RommMediaCacheApply.cpp: what field of the metadata the fetched media fills
 	uint8_t applyTarget(int type, int imageIndex, bool imageOnly, bool hasImage);
 

@@ -169,4 +169,35 @@ namespace OldMediaCacheRules
 	{
 		return startsWith(url, "/api/") ? url : coverPath(url);
 	}
+
+	std::vector<int32_t> missingTypes(const std::vector<int32_t>& types, const std::vector<std::string>& directories,
+	    const std::vector<std::string>& files, bool (*exists)(const std::string& path))
+	{
+		std::vector<int32_t> missing;
+		for (const int32_t type : types)
+		{
+			const std::string& file = files[type];
+			if (!file.empty() && !exists(directories[type] + "/" + file))
+				missing.push_back(type);
+		}
+		return missing;
+	}
+
+	std::vector<std::string> fetchedWithRom(const std::vector<std::string>& directories, const std::vector<std::string>& files,
+	    const std::vector<std::string>& urls, const std::vector<uint8_t>& wanted, bool fresh, bool (*exists)(const std::string& path))
+	{
+		std::vector<std::string> fetched;
+		for (size_t i = 0; i < files.size(); ++i)
+		{
+			if (wanted[i] == 0 || files[i].empty())
+				continue;
+
+			const std::string file = directories[i] + "/" + files[i];
+			if (!fresh && exists(file))
+				continue;
+
+			fetched.push_back(std::to_string(i) + "|" + directories[i] + "|" + file + "|" + mediaDownloadPath(urls[i]) + "|" + (fresh ? "1" : "0"));
+		}
+		return fetched;
+	}
 }   // namespace OldMediaCacheRules

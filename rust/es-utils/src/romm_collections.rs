@@ -369,6 +369,7 @@ pub fn apply(config: &Config, host: &impl Host) {
     }
 
     if setting_changed {
+        shown.sort(); // as `vectorToCommaString`
         let joined = shown.join(&b","[..]);
         host.set_setting(b"CollectionSystemsCustom", &joined);
         host.save_settings();
@@ -614,7 +615,7 @@ mod tests {
         assert!(!root.join("collections/custom-Not selected.cfg").exists());
         assert_eq!(
             host.setting(b"CollectionSystemsCustom"),
-            b"Best,other,Best (bob)".to_vec()
+            b"Best,Best (bob),other".to_vec()
         );
         assert_eq!(hidden_name, "Best (bob)");
         assert_eq!(host.saves.get(), 1);

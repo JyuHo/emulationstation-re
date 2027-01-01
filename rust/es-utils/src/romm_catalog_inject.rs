@@ -6,7 +6,7 @@ use crate::os::OsStrExt;
 use crate::path;
 use crate::romm_catalog;
 use crate::romm_catalog_state::{self as state, RemoteGame};
-use crate::romm_medias::{Info, MEDIAS};
+use crate::romm_medias::MEDIAS;
 use std::ffi::OsStr;
 use std::path::Path;
 
@@ -37,7 +37,7 @@ pub struct Result {
 fn media_path(
     record: &romm_catalog::Record,
     index: usize,
-    info: &Info,
+    field: Id,
     stale: bool,
     cache: &[u8],
     host: &impl Host,
@@ -47,7 +47,7 @@ fn media_path(
     if file.is_empty() || !state::is_cached(index, file) {
         return;
     }
-    let field = info.field as i32;
+    let field = field as i32;
     let current = host.get_metadata(game, field);
     if !stale || current.is_empty() || current.starts_with(cache) {
         let mut path = state::media_dir(index);
@@ -68,13 +68,13 @@ fn apply_media(
     cache.push(b'/');
     for (index, info) in MEDIAS.iter().enumerate() {
         if !info.is_image_only {
-            media_path(record, index, info, stale, &cache, host, game);
+            media_path(record, index, info.field, stale, &cache, host, game);
         }
     }
     let image = state::image_media();
     if let Ok(index) = usize::try_from(image) {
-        let info = &MEDIAS[index];
-        media_path(record, index, info, stale, &cache, host, game);
+        // The image shown is a copy of any media: a box or a marquee goes to its own field and to this one
+        media_path(record, index, Id::Image, stale, &cache, host, game);
     }
 }
 
@@ -430,6 +430,73 @@ mod tests {
             &host,
         );
         assert_eq!(missing, Result::default());
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    /// Any media can be the image shown: it fills its own field and the image.
+    #[test]
+    fn the_image_shown_can_be_any_media() {
+        let _guard = state::test_lock();
+        let root = std::env::temp_dir().join(format!("es-catalog-image-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let library = root.join("library");
+        fs::create_dir_all(&library).unwrap();
+        fs::write(library.join("snes.xml"), b"<rommLibrary/>").unwrap();
+        let text = |path: &Path| path.to_string_lossy().into_owned().into_bytes();
+        let snapshot = root.join("snes-snapshot.xml");
+        let mut record = Record {
+            rom_id: 7,
+            system: b"snes".to_vec(),
+            file_name: b"Game.sfc".to_vec(),
+            ..Record::default()
+        };
+        let mut dirs = Vec::new();
+        for (index, info) in MEDIAS.iter().enumerate() {
+            let folder = root.join(info.folder);
+            fs::create_dir_all(&folder).unwrap();
+            fs::write(folder.join("1.png"), b"").unwrap();
+            dirs.push(text(&folder));
+            record.media_file[index] = b"1.png".to_vec();
+        }
+        let views: Vec<&[u8]> = dirs.iter().map(Vec::as_slice).collect();
+        assert!(romm_catalog::write_snapshot(&snapshot, b"snes", &[record]));
+
+        for (index, info) in MEDIAS.iter().enumerate() {
+            state::begin();
+            state::add_system(b"snes", b"Super NES", b"/roms/snes", b".sfc");
+            assert!(state::prepare_library(&state::Library {
+                usable: true,
+                base_url: b"http://romm",
+                library_dir: &text(&library),
+                collections_snapshot: b"",
+                media_dirs: &views,
+                hidden_systems: &[],
+                image: i32::try_from(index).unwrap(),
+                sync_favorites: false,
+            }));
+            let host = TestHost::new();
+            inject(
+                b"snes",
+                b"/roms/snes",
+                &text(&snapshot),
+                false,
+                &text(&root),
+                &host,
+            );
+
+            let path = [&dirs[index][..], b"/1.png"].concat();
+            let metadata = host.metadata.borrow();
+            let image = metadata.get(&(101, Id::Image as i32));
+            assert_eq!(image, Some(&path), "{}", info.key);
+            if !info.is_image_only {
+                // the two mixes have the same field: the last one fills it
+                assert!(
+                    metadata.contains_key(&(101, info.field as i32)),
+                    "{}",
+                    info.key
+                );
+            }
+        }
         fs::remove_dir_all(&root).unwrap();
     }
 }
