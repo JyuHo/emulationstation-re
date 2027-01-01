@@ -2,41 +2,43 @@
 
 #include "components/NinePatchComponent.h"
 #include "components/TextComponent.h"
+#include "es_rust_splash.h"
 #include "renderers/Renderer.h"
 #include "resources/TextureResource.h"
-#include "math/Misc.h"
 
 // Draws the splash background, extras and progress bar. Extras are rendered in
 // z-index buckets (below 5, 5..10, 10+) so theme decorations can sit behind or
 // above the logo and the progress bar without changing the component tree.
 void Splash::render(float opacity, bool swapBuffers)
 {
-	if (opacity == 0)
+	const auto progressSize = mInactiveProgressbar.getSize();
+	const EsSplashRender plan = es_splash_render(opacity, mBackgroundColor, mPercent, mRoundCorners, progressSize.x(), progressSize.y(), !mText.getText().empty(), swapBuffers);
+	if (plan.skip)
 		return;
 
-	unsigned char alpha = (unsigned char)(opacity * 255);
+	unsigned char alpha = plan.alpha;
 
 	mText.setOpacity(alpha);
 
 	Transform4x4f trans = Transform4x4f::Identity();
 	Renderer::setMatrix(trans);
-	Renderer::drawRect(0, 0, Renderer::getScreenWidth(), Renderer::getScreenHeight(), (mBackgroundColor & 0xFFFFFF00) | alpha);
+	Renderer::drawRect(0, 0, Renderer::getScreenWidth(), Renderer::getScreenHeight(), plan.background);
 
 	for (auto extra : mExtras)
 		extra->setOpacity(alpha);
 
 	for (auto extra : mExtras)
-		if (extra->getZIndex() < 5)
+		if (es_splash_extra_bucket(extra->getZIndex()) == ES_SPLASH_BUCKET_BELOW_FIVE)
 			extra->render(trans);
 
 	mBackground.setOpacity(alpha);
 	mBackground.render(trans);
 
 	for (auto extra : mExtras)
-		if (extra->getZIndex() >= 5 && extra->getZIndex() < 10)
+		if (es_splash_extra_bucket(extra->getZIndex()) == ES_SPLASH_BUCKET_FIVE_TO_TEN)
 			extra->render(trans);
 
-	if (mPercent >= 0)
+	if (plan.showProgress)
 	{
 		Renderer::setMatrix(trans);
 
@@ -45,21 +47,19 @@ void Splash::render(float opacity, bool swapBuffers)
 
 		mInactiveProgressbar.setOpacity(alpha);
 		mActiveProgressbar.setOpacity(alpha);
-		mActiveProgressbar.setSize(sz.x() * mPercent, sz.y());
+		mActiveProgressbar.setSize(plan.progressWidth, plan.progressHeight);
 
-		float radius = Math::max(sz.x(), sz.y()) * mRoundCorners;
-
-		if (radius > 1)
-			Renderer::enableRoundCornerStencil(pos.x(), pos.y(), sz.x(), sz.y(), radius);
+		if (plan.stencil)
+			Renderer::enableRoundCornerStencil(pos.x(), pos.y(), sz.x(), sz.y(), plan.radius);
 
 		mInactiveProgressbar.render(trans);
 		mActiveProgressbar.render(trans);
 
-		if (radius > 1)
+		if (plan.stencil)
 			Renderer::disableStencil();
 	}
 
-	if (!mText.getText().empty())
+	if (plan.drawText)
 	{
 		// Ensure font is loaded
 		auto font = mText.getFont();
@@ -72,10 +72,10 @@ void Splash::render(float opacity, bool swapBuffers)
 	}
 
 	for (auto extra : mExtras)
-		if (extra->getZIndex() >= 10)
+		if (es_splash_extra_bucket(extra->getZIndex()) == ES_SPLASH_BUCKET_TEN_AND_MORE)
 			extra->render(trans);
 
-	if (swapBuffers)
+	if (plan.swap)
 	{
 		Renderer::swapBuffers();
 	}
