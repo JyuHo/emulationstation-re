@@ -1960,6 +1960,13 @@ if(ES_TESTS)
     target_link_libraries(es-rust-romm-sync-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-romm-sync-parity-tests COMMAND es-rust-romm-sync-parity-tests)
 
+    add_executable(es-rust-window-storage-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/window_storage_parity_tests.cpp)
+    target_include_directories(es-rust-window-storage-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-window-storage-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-window-storage-parity-tests COMMAND es-rust-window-storage-parity-tests)
+
     add_executable(es-rust-paths-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/paths_parity_tests.cpp)
     target_include_directories(es-rust-paths-parity-tests PRIVATE

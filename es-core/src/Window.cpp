@@ -1,6 +1,7 @@
 #include "Window.h"
 
 #include "Splash.h"
+#include "es_rust_window_storage.h"
 #include "components/HelpComponent.h"
 #include "components/ImageComponent.h"
 #include "es_rust_window_notifications.h"
@@ -39,6 +40,12 @@ Window::~Window()
 	// delete all our GUIs
 	while (peekGui())
 		delete peekGui();
+
+	if (mStorageState != nullptr)
+	{
+		es_window_storage_free(mStorageState);
+		mStorageState = nullptr;
+	}
 
 	delete mHelp;
 
@@ -124,4 +131,6 @@ void Window::setCustomSplashScreen(const std::string& imagePath, std::string cus
 void Window::setReloadGamelistsCallback(const std::function<void()>& func)
 {
 	mReloadGamelistsCallback = func;
+	if (mStorageState != nullptr)
+		es_window_storage_set_reload_callback(mStorageState, static_cast<bool>(mReloadGamelistsCallback));
 }

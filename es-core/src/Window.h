@@ -37,6 +37,7 @@ class Splash;
 class IBindable;
 struct EsWindowNotificationAction;
 struct EsWindowNotifications;
+struct EsWindowStorage;
 
 // Main application window.
 //
@@ -236,9 +237,7 @@ class Window
 		bool alive = true;
 	};
 	std::shared_ptr<StorageDispatch> mStorageDispatch = std::make_shared<StorageDispatch>();
-	std::vector<std::string> mStorageQueue;
-	bool mStorageProcessing = false;
-	bool mStorageNeedReload = false;
+	EsWindowStorage* mStorageState = nullptr;
 };
 
 #endif   // ES_CORE_WINDOW_H
