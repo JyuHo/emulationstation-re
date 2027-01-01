@@ -127,9 +127,8 @@ void loadMenuTheme(ThemeData::ThemeMenu& menu, ThemeData* theme, std::map<std::s
 	const EsThemeMenuUpdate update = es_theme_menu_load(&host, Utils::RustText::view(EsLocale::language()), &output);
 	const auto& texts = context.texts;
 
-	// Background fields: a flag is set only when the theme gave a value. The path fields
-	// were kept only when their resource exists, and the center color copied its fallback
-	// into the main color when that one was absent.
+	// Background fields: the paths were kept only when their resource exists and the center
+	// color copied its fallback into the main color when that one was absent.
 	if (update.background.setPath)
 		menu.Background.path = texts[ES_THEME_MENU_TEXT_BACKGROUND_PATH];
 	if (update.background.setFadePath)
@@ -183,7 +182,6 @@ void loadMenuTheme(ThemeData::ThemeMenu& menu, ThemeData* theme, std::map<std::s
 	applyElement(update.text, menu.Text);
 	applyElement(update.textSmall, menu.TextSmall);
 
-	// Grid, group and button fields.
 	if (update.setGridSeparatorColor)
 	{
 		menu.Grid.hasSeparatorColor = true;
@@ -209,8 +207,7 @@ void loadMenuTheme(ThemeData::ThemeMenu& menu, ThemeData* theme, std::map<std::s
 		menu.Button.filledPath = texts[ES_THEME_MENU_TEXT_BUTTON_FILLED_PATH];
 	if (update.button.setCornerSize)
 		menu.Button.cornerSize = Vector2f(update.button.cornerWidth, update.button.cornerHeight);
-	// Icon paths are only set when their resource exists, except the automatic language icon
-	// whose path was built and checked by the rules. Menu icons keep the property order.
+	// Icon paths are only set when their resource exists, except the automatic language icon.
 	if (update.icons.setOn)
 		menu.Icons.on = texts[ES_THEME_MENU_TEXT_ICON_ON];
 	if (update.icons.setOff)
