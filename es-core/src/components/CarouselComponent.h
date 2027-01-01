@@ -123,7 +123,6 @@ private:
 	void renderLogos(const Transform4x4f& trans);
 	void moveToCursor();
 
-	CarouselType getType() const;
 	bool isWheel() const;
 	bool isVertical() const;
 	Vector2f getLogoSize() const;
@@ -165,10 +164,7 @@ private:
 	bool			mAnyLogoHasOpacityStoryboard;
 
 public:
-  bool isHorizontalCarousel()
-  {
-	  return getType() == CarouselType::HORIZONTAL || getType() == CarouselType::HORIZONTAL_WHEEL;
-  }
+  bool isHorizontalCarousel();
 };
 
 #endif // ES_APP_VIEWS_SYSTEM_VIEW_H

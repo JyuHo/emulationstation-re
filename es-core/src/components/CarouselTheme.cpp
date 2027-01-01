@@ -9,62 +9,65 @@
 #include "Log.h"
 #include "BindingManager.h"
 #include "utils/RustText.h"
+#include "es_rust_carousel_component.h"
+
+namespace
+{
+	const ThemeData::ThemeElement* themeElement(void* element)
+	{
+		return static_cast<const ThemeData::ThemeElement*>(element);
+	}
+
+	bool themeHas(void* element, EsText name)
+	{
+		return themeElement(element)->has(Utils::RustText::text(name));
+	}
+
+	float themeFloat(void* element, EsText name)
+	{
+		return themeElement(element)->get<float>(Utils::RustText::text(name));
+	}
+
+	uint32_t themeUint(void* element, EsText name)
+	{
+		return themeElement(element)->get<unsigned int>(Utils::RustText::text(name));
+	}
+
+	void themePair(void* element, EsText name, float out[2])
+	{
+		const Vector2f value = themeElement(element)->get<Vector2f>(Utils::RustText::text(name));
+		out[0] = value.x();
+		out[1] = value.y();
+	}
+
+	void themeText(void* element, EsText name, void* out, EsAppend append)
+	{
+		const std::string value = themeElement(element)->get<std::string>(Utils::RustText::text(name));
+		append(out, reinterpret_cast<const uint8_t*>(value.data()), value.size());
+	}
+}   // namespace
 
 void CarouselComponent::getCarouselFromTheme(const ThemeData::ThemeElement* elem)
 {
-	const float screen[2] = { static_cast<float>(Renderer::getScreenWidth()), static_cast<float>(Renderer::getScreenHeight()) };
+	EsCarouselThemeHost host = { const_cast<void*>(static_cast<const void*>(elem)), this, themeHas, themeFloat, themeUint, themePair, themeText,
+		[](void* owner, EsCarouselThemeText field, EsText value)
+		{
+		    auto* self = static_cast<CarouselComponent*>(owner);
+		    if (field == EsCarouselThemeText::ScrollSound)
+			    self->mScrollSound = Utils::RustText::text(value);
+		    else
+			    self->mDefaultTransition = Utils::RustText::text(value);
+		} };
+	EsCarouselComponentThemeState state = { { mLogoRotationOrigin.x(), mLogoRotationOrigin.y() }, static_cast<uint8_t>(mLogoAlignment), mTransitionSpeed,
+		static_cast<uint8_t>(mImageSource) };
 	const float own[2] = { mSize.x(), mSize.y() };
-	float themeSize[2];
-	es_carousel_theme_size(Utils::RustText::view(mThemeViewName), own, screen, themeSize);
-	Vector2f size(themeSize[0], themeSize[1]);
-
-	if (elem->has("type"))
-		mOptions->kind = es_carousel_kind(Utils::RustText::view(elem->get<std::string>("type")));
-	if (elem->has("logoScale"))
-		mOptions->scale = elem->get<float>("logoScale");
-	if (elem->has("logoSize"))
-	{
-		const Vector2f logo = elem->get<Vector2f>("logoSize") * size;
-		std::copy_n(&logo.x(), 2, mOptions->logo);
-	}
-	if (elem->has("logoPos"))
-	{
-		const Vector2f place = elem->get<Vector2f>("logoPos") * size;
-		std::copy_n(&place.x(), 2, mOptions->place);
-	}
-	if (elem->has("maxLogoCount"))
-		mOptions->shown = es_carousel_shown(elem->get<float>("maxLogoCount"));
-	if (elem->has("logoRotation"))
-		mOptions->rotation = elem->get<float>("logoRotation");
-	if (elem->has("logoRotationOrigin"))
-		mLogoRotationOrigin = elem->get<Vector2f>("logoRotationOrigin");
-	if (elem->has("logoAlignment"))
-		mLogoAlignment = static_cast<Alignment>(es_carousel_alignment(Utils::RustText::view(elem->get<std::string>("logoAlignment"))));
-
-	if (elem->has("color"))
-		mOptions->color = mOptions->colorEnd = elem->get<unsigned int>("color");
-	if (elem->has("colorEnd"))
-		mOptions->colorEnd = elem->get<unsigned int>("colorEnd");
-	if (elem->has("gradientType"))
-		mOptions->isHorizontal = es_carousel_gradient_horizontal(Utils::RustText::view(elem->get<std::string>("gradientType")));
-
-	if (elem->has("scrollSound"))
-		mScrollSound = elem->get<std::string>("scrollSound");
-
-	if (elem->has("defaultTransition"))
-		mDefaultTransition = elem->get<std::string>("defaultTransition");
-
-	if (elem->has("transitionSpeed"))
-		mTransitionSpeed = elem->get<float>("transitionSpeed");
-
-	if (elem->has("minLogoOpacity"))
-		mOptions->minOpacity = elem->get<float>("minLogoOpacity");
-
-	if (elem->has("scaledLogoSpacing"))
-		mOptions->scaledSpacing = elem->get<float>("scaledLogoSpacing");
-
-	if (elem->has("imageSource"))
-		mImageSource = static_cast<CarouselImageSource>(es_carousel_image_source(Utils::RustText::view(elem->get<std::string>("imageSource"))));
+	const int32_t screen[2] = { Renderer::getScreenWidth(), Renderer::getScreenHeight() };
+	es_carousel_component_apply_theme(mOptions, Utils::RustText::view(mThemeViewName), own, screen, &host, &state);
+	mLogoRotationOrigin.x() = state.rotationOrigin[0];
+	mLogoRotationOrigin.y() = state.rotationOrigin[1];
+	mLogoAlignment = static_cast<Alignment>(state.alignment);
+	mTransitionSpeed = state.transitionSpeed;
+	mImageSource = static_cast<CarouselImageSource>(state.imageSource);
 }
 
 void CarouselComponent::applyTheme(const std::shared_ptr<ThemeData>& theme, const std::string& view, const std::string& element, unsigned int properties)

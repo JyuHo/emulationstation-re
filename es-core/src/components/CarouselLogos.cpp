@@ -15,6 +15,7 @@
 #include "Log.h"
 #include "BindingManager.h"
 #include "utils/RustText.h"
+#include "es_rust_carousel_component.h"
 
 void CarouselComponent::ensureLogos()
 {
@@ -64,7 +65,7 @@ void CarouselComponent::ensureLogo(IList<CarouselComponentData, IBindable*>::Ent
 			ImageComponent* logo = new ImageComponent(mWindow, false, true);
 			logo->setMaxSize(getLogoSize() * mOptions->scale);
 
-			if (mImageSource == CarouselImageSource::IMAGE)   // If it's of type image, it's probably the systemview
+			if (es_carousel_component_logo_is_linear(source))   // If it's of type image, it's probably the systemview
 				logo->setIsLinear(true);
 
 			logo->applyTheme(mTheme, mThemeViewName, mThemeLogoName, ThemeFlags::COLOR | ThemeFlags::ALIGNMENT | ThemeFlags::VISIBLE);   //  ThemeFlags::PATH |
@@ -84,16 +85,10 @@ void CarouselComponent::ensureLogo(IList<CarouselComponentData, IBindable*>::Ent
 			text->setSize(getLogoSize() * mOptions->scale);
 			text->applyTheme(mTheme, mThemeViewName, mThemeLogoTextName, ThemeFlags::FONT_PATH | ThemeFlags::FONT_SIZE | ThemeFlags::COLOR | ThemeFlags::FORCE_UPPERCASE | ThemeFlags::LINE_SPACING | ThemeFlags::TEXT);
 
-			if (isVertical())
-			{
-				text->setHorizontalAlignment(mLogoAlignment);
-				text->setVerticalAlignment(ALIGN_CENTER);
-			}
-			else
-			{
-				text->setHorizontalAlignment(ALIGN_CENTER);
-				text->setVerticalAlignment(mLogoAlignment);
-			}
+			uint8_t textAlignment[2];
+			es_carousel_component_text_alignment(isVertical(), static_cast<uint8_t>(mLogoAlignment), textAlignment);
+			text->setHorizontalAlignment(static_cast<Alignment>(textAlignment[0]));
+			text->setVerticalAlignment(static_cast<Alignment>(textAlignment[1]));
 
 			entry.data.logo = std::shared_ptr<GuiComponent>(text);
 		}
@@ -110,16 +105,13 @@ void CarouselComponent::ensureLogo(IList<CarouselComponentData, IBindable*>::Ent
 	es_carousel_logo_position(logoSize, origin, position);
 	entry.data.logo->setPosition(position[0], position[1], 0.0);
 
-	mAnyLogoHasScaleStoryboard = entry.data.logo->storyBoardExists("deactivate", "scale") ||
-	    entry.data.logo->storyBoardExists("activate", "scale") ||
-	    entry.data.logo->storyBoardExists("scroll", "scale") ||
-	    entry.data.logo->storyBoardExists("", "scale");
-
-	mAnyLogoHasOpacityStoryboard =
-	    entry.data.logo->storyBoardExists("deactivate", "opacity") ||
-	    entry.data.logo->storyBoardExists("activate", "opacity") ||
-	    entry.data.logo->storyBoardExists("scroll", "opacity") ||
-	    entry.data.logo->storyBoardExists("", "opacity");
+	auto storyboardExists = [](void* context, EsText name, EsText property)
+	{
+		return static_cast<GuiComponent*>(context)->storyBoardExists(Utils::RustText::text(name), Utils::RustText::text(property));
+	};
+	GuiComponent* logoContext = entry.data.logo.get();
+	mAnyLogoHasScaleStoryboard = es_carousel_component_logo_has_storyboard_property(logoContext, Utils::RustText::view("scale"), storyboardExists);
+	mAnyLogoHasOpacityStoryboard = es_carousel_component_logo_has_storyboard_property(logoContext, Utils::RustText::view("opacity"), storyboardExists);
 
 	if (!entry.data.logo->selectStoryboard("deactivate") && !entry.data.logo->selectStoryboard())
 		entry.data.logo->deselectStoryboard();

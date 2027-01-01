@@ -8,6 +8,7 @@
 #include "Window.h"
 #include "Log.h"
 #include "BindingManager.h"
+#include "es_rust_carousel_component.h"
 
 int CarouselComponent::moveCursorFast(bool forward)
 {
@@ -16,77 +17,40 @@ int CarouselComponent::moveCursorFast(bool forward)
 
 bool CarouselComponent::input(InputConfig* config, Input input)
 {
+	EsCarouselComponentInputKeys keys = {};
+	keys.up = config->isMappedLike("up", input);
+	keys.down = config->isMappedLike("down", input);
+	keys.left = config->isMappedLike("left", input);
+	keys.right = config->isMappedLike("right", input);
+	keys.l2 = config->isMappedLike("l2", input);
+	keys.r2 = config->isMappedLike("r2", input);
+	keys.pageUp = config->isMappedLike("pageup", input);
+	keys.pageDown = config->isMappedLike("pagedown", input);
 	if (input.value != 0)
 	{
-		switch (getType())
-		{
-		case CarouselType::VERTICAL:
-		case CarouselType::VERTICAL_WHEEL:
-			if (config->isMappedLike("up", input) || config->isMappedLike("l2", input))
-			{
-				listInput(-1);
-				return true;
-			}
-			if (config->isMappedLike("down", input) || config->isMappedLike("r2", input))
-			{
-				listInput(1);
-				return true;
-			}
-			if (config->isMappedTo("pagedown", input))
-			{
-				int cursor = moveCursorFast(true);
-				listInput(cursor - mCursor);
-				return true;
-			}
-			if (config->isMappedTo("pageup", input))
-			{
-				int cursor = moveCursorFast(false);
-				listInput(cursor - mCursor);
-				return true;
-			}
-
-			break;
-		case CarouselType::HORIZONTAL:
-		case CarouselType::HORIZONTAL_WHEEL:
-		default:
-			if (config->isMappedLike("left", input) || config->isMappedLike("l2", input))
-			{
-				listInput(-1);
-				return true;
-			}
-			if (config->isMappedLike("right", input) || config->isMappedLike("r2", input))
-			{
-				listInput(1);
-				return true;
-			}
-			if (config->isMappedTo("pagedown", input))
-			{
-				int cursor = moveCursorFast(true);
-				listInput(cursor - mCursor);
-				return true;
-			}
-			if (config->isMappedTo("pageup", input))
-			{
-				int cursor = moveCursorFast(false);
-				listInput(cursor - mCursor);
-				return true;
-			}
-
-			break;
-		}
+		keys.pageUpTo = config->isMappedTo("pageup", input);
+		keys.pageDownTo = config->isMappedTo("pagedown", input);
 	}
-	else
+
+	const EsCarouselComponentInput action = es_carousel_component_input(mOptions->kind, input.value != 0, &keys);
+	if (action == EsCarouselComponentInput::Previous)
 	{
-		if (config->isMappedLike("left", input) ||
-		    config->isMappedLike("right", input) ||
-		    config->isMappedLike("up", input) ||
-		    config->isMappedLike("down", input) ||
-		    config->isMappedLike("pagedown", input) ||
-		    config->isMappedLike("pageup", input) ||
-		    config->isMappedLike("l2", input) ||
-		    config->isMappedLike("r2", input))
-			listInput(0);
+		listInput(-1);
+		return true;
 	}
+	if (action == EsCarouselComponentInput::Next)
+	{
+		listInput(1);
+		return true;
+	}
+	if (action == EsCarouselComponentInput::PreviousPage || action == EsCarouselComponentInput::NextPage)
+	{
+		const int cursor = moveCursorFast(action == EsCarouselComponentInput::NextPage);
+		listInput(cursor - mCursor);
+		return true;
+	}
+	if (action == EsCarouselComponentInput::Stop)
+		listInput(0);
 
 	return GuiComponent::input(config, input);
 }

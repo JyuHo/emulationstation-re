@@ -20,6 +20,7 @@ mod bezels;
 mod bindings;
 mod busy;
 mod canvas;
+mod carousel_component;
 mod carousel_logos;
 mod catalog;
 mod challenge;

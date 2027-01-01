@@ -62,8 +62,8 @@ pub unsafe extern "C" fn es_carousel_theme_size(
     out: &mut [f32; 2],
 ) {
     // SAFETY: guaranteed by the caller
-    let is_gamecarousel = unsafe { view.get() } == b"gamecarousel";
-    *out = core::carousel_theme_size(is_gamecarousel, *size, *screen);
+    let view = unsafe { view.get() };
+    *out = core::carousel_theme_size_for_view(view, *size, *screen);
 }
 
 #[no_mangle]

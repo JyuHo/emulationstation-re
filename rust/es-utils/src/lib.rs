@@ -20,6 +20,7 @@ mod blocks;
 pub mod busy_widget;
 pub mod button_widget;
 pub mod carousel;
+pub mod carousel_component;
 pub mod carousel_logos;
 pub mod carousel_widget;
 pub mod case;
