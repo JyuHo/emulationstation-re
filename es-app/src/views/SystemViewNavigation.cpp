@@ -36,6 +36,7 @@
 #include "guis/GuiRetroAchievements.h"
 #include "components/CarouselComponent.h"
 #include "utils/RustText.h"
+#include "es_rust_ui_layout.h"
 #include "es_rust_ui_views.h"
 #include "es_rust_ui_final_views.h"
 
@@ -67,7 +68,7 @@ void SystemView::showNetplay()
 	if (!SystemData::isNetplayActivated() || !SystemConf::getInstance()->getBool("global.netplay"))
 		return;
 
-	if (ApiSystem::getInstance()->getIpAddress() == "NOT CONNECTED")
+	if (!es_network_connected(Utils::RustText::view(ApiSystem::getInstance()->getIpAddress())))
 		mWindow->pushGui(new GuiMsgBox(mWindow, _("YOU ARE NOT CONNECTED TO A NETWORK"), _("OK"), nullptr));
 	else
 		mWindow->pushGui(new GuiNetPlay(mWindow));
@@ -240,7 +241,7 @@ bool SystemView::onAction(const std::string& action)
 	case EsSystemsNavAction::Achievements:
 		if (SystemConf::getInstance()->getBool("global.retroachievements") && !Settings::getInstance()->getBool("RetroachievementsMenuitem") && SystemConf::getInstance()->get("global.retroachievements.username") != "")
 		{
-			if (ApiSystem::getInstance()->getIpAddress() == "NOT CONNECTED")
+			if (!es_network_connected(Utils::RustText::view(ApiSystem::getInstance()->getIpAddress())))
 				mWindow->pushGui(new GuiMsgBox(mWindow, _("YOU ARE NOT CONNECTED TO A NETWORK"), _("OK"), nullptr));
 			else
 				GuiRetroAchievements::show(mWindow);

@@ -11,6 +11,7 @@
 #include "guis/GuiTextEditPopupKeyboard.h"
 #include "es_rust_network_pages.h"
 #include "es_rust_ui_finish.h"
+#include "es_rust_ui_layout.h"
 #include "utils/RustText.h"
 
 namespace
@@ -41,9 +42,9 @@ GuiWifi::GuiWifi(Window* window, const std::string& title, const std::string& ss
 	addButton(_("BACK"), "back", [this]
 	    { delete this; });
 
-	center();
-	if (!Renderer::ScreenSettings::fullScreenMenus())
-		setPosition(getPosition().x(), Renderer::getScreenHeight() * 0.15f);
+	const EsUiPlacement place = es_ui_menu_placement(Renderer::getScreenWidth(), Renderer::getScreenHeight(), getSize().x(), getSize().y(),
+	    Renderer::ScreenSettings::fullScreenMenus());
+	setPosition(place.x, place.y);
 }
 
 GuiWifi::~GuiWifi()
@@ -53,7 +54,8 @@ GuiWifi::~GuiWifi()
 
 void GuiWifi::center()
 {
-	setPosition((Renderer::getScreenWidth() - getSize().x()) / 2, (Renderer::getScreenHeight() - getSize().y()) / 2);
+	const EsUiPlacement place = es_ui_menu_placement(Renderer::getScreenWidth(), Renderer::getScreenHeight(), getSize().x(), getSize().y(), true);
+	setPosition(place.x, place.y);
 }
 
 void GuiWifi::load(const std::vector<std::string>& ssids)

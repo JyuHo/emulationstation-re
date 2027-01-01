@@ -7,7 +7,8 @@
 #include "LocaleES.h"
 #include "Settings.h"
 #include "SystemData.h"
-#include "es_rust.h"
+#include "es_rust_scraper.h"
+#include "guis/GuiScraperStartHost.h"
 #include "utils/RustText.h"
 #include "guis/SettingsRow.h"
 #include "views/ViewController.h"
@@ -67,31 +68,13 @@ void GuiScraperStart::loadScrapPage()
 		Settings::setRecentlyScrappedFilter(mDateFilters->getSelectedIndex()); });
 
 	// System Filter
-	std::string currentSystem;
-
-	if (ViewController::get()->getState().viewing == ViewController::GAME_LIST)
-	{
-		auto uiSystem = ViewController::get()->getState().getSystem();
-		if (uiSystem != nullptr)
-		{
-			if (uiSystem->isGroupSystem())
-			{
-				auto gl = ViewController::get()->getGameListView(uiSystem, false);
-				if (gl != nullptr && gl->getCursor() != nullptr)
-					uiSystem = gl->getCursor()->getSourceFileData()->getSystem();
-			}
-
-			if (uiSystem != nullptr)
-				currentSystem = uiSystem->getName();
-		}
-	}
+	const std::string currentSystem = scraperCurrentSystem();
 
 	mSystems = std::make_shared<OptionListComponent<SystemData*>>(mWindow, _("SYSTEMS INCLUDED"), true);
 
 	for (auto system : SystemData::sSystemVector)
-		if (system->isGameSystem() && !system->isCollection() && !system->hasPlatformId(PlatformIds::PLATFORM_IGNORE) && scraper->isSupportedPlatform(system))
+		if (scraperSystemScrapable(scraper, system))
 			mSystems->add(system->getFullName(), system, es_scraper_system_included(Utils::RustText::view(system->getName()), !system->getPlatformIds().empty(), Utils::RustText::view(currentSystem)));
-
 	addWithLabel(_("SYSTEMS INCLUDED"), mSystems);
 
 	mMenu.clearButtons();

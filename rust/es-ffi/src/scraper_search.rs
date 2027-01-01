@@ -4,7 +4,8 @@ use crate::settings_page::Label;
 use crate::text::{append_to_vec, Append, Text, Texts};
 use es_utils::metadata::{from_number, Id};
 use es_utils::scraper_search::{
-    self as search, Event, Extract, Host, InputAction, Message, SearchResult, StartKind, Status,
+    self as search, Cell, Event, Extract, FixedEntries, GridLayout, Host, InputAction, Message,
+    MetadataLayout, PairCells, SearchResult, Size, StartKind, Status,
 };
 use es_utils::theme_page::Shown;
 use std::ffi::c_void;
@@ -290,6 +291,66 @@ pub enum EventKind {
 pub struct UpdateInfo {
     update_busy_anim: bool,
     has_message: bool,
+}
+
+/// The columns, rows and scale of the box art of the search screen.
+#[no_mangle]
+pub extern "C" fn es_scraper_search_grid() -> GridLayout {
+    search::grid_layout()
+}
+
+/// Where the picture of the result goes, according to the direction of the texts.
+#[no_mangle]
+pub extern "C" fn es_scraper_search_thumbnail_cell(is_rtl: bool) -> Cell {
+    search::thumbnail_cell(is_rtl)
+}
+
+/// Where the metadata grid goes, according to the direction of the texts.
+#[no_mangle]
+pub extern "C" fn es_scraper_search_metadata_cell(is_rtl: bool) -> Cell {
+    search::metadata_cell(is_rtl)
+}
+
+/// Where the label and the value of a metadata pair go.
+#[no_mangle]
+pub extern "C" fn es_scraper_search_metadata_pair_cells(is_rtl: bool, row: i32) -> PairCells {
+    search::metadata_pair_cells(is_rtl, row)
+}
+
+/// The largest size of the box art in its column.
+#[no_mangle]
+pub extern "C" fn es_scraper_search_thumbnail_max_size(col_width: f32, row_height: f32) -> Size {
+    search::thumbnail_max_size(col_width, row_height)
+}
+
+/// Whether the metadata grid is tall enough for its pairs.
+#[no_mangle]
+pub extern "C" fn es_scraper_search_metadata_needed(grid_height: f32, pair_count: usize) -> bool {
+    search::metadata_resize_needed(grid_height, pair_count)
+}
+
+/// The heights and widths of the metadata grid once its labels are measured.
+#[no_mangle]
+pub extern "C" fn es_scraper_search_metadata_layout(
+    grid_width: f32,
+    grid_height: f32,
+    max_label_width: f32,
+    letter_height: f32,
+    font_height: f32,
+) -> MetadataLayout {
+    search::metadata_layout(
+        grid_width,
+        grid_height,
+        max_label_width,
+        letter_height,
+        font_height,
+    )
+}
+
+/// The entries of the grid that do not depend on the results.
+#[no_mangle]
+pub extern "C" fn es_scraper_search_fixed_entries() -> FixedEntries {
+    search::fixed_entries()
 }
 
 #[no_mangle]

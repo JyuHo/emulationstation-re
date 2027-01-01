@@ -73,6 +73,73 @@ pub unsafe extern "C" fn es_grouped_systems(
     }
 }
 
+/// Whether an automatic collection has games to show.
+#[no_mangle]
+pub extern "C" fn es_collections_has_games(
+    is_populated: bool,
+    has_children: bool,
+    has_arcade_system: bool,
+) -> bool {
+    page::has_games(is_populated, has_children, has_arcade_system)
+}
+
+/// Gives the custom collections in display order: editable ones first, then dynamic ones.
+///
+/// # Safety
+/// `isDynamic` has `count` bytes, and `add` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_collections_custom_order(
+    is_dynamic: *const u8,
+    count: usize,
+    out: *mut c_void,
+    add: unsafe extern "C" fn(*mut c_void, usize),
+) {
+    let is_dynamic: Vec<bool> = if count == 0 {
+        Vec::new()
+    } else {
+        // SAFETY: guaranteed by the caller
+        unsafe { std::slice::from_raw_parts(is_dynamic, count) }
+            .iter()
+            .map(|value| *value != 0)
+            .collect()
+    };
+    for place in page::custom_order(&is_dynamic) {
+        // SAFETY: guaranteed by the caller
+        unsafe { add(out, place) };
+    }
+}
+
+/// Gives the group names sorted by their bytes.
+///
+/// # Safety
+/// The texts are valid, and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_collections_sorted_groups(
+    names: Texts,
+    out: *mut c_void,
+    append: Append,
+) {
+    // SAFETY: guaranteed by the caller
+    let names = unsafe { names.get() };
+    // SAFETY: guaranteed by the caller
+    let mut out = unsafe { sink(out, append) };
+    for name in page::sorted_groups(&names) {
+        out(&name);
+    }
+}
+
+/// Gives the setting key that tells that a system or a group leaves its group.
+///
+/// # Safety
+/// The text is valid, and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_collections_ungroup_key(name: Text, out: *mut c_void, append: Append) {
+    // SAFETY: guaranteed by the caller
+    let key = page::ungroup_key(unsafe { name.get() });
+    // SAFETY: guaranteed by the caller
+    unsafe { sink(out, append)(&key) };
+}
+
 /// Gives a setting that is a list of names, once some of the `listed` ones are chosen. False if it stays the same.
 ///
 /// # Safety

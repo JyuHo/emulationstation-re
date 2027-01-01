@@ -3,6 +3,7 @@
 #include "LocaleES.h"
 #include "ThemeData.h"
 #include "components/WebImageComponent.h"
+#include "es_rust_ui_layout.h"
 #include "math/Misc.h"
 
 #include <algorithm>
@@ -46,7 +47,7 @@ void InstallerRow::place(EsInstallKind kind, const InstallerItem& item)
 	const auto& theme = ThemeData::getMenuTheme();
 	const float screenWidth = Renderer::getScreenWidth();
 	const float screenHeight = Renderer::getScreenHeight();
-	const EsInstallSizes sizes = { std::min(screenHeight * 1.125f, screenWidth * 0.90f), screenHeight, theme->Text.font->getHeight(), theme->TextSmall.font->getHeight() };
+	const EsInstallSizes sizes = { es_ui_wide_dialog_width(screenWidth, screenHeight), screenHeight, theme->Text.font->getHeight(), theme->TextSmall.font->getHeight() };
 
 	// the icon, a space, the texts, a space and the picture
 	const EsInstallColumns columns = es_installer_columns(kind, &sizes);

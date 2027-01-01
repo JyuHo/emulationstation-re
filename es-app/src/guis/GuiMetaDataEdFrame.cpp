@@ -6,6 +6,7 @@
 #include "components/TextComponent.h"
 #include "LocaleES.h"
 #include "es_rust.h"
+#include "es_rust_ui_layout.h"
 #include "ThemeData.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/StringUtil.h"
@@ -75,13 +76,8 @@ void GuiMetaDataEd::centerWindow()
 {
 	// Full-screen menus use the whole surface; other modes keep a margin so the
 	// list still looks like a modal dialog.
-	if (Renderer::ScreenSettings::fullScreenMenus())
-		setSize(Renderer::getScreenWidth(), Renderer::getScreenHeight());
-	else
-	{
-		float width = (float)Math::min((int)Renderer::getScreenHeight(), (int)(Renderer::getScreenWidth() * 0.90f));
-		setSize(width, Renderer::getScreenHeight() * 0.82f);
-	}
-
-	setPosition((Renderer::getScreenWidth() - mSize.x()) / 2, (Renderer::getScreenHeight() - mSize.y()) / 2);
+	const EsUiPlacement place = es_ui_meta_data_placement(Renderer::getScreenWidth(), Renderer::getScreenHeight(),
+	    Renderer::ScreenSettings::fullScreenMenus());
+	setSize(place.width, place.height);
+	setPosition(place.x, place.y);
 }

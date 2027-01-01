@@ -1,5 +1,6 @@
 #include "guis/GuiMenuInternal.h"
 
+#include "Settings.h"
 #include "es_rust_ui_final_guards.h"
 #include "utils/RustText.h"
 #include "utils/RustTexts.h"
@@ -90,44 +91,10 @@ std::vector<DecorationSetInfo> GuiMenu::getDecorationsSets(SystemData* system)
 		Paths::getUserDecorationsPath(),
 		Paths::getDecorationsPath()
 	};
-
-	Utils::FileSystem::stringList dirContent;
-	std::string folder;
-
-	for (const auto& path : paths)
-	{
-		if (!Utils::FileSystem::isDirectory(path))
-			continue;
-
-		dirContent = Utils::FileSystem::getDirContent(path);
-		for (Utils::FileSystem::stringList::const_iterator it = dirContent.cbegin(); it != dirContent.cend(); ++it)
-		{
-			if (Utils::FileSystem::isDirectory(*it))
-			{
-				folder = *it;
-
-				DecorationSetInfo info;
-				info.name = folder.substr(path.size() + 1);
-				info.path = folder;
-
-				if (system != nullptr && Utils::String::startsWith(info.name, "default"))
-				{
-					std::string systemImg = path + "/" + info.name + "/systems/" + system->getName() + ".png";
-					if (Utils::FileSystem::exists(systemImg))
-						info.imageUrl = systemImg;
-				}
-
-				if (info.imageUrl.empty())
-				{
-					std::string img = folder + "/default.png";
-					if (Utils::FileSystem::exists(img))
-						info.imageUrl = img;
-				}
-
-				sets.push_back(info);
-			}
-		}
-	}
+	const auto pathViews = Utils::RustText::views(paths);
+	es_decoration_sets({ pathViews.data(), pathViews.size() }, Utils::RustText::view(system->getName()), Settings::UseFileCache(), &sets,
+	    [](void* out, EsText name, EsText path, EsText image)
+	    { static_cast<std::vector<DecorationSetInfo>*>(out)->emplace_back(Utils::RustText::text(name), Utils::RustText::text(path), Utils::RustText::text(image)); });
 
 	// sort and remove duplicates; the user's set keeps its place before a system one with the same name
 	std::vector<std::string> names;

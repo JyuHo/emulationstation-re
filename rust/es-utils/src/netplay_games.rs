@@ -1,6 +1,7 @@
 //! Finds the games of the NetPlay lobby on this computer.
 
 use crate::case::lower;
+use crate::netplay_lobby::Found;
 use crate::text::{remove_parenthesis, replace};
 
 /// The names of the cores in the lobby that are not the ones of their files.
@@ -57,6 +58,36 @@ pub fn is_game(name: &[u8], file: &[u8], wanted: &[u8]) -> bool {
     name == wanted || game_name(file) == wanted || without_space(&name) == without_space(wanted)
 }
 
+/// Whether a system has the core of a game: the known names are compared without case.
+pub fn has_core(core: &[u8], known_names: &[&[u8]]) -> bool {
+    known_names
+        .iter()
+        .any(|known| lower(known).as_slice() == core)
+}
+
+/// Whether a system can be searched for a game of the lobby: its emulator supports NetPlay,
+/// and, when looking for it by name, its cores have the one of the game.
+pub fn searchable_system(is_netplay_supported: bool, requires_core: bool, has_core: bool) -> bool {
+    is_netplay_supported && (!requires_core || has_core)
+}
+
+/// What this computer has for a game of the lobby.
+pub fn found(
+    is_lan: bool,
+    has_file: bool,
+    crc: &[u8],
+    file_crc: &[u8],
+    lobby_core: &[u8],
+    file_has_core: bool,
+) -> Found {
+    Found {
+        is_lan,
+        is_here: has_file,
+        is_same_file: has_file && !crc.is_empty() && file_crc == crc,
+        has_core: has_file && !lobby_core.is_empty() && file_has_core,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -67,6 +98,57 @@ mod tests {
             (core(b"Snes9x 2010"), core(b"Mupen64Plus Next")),
             (b"snes9x_next".to_vec(), b"mupen64plus_next".to_vec())
         );
+    }
+
+    #[test]
+    fn a_core_has_a_name_without_case() {
+        let names: [&[u8]; 2] = [b"Snes9x 2010", b"Genesis Plus GX"];
+        assert!(has_core(b"genesis plus gx", &names));
+        assert!(has_core(b"snes9x 2010", &names));
+        assert!(!has_core(b"snes9x", &names));
+        assert!(!has_core(b"", &names));
+        assert!(!has_core(b"", &[]));
+    }
+
+    #[test]
+    fn the_systems_searched_for_netplay() {
+        assert!(searchable_system(true, false, false));
+        assert!(!searchable_system(false, false, true));
+        assert!(searchable_system(true, true, true));
+        assert!(!searchable_system(true, true, false));
+    }
+
+    #[test]
+    fn what_this_computer_has_of_a_game() {
+        assert_eq!(
+            found(false, false, b"AB", b"AB", b"Snes9x", true),
+            Found {
+                is_lan: false,
+                is_here: false,
+                is_same_file: false,
+                has_core: false
+            }
+        );
+        assert_eq!(
+            found(true, true, b"AB", b"AB", b"Snes9x", true),
+            Found {
+                is_lan: true,
+                is_here: true,
+                is_same_file: true,
+                has_core: true
+            }
+        );
+        assert_eq!(
+            found(false, true, b"", b"AB", b"", true),
+            Found {
+                is_lan: false,
+                is_here: true,
+                is_same_file: false,
+                has_core: false
+            }
+        );
+        let other = found(false, true, b"AB", b"CD", b"Snes9x", false);
+        assert!(other.is_here && !other.is_same_file && !other.has_core);
     }
 
     #[test]

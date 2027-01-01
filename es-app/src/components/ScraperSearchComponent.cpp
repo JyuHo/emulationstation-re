@@ -31,7 +31,9 @@ ScraperSearchComponent::ScraperSearchComponent(Window* window) : GuiComponent(wi
 	addChild(&mGrid);
 
 	// left spacer (empty component, needed for borders)
-	mGrid.setEntry(std::make_shared<GuiComponent>(mWindow), Vector2i(1, 0), false, false, Vector2i(1, 6), GridFlags::BORDER_TOP);
+	const EsScraperSearchFixedEntries fixed = es_scraper_search_fixed_entries();
+	mGrid.setEntry(std::make_shared<GuiComponent>(mWindow), Vector2i(fixed.leftSpacer.x, fixed.leftSpacer.y), fixed.leftSpacer.canFocus,
+	    fixed.leftSpacer.resize, Vector2i(fixed.leftSpacer.width, fixed.leftSpacer.height), fixed.leftSpacer.borders);
 
 	mResultName = std::make_shared<TextComponent>(mWindow, "Result name", theme->Text.font, theme->Text.color);
 
@@ -40,7 +42,9 @@ ScraperSearchComponent::ScraperSearchComponent(Window* window) : GuiComponent(wi
 	mResultThumbnail->setIsLinear(true);
 	mResultThumbnail->setOnImageLoaded([this]() { mGrid.onSizeChanged(); });
 
-	mGrid.setEntry(mResultThumbnail, Vector2i(EsLocale::isRTL() ? 3 : 2, 1), false, false);
+	const bool rtl = EsLocale::isRTL();
+	const EsScraperSearchCell thumbnailCell = es_scraper_search_thumbnail_cell(rtl);
+	mGrid.setEntry(mResultThumbnail, Vector2i(thumbnailCell.x, thumbnailCell.y), false, false);
 
 	mResultDesc = std::make_shared<TextComponent>(mWindow, "Result desc", theme->TextSmall.font, theme->Text.color);	
 	mResultDesc->setVerticalAlignment(Alignment::ALIGN_TOP);
@@ -71,17 +75,14 @@ ScraperSearchComponent::ScraperSearchComponent(Window* window) : GuiComponent(wi
 	unsigned int i = 0;
 	for (auto it = mMD_Pairs.cbegin(); it != mMD_Pairs.cend(); it++)
 	{
-	  if(EsLocale::isRTL()) {
-	    mMD_Grid->setEntry(it->first, Vector2i(1, i), false, true);
-	    mMD_Grid->setEntry(it->second, Vector2i(0, i), false, it->resize);
-	  } else {
-	    mMD_Grid->setEntry(it->first, Vector2i(0, i), false, true);
-	    mMD_Grid->setEntry(it->second, Vector2i(1, i), false, it->resize);
-	  }
-	    i += 2;
+		const EsScraperSearchPairCells cells = es_scraper_search_metadata_pair_cells(rtl, static_cast<int32_t>(i));
+		mMD_Grid->setEntry(it->first, Vector2i(cells.label.x, cells.label.y), false, true);
+		mMD_Grid->setEntry(it->second, Vector2i(cells.value.x, cells.value.y), false, it->resize);
+		i += 2;
 	}
 
-	mGrid.setEntry(mMD_Grid, Vector2i(EsLocale::isRTL() ? 2 : 3, 1), false, false);
+	const EsScraperSearchCell metadataCell = es_scraper_search_metadata_cell(rtl);
+	mGrid.setEntry(mMD_Grid, Vector2i(metadataCell.x, metadataCell.y), false, false);
 
 	mResultList = std::make_shared<ComponentList>(mWindow);
 	mResultList->setCursorChangedCallback([this](CursorState state)
@@ -107,22 +108,17 @@ void ScraperSearchComponent::onSizeChanged()
 	if (mSize.x() == 0 || mSize.y() == 0)
 		return;
 
-	mGrid.setColWidthPerc(1, 0.02f);
-	mGrid.setColWidthPerc(2, 0.24f);
-	mGrid.setColWidthPerc(3, 0.24f);
-	mGrid.setColWidthPerc(4, 0.02f);
+	const EsScraperSearchGrid layout = es_scraper_search_grid();
+	for (int column = 1; column < 5; ++column)
+		mGrid.setColWidthPerc(column, layout.columns[column]);
 
-	mGrid.setRowHeightPerc(0, 0.05f); // hide name but do padding
-	mGrid.setRowHeightPerc(1, 0.50f);
-	mGrid.setRowHeightPerc(2, 0.05f);		
-	// 3 is desc
-	mGrid.setRowHeightPerc(4, 0.05f);
-
-	const float boxartCellScale = 0.9f;
+	for (int row : { 0, 1, 2, 4 })
+		mGrid.setRowHeightPerc(row, layout.rows[row]);   // 3 is desc
 
 	// limit thumbnail size using setMaxHeight - we do this instead of letting mGrid call setSize because it maintains the aspect ratio
 	// we also pad a little so it doesn't rub up against the metadata labels
-	mResultThumbnail->setMaxSize(mGrid.getColWidth(2) * boxartCellScale, mGrid.getRowHeight(1));
+	const EsScraperSearchSize thumbnail = es_scraper_search_thumbnail_max_size(mGrid.getColWidth(2), mGrid.getRowHeight(1));
+	mResultThumbnail->setMaxSize(thumbnail.width, thumbnail.height);
 
 	// metadata
 	resizeMetadata();
@@ -135,7 +131,7 @@ void ScraperSearchComponent::onSizeChanged()
 void ScraperSearchComponent::resizeMetadata()
 {
 	mMD_Grid->setSize(mGrid.getColWidth(3), mGrid.getRowHeight(1));
-	if (mMD_Grid->getSize().y() > mMD_Pairs.size())
+	if (es_scraper_search_metadata_needed(mMD_Grid->getSize().y(), mMD_Pairs.size()))
 	{
 		auto font = ThemeData::getMenuTheme()->TextSmall.font;
 
@@ -148,10 +144,11 @@ void ScraperSearchComponent::resizeMetadata()
 				maxLblWidth = it->first->getSize().x(); // +6;
 		}
 
-		float rowHeight = (font->getLetterHeight() + 2) / mMD_Grid->getSize().y();
+		const EsScraperSearchMetadataLayout layout = es_scraper_search_metadata_layout(
+		    mMD_Grid->getSize().x(), mMD_Grid->getSize().y(), maxLblWidth, font->getLetterHeight(), font->getHeight());
 
 		for (unsigned int i = 0; i < mMD_Pairs.size(); i++)
-			mMD_Grid->setRowHeightPerc(i * 2, rowHeight);
+			mMD_Grid->setRowHeightPerc(i * 2, layout.rowHeightPerc);
 
 		mMD_ReleaseDate->setFont(font);
 		mMD_Developer->setFont(font);
@@ -159,10 +156,10 @@ void ScraperSearchComponent::resizeMetadata()
 		mMD_Genre->setFont(font);
 		mMD_Players->setFont(font);
 
-		mMD_Grid->setColWidthPerc(0, (maxLblWidth * 1.2f) / mMD_Grid->getSize().x());
+		mMD_Grid->setColWidthPerc(0, layout.labelWidthPerc);
 
 		// rating is manually sized
-		mMD_Rating->setSize(mMD_Grid->getColWidth(2), font->getHeight() * 0.65f);
+		mMD_Rating->setSize(mMD_Grid->getColWidth(2), layout.ratingHeight);
 		mMD_Grid->onSizeChanged();
 
 		mResultDesc->setFont(font);
@@ -176,17 +173,23 @@ void ScraperSearchComponent::updateViewStyle()
 	mGrid.removeEntry(mResultDesc);
 	mGrid.removeEntry(mResultList);
 
+	const EsScraperSearchFixedEntries fixed = es_scraper_search_fixed_entries();
+	auto place = [this](const std::shared_ptr<GuiComponent>& component, const EsScraperSearchGridEntry& entry)
+	{
+		mGrid.setEntry(component, Vector2i(entry.x, entry.y), entry.canFocus, entry.resize, Vector2i(entry.width, entry.height), entry.borders);
+	};
+
 	// fake row where name would be
-	mGrid.setEntry(std::make_shared<GuiComponent>(mWindow), Vector2i(2, 0), false, true, Vector2i(3, 1), GridFlags::BORDER_TOP);
+	place(std::make_shared<GuiComponent>(mWindow), fixed.topSpace);
 
 	// show result list on the right
-	mGrid.setEntry(mResultList, Vector2i(0, 0), true, true, Vector2i(1, 5), GridFlags::BORDER_RIGHT | GridFlags::BORDER_TOP | GridFlags::BORDER_BOTTOM);
+	place(mResultList, fixed.resultList);
 
 	// show description under image/info
-	mGrid.setEntry(mResultDesc, Vector2i(2, 3), false, true, Vector2i(2, 1));
+	place(mResultDesc, fixed.resultDesc);
 
 	// fake row where name would be
-	mGrid.setEntry(std::make_shared<GuiComponent>(mWindow), Vector2i(1, 4), false, true, Vector2i(4, 1), GridFlags::BORDER_BOTTOM);
+	place(std::make_shared<GuiComponent>(mWindow), fixed.bottomSpace);
 }
 
 bool ScraperSearchComponent::input(InputConfig* config, Input input)

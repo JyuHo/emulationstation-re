@@ -5,6 +5,7 @@
 #include "SystemData.h"
 #include "LocaleES.h"
 #include "es_rust_choices.h"
+#include "es_rust_ui_layout.h"
 #include "es_rust_ui_more.h"
 #include "utils/RustText.h"
 #include "utils/RustTexts.h"
@@ -67,10 +68,9 @@ GuiHashStart::GuiHashStart(Window* window, ThreadedHasher::HasherType type)
 	mMenu.addButton(_("START"), _("START"), std::bind(&GuiHashStart::start, this));
 	mMenu.addButton(_("BACK"), _("BACK"), [&] { delete this; });
 
-	if (Renderer::ScreenSettings::fullScreenMenus())
-		mMenu.setPosition((Renderer::getScreenWidth() - mMenu.getSize().x()) / 2, (Renderer::getScreenHeight() - mMenu.getSize().y()) / 2);
-	else
-		mMenu.setPosition((Renderer::getScreenWidth() - mMenu.getSize().x()) / 2, Renderer::getScreenHeight() * 0.15f);
+	const EsUiPlacement place = es_ui_menu_placement(Renderer::getScreenWidth(), Renderer::getScreenHeight(), mMenu.getSize().x(), mMenu.getSize().y(),
+	    Renderer::ScreenSettings::fullScreenMenus());
+	mMenu.setPosition(place.x, place.y);
 }
 
 void GuiHashStart::start()

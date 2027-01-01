@@ -57,6 +57,22 @@ extern "C"
 	EsNetplayPlacement es_netplay_page_placement(float screenWidth, float screenHeight, bool fullScreen);
 	EsNetplayRows es_netplay_page_rows(float sizeHeight, float screenHeight, float titleHeight, float subtitleHeight, float buttonsHeight);
 
+	// The rows of the lobby and its port (es-utils/src/netplay_page.rs)
+	EsText es_netplay_default_port(EsText setting);   // empty when the setting has a port
+	void es_netplay_entry_name(EsText lobbyName, bool hasFile, EsText fileName, EsText systemName, void* out, EsAppend append);
+	struct EsNetplayEntryLayout
+	{
+		float rowHeight;
+		float imageColWidth;
+		float imageOrigin;
+		float imagePadding;
+		float col1Percent;
+		float col3Percent;
+		float row0;
+		float row1;
+		float row2;
+	};
+	EsNetplayEntryLayout es_netplay_entry_layout(float textHeight, float substringHeight, float detailsHeight, bool hasLock);
 }
 
 #endif   // ES_RUST_NETPLAY_PAGE_H

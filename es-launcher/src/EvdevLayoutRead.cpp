@@ -4,6 +4,8 @@
 
 #include "es-launcher/EvdevLayout.h"
 
+#include "es_rust_pad_layout.h"
+
 #include <fcntl.h>
 #include <linux/input.h>
 #include <sys/ioctl.h>
@@ -33,7 +35,8 @@ namespace es::launcher
 	// and the launch is reported as missing rather than as an error.
 	std::optional<EvdevLayout> EvdevLayout::read(const std::string& devicePath)
 	{
-		if (devicePath.empty() || !devicePath.starts_with("/dev/input/"))
+		const EsText path = { reinterpret_cast<const uint8_t*>(devicePath.data()), devicePath.size() };
+		if (!es_pad_device_path_ok(path))
 			return std::nullopt;
 
 		int fd = open(devicePath.c_str(), O_RDONLY | O_NONBLOCK | O_CLOEXEC);

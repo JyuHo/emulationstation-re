@@ -2245,4 +2245,11 @@ if(ES_TESTS)
     target_link_libraries(es-rust-ui-texts-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-ui-texts-parity-tests COMMAND es-rust-ui-texts-parity-tests)
 
+    add_executable(es-rust-ui-layout-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/ui_layout_parity_tests.cpp)
+    target_include_directories(es-rust-ui-layout-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests)
+    target_link_libraries(es-rust-ui-layout-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-ui-layout-parity-tests COMMAND es-rust-ui-layout-parity-tests)
+
 endif()

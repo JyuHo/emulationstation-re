@@ -24,6 +24,7 @@
 #include "SystemConf.h"
 #include "Paths.h"
 #include "es_rust_games_folder.h"
+#include "es_rust_ui_layout.h"
 #include "es_rust_views.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/RustText.h"
@@ -128,13 +129,11 @@ void GuiFileBrowser::navigateTo(const std::string& path)
 
 void GuiFileBrowser::centerWindow()
 {
-	if (Renderer::ScreenSettings::fullScreenMenus())
-		mMenu.setSize(Renderer::getScreenWidth(), Renderer::getScreenHeight());
-	else
-	{
-		mMenu.setSize(mMenu.getSize().x(), Renderer::getScreenHeight() * 0.875f);
-		mMenu.setPosition((Renderer::getScreenWidth() - mMenu.getSize().x()) / 2, (Renderer::getScreenHeight() - mMenu.getSize().y()) / 2);
-	}
+	const EsUiFileBrowserLayout layout = es_ui_file_browser_layout(Renderer::getScreenWidth(), Renderer::getScreenHeight(), mMenu.getSize().x(),
+	    Renderer::ScreenSettings::fullScreenMenus());
+	mMenu.setSize(layout.width, layout.height);
+	if (layout.setPosition)
+		mMenu.setPosition(layout.x, layout.y);
 }
 
 bool GuiFileBrowser::input(InputConfig* config, Input input)

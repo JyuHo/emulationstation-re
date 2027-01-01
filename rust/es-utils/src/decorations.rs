@@ -204,6 +204,95 @@ pub fn order(names: &[&[u8]]) -> Vec<usize> {
     unique
 }
 
+/// A set of decorations found in a folder.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DecorationSet {
+    pub name: Vec<u8>,
+    pub path: Vec<u8>,
+    pub image: Vec<u8>,
+}
+
+/// The name of a set: what follows the root and its separator in the path of its folder.
+pub fn set_name<'a>(folder: &'a [u8], root: &[u8]) -> &'a [u8] {
+    let start = root.len().saturating_add(1);
+    folder.get(start..).unwrap_or(&[])
+}
+
+/// The sets whose name starts with "default" may have a picture for each system.
+pub fn is_default_set(name: &[u8]) -> bool {
+    name.starts_with(b"default")
+}
+
+/// The picture of a system in a default set.
+pub fn system_image(root: &[u8], name: &[u8], system: &[u8]) -> Vec<u8> {
+    let mut path = Vec::with_capacity(root.len() + name.len() + system.len() + 14);
+    path.extend_from_slice(root);
+    path.push(b'/');
+    path.extend_from_slice(name);
+    path.extend_from_slice(b"/systems/");
+    path.extend_from_slice(system);
+    path.extend_from_slice(b".png");
+    path
+}
+
+/// The picture that every set falls back to.
+pub fn default_image(folder: &[u8]) -> Vec<u8> {
+    let mut path = folder.to_vec();
+    path.extend_from_slice(b"/default.png");
+    path
+}
+
+/// The picture shown for a set: the one of the system in a default set, else its `default.png`.
+pub fn set_image(
+    root: &[u8],
+    folder: &[u8],
+    system: &[u8],
+    exists: &mut impl FnMut(&[u8]) -> bool,
+) -> Vec<u8> {
+    let name = set_name(folder, root);
+    if is_default_set(name) {
+        let candidate = system_image(root, name, system);
+        if exists(&candidate) {
+            return candidate;
+        }
+    }
+    let candidate = default_image(folder);
+    if exists(&candidate) {
+        candidate
+    } else {
+        Vec::new()
+    }
+}
+
+/// The decoration sets found in the folders, in the order of the folders and of their content.
+pub fn discover_sets(
+    roots: &[&[u8]],
+    system: &[u8],
+    is_dir: &mut impl FnMut(&[u8]) -> bool,
+    list: &mut impl FnMut(&[u8]) -> Vec<Vec<u8>>,
+    exists: &mut impl FnMut(&[u8]) -> bool,
+) -> Vec<DecorationSet> {
+    let mut sets = Vec::new();
+    for root in roots {
+        if !is_dir(root) {
+            continue;
+        }
+        for folder in list(root) {
+            if !is_dir(&folder) {
+                continue;
+            }
+            let name = set_name(&folder, root).to_vec();
+            let image = set_image(root, &folder, system, &mut *exists);
+            sets.push(DecorationSet {
+                name,
+                path: folder,
+                image,
+            });
+        }
+    }
+    sets
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -274,5 +363,88 @@ mod tests {
         let names: [&[u8]; 3] = [b"same", b"other", b"same"];
         assert_eq!(order(&names), [1, 0]);
         assert!(order(&[]).is_empty());
+    }
+
+    #[test]
+    fn the_sets_and_their_pictures() {
+        assert_eq!(set_name(b"/a/root/default", b"/a/root"), b"default");
+        assert_eq!(set_name(b"/a/root/mine", b"/a/root"), b"mine");
+        assert_eq!(set_name(b"/a", b"/a/root"), b"");
+        assert!(is_default_set(b"default"));
+        assert!(is_default_set(b"default_standalone"));
+        assert!(!is_default_set(b"Default"));
+        assert_eq!(
+            system_image(b"/root", b"default", b"nes"),
+            b"/root/default/systems/nes.png".to_vec()
+        );
+        assert_eq!(
+            default_image(b"/root/set"),
+            b"/root/set/default.png".to_vec()
+        );
+
+        let mut asked = Vec::new();
+        let mut exists = |path: &[u8]| {
+            asked.push(path.to_vec());
+            path == b"/root/default/systems/nes.png" || path == b"/root/mine/default.png"
+        };
+        assert_eq!(
+            set_image(b"/root", b"/root/default", b"nes", &mut exists),
+            b"/root/default/systems/nes.png".to_vec()
+        );
+        assert_eq!(
+            set_image(b"/root", b"/root/mine", b"nes", &mut exists),
+            b"/root/mine/default.png".to_vec()
+        );
+        let mut missing = |_: &[u8]| false;
+        assert_eq!(
+            set_image(b"/root", b"/root/default", b"nes", &mut missing),
+            Vec::<u8>::new()
+        );
+        // The system picture is only looked for in a default set
+        let mut none = |path: &[u8]| {
+            assert!(path != b"/root/mine/systems/nes.png" || path == b"/root/mine/default.png");
+            path == b"/root/mine/default.png"
+        };
+        assert_eq!(
+            set_image(b"/root", b"/root/mine", b"nes", &mut none),
+            b"/root/mine/default.png".to_vec()
+        );
+
+        let folders = |root: &[u8]| {
+            if root == b"/root" {
+                vec![
+                    b"/root/mine".to_vec(),
+                    b"/root/default".to_vec(),
+                    b"/root/file".to_vec(),
+                ]
+            } else {
+                vec![]
+            }
+        };
+        let mut is_dir = |path: &[u8]| path != b"/root/file";
+        let mut list = folders;
+        let mut exists = |path: &[u8]| path == b"/root/default/systems/nes.png";
+        let sets = discover_sets(
+            &[b"/root", b"/missing"],
+            b"nes",
+            &mut is_dir,
+            &mut list,
+            &mut exists,
+        );
+        assert_eq!(
+            sets,
+            [
+                DecorationSet {
+                    name: b"mine".to_vec(),
+                    path: b"/root/mine".to_vec(),
+                    image: Vec::new()
+                },
+                DecorationSet {
+                    name: b"default".to_vec(),
+                    path: b"/root/default".to_vec(),
+                    image: b"/root/default/systems/nes.png".to_vec()
+                }
+            ]
+        );
     }
 }

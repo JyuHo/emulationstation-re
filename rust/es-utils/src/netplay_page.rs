@@ -242,6 +242,72 @@ pub fn cursor_after(shown: &[usize], selected: usize) -> usize {
         .unwrap_or(0)
 }
 
+/// The default port of NetPlay, as the setting keeps it.
+pub const DEFAULT_PORT: &[u8] = b"55435";
+
+/// The port to write when the setting is empty, or nothing when it is already set.
+pub fn default_port(setting: &[u8]) -> &'static [u8] {
+    if setting.is_empty() {
+        DEFAULT_PORT
+    } else {
+        b""
+    }
+}
+
+/// The name of a game of the lobby: the name of its file and its system when it is here, else
+/// the name that the host gave.
+pub fn entry_name(
+    lobby_name: &[u8],
+    has_file: bool,
+    file_name: &[u8],
+    system_name: &[u8],
+) -> Vec<u8> {
+    if !has_file {
+        return lobby_name.to_vec();
+    }
+    let mut name = file_name.to_vec();
+    name.extend_from_slice(b" [");
+    name.extend_from_slice(system_name);
+    name.push(b']');
+    name
+}
+
+/// The size of the parts of a row of the lobby.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[repr(C)]
+pub struct EntryLayout {
+    pub row_height: f32,
+    pub image_col_width: f32,
+    pub image_origin: f32,
+    pub image_padding: f32,
+    pub col1_percent: f32,
+    pub col3_percent: f32,
+    pub row0: f32,
+    pub row1: f32,
+    pub row2: f32,
+}
+
+pub fn entry_layout(
+    text_height: f32,
+    substring_height: f32,
+    details_height: f32,
+    has_lock: bool,
+) -> EntryLayout {
+    let row_height = text_height * 1.1 + substring_height + details_height;
+    let image_col_width = row_height * 1.15;
+    EntryLayout {
+        row_height,
+        image_col_width,
+        image_origin: 0.5,
+        image_padding: 4.0,
+        col1_percent: 0.015,
+        col3_percent: if has_lock { 0.055 } else { 0.002 },
+        row0: text_height,
+        row1: substring_height,
+        row2: details_height,
+    }
+}
+
 /// Where the NetPlay page is on the screen.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 #[repr(C)]
@@ -253,19 +319,13 @@ pub struct Placement {
 }
 
 pub fn placement(screen_width: f32, screen_height: f32, full_screen: bool) -> Placement {
-    let (width, height) = if full_screen {
-        (screen_width, screen_height)
-    } else {
-        (
-            (screen_height * 1.125).min(screen_width * 0.90),
-            screen_height * 0.90,
-        )
-    };
+    let place =
+        crate::ui_layout::wide_dialog_placement(screen_width, screen_height, 0.90, full_screen);
     Placement {
-        width,
-        height,
-        x: (screen_width - width) / 2.0,
-        y: (screen_height - height) / 2.0,
+        width: place.width,
+        height: place.height,
+        x: place.x,
+        y: place.y,
     }
 }
 
@@ -569,5 +629,36 @@ mod tests {
         assert_eq!(choices[1].label.text, "WATCH GAME");
         assert!(choices[1].label.is_translated);
         assert!(choices[1].is_watch);
+    }
+
+    #[test]
+    fn the_default_port_is_written_when_missing() {
+        assert_eq!(default_port(b""), b"55435");
+        assert_eq!(default_port(b"1234"), b"");
+        assert_eq!(
+            DEFAULT_PORT,
+            crate::ui_finish::NETPLAY_PORT.to_string().as_bytes()
+        );
+    }
+
+    #[test]
+    fn the_name_of_a_game_and_its_row() {
+        assert_eq!(
+            entry_name(b"Lobby name", false, b"", b""),
+            b"Lobby name".to_vec()
+        );
+        assert_eq!(
+            entry_name(b"Lobby name", true, b"Super Mario", b"nes"),
+            b"Super Mario [nes]".to_vec()
+        );
+        let layout = entry_layout(20.0, 10.0, 30.0, false);
+        assert_eq!(layout.row_height, 62.0);
+        assert_eq!(layout.image_col_width, 62.0 * 1.15);
+        assert_eq!(layout.image_origin, 0.5);
+        assert_eq!(layout.image_padding, 4.0);
+        assert_eq!(layout.col1_percent, 0.015);
+        assert_eq!(layout.col3_percent, 0.002);
+        assert_eq!((layout.row0, layout.row1, layout.row2), (20.0, 10.0, 30.0));
+        assert_eq!(entry_layout(20.0, 10.0, 30.0, true).col3_percent, 0.055);
     }
 }

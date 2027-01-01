@@ -34,9 +34,10 @@ static void addNetplayState(Window* window, GuiSettings* page)
 
 GuiNetPlaySettings::GuiNetPlaySettings(Window* window, int selectItem) : GuiSettings(window, _("NETPLAY SETTINGS").c_str())
 {
-	std::string port = SystemConf::getInstance()->get("global.netplay.port");
-	if (port.empty())
-		SystemConf::getInstance()->set("global.netplay.port", "55435");
+	const std::string port = SystemConf::getInstance()->get("global.netplay.port");
+	const EsText defaultPort = es_netplay_default_port(view(port));
+	if (defaultPort.length != 0)
+		SystemConf::getInstance()->set("global.netplay.port", text(defaultPort));
 
 	addPart(EsSettingsPart::Netplay, { .open = [this, selectItem](EsRowAction action)
 	                                     {

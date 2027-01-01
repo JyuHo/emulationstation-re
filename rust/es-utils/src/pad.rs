@@ -51,7 +51,100 @@ fn is_hat(pair: [Option<&Axis>; 2], are_all_digital: bool) -> bool {
     is_there && (are_all_digital || is_small || is_raw)
 }
 
+/// The two orders of a pad: the codes of its buttons, of its axes and its hats.
+#[derive(Clone, Copy)]
+pub struct Orders<'a> {
+    pub sdl_buttons: &'a [i32],
+    pub udev_buttons: &'a [i32],
+    pub sdl_axes: &'a [i32],
+    pub udev_axes: &'a [i32],
+    pub sdl_hats: &'a [i32],
+}
+
+/// Translate a binding between the two enumerations by its code. `kind`: 0 for a button, 1 for
+/// an axis, 2 for a hat and 3 for a key. Keys stay unchanged; a code that the target order does
+/// not have is dropped.
+pub fn convert_binding(orders: &Orders, kind: u8, number: i32, to_udev: bool) -> Option<i32> {
+    const UDEV_HATS: [i32; 4] = [0, 1, 2, 3];
+    match kind {
+        0 => {
+            let (from, to) = if to_udev {
+                (orders.sdl_buttons, orders.udev_buttons)
+            } else {
+                (orders.udev_buttons, orders.sdl_buttons)
+            };
+            convert(number, from, to)
+        }
+        1 => {
+            let (from, to) = if to_udev {
+                (orders.sdl_axes, orders.udev_axes)
+            } else {
+                (orders.udev_axes, orders.sdl_axes)
+            };
+            convert(number, from, to)
+        }
+        2 => {
+            if to_udev {
+                convert(number, orders.sdl_hats, &UDEV_HATS)
+            } else {
+                convert(number, &UDEV_HATS, orders.sdl_hats)
+            }
+        }
+        3 => Some(number),
+        _ => None,
+    }
+}
+
+/// Whether the two enumerations agree on every button and axis, and the hats are already in
+/// order from zero.
+pub fn same_numbering(orders: &Orders) -> bool {
+    orders.sdl_buttons == orders.udev_buttons
+        && orders.sdl_axes == orders.udev_axes
+        && orders
+            .sdl_hats
+            .iter()
+            .enumerate()
+            .all(|(index, hat)| *hat == index as i32)
+}
+
+/// Whether SDL treats every hat as digital, from the value of `SDL_JOYSTICK_LINUX_DIGITAL_HATS`.
+/// An unset or empty value means digital hats; "0" and "false" do not.
+pub fn digital_hats(value: &[u8]) -> bool {
+    let value = crate::text::until_zero(value);
+    value.is_empty() || (value != b"0" && value != b"false")
+}
+
+/// Whether a device path is one under `/dev/input` that the launcher may open.
+pub fn valid_device_path(path: &[u8]) -> bool {
+    !path.is_empty() && path.starts_with(b"/dev/input/")
+}
+
+/// Whether the emulator reads the numbers of udev: RetroArch is the only one.
+pub fn uses_udev(emulator: &[u8]) -> bool {
+    crate::menu_choices::is_retroarch_emulator(emulator)
+}
+
 impl Layout {
+    pub fn orders(&self) -> Orders<'_> {
+        Orders {
+            sdl_buttons: &self.sdl_buttons,
+            udev_buttons: &self.udev_buttons,
+            sdl_axes: &self.sdl_axes,
+            udev_axes: &self.udev_axes,
+            sdl_hats: &self.sdl_hats,
+        }
+    }
+
+    /// The same control in the other numbering.
+    pub fn convert_binding(&self, kind: u8, number: i32, to_udev: bool) -> Option<i32> {
+        convert_binding(&self.orders(), kind, number, to_udev)
+    }
+
+    /// Whether the two enumerations are the same for this pad.
+    pub fn same_numbering(&self) -> bool {
+        same_numbering(&self.orders())
+    }
+
     /// The layout of a pad that has these buttons and axes
     pub fn new(keys: &[i32], axes: &[Axis], are_hats_digital: bool) -> Self {
         let mut keys = keys.to_vec();
@@ -136,5 +229,54 @@ mod tests {
             Some(3)
         );
         assert_eq!(convert(-1, &layout.sdl_axes, &layout.udev_axes), None);
+    }
+
+    #[test]
+    fn bindings_hats_and_same_numbering() {
+        let layout = Layout {
+            sdl_buttons: vec![0x120, 0x130, 30],
+            udev_buttons: vec![30, 0x120, 0x130],
+            sdl_axes: vec![0, 1, 16],
+            udev_axes: vec![1],
+            sdl_hats: vec![1],
+        };
+        assert_eq!(layout.convert_binding(0, 2, true), Some(0));
+        assert_eq!(layout.convert_binding(0, 0, true), Some(1));
+        assert_eq!(layout.convert_binding(0, 3, true), None);
+        assert_eq!(layout.convert_binding(1, 1, true), Some(0));
+        assert_eq!(layout.convert_binding(1, 2, true), None);
+        assert_eq!(layout.convert_binding(2, 0, true), Some(1));
+        assert_eq!(layout.convert_binding(2, 1, true), None);
+        assert_eq!(layout.convert_binding(2, 0, false), None);
+        assert_eq!(layout.convert_binding(2, 1, false), Some(0));
+        assert_eq!(layout.convert_binding(3, 97, true), Some(97));
+        assert_eq!(layout.convert_binding(3, -4, false), Some(-4));
+        assert_eq!(layout.convert_binding(4, 0, true), None);
+        assert!(!layout.same_numbering());
+
+        let same = Layout::new(&[0x130], &[], true);
+        assert!(same.same_numbering());
+        let hats = Layout {
+            sdl_hats: vec![0, 2],
+            ..same
+        };
+        assert!(!hats.same_numbering());
+
+        assert!(digital_hats(b""));
+        assert!(digital_hats(b"1"));
+        assert!(digital_hats(b"true"));
+        assert!(!digital_hats(b"0"));
+        assert!(!digital_hats(b"false"));
+        assert!(digital_hats(b"\0false"));
+        assert!(!digital_hats(b"0\0false"));
+        assert!(valid_device_path(b"/dev/input/event0"));
+        assert!(valid_device_path(b"/dev/input/"));
+        assert!(!valid_device_path(b"/dev/input"));
+        assert!(!valid_device_path(b"/etc/passwd"));
+        assert!(!valid_device_path(b""));
+        assert!(uses_udev(b"libretro"));
+        assert!(uses_udev(b"retroarch"));
+        assert!(!uses_udev(b"dolphin"));
+        assert!(!uses_udev(b"RetroArch"));
     }
 }

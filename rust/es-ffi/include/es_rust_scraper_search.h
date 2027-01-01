@@ -137,6 +137,61 @@ extern "C"
 
 	typedef void (*EsScraperSearchSay)(void* context, EsRowLabel piece);
 
+	// The layout of the search screen (es-utils/src/scraper_search.rs)
+	struct EsScraperSearchGrid
+	{
+		float columns[5];   // 0 shares what the others leave
+		float rows[5];
+		float boxartCellScale;
+	};
+	struct EsScraperSearchCell
+	{
+		int32_t x;
+		int32_t y;
+	};
+	struct EsScraperSearchPairCells
+	{
+		EsScraperSearchCell label;
+		EsScraperSearchCell value;
+	};
+	struct EsScraperSearchSize
+	{
+		float width;
+		float height;
+	};
+	struct EsScraperSearchMetadataLayout
+	{
+		float rowHeightPerc;
+		float labelWidthPerc;
+		float ratingHeight;
+	};
+	struct EsScraperSearchGridEntry
+	{
+		int32_t x;
+		int32_t y;
+		int32_t width;
+		int32_t height;
+		bool canFocus;
+		bool resize;
+		uint32_t borders;   // GridFlags::Border
+	};
+	struct EsScraperSearchFixedEntries
+	{
+		EsScraperSearchGridEntry leftSpacer;
+		EsScraperSearchGridEntry topSpace;
+		EsScraperSearchGridEntry resultList;
+		EsScraperSearchGridEntry resultDesc;
+		EsScraperSearchGridEntry bottomSpace;
+	};
+	EsScraperSearchGrid es_scraper_search_grid();
+	EsScraperSearchCell es_scraper_search_thumbnail_cell(bool isRTL);
+	EsScraperSearchCell es_scraper_search_metadata_cell(bool isRTL);
+	EsScraperSearchPairCells es_scraper_search_metadata_pair_cells(bool isRTL, int32_t row);
+	EsScraperSearchSize es_scraper_search_thumbnail_max_size(float colWidth, float rowHeight);
+	bool es_scraper_search_metadata_needed(float gridHeight, size_t pairCount);
+	EsScraperSearchMetadataLayout es_scraper_search_metadata_layout(float gridWidth, float gridHeight, float maxLabelWidth, float letterHeight, float fontHeight);
+	EsScraperSearchFixedEntries es_scraper_search_fixed_entries();
+
 	EsScraperSearch* es_scraper_search_new();
 	void es_scraper_search_free(EsScraperSearch* state);
 	void es_scraper_search_begin(EsScraperSearch* state);

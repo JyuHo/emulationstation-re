@@ -10,6 +10,7 @@
 #include "SystemData.h"
 #include "guis/SettingsRowParts.h"
 #include "guis/SettingsRowRomm.h"
+#include "es_rust_ui_layout.h"
 #include "renderers/Renderer.h"
 #include "utils/FileSystemUtil.h"
 
@@ -17,9 +18,9 @@ namespace
 {
 	void followEcoMode()
 	{
-		const bool isEco = Settings::getInstance()->getBool("EcoMode");
-		Settings::setFpsLimit(isEco ? 30 : 0);
-		Settings::getInstance()->setBool("VideoPreviews", !isEco);
+		const EsUiEcoMode eco = es_ui_eco_mode(Settings::getInstance()->getBool("EcoMode"));
+		Settings::setFpsLimit(eco.fpsLimit);
+		Settings::getInstance()->setBool("VideoPreviews", eco.videoPreviews);
 	}
 
 	// The scripts that connect the guns again read the file

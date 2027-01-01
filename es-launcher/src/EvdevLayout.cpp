@@ -7,6 +7,7 @@
 #include "es-launcher/EvdevLayout.h"
 
 #include "es_rust.h"
+#include "es_rust_pad_layout.h"
 
 #include <cstdlib>
 #include <cstring>
@@ -25,40 +26,21 @@ namespace es::launcher
 			static_cast<std::vector<std::vector<int>>*>(out)->emplace_back(codes, codes + count);
 		}
 
-		// Translate a binding between the two enumerations by evdev code: a button and an
-		// axis keep their code, only the index changes. Hats are the exception, since SDL
-		// numbers hats and udev numbers the hat axes, so the two lists are crossed. Keys
-		// are not gamepad inputs and pass through unchanged; a code missing from the
-		// target list means the emulator cannot see that input, so the binding is dropped.
-		std::optional<InputBinding> convert(const InputBinding& input,
-		    const std::vector<int>& fromButtons, const std::vector<int>& toButtons,
-		    const std::vector<int>& fromAxes, const std::vector<int>& toAxes,
-		    bool toUdev, const std::vector<int>& sdlHats)
+		EsPadNumbering numbering(const std::vector<int>& sdlButtons, const std::vector<int>& udevButtons, const std::vector<int>& sdlAxes,
+		    const std::vector<int>& udevAxes, const std::vector<int>& sdlHats)
 		{
+			return { view(sdlButtons), view(udevButtons), view(sdlAxes), view(udevAxes), view(sdlHats) };
+		}
+
+		std::optional<InputBinding> convert(const InputBinding& input, const EsPadNumbering& layout, bool toUdev)
+		{
+			const EsPadConversion converted = es_pad_convert_binding(static_cast<uint8_t>(input.type), input.id, &layout, toUdev);
+			if (!converted.kept)
+				return std::nullopt;
+
 			InputBinding result = input;
-
-			switch (input.type)
-			{
-			case InputBinding::Type::Button:
-				result.id = es_pad_convert(input.id, view(fromButtons), view(toButtons));
-				break;
-
-			case InputBinding::Type::Axis:
-				result.id = es_pad_convert(input.id, view(fromAxes), view(toAxes));
-				break;
-
-			case InputBinding::Type::Hat:
-			{
-				const std::vector<int> udevHats{ 0, 1, 2, 3 };
-				result.id = toUdev ? es_pad_convert(input.id, view(sdlHats), view(udevHats)) : es_pad_convert(input.id, view(udevHats), view(sdlHats));
-				break;
-			}
-
-			case InputBinding::Type::Key:
-				return result;
-			}
-
-			return result.id < 0 ? std::nullopt : std::optional(result);
+			result.id = converted.id;
+			return result;
 		}
 	}   // namespace
 
@@ -68,9 +50,8 @@ namespace es::launcher
 	bool sdlDigitalHats()
 	{
 		const char* value = std::getenv("SDL_JOYSTICK_LINUX_DIGITAL_HATS");
-		if (value == nullptr || value[0] == 0)
-			return true;
-		return std::strcmp(value, "0") != 0 && std::strcmp(value, "false") != 0;
+		const EsText text = { reinterpret_cast<const uint8_t*>(value), value != nullptr ? std::strlen(value) : 0 };
+		return es_pad_digital_hats(text);
 	}
 
 	// Build both enumerations from the evdev capabilities. Buttons come first: SDL puts
@@ -98,12 +79,14 @@ namespace es::launcher
 
 	std::optional<InputBinding> EvdevLayout::sdlToUdev(const InputBinding& input) const
 	{
-		return convert(input, mSdlButtons, mUdevButtons, mSdlAxes, mUdevAxes, true, mSdlHats);
+		const EsPadNumbering layout = numbering(mSdlButtons, mUdevButtons, mSdlAxes, mUdevAxes, mSdlHats);
+		return convert(input, layout, true);
 	}
 
 	std::optional<InputBinding> EvdevLayout::udevToSdl(const InputBinding& input) const
 	{
-		return convert(input, mUdevButtons, mSdlButtons, mUdevAxes, mSdlAxes, false, mSdlHats);
+		const EsPadNumbering layout = numbering(mSdlButtons, mUdevButtons, mSdlAxes, mUdevAxes, mSdlHats);
+		return convert(input, layout, false);
 	}
 
 	Controller EvdevLayout::sdlToUdev(const Controller& pad) const
@@ -122,11 +105,7 @@ namespace es::launcher
 	// axis, and the hats are already numbered in order (SDL starts at zero).
 	bool EvdevLayout::sameNumbering() const
 	{
-		if (mSdlButtons != mUdevButtons || mSdlAxes != mUdevAxes)
-			return false;
-		for (size_t i = 0; i < mSdlHats.size(); ++i)
-			if (mSdlHats[i] != static_cast<int>(i))
-				return false;
-		return true;
+		const EsPadNumbering layout = numbering(mSdlButtons, mUdevButtons, mSdlAxes, mUdevAxes, mSdlHats);
+		return es_pad_same_numbering(&layout);
 	}
 }   // namespace es::launcher

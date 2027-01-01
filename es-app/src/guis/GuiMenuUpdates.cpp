@@ -2,6 +2,7 @@
 #include "guis/UpdateOffer.h"
 
 #include "es_rust_ui_final_guards.h"
+#include "es_rust_ui_layout.h"
 #include "guis/SettingsRow.h"
 #include "utils/RustText.h"
 
@@ -99,7 +100,7 @@ void GuiMenuPages::installSelfUpdate(Window* window)
 
 bool GuiMenuPages::checkNetwork()
 {
-	if (ApiSystem::getInstance()->getIpAddress() == "NOT CONNECTED")
+	if (!es_network_connected(Utils::RustText::view(ApiSystem::getInstance()->getIpAddress())))
 	{
 		mWindow->pushGui(new GuiMsgBox(mWindow, _("YOU ARE NOT CONNECTED TO A NETWORK"), _("OK"), nullptr));
 		return false;

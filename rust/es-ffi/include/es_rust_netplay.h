@@ -47,6 +47,11 @@ extern "C"
 	// Gives the name of a group, or an empty name and the place of a game
 	void es_lobby_rows(EsLobbyFounds games, bool showsMissing, void* context, void (*add)(void* context, EsRowLabel group, size_t place));
 	EsRowLabel es_lobby_file(EsLobbyFound found, EsText crc, EsText* sign);   // of a game that is here
+
+	// What this computer has for a game of the lobby (es-utils/src/netplay_games.rs)
+	bool es_netplay_has_core(EsText core, EsTexts knownNames);
+	bool es_netplay_searchable_system(bool isNetplaySupported, bool requiresCore, bool hasCore);
+	EsLobbyFound es_netplay_found(bool isLan, bool hasFile, EsText crc, EsText fileCrc, EsText lobbyCore, bool fileHasCore);
 }
 
 #endif   // ES_RUST_NETPLAY_H

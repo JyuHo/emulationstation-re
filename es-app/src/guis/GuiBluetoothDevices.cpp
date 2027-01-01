@@ -9,6 +9,7 @@
 #include "system/SystemServices.h"
 #include "guis/SettingsRow.h"
 #include "es_rust_network_pages.h"
+#include "es_rust_ui_layout.h"
 #include "utils/RustText.h"
 
 GuiBluetoothDevices::GuiBluetoothDevices(Window* window)
@@ -30,11 +31,9 @@ void GuiBluetoothDevices::addButtons()
 
 void GuiBluetoothDevices::center()
 {
-	const float left = (Renderer::getScreenWidth() - getSize().x()) / 2;
-	if (Renderer::ScreenSettings::fullScreenMenus())
-		setPosition(left, (Renderer::getScreenHeight() - getSize().y()) / 2);
-	else
-		setPosition(left, Renderer::getScreenHeight() * 0.15f);
+	const EsUiPlacement place = es_ui_menu_placement(Renderer::getScreenWidth(), Renderer::getScreenHeight(), getSize().x(), getSize().y(),
+	    Renderer::ScreenSettings::fullScreenMenus());
+	setPosition(place.x, place.y);
 }
 
 void GuiBluetoothDevices::load()

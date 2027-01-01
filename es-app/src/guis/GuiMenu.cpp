@@ -1,5 +1,6 @@
 #include "guis/GuiMenuInternal.h"
 #include "guis/GuiMenuPages.h"
+#include "es_rust_ui_layout.h"
 
 // Core of the main menu: construction, rows and input handling.
 //
@@ -15,20 +16,12 @@ GuiMenu::GuiMenu(Window* window, bool animate)
 	addVersionInfo();
 	setSize(mMenu.getSize());
 
+	const EsUiPlacement place = es_ui_menu_placement(Renderer::getScreenWidth(), Renderer::getScreenHeight(), mSize.x(), mSize.y(),
+	    Renderer::ScreenSettings::fullScreenMenus());
 	if (animate)
-	{
-		if (Renderer::ScreenSettings::fullScreenMenus())
-			animateTo(Vector2f((Renderer::getScreenWidth() - getSize().x()) / 2, (Renderer::getScreenHeight() - getSize().y()) / 2));
-		else
-			animateTo(Vector2f((Renderer::getScreenWidth() - mSize.x()) / 2, Renderer::getScreenHeight() * 0.15f));
-	}
+		animateTo(Vector2f(place.x, place.y));
 	else
-	{
-		if (Renderer::ScreenSettings::fullScreenMenus())
-			setPosition((Renderer::getScreenWidth() - mSize.x()) / 2, (Renderer::getScreenHeight() - mSize.y()) / 2);
-		else
-			setPosition((Renderer::getScreenWidth() - mSize.x()) / 2, Renderer::getScreenHeight() * 0.15f);
-	}
+		setPosition(place.x, place.y);
 }
 
 void GuiMenu::addEntry(const std::string& name, bool add_arrow, const std::function<void()>& func, const std::string& iconName)

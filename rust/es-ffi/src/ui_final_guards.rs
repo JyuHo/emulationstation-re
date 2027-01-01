@@ -5,8 +5,8 @@
 use crate::settings_page::Label;
 use crate::text::{sink, Append, Text, Texts};
 use es_utils::{
-    decorations, menu_choices, metadata_editor, netplay_page, path, self_update, settings_page,
-    theme_page,
+    decorations, disk, menu_choices, metadata_editor, netplay_page, path, self_update,
+    settings_page, theme_page,
 };
 use std::ffi::c_void;
 
@@ -122,6 +122,51 @@ pub unsafe extern "C" fn es_decoration_order(
     for place in decorations::order(&names) {
         // SAFETY: guaranteed by the caller
         unsafe { add(out, place) };
+    }
+}
+
+type AddDecorationSet = unsafe extern "C" fn(*mut c_void, Text, Text, Text);
+
+/// Gives the decoration sets found in the folders: their name, their folder and their picture.
+/// Hidden entries are left out, as the folder listing of ES does.
+///
+/// # Safety
+/// The texts are valid, and `add` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_decoration_sets(
+    roots: Texts,
+    system: Text,
+    use_cache: bool,
+    out: *mut c_void,
+    add: AddDecorationSet,
+) {
+    // SAFETY: guaranteed by the caller
+    let (roots, system) = unsafe { (roots.get(), system.get()) };
+    let cache = use_cache.then(crate::disk::cache);
+    let state = |path: &[u8]| match cache {
+        Some(cache) => cache.state(path),
+        None => disk::state(path),
+    };
+    let mut is_dir = |path: &[u8]| state(path).is_folder;
+    let mut list = |path: &[u8]| {
+        disk::list(path, cache)
+            .into_iter()
+            .filter(|item| !disk::is_hidden(&item.path))
+            .map(|item| item.path)
+            .collect()
+    };
+    let mut exists = |path: &[u8]| state(path).exists;
+    let sets = decorations::discover_sets(&roots, system, &mut is_dir, &mut list, &mut exists);
+    for set in &sets {
+        // SAFETY: guaranteed by the caller; `add` copies the texts during the call
+        unsafe {
+            add(
+                out,
+                set.name.as_slice().into(),
+                set.path.as_slice().into(),
+                set.image.as_slice().into(),
+            )
+        };
     }
 }
 

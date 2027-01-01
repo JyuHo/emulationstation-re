@@ -4,7 +4,8 @@
 
 #include "Settings.h"
 #include "components/OptionListComponent.h"
-#include "es_rust.h"
+#include "es_rust_choices.h"
+#include "es_rust_scraper.h"
 #include "guis/SettingsRow.h"
 #include "utils/RustTexts.h"
 
@@ -40,12 +41,17 @@ namespace
 			    {
 				const Page* page = static_cast<Page*>(context);
 				const std::string value = Utils::RustText::text(text);
-				if (value.empty())
-					return;
-				if (value == page->image)
+				switch (es_scraper_box_choice(Utils::RustText::view(value), Utils::RustText::view(page->image)))
+				{
+				case EsScraperBoxChoice::Ignore:
+					break;
+				case EsScraperBoxChoice::Remove:
 					page->boxes->remove(settingsRowText(*label));
-				else
-					page->boxes->add(settingsRowText(*label), value, false); }); });
+					break;
+				case EsScraperBoxChoice::Add:
+					page->boxes->add(settingsRowText(*label), value, false);
+					break;
+				} }); });
 	}
 }   // namespace
 
@@ -106,9 +112,8 @@ void GuiScraperStart::loadSettingsPage()
 	};
 	const auto has = [medias, name = Scraper::getScraperName(scraper)](const EsSettingsNeed& need)
 	{
-		if (need.kind == EsSettingsNeedKind::Site)
-			return name == Utils::RustText::text(need.key);
-		return need.kind == EsSettingsNeedKind::Media && (medias & (1U << need.feature)) != 0;
+		return es_scraper_need_available(need.kind == EsSettingsNeedKind::Site, need.kind == EsSettingsNeedKind::Media, need.key, need.feature,
+		    Utils::RustText::view(name), medias);
 	};
 	addPart(EsSettingsPart::Scraper, { .open = open, .has = has });
 }

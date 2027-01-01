@@ -26,12 +26,11 @@ std::string netPlayCore(const std::string& lobbyName)
 
 static bool hasCore(SystemData* system, const std::string& core)
 {
+	std::vector<EsText> names;
 	for (const auto& emulator : system->getEmulators())
-		if (std::any_of(emulator.cores.cbegin(), emulator.cores.cend(), [&core](const auto& known)
-		        { return Utils::String::toLower(known.name) == core; }))
-			return true;
-
-	return false;
+		for (const auto& known : emulator.cores)
+			names.push_back(view(known.name));
+	return es_netplay_has_core(view(core), { names.data(), names.size() });
 }
 
 // Searches the systems at the same time. The first one that has the game wins.
@@ -60,7 +59,7 @@ static FileData* findFile(const NetPlayGame& game, const std::string& core)
 {
 	std::vector<SystemData*> systems;
 	for (auto system : SystemData::sSystemVector)
-		if (system->isNetplaySupported())
+		if (es_netplay_searchable_system(system->isNetplaySupported(), false, false))
 			systems.push_back(system);
 
 	if (!game.crc.empty())
@@ -74,7 +73,7 @@ static FileData* findFile(const NetPlayGame& game, const std::string& core)
 	std::string wanted;
 	es_netplay_game_name(view(game.name), &wanted, Utils::RustText::append);
 	std::erase_if(systems, [&core](SystemData* system)
-	    { return !hasCore(system, core); });
+	    { return !es_netplay_searchable_system(system->isNetplaySupported(), true, hasCore(system, core)); });
 	FileData* file = find(systems, [&wanted](FileData* file)
 	    {
 		const std::string name = file->getName();
@@ -95,7 +94,7 @@ NetPlayGame::NetPlayGame(const EsLobbyGame& game, bool isLan)
 	if (file == nullptr)
 		return;
 
-	found.isHere = true;
-	found.isSameFile = !crc.empty() && file->getMetadata(MetaDataId::Crc32) == crc;
-	found.hasCore = !core.empty() && hasCore(file->getSourceFileData()->getSystem(), coreName);
+	const std::string fileCrc = crc.empty() ? "" : file->getMetadata(MetaDataId::Crc32);
+	const bool fileHasCore = !core.empty() && hasCore(file->getSourceFileData()->getSystem(), coreName);
+	found = es_netplay_found(isLan, true, view(crc), view(fileCrc), view(core), fileHasCore);
 }

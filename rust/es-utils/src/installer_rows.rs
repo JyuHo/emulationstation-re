@@ -309,19 +309,13 @@ pub struct Placement {
 
 /// The size and the place of the page: the whole screen in full screen, else the usual window.
 pub fn page_placement(screen_width: f32, screen_height: f32, full_screen: bool) -> Placement {
-    let (width, height) = if full_screen {
-        (screen_width, screen_height)
-    } else {
-        (
-            (screen_height * 1.125).min(screen_width * 0.90),
-            screen_height * 0.875,
-        )
-    };
+    let place =
+        crate::ui_layout::wide_dialog_placement(screen_width, screen_height, 0.875, full_screen);
     Placement {
-        width,
-        height,
-        x: (screen_width - width) / 2.0,
-        y: (screen_height - height) / 2.0,
+        width: place.width,
+        height: place.height,
+        x: place.x,
+        y: place.y,
     }
 }
 

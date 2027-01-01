@@ -635,6 +635,195 @@ impl ScraperSearch {
     }
 }
 
+/// How much of a cell the box art takes.
+const BOXART_CELL_SCALE: f32 = 0.9;
+
+/// The borders of a cell of the grid, as `GridFlags::Border`.
+pub const BORDER_TOP: u32 = 1;
+pub const BORDER_BOTTOM: u32 = 2;
+pub const BORDER_RIGHT: u32 = 8;
+
+/// The parts of the grid of the search screen. A zero column or row shares what the others leave.
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[repr(C)]
+pub struct GridLayout {
+    pub columns: [f32; 5],
+    pub rows: [f32; 5],
+    pub boxart_cell_scale: f32,
+}
+
+pub fn grid_layout() -> GridLayout {
+    GridLayout {
+        columns: [0.0, 0.02, 0.24, 0.24, 0.02],
+        rows: [0.05, 0.50, 0.05, 0.0, 0.05],
+        boxart_cell_scale: BOXART_CELL_SCALE,
+    }
+}
+
+/// A cell of a grid.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[repr(C)]
+pub struct Cell {
+    pub x: i32,
+    pub y: i32,
+}
+
+/// The cells of the label and of the value of one metadata pair.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[repr(C)]
+pub struct PairCells {
+    pub label: Cell,
+    pub value: Cell,
+}
+
+pub fn thumbnail_cell(is_rtl: bool) -> Cell {
+    Cell {
+        x: if is_rtl { 3 } else { 2 },
+        y: 1,
+    }
+}
+
+pub fn metadata_cell(is_rtl: bool) -> Cell {
+    Cell {
+        x: if is_rtl { 2 } else { 3 },
+        y: 1,
+    }
+}
+
+/// Where the label and the value of a pair go. `row` is the row of the pair: 0, 2, 4...
+pub fn metadata_pair_cells(is_rtl: bool, row: i32) -> PairCells {
+    if is_rtl {
+        PairCells {
+            label: Cell { x: 1, y: row },
+            value: Cell { x: 0, y: row },
+        }
+    } else {
+        PairCells {
+            label: Cell { x: 0, y: row },
+            value: Cell { x: 1, y: row },
+        }
+    }
+}
+
+/// What a picture or a grid takes in pixels.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[repr(C)]
+pub struct Size {
+    pub width: f32,
+    pub height: f32,
+}
+
+/// The largest size of the box art: 0.9 of its column, the whole row.
+pub fn thumbnail_max_size(col_width: f32, row_height: f32) -> Size {
+    Size {
+        width: col_width * BOXART_CELL_SCALE,
+        height: row_height,
+    }
+}
+
+/// Whether the metadata grid is tall enough to lay out its rows.
+pub fn metadata_resize_needed(grid_height: f32, pair_count: usize) -> bool {
+    grid_height > pair_count as f32
+}
+
+/// The sizes that the metadata grid takes once its labels are measured.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[repr(C)]
+pub struct MetadataLayout {
+    pub row_height_perc: f32,
+    pub label_width_perc: f32,
+    pub rating_height: f32,
+}
+
+pub fn metadata_layout(
+    grid_width: f32,
+    grid_height: f32,
+    max_label_width: f32,
+    letter_height: f32,
+    font_height: f32,
+) -> MetadataLayout {
+    MetadataLayout {
+        row_height_perc: (letter_height + 2.0) / grid_height,
+        label_width_perc: (max_label_width * 1.2) / grid_width,
+        rating_height: font_height * 0.65,
+    }
+}
+
+/// One fixed entry of the grid.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[repr(C)]
+pub struct GridEntry {
+    pub x: i32,
+    pub y: i32,
+    pub width: i32,
+    pub height: i32,
+    pub can_focus: bool,
+    pub resize: bool,
+    pub borders: u32,
+}
+
+/// The entries of the grid that do not depend on the results: the spacer of the construction,
+/// then the entries of the description style.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[repr(C)]
+pub struct FixedEntries {
+    pub left_spacer: GridEntry,
+    pub top_space: GridEntry,
+    pub result_list: GridEntry,
+    pub result_desc: GridEntry,
+    pub bottom_space: GridEntry,
+}
+
+pub fn fixed_entries() -> FixedEntries {
+    FixedEntries {
+        left_spacer: GridEntry {
+            x: 1,
+            y: 0,
+            width: 1,
+            height: 6,
+            can_focus: false,
+            resize: false,
+            borders: BORDER_TOP,
+        },
+        top_space: GridEntry {
+            x: 2,
+            y: 0,
+            width: 3,
+            height: 1,
+            can_focus: false,
+            resize: true,
+            borders: BORDER_TOP,
+        },
+        result_list: GridEntry {
+            x: 0,
+            y: 0,
+            width: 1,
+            height: 5,
+            can_focus: true,
+            resize: true,
+            borders: BORDER_RIGHT | BORDER_TOP | BORDER_BOTTOM,
+        },
+        result_desc: GridEntry {
+            x: 2,
+            y: 3,
+            width: 2,
+            height: 1,
+            can_focus: false,
+            resize: true,
+            borders: 0,
+        },
+        bottom_space: GridEntry {
+            x: 1,
+            y: 4,
+            width: 4,
+            height: 1,
+            can_focus: false,
+            resize: true,
+            borders: BORDER_BOTTOM,
+        },
+    }
+}
+
 const ICONS: [(Id, &str); 6] = [
     (Id::Image, " \u{F03E}"),
     (Id::Video, " \u{F03D}"),
@@ -1122,5 +1311,76 @@ mod tests {
         assert_eq!(state.input_action(true, false), InputAction::None);
         assert!(!state.return_result(&result("B", &[(Id::Image, "")])));
         assert_eq!(state.input_action(true, false), InputAction::StopAndDone);
+    }
+
+    #[test]
+    fn the_layout_of_the_results() {
+        let grid = grid_layout();
+        assert_eq!(grid.columns, [0.0, 0.02, 0.24, 0.24, 0.02]);
+        assert_eq!(grid.rows, [0.05, 0.50, 0.05, 0.0, 0.05]);
+        assert_eq!(grid.boxart_cell_scale, 0.9);
+        assert_eq!(
+            thumbnail_max_size(240.0, 500.0),
+            Size {
+                width: 216.0,
+                height: 500.0
+            }
+        );
+
+        assert_eq!(thumbnail_cell(false), Cell { x: 2, y: 1 });
+        assert_eq!(thumbnail_cell(true), Cell { x: 3, y: 1 });
+        assert_eq!(metadata_cell(false), Cell { x: 3, y: 1 });
+        assert_eq!(metadata_cell(true), Cell { x: 2, y: 1 });
+        assert_eq!(
+            metadata_pair_cells(false, 4),
+            PairCells {
+                label: Cell { x: 0, y: 4 },
+                value: Cell { x: 1, y: 4 }
+            }
+        );
+        assert_eq!(
+            metadata_pair_cells(true, 10),
+            PairCells {
+                label: Cell { x: 1, y: 10 },
+                value: Cell { x: 0, y: 10 }
+            }
+        );
+
+        assert!(metadata_resize_needed(6.5, 6));
+        assert!(!metadata_resize_needed(6.0, 6));
+        assert!(!metadata_resize_needed(5.9, 6));
+        let layout = metadata_layout(200.0, 500.0, 100.0, 20.0, 30.0);
+        assert_eq!(layout.row_height_perc, 0.044);
+        assert_eq!(layout.label_width_perc, 0.6);
+        assert_eq!(layout.rating_height, 19.5);
+
+        let fixed = fixed_entries();
+        assert_eq!(
+            fixed.left_spacer,
+            GridEntry {
+                x: 1,
+                y: 0,
+                width: 1,
+                height: 6,
+                can_focus: false,
+                resize: false,
+                borders: BORDER_TOP
+            }
+        );
+        assert_eq!(
+            fixed.result_list,
+            GridEntry {
+                x: 0,
+                y: 0,
+                width: 1,
+                height: 5,
+                can_focus: true,
+                resize: true,
+                borders: BORDER_RIGHT | BORDER_TOP | BORDER_BOTTOM
+            }
+        );
+        assert_eq!(fixed.result_desc.x, 2);
+        assert_eq!(fixed.result_desc.y, 3);
+        assert_eq!(fixed.bottom_space.borders, BORDER_BOTTOM);
     }
 }

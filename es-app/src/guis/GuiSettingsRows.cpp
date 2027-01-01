@@ -7,9 +7,11 @@
 #include "LocaleES.h"
 #include "SystemConf.h"
 #include "utils/FileSystemUtil.h"
+#include "es_rust_ui_layout.h"
 #include "guis/GuiMsgBox.h"
 #include "components/SwitchComponent.h"
 #include "components/OptionListComponent.h"
+#include "utils/RustText.h"
 
 // Plain rows of a settings page: sub menus, file browsers, switches and option lists read their
 // initial value from the settings or from SystemConf and register the save callback themselves.
@@ -135,7 +137,7 @@ std::shared_ptr<OptionListComponent<std::string>> GuiSettings::addOptionList(con
 
 bool GuiSettings::checkNetwork()
 {
-	if (ApiSystem::getInstance()->getIpAddress() == "NOT CONNECTED")
+	if (!es_network_connected(Utils::RustText::view(ApiSystem::getInstance()->getIpAddress())))
 	{
 		mWindow->pushGui(new GuiMsgBox(mWindow, _("YOU ARE NOT CONNECTED TO A NETWORK"), _("OK"), nullptr));
 		return false;
