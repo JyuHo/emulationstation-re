@@ -5,20 +5,20 @@
 #include "components/ImageComponent.h"
 #include "components/NinePatchComponent.h"
 #include "components/TextComponent.h"
+#include "es_rust_splash.h"
 #include "resources/ResourceManager.h"
 #include "resources/TextureResource.h"
 
-#include <algorithm>
-
 // Builds the splash extras and optionally binds them to a runtime variable
-// (game name, system name) for the game splash. Reloadable fonts and textures
-// are released afterwards so the splash does not keep the theme cache alive
-// while a game is running.
+// (game name, system name) for the game splash. The binding, resource-keeping
+// and z-index order rules live in es-utils/src/splash.rs (es_rust_splash.h);
+// reloadable fonts and textures are released afterwards so the splash does not
+// keep the theme cache alive while a game is running.
 void Splash::setupBindings(const std::shared_ptr<ThemeData>& theme, Window* window, IBindable* bindable, bool fullScreenBackGround)
 {
 	mExtras = ThemeData::makeExtras(theme, "splash", window, true);
 
-	if (bindable != nullptr && !fullScreenBackGround)
+	if (es_splash_bindings(bindable != nullptr, fullScreenBackGround))
 	{
 		mBackground.setExtraType(ExtraType::EXTRA);   // Enable binding
 		BindingManager::updateBindings(&mBackground, bindable);
@@ -30,7 +30,7 @@ void Splash::setupBindings(const std::shared_ptr<ThemeData>& theme, Window* wind
 			BindingManager::updateBindings(extra, bindable);
 	}
 
-	if (!fullScreenBackGround)
+	if (es_splash_keeps_resources(fullScreenBackGround))
 	{
 		// They stay on the graphics card when ES comes back from a game
 		const auto keep = [](const auto& resource)
@@ -40,13 +40,14 @@ void Splash::setupBindings(const std::shared_ptr<ThemeData>& theme, Window* wind
 		};
 		const auto keepOnce = [&keep](GuiComponent* p)
 		{
-			if (p->isKindOf<TextComponent>())
+			const uint8_t kind = es_splash_keep_kind(p->isKindOf<TextComponent>(), p->isKindOf<ImageComponent>(), p->isKindOf<NinePatchComponent>());
+			if (kind & ES_SPLASH_KEEP_FONT)
 				keep(((TextComponent*)p)->getFont());
 
-			if (p->isKindOf<ImageComponent>())
+			if (kind & ES_SPLASH_KEEP_IMAGE)
 				keep(((ImageComponent*)p)->getTexture());
 
-			if (p->isKindOf<NinePatchComponent>())
+			if (kind & ES_SPLASH_KEEP_NINEPATCH)
 				keep(((NinePatchComponent*)p)->getTexture());
 		};
 
@@ -61,6 +62,5 @@ void Splash::setupBindings(const std::shared_ptr<ThemeData>& theme, Window* wind
 		}
 	}
 
-	std::stable_sort(mExtras.begin(), mExtras.end(), [](GuiComponent* a, GuiComponent* b)
-	    { return b->getZIndex() > a->getZIndex(); });
+	sortExtras();
 }

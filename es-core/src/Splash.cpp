@@ -1,9 +1,11 @@
 #include "Splash.h"
 #include "ThemeData.h"
 #include "Window.h"
+#include "es_rust_splash.h"
 #include "resources/ResourceManager.h"
 #include "resources/TextureResource.h"
 #include "components/NinePatchComponent.h"
+#include "utils/RustText.h"
 #include <algorithm>
 #include <SDL3/SDL_events.h>
 #include "BindingManager.h"
@@ -20,28 +22,37 @@ Splash::Splash(Window* window, const std::string image, bool fullScreenBackGroun
       mInactiveProgressbar(window),
       mActiveProgressbar(window)
 {
-	mBackgroundColor = 0x000000FF;
-	mRoundCorners = 0.01;
-	mPercent = -1;
-
-	bool useOldSplashLayout = OLD_SPLASH_LAYOUT;
+	const EsSplashDefaults defaults = es_splash_defaults();
+	mBackgroundColor = defaults.backgroundColor;
+	mRoundCorners = defaults.roundCorners;
+	mPercent = defaults.percent;
 
 	// Theme
 	auto theme = std::make_shared<ThemeData>();
 
-	std::string themeFilePath = fullScreenBackGround ? ":/splash.xml" : ":/gamesplash.xml";
-	themeFilePath = ResourceManager::getInstance()->getResourcePath(themeFilePath);
+	std::string themeResourceName;
+	es_splash_theme_resource_name(fullScreenBackGround, &themeResourceName, Utils::RustText::append);
+	std::string themeFilePath = ResourceManager::getInstance()->getResourcePath(themeResourceName);
 
+	bool themeSetFound = false;
+	std::string themeSetFile;
+	bool themeSetFileExists = false;
 	std::map<std::string, ThemeSet> themeSets = ThemeData::getThemeSets();
 	auto themeset = themeSets.find(Settings::getInstance()->getString("ThemeSet"));
 	if (themeset != themeSets.cend())
 	{
-		std::string path = themeset->second.path + (fullScreenBackGround ? "/splash.xml" : "/gamesplash.xml");
-		if (Utils::FileSystem::exists(path))
-			themeFilePath = path;
+		themeSetFound = true;
+		es_splash_theme_set_file(fullScreenBackGround, Utils::RustText::view(themeset->second.path), &themeSetFile, Utils::RustText::append);
+		themeSetFileExists = Utils::FileSystem::exists(themeSetFile);
 	}
 
-	if (Utils::FileSystem::exists(themeFilePath))
+	const bool defaultThemeFileExists = Utils::FileSystem::exists(themeFilePath);
+	const EsSplashThemeChoice themeChoice = es_splash_theme_choice(themeSetFound, themeSetFileExists, defaultThemeFileExists, OLD_SPLASH_LAYOUT);
+	if (themeChoice.useThemeSetFile)
+		themeFilePath = themeSetFile;
+	const bool useOldSplashLayout = themeChoice.oldLayout;
+
+	if (themeChoice.loadTheme)
 	{
 		std::map<std::string, std::string> sysData;
 
@@ -52,102 +63,69 @@ Splash::Splash(Window* window, const std::string image, bool fullScreenBackGroun
 		catch (...)
 		{
 		}
-
-		useOldSplashLayout = false;
 	}
 
 	// Background image
 	std::string imagePath = image;
 
 	auto backGroundImageTheme = theme->getElement("splash", "background", "image");
-	if (backGroundImageTheme && backGroundImageTheme->has("path"))
-	{
-		std::string tmp = backGroundImageTheme->get<std::string>("path");
-		if (ResourceManager::getInstance()->fileExists(backGroundImageTheme->get<std::string>("path")) || tmp.find("{game:") != std::string::npos || tmp.find("{system:") != std::string::npos || tmp.find("{binding:") != std::string::npos)
-			imagePath = tmp;
-	}
+	const bool hasThemeBackgroundPath = backGroundImageTheme && backGroundImageTheme->has("path");
+	std::string themeBackgroundPath = hasThemeBackgroundPath ? backGroundImageTheme->get<std::string>("path") : std::string();
+	const bool themeBackgroundFileExists = hasThemeBackgroundPath && ResourceManager::getInstance()->fileExists(themeBackgroundPath);
+	if (es_splash_theme_background_path(hasThemeBackgroundPath, Utils::RustText::view(themeBackgroundPath), themeBackgroundFileExists))
+		imagePath = themeBackgroundPath;
 
-	bool linearSmooth = false;
-	if (backGroundImageTheme && backGroundImageTheme->has("linearSmooth"))
-		linearSmooth = backGroundImageTheme->get<bool>("linearSmooth");
+	const bool hasLinearSmooth = backGroundImageTheme && backGroundImageTheme->has("linearSmooth");
+	const bool linearSmoothSetting = hasLinearSmooth && backGroundImageTheme->get<bool>("linearSmooth");
+	const EsSplashLayout layout = es_splash_layout(fullScreenBackGround, useOldSplashLayout, backGroundImageTheme != nullptr, hasLinearSmooth, linearSmoothSetting, Renderer::getScreenWidth(), Renderer::getScreenHeight());
 
-	if (fullScreenBackGround && !useOldSplashLayout)
-	{
-		mBackground.setOrigin(0.5, 0.5);
-		mBackground.setPosition(Renderer::getScreenWidth() / 2, Renderer::getScreenHeight() / 2);
-
-		if (backGroundImageTheme)
-			mBackground.setMaxSize(Renderer::getScreenWidth(), Renderer::getScreenHeight());
-		else
-		{
-			mBackground.setMinSize(Renderer::getScreenWidth(), Renderer::getScreenHeight());
-			linearSmooth = true;
-		}
-	}
-	else
-	{
-		mBackground.setOrigin(0.5, 0.5);
-		mBackground.setPosition(Renderer::getScreenWidth() * 0.5f, Renderer::getScreenHeight() * 0.42f);
-
-		if (useOldSplashLayout)
-		{
-			mBackground.setMaxSize(Renderer::getScreenWidth() * 0.80f, Renderer::getScreenHeight() * 0.60f);
-			mBackground.setRoundCorners(0.02);
-		}
-		else
-		{
-			mBackground.setMaxSize(Renderer::getScreenWidth() * 0.71f, Renderer::getScreenHeight() * 0.55f);
-			mBackground.setRoundCorners(0.02);
-		}
-	}
+	mBackground.setOrigin(layout.originX, layout.originY);
+	mBackground.setPosition(layout.positionX, layout.positionY);
+	if (layout.hasMaxSize)
+		mBackground.setMaxSize(layout.maxWidth, layout.maxHeight);
+	if (layout.hasMinSize)
+		mBackground.setMinSize(layout.minWidth, layout.minHeight);
+	if (layout.hasRoundCorners)
+		mBackground.setRoundCorners(layout.roundCorners);
 
 	// Label
 	auto font = Font::get(FONT_SIZE_MEDIUM);
 
-	if (useOldSplashLayout)
-		mText.setColor(0xFFFFFFD0);
-	else
-		mText.setColor(0xFFFFFFFF);
-
+	const bool hasThemeLabel = theme->getElement("splash", "label", "text") != nullptr;
+	const EsSplashLabel label = es_splash_label(useOldSplashLayout, fullScreenBackGround, hasThemeLabel, Renderer::getScreenWidth(), Renderer::getScreenHeight());
+	mText.setColor(label.color);
 	mText.setHorizontalAlignment(ALIGN_CENTER);
 	mText.setFont(font);
+	mText.setPosition(label.positionX, label.positionY);
+	mText.setSize(label.width, font->getLetterHeight());
 
-	if (fullScreenBackGround)
-		mText.setPosition(0, Renderer::getScreenHeight() * 0.78f);
-	else
-		mText.setPosition(0, Renderer::getScreenHeight() * 0.835f);
-
-	mText.setSize(Renderer::getScreenWidth(), font->getLetterHeight());
-
-	Vector2f mProgressPosition;
-	Vector2f mProgressSize;
-
-	if (backGroundImageTheme)
+	if (layout.applyTheme)
 		mBackground.applyTheme(theme, "splash", "background", ThemeFlags::ALL ^ (ThemeFlags::PATH));
 
 	if (ResourceManager::getInstance()->fileExists(imagePath))
 	{
 		auto maxSize = mBackground.getMaxSizeInfo();
-		mTexture = TextureResource::get(imagePath, false, linearSmooth, true, false, false, &maxSize);
+		mTexture = TextureResource::get(imagePath, false, layout.linearSmooth, true, false, false, &maxSize);
 		mBackground.setImage(mTexture);
 
-		if (!fullScreenBackGround)
+		if (es_splash_keeps_resources(fullScreenBackGround))
 			mTexture->keepOnce();
 	}
 
-	if (theme->getElement("splash", "label", "text"))
+	if (label.applyTheme)
 		mText.applyTheme(theme, "splash", "label", ThemeFlags::ALL ^ (ThemeFlags::TEXT));
-	else if (fullScreenBackGround)
+	else if (label.applyGlow)
 	{
-		mText.setGlowColor(0x00000020);
-		mText.setGlowSize(2);
-		mText.setGlowOffset(1, 1);
+		mText.setGlowColor(label.glowColor);
+		mText.setGlowSize(label.glowSize);
+		mText.setGlowOffset(label.glowOffsetX, label.glowOffsetY);
 	}
 
 	// Splash background
 	auto elem = theme->getElement("splash", "splash", "splash");
-	if (elem && elem->has("backgroundColor"))
-		mBackgroundColor = elem->get<unsigned int>("backgroundColor");
+	const bool hasBackgroundColor = elem && elem->has("backgroundColor");
+	const unsigned int themeBackgroundColor = hasBackgroundColor ? elem->get<unsigned int>("backgroundColor") : 0;
+	mBackgroundColor = es_splash_background_color(hasBackgroundColor, themeBackgroundColor);
 
 	// Progressbar
 	setupProgressBar(theme, useOldSplashLayout);
@@ -173,4 +151,18 @@ void Splash::update(const std::string& text, float percent)
 {
 	mText.setText(text);
 	mPercent = percent;
+}
+
+void Splash::sortExtras()
+{
+	const size_t count = mExtras.size();
+	std::vector<float> zIndexes(count);
+	for (size_t i = 0; i < count; i++)
+		zIndexes[i] = mExtras[i]->getZIndex();
+	std::vector<size_t> order(count);
+	es_splash_sort_extras(zIndexes.data(), count, order.data());
+	std::vector<GuiComponent*> sorted(count);
+	for (size_t i = 0; i < count; i++)
+		sorted[i] = mExtras[order[i]];
+	mExtras.swap(sorted);
 }

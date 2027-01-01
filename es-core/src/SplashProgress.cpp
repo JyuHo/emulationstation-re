@@ -1,6 +1,7 @@
 #include "Splash.h"
 
 #include "ThemeData.h"
+#include "es_rust_splash.h"
 #include "renderers/Renderer.h"
 #include "resources/TextureResource.h"
 
@@ -9,55 +10,41 @@
 // tinted and clipped by the rounded-corner stencil in render().
 void Splash::setupProgressBar(const std::shared_ptr<ThemeData>& theme, bool useOldSplashLayout)
 {
-	float baseHeight = 0.036f;
-
-	float w = Renderer::getScreenWidth() / 2.0f;
-	float h = Renderer::getScreenHeight() * baseHeight;
-	float x = Renderer::getScreenWidth() / 2.0f - w / 2.0f;
-	float y = Renderer::getScreenHeight() - (Renderer::getScreenHeight() * 3 * baseHeight);
+	const bool hasThemeProgressbar = theme->getElement("splash", "progressbar", "image") != nullptr;
+	const bool hasThemeActive = theme->getElement("splash", "progressbar:active", "image") != nullptr;
+	const EsSplashProgress progress = es_splash_progress(Renderer::getScreenWidth(), Renderer::getScreenHeight(), useOldSplashLayout, hasThemeProgressbar, hasThemeActive);
 
 	auto blankTexture = TextureResource::get(":/white.png", false, true, true, false, false);
 
 	mInactiveProgressbar.setImage(blankTexture);
 	mActiveProgressbar.setImage(blankTexture);
 
-	mInactiveProgressbar.setPosition(x, y);
-	mInactiveProgressbar.setSize(w, h);
-	mInactiveProgressbar.setResize(w, h);
-	mActiveProgressbar.setPosition(x, y);
-	mActiveProgressbar.setSize(w, h);
-	mActiveProgressbar.setResize(w, h);
+	mInactiveProgressbar.setPosition(progress.x, progress.y);
+	mInactiveProgressbar.setSize(progress.width, progress.height);
+	mInactiveProgressbar.setResize(progress.width, progress.height);
+	mActiveProgressbar.setPosition(progress.x, progress.y);
+	mActiveProgressbar.setSize(progress.width, progress.height);
+	mActiveProgressbar.setResize(progress.width, progress.height);
 
-	mInactiveProgressbar.setColorShift(0x6060607F);
-	mInactiveProgressbar.setColorShiftEnd(0x9090907F);
-	mInactiveProgressbar.setColorGradientHorizontal(true);
+	mInactiveProgressbar.setColorShift(progress.inactiveShift);
+	mInactiveProgressbar.setColorShiftEnd(progress.inactiveShiftEnd);
+	mInactiveProgressbar.setColorGradientHorizontal(progress.inactiveGradientHorizontal);
 
-	auto elem = theme->getElement("splash", "progressbar", "image");
-	if (elem)
+	if (progress.applyTheme)
 	{
 		mInactiveProgressbar.applyTheme(theme, "splash", "progressbar", ThemeFlags::ALL);
 		mActiveProgressbar.applyTheme(theme, "splash", "progressbar", ThemeFlags::ALL);
-
-		mRoundCorners = mInactiveProgressbar.getRoundCorners();
 	}
 
-	if (useOldSplashLayout)
-	{
-		mActiveProgressbar.setColorShift(0x006C9EFF);
-		mActiveProgressbar.setColorShiftEnd(0x003E5CFF);
-	}
-	else
-	{
-		mActiveProgressbar.setColorShift(0xDF1010FF);
-		mActiveProgressbar.setColorShiftEnd(0x4F0000FF);
-	}
+	mRoundCorners = es_splash_progress_round_corners(progress.applyTheme, progress.applyTheme ? mInactiveProgressbar.getRoundCorners() : 0.0f);
 
-	mActiveProgressbar.setColorGradientHorizontal(true);
+	mActiveProgressbar.setColorShift(progress.activeShift);
+	mActiveProgressbar.setColorShiftEnd(progress.activeShiftEnd);
+	mActiveProgressbar.setColorGradientHorizontal(progress.activeGradientHorizontal);
 
-	elem = theme->getElement("splash", "progressbar:active", "image");
-	if (elem)
+	if (progress.applyActiveTheme)
 		mActiveProgressbar.applyTheme(theme, "splash", "progressbar:active", ThemeFlags::ALL);
 
-	mInactiveProgressbar.setRoundCorners(0);
-	mActiveProgressbar.setRoundCorners(0);
+	mInactiveProgressbar.setRoundCorners(progress.barRoundCorners);
+	mActiveProgressbar.setRoundCorners(progress.barRoundCorners);
 }

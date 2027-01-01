@@ -196,6 +196,7 @@ mod side_panel_drawing;
 mod side_panel_state;
 mod song;
 mod sound;
+mod splash;
 mod state_layouts;
 mod state_names;
 mod state_tiles;

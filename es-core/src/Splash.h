@@ -27,6 +27,7 @@ class Splash
   private:
 	void setupProgressBar(const std::shared_ptr<ThemeData>& theme, bool useOldSplashLayout);
 	void setupBindings(const std::shared_ptr<ThemeData>& theme, Window* window, IBindable* bindable, bool fullScreenBackGround);
+	void sortExtras();
 
 	ImageComponent mBackground;
 	TextComponent mText;

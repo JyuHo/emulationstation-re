@@ -257,6 +257,7 @@ pub mod slider;
 pub mod slider_widget;
 pub mod song;
 pub mod sound;
+pub mod splash;
 pub mod stack_panel;
 pub mod state_config;
 pub mod state_layouts;
