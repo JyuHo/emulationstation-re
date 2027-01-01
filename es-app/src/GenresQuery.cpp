@@ -3,8 +3,10 @@
 #include "Genres.h"
 
 #include "FileData.h"
-#include "es_rust.h"
+#include "GenresRustHost.h"
+#include "es_rust_genre_query.h"
 #include "utils/RustText.h"
+#include "utils/RustTexts.h"
 #include "utils/StringUtil.h"
 
 #include <string>
@@ -12,56 +14,22 @@
 
 bool Genres::genreExists(int id)
 {
-	return id > 0 && mGenres.find(id) != mGenres.cend();
+	return es_genre_exists(&GenresRustHost::host(), id);
 }
 
 std::vector<std::string> Genres::getGenreFiltersNames(MetaDataList* game)
 {
 	std::vector<std::string> ret;
-
-	auto ids = Utils::String::split(game->get(MetaDataId::GenreIds), ',', true);
-	for (const auto& id : ids)
-	{
-		auto g = mGenres.find(Utils::String::toInteger(id));
-		if (g != mGenres.cend())
-		{
-			if (g->second->parent != nullptr)
-			{
-				ret.push_back(std::to_string(g->second->parent->id));
-				ret.push_back(std::to_string(g->second->id));
-			}
-			else
-				ret.push_back(std::to_string(g->second->id));
-		}
-	}
-
+	es_genres_filters_names(&GenresRustHost::host(), game, &ret, Utils::RustText::addItem);
 	return ret;
 }
 
 std::string Genres::genreStringFromIds(const std::vector<std::string>& ids, bool localized)
 {
-	std::vector<std::string> ret;
-
-	for (const auto& id : ids)
-	{
-		auto g = mGenres.find(Utils::String::toInteger(id));
-		if (g != mGenres.cend())
-		{
-			if (g->second->parent != nullptr)
-			{
-				if (localized)
-					ret.push_back(g->second->parent->getLocalizedName() + " / " + g->second->getLocalizedName());
-				else
-					ret.push_back(g->second->parent->nom_en + " / " + g->second->nom_en);
-
-				continue;
-			}
-
-			ret.push_back(localized ? g->second->getLocalizedName() : g->second->nom_en);
-		}
-	}
-
-	return Utils::String::join(ret, ", ");
+	const std::vector<EsText> views = Utils::RustText::views(ids);
+	std::string ret;
+	es_genre_string_from_ids(&GenresRustHost::host(), { views.data(), views.size() }, localized, &ret, Utils::RustText::append);
+	return ret;
 }
 
 GameGenre* Genres::getGameGenre(const std::string& id)
@@ -75,6 +43,5 @@ GameGenre* Genres::getGameGenre(const std::string& id)
 
 GameGenre* Genres::fromGenreName(const std::string& name)
 {
-	auto genre = mGenres.find(es_genres_find(mNames, Utils::RustText::view(name)));
-	return genre != mGenres.cend() ? genre->second : nullptr;
+	return static_cast<GameGenre*>(es_genre_from_name(mNames, &GenresRustHost::host(), Utils::RustText::view(name)));
 }

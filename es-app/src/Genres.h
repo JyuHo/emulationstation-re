@@ -16,6 +16,8 @@
 class MetaDataList;
 struct EsGenre;
 struct EsGenres;
+struct EsGenresHost;
+struct GenresRustHost;
 
 // A genre of genres.xml, with its names in the languages of the file
 struct GameGenre
@@ -46,6 +48,8 @@ struct GameGenre
 // The genres that games can have. They are read once, at the start, and never removed
 class Genres
 {
+	friend struct GenresRustHost;
+
   public:
 	static void init();
 	static void convertGenreToGenreIds(MetaDataList* metaData);

@@ -337,6 +337,10 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataHash.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataMisc.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataFolder.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataFolderHost.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataFolderObjectsHost.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataFolderSettingsHost.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataFolderItemsHost.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataVersions.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataFolderWalk.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataFolderChildren.cpp
@@ -416,6 +420,7 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/GamelistMaintenance.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/GamelistCleanup.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/Genres.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/GenresHost.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/GenresQuery.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/GenresConvert.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/GameGenre.cpp
@@ -538,6 +543,12 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/RommSwitchesSort.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/RommSwitchesState.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveState.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateHost.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigHost.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateStateHost.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateSettersHost.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateRuntimeHost.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateFilesHost.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateRepository.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateRepositoryScan.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateRepositoryQuery.cpp

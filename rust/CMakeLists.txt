@@ -2171,4 +2171,11 @@ if(ES_TESTS)
     target_link_libraries(es-rust-ui-theme-meta-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-ui-theme-meta-parity-tests COMMAND es-rust-ui-theme-meta-parity-tests)
 
+    add_executable(es-rust-app-genres-folder-save-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/app_genres_folder_save_parity_tests.cpp)
+    target_include_directories(es-rust-app-genres-folder-save-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-app-genres-folder-save-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-app-genres-folder-save-parity-tests COMMAND es-rust-app-genres-folder-save-parity-tests)
+
 endif()

@@ -3,6 +3,7 @@
 // FolderData owns the visible child list, applies the display filters and
 // supports recursive listing for collections and virtual folders.
 #include "FileData.h"
+#include "FileDataFolderRustHost.h"
 #include "GameTree.h"
 #include "GameVersions.h"
 #include "ControlCenter.h"
@@ -58,130 +59,63 @@
 #include "views/gamelist/GameNameFormatter.h"
 #include "watchers/WatchersManager.h"
 #include "es_rust.h"
+#include "es_rust_folder_display.h"
 
 using namespace Utils::Platform;
 using Utils::RustText::view;
 
-// Filters and sorts the folder children for the current view mode. Hidden
-// entries are removed unless the current mode explicitly shows them, and the
-// result is ordered according to the active sort. The recursion helpers below
-// reuse the same filter so collections and virtual storage see identical lists.
+namespace
+{
+	void addDisplayItem(void* out, void* file) noexcept
+	{
+		static_cast<std::vector<FileData*>*>(out)->push_back(static_cast<FileData*>(file));
+	}
+
+	void addDisplayScore(void* out, void* file, int32_t score) noexcept
+	{
+		(*static_cast<std::map<FileData*, int>*>(out))[static_cast<FileData*>(file)] = score;
+	}
+}   // namespace
+
+// Filters the children of the folder for the current view mode, keeps the scores of a search and
+// gives the rules of the sort. Rust decides what is shown (rust/es-utils/src/folder_display.rs);
+// C++ keeps the objects, the filter index and FileSorts.
 const std::vector<FileData*> FolderData::getChildrenListToDisplay()
 {
 	std::vector<FileData*> ret;
-
-	std::string showFoldersMode = getSystem()->getFolderViewMode();
-
-	const std::string shv = Settings::getInstance()->getString(getSystem()->getName() + ".ShowHiddenFiles");
-	const std::string hiddenSetting = (mSystem->isGameSystem() && !mSystem->isCollection())
-	    ? Settings::getInstance()->getString(mSystem->getName() + ".HiddenExt")
-	    : std::string();
-	std::unique_ptr<EsFolderFilter, decltype(&es_folder_filter_close)> filter(
-	    es_folder_filter_view(Settings::ShowHiddenFiles(), view(shv), Settings::getInstance()->getBool("ForceDisableFilters"),
-	        UIModeController::getInstance()->isUIModeKiosk(), UIModeController::getInstance()->isUIModeKid(), mSystem->isGameSystem(),
-	        mSystem->isCollection(), view(hiddenSetting)),
-	    es_folder_filter_close);
-
-	auto sys = CollectionSystemManager::get()->getSystemToView(mSystem);
-
-	FileFilterIndex* idx = sys->getIndex(false);
-	if (idx != nullptr && !idx->isFiltered())
-		idx = nullptr;
-
-	const std::vector<FileData*> items = showFoldersMode == "never" ? getFlatGameList(false, sys) : getChildren();
-
 	std::map<FileData*, int> scoringBoard;
-	auto hiddenVersions = GameVersions::hiddenVersions(items, mSystem->isCollection());
+	EsFolderDisplayRules rules = {};
+	es_folder_display_list(&fileDataFolderDisplayHost(), this, &ret, addDisplayItem, &scoringBoard, addDisplayScore, &rules);
 
-	bool refactorUniqueGameFolders = (showFoldersMode == "having multiple games");
-
-	for (auto it = items.cbegin(); it != items.cend(); it++)
-	{
-		const bool isGame = (*it)->getType() == GAME;
-		if (filter && es_folder_filter_hides_view(filter.get(), (*it)->getHidden(), isGame && (*it)->getKidGame(), isGame, view((*it)->getFileName())))
-			continue;
-
-		if ((*it)->getType() == GAME && hiddenVersions.count((*it)->getSourceFileData()))
-			continue;
-
-		if (idx != nullptr)
-		{
-			int score = idx->showFile(*it);
-			if (score == 0)
-				continue;
-
-			scoringBoard[*it] = score;
-		}
-
-		if ((*it)->getType() == FOLDER && refactorUniqueGameFolders)
-		{
-			FolderData* pFolder = (FolderData*)(*it);
-			if (pFolder->getChildCount() == 0)
-				continue;
-
-			if (pFolder->isVirtualStorage() && pFolder->getSourceFileData()->getSystem()->isGroupChildSystem() && pFolder->getSourceFileData()->getSystem()->getName() == "windows_installers")
-			{
-				ret.push_back(*it);
-				continue;
-			}
-
-			auto fd = pFolder->findUniqueGameForFolder();
-			if (fd != nullptr)
-			{
-				if (idx != nullptr && !idx->showFile(fd))
-					continue;
-
-				if (filter && es_folder_filter_hides_view(filter.get(), fd->getHidden(), fd->getKidGame(), true, view(fd->getFileName())))
-					continue;
-
-				ret.push_back(fd);
-
-				continue;
-			}
-		}
-
-		ret.push_back(*it);
-	}
-
-	FileSorts::Rules rules;
-	if (idx != nullptr && idx->hasRelevency())
-		rules.scores = &scoringBoard;
+	FileSorts::Rules sortRules;
+	if (rules.useScores)
+		sortRules.scores = &scoringBoard;
 	else
 	{
-		rules.foldersFirst = Settings::ShowFoldersFirst();
-		rules.favoritesFirst = getSystem()->getShowFavoritesFirst();
+		sortRules.foldersFirst = rules.foldersFirst;
+		sortRules.favoritesFirst = rules.favoritesFirst;
 	}
-	FileSorts::sort(ret, sys->getSortId(), rules);
+
+	SystemData* system = mSystem;
+	if (CollectionSystemManager* manager = CollectionSystemManager::get())
+		if (mSystem != nullptr)
+			system = manager->getSystemToView(mSystem);
+	FileSorts::sort(ret, system != nullptr ? system->getSortId() : 0, sortRules);
 
 	return ret;
 }
 
+// The walk to the folder of the cursor is in Rust: it asks the displayed children of each folder
+// and uses the stack of the caller, which keeps what the old recursion left in it.
 std::shared_ptr<std::vector<FileData*>> FolderData::findChildrenListToDisplayAtCursor(FileData* toFind, std::stack<FileData*>& stack)
 {
-	auto items = getChildrenListToDisplay();
+	EsFolderDisplayHost host = fileDataFolderDisplayHost();
+	host.context = &stack;
+	std::vector<FileData*> items;
+	if (!es_folder_find_at_cursor(&host, this, toFind, &items, addDisplayItem))
+		return nullptr;
 
-	for (const auto& item : items)
-		if (toFind == item)
-			return std::make_shared<std::vector<FileData*>>(items);
-
-	for (const auto& item : items)
-	{
-		if (item->getType() != FOLDER)
-			continue;
-
-		stack.push(item);
-
-		auto ret = ((FolderData*)item)->findChildrenListToDisplayAtCursor(toFind, stack);
-		if (ret != nullptr)
-			return ret;
-
-		stack.pop();
-	}
-
-	if (stack.empty())
-		return std::make_shared<std::vector<FileData*>>(items);
-
-	return nullptr;
+	return std::make_shared<std::vector<FileData*>>(std::move(items));
 }
 
 FileData* FolderData::findUniqueGameForFolder()
