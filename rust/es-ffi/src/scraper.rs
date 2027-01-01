@@ -1,11 +1,12 @@
 //! The page of the scraper.
 
 use crate::settings_page::Label;
-use crate::text::{sink, Append, ByValue, Text};
+use crate::text::{append_to_vec, sink, Append, ByValue, Text};
 use es_utils::metadata::Id;
 use es_utils::scraper::{
-    self, any_media, media_set_of, supported, supports, DialogPlacement, DialogRows, Filters, Game,
-    Kind, List, ResultsStep, RunStep, StartKey, StartPlacement, StartStep, ACCOUNTS,
+    self, any_media, media_set_of, supported, supports, BoxChoice, CursorSystem, DialogPlacement,
+    DialogRows, Filters, Game, Kind, List, ResultsStep, RunStep, StartKey, StartPlacement,
+    StartStep, ACCOUNTS,
 };
 use std::ffi::c_void;
 
@@ -311,6 +312,133 @@ pub extern "C" fn es_scraper_start_running_question() -> Label {
 #[no_mangle]
 pub extern "C" fn es_scraper_start_no_games() -> Label {
     Shown::from(scraper::start_no_games()).into()
+}
+
+/// What to do with a choice of the box media list when the image source changes.
+///
+/// # Safety
+/// The texts are valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_scraper_box_choice(value: Text, image: Text) -> BoxChoice {
+    // SAFETY: guaranteed by the caller
+    let (value, image) = unsafe { (value.get(), image.get()) };
+    scraper::box_choice(value, image)
+}
+
+/// Whether the current scraper answers a need of the settings page.
+///
+/// # Safety
+/// The texts are valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_scraper_need_available(
+    is_site: bool,
+    is_media: bool,
+    key: Text,
+    feature: u32,
+    scraper_name: Text,
+    medias: u32,
+) -> bool {
+    // SAFETY: guaranteed by the caller
+    let (key, scraper_name) = unsafe { (key.get(), scraper_name.get()) };
+    scraper::need_available(is_site, is_media, key, feature, scraper_name, medias)
+}
+
+/// Whether a system is offered on the scrape page. The platform is only asked when the system
+/// can be scraped.
+///
+/// # Safety
+/// `isSupported` accepts `context`.
+#[no_mangle]
+pub unsafe extern "C" fn es_scraper_system_scrapable(
+    is_game_system: bool,
+    is_collection: bool,
+    has_platform_ignore: bool,
+    context: *mut c_void,
+    is_supported: unsafe extern "C" fn(*mut c_void) -> bool,
+) -> bool {
+    scraper::system_scrapable(
+        is_game_system,
+        is_collection,
+        has_platform_ignore,
+        // SAFETY: guaranteed by the caller
+        || unsafe { is_supported(context) },
+    )
+}
+
+/// What the view of the systems gives for the scrape page.
+#[repr(C)]
+pub struct SystemHostFunctions {
+    context: *mut c_void,
+    is_game_list: unsafe extern "C" fn(*mut c_void) -> bool,
+    system_name: unsafe extern "C" fn(*mut c_void, *mut c_void, Append) -> bool,
+    is_group_system: unsafe extern "C" fn(*mut c_void) -> bool,
+    cursor_system: unsafe extern "C" fn(*mut c_void, *mut c_void, Append) -> u8,
+}
+
+struct SystemCallbacks<'a> {
+    host: &'a SystemHostFunctions,
+}
+
+impl scraper::SystemHost for SystemCallbacks<'_> {
+    fn is_game_list(&self) -> bool {
+        // SAFETY: guaranteed by the caller
+        unsafe { (self.host.is_game_list)(self.host.context) }
+    }
+
+    fn system_name(&self) -> Option<Vec<u8>> {
+        let mut out = Vec::new();
+        // SAFETY: `out` is a Vec for `append_to_vec`, and the function is valid for the call
+        let has_name = unsafe {
+            (self.host.system_name)(
+                self.host.context,
+                (&mut out as *mut Vec<u8>).cast::<c_void>(),
+                append_to_vec,
+            )
+        };
+        has_name.then_some(out)
+    }
+
+    fn is_group_system(&self) -> bool {
+        // SAFETY: guaranteed by the caller
+        unsafe { (self.host.is_group_system)(self.host.context) }
+    }
+
+    fn cursor_system(&self) -> CursorSystem {
+        let mut out = Vec::new();
+        // SAFETY: `out` is a Vec for `append_to_vec`, and the function is valid for the call
+        let kind = unsafe {
+            (self.host.cursor_system)(
+                self.host.context,
+                (&mut out as *mut Vec<u8>).cast::<c_void>(),
+                append_to_vec,
+            )
+        };
+        match kind {
+            0 => CursorSystem::NoCursor,
+            1 => CursorSystem::NoSystem,
+            _ => CursorSystem::Named(out),
+        }
+    }
+}
+
+/// The system whose games the scrape page starts with. True when there is one, and its name is
+/// given to `append`. The cursor is only looked for in a group system.
+///
+/// # Safety
+/// The host callbacks accept `context`, and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_scraper_current_system(
+    host: &SystemHostFunctions,
+    out: *mut c_void,
+    append: Append,
+) -> bool {
+    let callbacks = SystemCallbacks { host };
+    let Some(name) = scraper::current_system(&callbacks) else {
+        return false;
+    };
+    // SAFETY: guaranteed by the caller
+    unsafe { sink(out, append)(&name) };
+    true
 }
 
 /// Whether a system is selected on the scrape page.

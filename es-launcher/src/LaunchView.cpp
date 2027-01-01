@@ -6,6 +6,7 @@
 
 #include "es-launcher/EvdevLayout.h"
 #include "es_rust.h"
+#include "es_rust_pad_layout.h"
 #include "utils/RustText.h"
 
 #include <optional>
@@ -26,7 +27,7 @@ namespace es::launcher
 	LaunchView::LaunchView(const LaunchContext& ctx)
 	{
 		// only RetroArch needs the numbers of udev
-		const bool hasUdev = ctx.emulator == "libretro" || ctx.emulator == "retroarch";
+		const bool hasUdev = es_pad_uses_udev(view(ctx.emulator));
 		for (const Controller& pad : ctx.controllers)
 			addPad(pad, hasUdev);
 		for (const auto& [emulator, arguments] : ctx.installedEmulators)

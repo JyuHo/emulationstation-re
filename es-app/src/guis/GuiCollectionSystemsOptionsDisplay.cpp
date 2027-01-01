@@ -3,6 +3,7 @@
 
 #include "LocaleES.h"
 #include "es_rust_ui_finish.h"
+#include "guis/CollectionsPageHelpers.h"
 #include "guis/CollectionsPageLists.h"
 #include "utils/RustText.h"
 #include "utils/RustTexts.h"
@@ -40,11 +41,10 @@ void GuiCollectionSystemsOptions::addSystemsDisplayed()
 void GuiCollectionSystemsOptions::addGroupedSystems()
 {
 	const auto isUngrouped = [](const std::string& system)
-	{ return Settings::getInstance()->getBool(system + ".ungroup"); };
+	{ return CollectionsPage::isUngrouped(system); };
 
 	const auto names = SystemData::getAllGroupNames();
-	std::vector<std::string> groups(names.cbegin(), names.cend()), listed;
-	std::ranges::sort(groups);
+	std::vector<std::string> groups = CollectionsPage::sortedGroups(names), listed;
 
 	auto grouped = std::make_shared<Names>(mWindow, _("GROUPED SYSTEMS"), true);
 	for (const std::string& group : groups)
@@ -77,11 +77,9 @@ void GuiCollectionSystemsOptions::addGroupedSystems()
 		const auto groupViews = Utils::RustText::views(groups);
 		const auto listedViews = Utils::RustText::views(listed);
 		const auto chosenViews = Utils::RustText::views(chosen);
-		if (es_collection_grouped_saves({ groupViews.data(), groupViews.size() }, { listedViews.data(), listedViews.size() }, { chosenViews.data(), chosenViews.size() }, nullptr,
-		        [](void*, EsText name)
-		        { return Settings::getInstance()->getBool(Utils::RustText::text(name) + ".ungroup"); },
-		        [](void*, EsText name, bool value)
-		        { Settings::getInstance()->setBool(Utils::RustText::text(name) + ".ungroup", value); }))
+		if (es_collection_grouped_saves({ groupViews.data(), groupViews.size() }, { listedViews.data(), listedViews.size() }, { chosenViews.data(), chosenViews.size() }, nullptr, [](void*, EsText name)
+		        { return CollectionsPage::isUngrouped(name); }, [](void*, EsText name, bool value)
+		        { CollectionsPage::setUngrouped(name, value); }))
 			setVariable("reloadSystems", true); });
 }
 

@@ -1,10 +1,10 @@
 //! What the NetPlay page says and how its choices work.
 
 use crate::settings_page::Label;
-use crate::text::Text;
+use crate::text::{sink, Append, Text};
 use es_utils::netplay_lobby::Found;
 use es_utils::netplay_page::{
-    self as page, Placement, RelayChoice, RelayServer, Rows, SettingChange,
+    self as page, EntryLayout, Placement, RelayChoice, RelayServer, Rows, SettingChange,
 };
 use es_utils::theme_page::Shown;
 use std::ffi::c_void;
@@ -209,6 +209,50 @@ pub unsafe extern "C" fn es_netplay_cursor_after(
         unsafe { std::slice::from_raw_parts(shown, count) }
     };
     page::cursor_after(shown, selected)
+}
+
+/// The default port of NetPlay to write in the setting, or nothing when it is already set.
+///
+/// # Safety
+/// The text is valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_netplay_default_port(setting: Text) -> Text {
+    // SAFETY: guaranteed by the caller
+    let setting = unsafe { setting.get() };
+    page::default_port(setting).into()
+}
+
+/// The name of a game of the lobby: the name of its file and its system when it is here, else
+/// the name that the host gave.
+///
+/// # Safety
+/// The texts are valid, and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_netplay_entry_name(
+    lobby_name: Text,
+    has_file: bool,
+    file_name: Text,
+    system_name: Text,
+    out: *mut c_void,
+    append: Append,
+) {
+    // SAFETY: guaranteed by the caller
+    let (lobby_name, file_name, system_name) =
+        unsafe { (lobby_name.get(), file_name.get(), system_name.get()) };
+    let name = page::entry_name(lobby_name, has_file, file_name, system_name);
+    // SAFETY: guaranteed by the caller
+    unsafe { sink(out, append)(&name) };
+}
+
+/// The size of the parts of a row of the lobby.
+#[no_mangle]
+pub extern "C" fn es_netplay_entry_layout(
+    text_height: f32,
+    substring_height: f32,
+    details_height: f32,
+    has_lock: bool,
+) -> EntryLayout {
+    page::entry_layout(text_height, substring_height, details_height, has_lock)
 }
 
 /// Where the NetPlay page is on the screen.

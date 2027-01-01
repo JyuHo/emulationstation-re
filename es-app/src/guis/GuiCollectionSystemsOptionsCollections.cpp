@@ -4,6 +4,7 @@
 #include "CollectionSystemManager.h"
 #include "FileData.h"
 #include "LocaleES.h"
+#include "guis/CollectionsPageHelpers.h"
 #include "guis/CollectionsPageLists.h"
 #include "guis/SettingsRow.h"
 
@@ -26,7 +27,9 @@ void GuiCollectionSystemsOptions::addAutomaticCollections()
 			continue;
 
 		const CollectionSystemData& collection = it->second;
-		const bool hasGames = collection.isPopulated ? collection.system->getRootFolder()->getChildCount() != 0 : arcadeSystems.contains(decl.themeFolder);
+		const bool hasGames = es_collections_has_games(collection.isPopulated,
+		    collection.isPopulated && collection.system->getRootFolder()->getChildCount() != 0,
+		    !collection.isPopulated && arcadeSystems.contains(decl.themeFolder));
 		collections.push_back(&collection);
 		listed.push_back({ static_cast<int32_t>(collection.decl.type), collection.decl.displayIfEmpty, hasGames });
 	}
@@ -53,17 +56,7 @@ void GuiCollectionSystemsOptions::addCustomCollections()
 {
 	const auto collections = CollectionSystemManager::get()->getCustomCollectionSystems();
 	mCustom = std::make_shared<Names>(mWindow, _("SELECT COLLECTIONS"), true);
-	for (const bool isDynamic : { false, true })
-	{
-		mCustom->addGroup(isDynamic ? _("DYNAMIC COLLECTIONS") : _("EDITABLE COLLECTIONS"));
-		for (const auto& [name, collection] : collections)
-		{
-			if ((collection.filteredIndex != nullptr) != isDynamic)
-				continue;
-			mCustom->add(collection.decl.longName, collection.decl.name, collection.isEnabled, false);
-			mCustomNames.push_back(collection.decl.name);
-		}
-	}
+	CollectionsPage::addCustomCollections(*mCustom, collections, mCustomNames, _("EDITABLE COLLECTIONS"), _("DYNAMIC COLLECTIONS"));
 	if (mCustom->size() > 0)
 		addWithLabel(_("CUSTOM GAME COLLECTIONS"), mCustom);
 }

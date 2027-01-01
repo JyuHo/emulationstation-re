@@ -38,7 +38,11 @@ NetPlayLobbyListEntry::NetPlayLobbyListEntry(Window* window, const NetPlayGame& 
 	mImage = std::make_shared<ImageComponent>(mWindow);
 	// mImage->setIsLinear(true);
 
-	const std::string name = game.file == nullptr ? game.name : game.file->getMetadata(MetaDataId::Name) + " [" + game.file->getSystemName() + "]";
+	const bool hasFile = game.file != nullptr;
+	const std::string fileName = hasFile ? game.file->getMetadata(MetaDataId::Name) : "";
+	const std::string systemName = hasFile ? game.file->getSystemName() : "";
+	std::string name;
+	es_netplay_entry_name(view(game.name), hasFile, view(fileName), view(systemName), &name, Utils::RustText::append);
 
 	mText = std::make_shared<TextComponent>(mWindow, name, theme->Text.font, theme->Text.color);
 	mText->setLineSpacing(1.5);
@@ -70,12 +74,11 @@ NetPlayLobbyListEntry::NetPlayLobbyListEntry(Window* window, const NetPlayGame& 
 	if (mLockInfo != nullptr)
 		setEntry(mLockInfo, Vector2i(3, 0), false, true, Vector2i(1, 3));
 
-	float rowHeight = mText->getSize().y() * 1.1f + mSubstring->getSize().y() + mDetails->getSize().y();
-	float imageColWidth = rowHeight * 1.15f;
+	const EsNetplayEntryLayout layout = es_netplay_entry_layout(mText->getSize().y(), mSubstring->getSize().y(), mDetails->getSize().y(), mLockInfo != nullptr);
 
-	mImage->setOrigin(0.5f, 0.5f);
-	mImage->setMaxSize(imageColWidth, rowHeight);
-	mImage->setPadding(Vector4f(4.0f));
+	mImage->setOrigin(layout.imageOrigin, layout.imageOrigin);
+	mImage->setMaxSize(layout.imageColWidth, layout.rowHeight);
+	mImage->setPadding(Vector4f(layout.imagePadding));
 
 	if (game.file == nullptr)
 	{
@@ -86,15 +89,15 @@ NetPlayLobbyListEntry::NetPlayLobbyListEntry(Window* window, const NetPlayGame& 
 		mDetails->setOpacity(120);
 	}
 
-	setColWidth(0, imageColWidth, false);
-	setColWidthPerc(1, 0.015f, false);
-	setColWidthPerc(3, mLockInfo != nullptr ? 0.055f : 0.002f, false);   // cf FONT_SIZE_LARGE
+	setColWidth(0, layout.imageColWidth, false);
+	setColWidthPerc(1, layout.col1Percent, false);
+	setColWidthPerc(3, layout.col3Percent, false);   // cf FONT_SIZE_LARGE
 
-	setRowHeight(0, mText->getSize().y(), false);
-	setRowHeight(1, mSubstring->getSize().y(), false);
-	setRowHeight(2, mDetails->getSize().y(), false);
+	setRowHeight(0, layout.row0, false);
+	setRowHeight(1, layout.row1, false);
+	setRowHeight(2, layout.row2, false);
 
-	setSize(Vector2f(0, rowHeight));
+	setSize(Vector2f(0, layout.rowHeight));
 
 	if (game.file == nullptr || !Utils::FileSystem::exists(game.file->getImagePath()))
 		mImage->setImage(":/cartridge.svg");

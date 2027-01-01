@@ -34,6 +34,7 @@
 #include "components/CarouselComponent.h"
 #include "utils/RustText.h"
 #include "es_rust_ui_final_views.h"
+#include "views/SystemViewZOrder.h"
 
 CarouselComponent* SystemView::newCarousel()
 {
@@ -146,8 +147,7 @@ void SystemView::getViewElements(const std::shared_ptr<ThemeData>& theme)
 		}
 	}
 
-	std::stable_sort(mStaticBackgrounds.begin(), mStaticBackgrounds.end(), [](GuiComponent* a, GuiComponent* b)
-	    { return b->getZIndex() > a->getZIndex(); });
+	sortByZIndex(mStaticBackgrounds);
 
 	mViewNeedsReload = false;
 }

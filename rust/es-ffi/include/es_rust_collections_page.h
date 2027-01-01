@@ -31,6 +31,15 @@ extern "C"
 	// A setting that is a list of names, once some of the listed ones are chosen. False if it stays the same
 	bool es_names_after(EsText setting, uint8_t separator, EsTexts listed, EsTexts chosen, void* out, EsAppend append);
 
+	// Whether an automatic collection has games to show
+	bool es_collections_has_games(bool isPopulated, bool hasChildren, bool hasArcadeSystem);
+	// The custom collections in display order: editable ones first, then dynamic ones
+	void es_collections_custom_order(const uint8_t* isDynamic, size_t count, void* out, void (*add)(void* out, size_t place));
+	// The group names sorted by their bytes
+	void es_collections_sorted_groups(EsTexts names, void* out, EsAppend append);
+	// The setting key that tells that a system or a group leaves its group: <name>.ungroup
+	void es_collections_ungroup_key(EsText name, void* out, EsAppend append);
+
 	struct EsPluggedGun
 	{
 		EsText name;

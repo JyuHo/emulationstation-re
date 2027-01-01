@@ -9,11 +9,13 @@
 #include "LaunchGameOptions.h"
 #include "Settings.h"
 #include "SystemConf.h"
+#include "es_rust_ui_layout.h"
 #include "es_rust_ui_views.h"
 #include "guis/GuiImageViewer.h"
 #include "romm/RommCatalog.h"
 #include "romm/RommSaves.h"
 #include "utils/FileSystemUtil.h"
+#include "utils/RustText.h"
 
 namespace ViewLaunchHosts
 {
@@ -65,7 +67,7 @@ namespace ViewLaunchHosts
 
 	inline bool launchIsConnected(void*) noexcept
 	{
-		return ApiSystem::getInstance()->getIpAddress() != "NOT CONNECTED";
+		return es_network_connected(Utils::RustText::view(ApiSystem::getInstance()->getIpAddress()));
 	}
 
 	inline bool launchSupportsNetplay(void* context) noexcept

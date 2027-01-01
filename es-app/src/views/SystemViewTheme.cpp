@@ -36,6 +36,7 @@
 #include "components/CarouselComponent.h"
 #include "utils/RustText.h"
 #include "es_rust_ui_final_views.h"
+#include "views/SystemViewZOrder.h"
 
 void SystemView::reloadTheme(SystemData* system)
 {
@@ -151,8 +152,7 @@ void SystemView::loadExtras(SystemData* system)
 	}
 
 	// sort the extras by z-index
-	std::stable_sort(extras.begin(), extras.end(), [](GuiComponent* a, GuiComponent* b)
-	    { return b->getZIndex() > a->getZIndex(); });
+	sortByZIndex(extras);
 
 	if (it == mEntries.cend())
 	{

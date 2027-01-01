@@ -63,6 +63,7 @@
 #include "MainInternal.h"
 #include "SystemStart.h"
 #include "es_rust_main_window.h"
+#include "es_rust_ui_layout.h"
 #include "utils/RustText.h"
 #if defined(_WIN32)
 #include "windows/WindowsLayout.h"
@@ -134,10 +135,12 @@ int main(int argc, char* argv[])
 	        Settings::getInstance()->getBool("ControlCenter"), Utils::RustText::view(desktopText), Utils::RustText::view(sessionText)))
 		SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "x11,wayland");
 
-	if (Settings::getInstance()->getBool("EcoMode"))
+	const bool isEco = Settings::getInstance()->getBool("EcoMode");
+	if (isEco)
 	{
-		Settings::setFpsLimit(30);
-		Settings::getInstance()->setBool("VideoPreviews", false);
+		const EsUiEcoMode eco = es_ui_eco_mode(isEco);
+		Settings::setFpsLimit(eco.fpsLimit);
+		Settings::getInstance()->setBool("VideoPreviews", eco.videoPreviews);
 	}
 
 	if(enable_startup_game) {

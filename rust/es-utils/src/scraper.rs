@@ -569,6 +569,99 @@ pub fn system_included(name: &[u8], has_platform: bool, current: &[u8]) -> bool 
     has_platform && (current.is_empty() || name == current)
 }
 
+/// What to do with a choice of the box media list when the image source changes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
+pub enum BoxChoice {
+    /// The choice has no value, such as "NONE".
+    Ignore,
+    /// It is already the image source, so it is taken out of the list.
+    Remove,
+    /// It can be offered for the box.
+    Add,
+}
+
+pub fn box_choice(value: &[u8], image: &[u8]) -> BoxChoice {
+    if value.is_empty() {
+        BoxChoice::Ignore
+    } else if value == image {
+        BoxChoice::Remove
+    } else {
+        BoxChoice::Add
+    }
+}
+
+/// Whether the bit of a media is in the set of a scraper. A bit above 31 was undefined in C++ and
+/// is not set here.
+pub fn media_enabled(medias: u32, feature: u32) -> bool {
+    feature < 32 && medias & (1u32 << feature) != 0
+}
+
+/// Whether the current scraper answers a need of the settings page: it is the site, or it has the
+/// media.
+pub fn need_available(
+    is_site: bool,
+    is_media: bool,
+    key: &[u8],
+    feature: u32,
+    scraper_name: &[u8],
+    medias: u32,
+) -> bool {
+    if is_site {
+        scraper_name == key
+    } else {
+        is_media && media_enabled(medias, feature)
+    }
+}
+
+/// Whether a system is offered on the scrape page. The platform is only asked once the system is
+/// one that can be scraped.
+pub fn system_scrapable(
+    is_game_system: bool,
+    is_collection: bool,
+    has_platform_ignore: bool,
+    is_supported: impl FnOnce() -> bool,
+) -> bool {
+    is_game_system && !is_collection && !has_platform_ignore && is_supported()
+}
+
+/// What the cursor of a group system gives for the scrape page.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum CursorSystem {
+    /// No game list or no game under the cursor: the group itself stays the current system.
+    NoCursor,
+    /// The game under the cursor has no system.
+    NoSystem,
+    /// The system of the game under the cursor.
+    Named(Vec<u8>),
+}
+
+/// What the scrape page asks of the view of the systems. The calls are only made when they matter.
+pub trait SystemHost {
+    fn is_game_list(&self) -> bool;
+    /// The name of the system shown, or None when there is no system.
+    fn system_name(&self) -> Option<Vec<u8>>;
+    fn is_group_system(&self) -> bool;
+    /// Only asked for a group system.
+    fn cursor_system(&self) -> CursorSystem;
+}
+
+/// The system whose games the scrape page starts with, when there is one.
+pub fn current_system(host: &impl SystemHost) -> Option<Vec<u8>> {
+    if !host.is_game_list() {
+        return None;
+    }
+    let system = host.system_name()?;
+    if !host.is_group_system() {
+        return Some(system);
+    }
+    match host.cursor_system() {
+        CursorSystem::NoCursor => Some(system),
+        CursorSystem::NoSystem => None,
+        CursorSystem::Named(name) => Some(name),
+    }
+}
+
 /// The progress of the list of the games to scrape, `position` starting at 1.
 pub fn search_progress(position: usize, count: usize) -> usize {
     if count == 0 {
@@ -919,5 +1012,127 @@ mod tests {
             "2 COMPTE(S) SUR 2".as_bytes()
         );
         assert_eq!(texts.plural, Some((Plural::Accounts, 2)));
+    }
+
+    #[test]
+    fn the_box_list_skips_the_image_and_empty_values() {
+        assert_eq!(box_choice(b"", b"ss"), BoxChoice::Ignore);
+        assert_eq!(box_choice(b"ss", b"ss"), BoxChoice::Remove);
+        assert_eq!(box_choice(b"box-2D", b"ss"), BoxChoice::Add);
+        assert_eq!(box_choice(b"ss", b""), BoxChoice::Add);
+    }
+
+    #[test]
+    fn the_media_and_site_needs_of_the_scraper_page() {
+        assert!(media_enabled(1 << 2, 2));
+        assert!(!media_enabled(1 << 2, 3));
+        assert!(media_enabled(1 << 31, 31));
+        assert!(!media_enabled(u32::MAX, 32));
+        assert!(need_available(true, false, b"Steam", 0, b"Steam", 0));
+        assert!(!need_available(
+            true,
+            false,
+            b"Steam",
+            0,
+            b"ScreenScraper",
+            0
+        ));
+        assert!(need_available(false, true, b"", 2, b"Steam", 1 << 2));
+        assert!(!need_available(false, true, b"", 2, b"Steam", 1 << 1));
+        assert!(!need_available(false, false, b"", 2, b"Steam", u32::MAX));
+    }
+
+    #[test]
+    fn only_the_scrapable_systems_are_asked_their_platform() {
+        use std::cell::Cell;
+        let asked = Cell::new(0);
+        let check = |game, collection, ignore| {
+            system_scrapable(game, collection, ignore, || {
+                asked.set(asked.get() + 1);
+                true
+            })
+        };
+        assert!(check(true, false, false));
+        assert_eq!(asked.get(), 1);
+        assert!(!check(false, false, false));
+        assert!(!check(true, true, false));
+        assert!(!check(true, false, true));
+        assert_eq!(asked.get(), 1);
+        assert!(!system_scrapable(true, false, false, || false));
+    }
+
+    struct FakeSystemHost {
+        game_list: bool,
+        system: Option<&'static [u8]>,
+        group: bool,
+        cursor: CursorSystem,
+        log: Cell<usize>,
+    }
+
+    impl SystemHost for FakeSystemHost {
+        fn is_game_list(&self) -> bool {
+            self.log.set(self.log.get() + 1);
+            self.game_list
+        }
+        fn system_name(&self) -> Option<Vec<u8>> {
+            self.log.set(self.log.get() + 1);
+            self.system.map(|name| name.to_vec())
+        }
+        fn is_group_system(&self) -> bool {
+            self.log.set(self.log.get() + 1);
+            self.group
+        }
+        fn cursor_system(&self) -> CursorSystem {
+            self.log.set(self.log.get() + 1);
+            self.cursor.clone()
+        }
+    }
+
+    #[test]
+    fn the_group_system_gives_its_cursor_system() {
+        let host = |game_list, system, group, cursor| FakeSystemHost {
+            game_list,
+            system,
+            group,
+            cursor,
+            log: Cell::new(0),
+        };
+        assert_eq!(
+            current_system(&host(false, Some(b"nes"), false, CursorSystem::NoCursor)),
+            None
+        );
+        assert_eq!(
+            current_system(&host(true, None, false, CursorSystem::NoCursor)),
+            None
+        );
+        assert_eq!(
+            current_system(&host(true, Some(b"nes"), false, CursorSystem::NoCursor)),
+            Some(b"nes".to_vec())
+        );
+        assert_eq!(
+            current_system(&host(true, Some(b"sega"), true, CursorSystem::NoCursor)),
+            Some(b"sega".to_vec())
+        );
+        assert_eq!(
+            current_system(&host(true, Some(b"sega"), true, CursorSystem::NoSystem)),
+            None
+        );
+        assert_eq!(
+            current_system(&host(
+                true,
+                Some(b"sega"),
+                true,
+                CursorSystem::Named(b"megadrive".to_vec())
+            )),
+            Some(b"megadrive".to_vec())
+        );
+        let non_group = host(
+            true,
+            Some(b"nes"),
+            false,
+            CursorSystem::Named(b"other".to_vec()),
+        );
+        assert_eq!(current_system(&non_group), Some(b"nes".to_vec()));
+        assert_eq!(non_group.log.get(), 3);
     }
 }

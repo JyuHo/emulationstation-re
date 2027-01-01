@@ -10,7 +10,7 @@ pub fn map_is_image(path: &[u8]) -> bool {
 
 /// Whether a NetPlay host can start a game: an address is known.
 pub fn netplay_connected(ip_address: &[u8]) -> bool {
-    ip_address != b"NOT CONNECTED"
+    crate::ui_layout::connected(ip_address)
 }
 
 #[cfg(test)]

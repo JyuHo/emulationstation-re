@@ -32,6 +32,38 @@ pub fn shown(collections: &[Collection]) -> Vec<(usize, Option<Label>)> {
         .collect()
 }
 
+/// Whether an automatic collection has games to show: a populated collection has a child, and
+/// another one shows when the arcade systems have a game.
+pub fn has_games(is_populated: bool, has_children: bool, has_arcade_system: bool) -> bool {
+    if is_populated {
+        has_children
+    } else {
+        has_arcade_system
+    }
+}
+
+/// The custom collections in display order: the editable ones first, then the dynamic ones, each
+/// in the order they were given.
+pub fn custom_order(is_dynamic: &[bool]) -> Vec<usize> {
+    let mut order: Vec<usize> = (0..is_dynamic.len()).collect();
+    order.sort_by_key(|&place| is_dynamic[place]);
+    order
+}
+
+/// The group names sorted by their bytes, as `std::ranges::sort` of the strings did.
+pub fn sorted_groups(names: &[&[u8]]) -> Vec<Vec<u8>> {
+    let mut sorted: Vec<Vec<u8>> = names.iter().map(|name| name.to_vec()).collect();
+    sorted.sort_unstable();
+    sorted
+}
+
+/// The setting that tells that a system or a group leaves its group: `<name>.ungroup`.
+pub fn ungroup_key(name: &[u8]) -> Vec<u8> {
+    let mut key = name.to_vec();
+    key.extend_from_slice(b".ungroup");
+    key
+}
+
 /// The systems of a group that can leave it, in order. There is none if the group itself is not shown.
 pub fn grouped<'a>(
     group: &[u8],
@@ -110,5 +142,40 @@ mod tests {
         assert_eq!(new.as_deref(), Some(&b"nes;gone"[..]));
         assert_eq!(after(b"gb", b';', &listed, &[]).as_deref(), Some(&b""[..]));
         assert_eq!(after(b"", b';', &listed, &[]), None);
+    }
+
+    #[test]
+    fn the_automatic_collections_show_their_games() {
+        assert!(has_games(true, true, false));
+        assert!(!has_games(true, false, true));
+        assert!(has_games(false, false, true));
+        assert!(!has_games(false, true, false));
+    }
+
+    #[test]
+    fn the_custom_collections_are_grouped_and_stable() {
+        assert_eq!(
+            custom_order(&[true, false, true, false, false]),
+            [1, 3, 4, 0, 2]
+        );
+        assert_eq!(custom_order(&[]), Vec::<usize>::new());
+        assert_eq!(custom_order(&[true, true]), [0, 1]);
+    }
+
+    #[test]
+    fn the_group_names_are_sorted_and_the_key_is_ungroup() {
+        let names: [&[u8]; 4] = [b"sega", b"nintendo", b"Sony", b"atari"];
+        assert_eq!(
+            sorted_groups(&names),
+            [
+                b"Sony".to_vec(),
+                b"atari".to_vec(),
+                b"nintendo".to_vec(),
+                b"sega".to_vec()
+            ]
+        );
+        assert!(sorted_groups(&[]).is_empty());
+        assert_eq!(ungroup_key(b"sega"), b"sega.ungroup".to_vec());
+        assert_eq!(ungroup_key(b""), b".ungroup".to_vec());
     }
 }

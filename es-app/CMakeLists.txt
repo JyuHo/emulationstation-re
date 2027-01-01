@@ -672,6 +672,9 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiCollectionSystemsOptions.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiCollectionSystemsOptionsDisplay.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiCollectionSystemsOptionsCollections.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/CollectionsPageHelpers.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/CollectionsCustomHelpers.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiScraperStartHost.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiCollectionSystemsOptionsCreation.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiCollectionSystemsOptionsSave.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiInstallerPage.cpp

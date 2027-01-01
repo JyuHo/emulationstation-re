@@ -16,11 +16,10 @@
 #include "guis/GuiMsgBox.h"
 #include "guis/InstallerChoices.h"
 #include "guis/InstallerTexts.h"
+#include "es_rust_ui_layout.h"
 #include "utils/RustText.h"
 
 using Utils::RustText::view;
-
-#define WINDOW_WIDTH (float)Math::min(Renderer::getScreenHeight() * 1.125f, Renderer::getScreenWidth() * 0.90f)
 
 GuiBezelInstaller::GuiBezelInstaller(Window* window)
 	: GuiComponent(window), mReloadList(1), mMenu(window, _("THE BEZEL PROJECT").c_str())
@@ -134,12 +133,10 @@ void GuiBezelInstaller::loadBezelsAsync()
 
 void GuiBezelInstaller::centerWindow()
 {
-	if (Renderer::ScreenSettings::fullScreenMenus())
-		mMenu.setSize(Renderer::getScreenWidth(), Renderer::getScreenHeight());
-	else
-		mMenu.setSize(WINDOW_WIDTH, Renderer::getScreenHeight() * 0.875f);
-
-	mMenu.setPosition((Renderer::getScreenWidth() - mMenu.getSize().x()) / 2, (Renderer::getScreenHeight() - mMenu.getSize().y()) / 2);
+	const EsUiPlacement place = es_ui_wide_dialog_placement(Renderer::getScreenWidth(), Renderer::getScreenHeight(), 0.875f,
+	    Renderer::ScreenSettings::fullScreenMenus());
+	mMenu.setSize(place.width, place.height);
+	mMenu.setPosition(place.x, place.y);
 }
 
 void GuiBezelInstaller::processBezel(const bezelproject::Entry& bezel)
@@ -249,7 +246,7 @@ GuiBezelProjectEntry::GuiBezelProjectEntry(Window* window, bezelproject::Entry& 
 	setEntry(mSubstring, Vector2i(2, 1), false, true);
 
 	const EsInstallSizes sizes = {
-		WINDOW_WIDTH,
+		es_ui_wide_dialog_width(Renderer::getScreenWidth(), Renderer::getScreenHeight()),
 		static_cast<float>(Renderer::getScreenHeight()),
 		theme->Text.font->getHeight(),
 		theme->TextSmall.font->getHeight(),

@@ -243,6 +243,36 @@ extern "C"
 	EsRowLabel es_scraper_start_no_games();
 
 	bool es_scraper_system_included(EsText name, bool hasPlatform, EsText current);
+
+	// Choices and needs of the pages of the scraper (es-utils/src/scraper.rs)
+	enum class EsScraperBoxChoice : uint8_t
+	{
+		Ignore,   // no value, such as NONE
+		Remove,   // the image source
+		Add,
+	};
+	EsScraperBoxChoice es_scraper_box_choice(EsText value, EsText image);
+	bool es_scraper_need_available(bool isSite, bool isMedia, EsText key, uint32_t feature, EsText scraperName, uint32_t medias);
+	// The platform is only asked when the system can be scraped
+	bool es_scraper_system_scrapable(bool isGameSystem, bool isCollection, bool hasPlatformIgnore, void* context, bool (*isSupported)(void* context));
+
+	enum class EsScraperCursorSystem : uint8_t
+	{
+		NoCursor,   // the group itself stays the current system
+		NoSystem,   // the game under the cursor has no system
+		Named,
+	};
+	struct EsScraperSystemHost
+	{
+		void* context;
+		bool (*isGameList)(void* context);
+		bool (*systemName)(void* context, void* out, EsAppend append);   // false when there is no system
+		bool (*isGroupSystem)(void* context);
+		EsScraperCursorSystem (*cursorSystem)(void* context, void* out, EsAppend append);
+	};
+	// True when there is a current system, whose name is given to append
+	bool es_scraper_current_system(const EsScraperSystemHost* host, void* out, EsAppend append);
+
 	size_t es_scraper_search_progress(size_t position, size_t count);
 	typedef void (*EsScraperSay)(void* context, EsRowLabel piece);
 	void es_scraper_search_wait_text(size_t percent, void* context, EsScraperSay say);

@@ -20,6 +20,8 @@ extern "C"
 	bool es_decoration_selected(EsText bezel, EsText item, EsText autoLabel, EsText noneLabel);
 	EsText es_decoration_saved(EsText selected, EsText autoLabel, EsText noneLabel);   // a part of selected, or a constant
 	void es_decoration_order(EsTexts names, void* out, void (*add)(void* out, size_t place));
+	void es_decoration_sets(EsTexts roots, EsText system, bool useCache, void* out,
+	    void (*add)(void* out, EsText name, EsText path, EsText image));
 
 	// A folder as the settings keep it, with ~/ for the home folder (es-utils/src/path.rs)
 	void es_folder_setting(EsText folder, EsText homeWithSlash, void* out, EsAppend append);

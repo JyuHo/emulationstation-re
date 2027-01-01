@@ -18,6 +18,7 @@
 #include "Genres.h"
 #include "es_rust_filter_menu.h"
 #include "es_rust_ui_finish.h"
+#include "es_rust_ui_layout.h"
 #include "utils/RustTexts.h"
 
 using Utils::RustText::text;
@@ -51,10 +52,9 @@ void GuiGamelistFilter::initializeMenu()
 
 	mMenu.addButton(_("BACK"), "back", std::bind(&GuiGamelistFilter::applyFilters, this));
 
-	if (Renderer::ScreenSettings::fullScreenMenus())
-		mMenu.setPosition((Renderer::getScreenWidth() - mMenu.getSize().x()) / 2, (Renderer::getScreenHeight() - mMenu.getSize().y()) / 2);
-	else
-		mMenu.setPosition((Renderer::getScreenWidth() - mMenu.getSize().x()) / 2, Renderer::getScreenHeight() * 0.15f);
+	const EsUiPlacement place = es_ui_menu_placement(Renderer::getScreenWidth(), Renderer::getScreenHeight(), mMenu.getSize().x(), mMenu.getSize().y(),
+	    Renderer::ScreenSettings::fullScreenMenus());
+	mMenu.setPosition(place.x, place.y);
 }
 
 void GuiGamelistFilter::resetAllFilters()

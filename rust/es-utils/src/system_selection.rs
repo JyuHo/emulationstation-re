@@ -29,9 +29,7 @@ pub trait Host {
 }
 
 fn setting_key(prefix: &[u8]) -> Vec<u8> {
-    let mut key = prefix.to_vec();
-    key.extend_from_slice(b".ungroup");
-    key
+    crate::collections_page::ungroup_key(prefix)
 }
 
 /// The user does not want this system in its group, or does not want this group.

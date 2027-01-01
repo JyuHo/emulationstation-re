@@ -11,6 +11,7 @@
 #include "guis/GuiMsgBox.h"
 #include "components/SwitchComponent.h"
 #include "components/OptionListComponent.h"
+#include "es_rust_ui_layout.h"
 
 GuiSettings::GuiSettings(Window* window, const std::string& title, bool tabbedUI) : GuiSettings(window, title, "", nullptr, false, tabbedUI) { }
 
@@ -39,18 +40,21 @@ GuiSettings::GuiSettings(Window* window,
 	if (animate)
 	{
 		if (Renderer::ScreenSettings::fullScreenMenus())
-			mMenu.animateTo((Renderer::getScreenWidth() - mMenu.getSize().x()) / 2, (Renderer::getScreenHeight() - mMenu.getSize().y()) / 2);
+		{
+			const EsUiPlacement place = es_ui_menu_placement(Renderer::getScreenWidth(), Renderer::getScreenHeight(), mMenu.getSize().x(), mMenu.getSize().y(), true);
+			mMenu.setPosition(place.x, place.y);
+		}
 		else
-			mMenu.animateTo(
-				Vector2f((Renderer::getScreenWidth() - mMenu.getSize().x()) / 2, Renderer::getScreenHeight() * 0.5),
-				Vector2f((Renderer::getScreenWidth() - mMenu.getSize().x()) / 2, Renderer::getScreenHeight() * 0.15f));
+		{
+			const EsUiSlide slide = es_ui_menu_slide(Renderer::getScreenWidth(), Renderer::getScreenHeight(), mMenu.getSize().x(), mMenu.getSize().y(), false);
+			mMenu.animateTo(Vector2f(slide.fromX, slide.fromY), Vector2f(slide.toX, slide.toY));
+		}
 	}
 	else
 	{
-		if (Renderer::ScreenSettings::fullScreenMenus())
-			mMenu.setPosition((Renderer::getScreenWidth() - mMenu.getSize().x()) / 2, (Renderer::getScreenHeight() - mMenu.getSize().y()) / 2);
-		else
-			mMenu.setPosition((mSize.x() - mMenu.getSize().x()) / 2, Renderer::getScreenHeight() * 0.15f);
+		const EsUiPlacement place = es_ui_menu_placement(Renderer::getScreenWidth(), Renderer::getScreenHeight(), mMenu.getSize().x(), mMenu.getSize().y(),
+		    Renderer::ScreenSettings::fullScreenMenus());
+		mMenu.setPosition(place.x, place.y);
 	}	
 }
 
