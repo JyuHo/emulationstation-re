@@ -3,7 +3,7 @@
 // Genre, sort name, players range and the bindable property map used by
 // themes and storyboards.
 #include "FileData.h"
-#include "es_rust_game_properties.h"
+#include "es_rust_file_properties.h"
 #include "utils/RustText.h"
 #include "FileDataInternal.h"
 #include "ControlCenter.h"
@@ -100,248 +100,304 @@ std::string FileData::getSortName() const
 	return sortName;
 }
 
+namespace
+{
+	void appendText(const std::string& text, void* out, EsAppend append)
+	{
+		append(out, reinterpret_cast<const uint8_t*>(text.data()), text.size());
+	}
+
+	void filePropertyName(void*, void* file, void* out, EsAppend append)
+	{
+		appendText(static_cast<FileData*>(file)->getName(), out, append);
+	}
+
+	void filePropertyPath(void*, void* file, void* out, EsAppend append)
+	{
+		appendText(static_cast<FileData*>(file)->getPath(), out, append);
+	}
+
+	void filePropertyGenre(void*, void* file, void* out, EsAppend append)
+	{
+		appendText(static_cast<FileData*>(file)->getGenre(), out, append);
+	}
+
+	void filePropertyMediaPath(void*, void* file, uint8_t media, void* out, EsAppend append)
+	{
+		FileData* data = static_cast<FileData*>(file);
+		switch (media)
+		{
+		case ES_FILE_MEDIA_IMAGE:
+			appendText(data->getImagePath(), out, append);
+			break;
+		case ES_FILE_MEDIA_THUMBNAIL:
+			appendText(data->getThumbnailPath(false), out, append);
+			break;
+		case ES_FILE_MEDIA_VIDEO:
+			appendText(data->getVideoPath(), out, append);
+			break;
+		case ES_FILE_MEDIA_MARQUEE:
+			appendText(data->getMarqueePath(), out, append);
+			break;
+		default:
+			break;
+		}
+	}
+
+	void filePropertyDisplayName(void*, void* file, uint8_t name, void* out, EsAppend append)
+	{
+		FileData* data = static_cast<FileData*>(file);
+		switch (name)
+		{
+		case ES_FILE_DISPLAY_NAME_FULL:
+			appendText(GameNameFormatter(data->getSystem()).getDisplayName(data), out, append);
+			break;
+		case ES_FILE_DISPLAY_NAME_NO_FAVORITE:
+			appendText(GameNameFormatter(data->getSystem()).getDisplayName(data, false, false), out, append);
+			break;
+		case ES_FILE_DISPLAY_NAME_NO_TAGS:
+			appendText(GameNameFormatter(data->getSystem()).getDisplayName(data, false, false, false), out, append);
+			break;
+		default:
+			break;
+		}
+	}
+
+	void filePropertySystemFullName(void*, void* system, void* out, EsAppend append)
+	{
+		appendText(static_cast<SystemData*>(system)->getFullName(), out, append);
+	}
+
+	bool filePropertyFlag(void*, void* file, uint8_t flag)
+	{
+		FileData* data = static_cast<FileData*>(file);
+		switch (flag)
+		{
+		case ES_FILE_FLAG_FAVORITE:
+			return data->getFavorite();
+		case ES_FILE_FLAG_HIDDEN:
+			return data->getHidden();
+		case ES_FILE_FLAG_KID_GAME:
+			return data->getKidGame();
+		case ES_FILE_FLAG_LIGHT_GUN:
+			return data->isLightGunGame();
+		case ES_FILE_FLAG_WHEEL:
+			return data->isWheelGame();
+		case ES_FILE_FLAG_TRACKBALL:
+			return data->isTrackballGame();
+		case ES_FILE_FLAG_SPINNER:
+			return data->isSpinnerGame();
+		case ES_FILE_FLAG_CHEEVOS:
+			return data->hasCheevos();
+		case ES_FILE_FLAG_REMOTE:
+			return data->isRemote();
+		case ES_FILE_FLAG_KEYBOARD_MAPPING:
+			return data->hasKeyboardMapping();
+		default:
+			return false;
+		}
+	}
+
+	bool filePropertyMetadataExists(void*, void* file, EsText key)
+	{
+		return static_cast<FileData*>(file)->getMetadata().exists(Utils::RustText::text(key));
+	}
+
+	void filePropertyMetadataValue(void*, void* file, EsText key, void* out, EsAppend append)
+	{
+		appendText(static_cast<FileData*>(file)->getMetadata().get(Utils::RustText::text(key)), out, append);
+	}
+
+	uint8_t filePropertyMetadataType(void*, void* file, EsText key)
+	{
+		return static_cast<uint8_t>(static_cast<FileData*>(file)->getMetadata().getType(Utils::RustText::text(key)));
+	}
+
+	bool filePropertyPreloadMedias(void*)
+	{
+		return Settings::getInstance()->getBool("PreloadMedias");
+	}
+
+	bool filePropertyExists(void*, EsText path)
+	{
+		return Utils::FileSystem::exists(Utils::RustText::text(path));
+	}
+
+	int64_t filePropertyToTime(void*, EsText text)
+	{
+		return static_cast<int64_t>(Utils::Time::DateTime(Utils::RustText::text(text)).getTime());
+	}
+
+	void filePropertyFormatTime(void*, int64_t time, EsText format, void* out, EsAppend append)
+	{
+		appendText(Utils::Time::timeToString(static_cast<time_t>(time), Utils::RustText::text(format)), out, append);
+	}
+
+	bool filePropertySaveStateEnabled(void*, void* file)
+	{
+		return SaveStateRepository::isEnabled(static_cast<FileData*>(file));
+	}
+
+	bool filePropertySaveStateExists(void*, void* file)
+	{
+		FileData* data = static_cast<FileData*>(file);
+		return data->getSourceFileData()->getSystem()->getSaveStateRepository()->hasSaveStates(data);
+	}
+
+	uint8_t filePropertyType(void*, void* file)
+	{
+		return static_cast<uint8_t>(static_cast<FileData*>(file)->getType());
+	}
+
+	void* filePropertyParent(void*, void* file)
+	{
+		return static_cast<FileData*>(file)->getParent();
+	}
+
+	void* filePropertySystem(void*, void* file)
+	{
+		return static_cast<FileData*>(file)->getSystem();
+	}
+
+	void* filePropertySourceSystem(void*, void* file)
+	{
+		FileData* source = static_cast<FileData*>(file)->getSourceFileData();
+		return source != nullptr ? source->getSystem() : nullptr;
+	}
+
+	bool filePropertyIsCollection(void*, void* system)
+	{
+		return static_cast<SystemData*>(system)->isCollection();
+	}
+
+	bool filePropertyIsGroupChild(void*, void* system)
+	{
+		return static_cast<SystemData*>(system)->isGroupChildSystem();
+	}
+
+	bool filePropertyIsGroup(void*, void* system)
+	{
+		return static_cast<SystemData*>(system)->isGroupSystem();
+	}
+
+	void* filePropertyParentGroup(void*, void* system)
+	{
+		return static_cast<SystemData*>(system)->getParentGroupSystem();
+	}
+
+	void filePropertyFolderViewMode(void*, void* system, void* out, EsAppend append)
+	{
+		appendText(static_cast<SystemData*>(system)->getFolderViewMode(), out, append);
+	}
+
+	void* filePropertyRootFolder(void*, void* system)
+	{
+		return static_cast<SystemData*>(system)->getRootFolder();
+	}
+
+	void* filePropertySystemBindable(void*, void* system)
+	{
+		if (system == nullptr)
+			return nullptr;
+
+		return static_cast<IBindable*>(static_cast<SystemData*>(system));
+	}
+
+	size_t filePropertyFolderChildCount(void*, void* folder)
+	{
+		return static_cast<FolderData*>(folder)->getChildCount();
+	}
+
+	void filePropertyFolderChildren(void*, void* folder, void* out, EsFileChildrenAdd add)
+	{
+		const std::vector<FileData*> children = static_cast<FolderData*>(folder)->getChildren();
+		for (FileData* child : children)
+			add(out, child);
+	}
+
+	bool filePropertyFolderUniqueGame(void*, void* folder)
+	{
+		return static_cast<FolderData*>(folder)->findUniqueGameForFolder() != nullptr;
+	}
+
+	bool filePropertyFolderVirtualDisplay(void*, void* folder)
+	{
+		return static_cast<FolderData*>(folder)->isVirtualFolderDisplay();
+	}
+
+	void filePropertyBreadcrumb(void*, void* folder, void* out, EsAppend append)
+	{
+		appendText(static_cast<FolderData*>(folder)->getBreadCrumbPath(), out, append);
+	}
+
+	const EsFilePropertiesHost& filePropertiesHost()
+	{
+		static const EsFilePropertiesHost host = {
+			nullptr,
+			filePropertyName,
+			filePropertyPath,
+			filePropertyGenre,
+			filePropertyMediaPath,
+			filePropertyDisplayName,
+			filePropertySystemFullName,
+			filePropertyFlag,
+			filePropertyMetadataExists,
+			filePropertyMetadataValue,
+			filePropertyMetadataType,
+			filePropertyPreloadMedias,
+			filePropertyExists,
+			filePropertyToTime,
+			filePropertyFormatTime,
+			filePropertySaveStateEnabled,
+			filePropertySaveStateExists,
+			filePropertyType,
+			filePropertyParent,
+			filePropertySystem,
+			filePropertySourceSystem,
+			filePropertyIsCollection,
+			filePropertyIsGroupChild,
+			filePropertyIsGroup,
+			filePropertyParentGroup,
+			filePropertyFolderViewMode,
+			filePropertyRootFolder,
+			filePropertySystemBindable,
+			filePropertyFolderChildCount,
+			filePropertyFolderChildren,
+			filePropertyFolderUniqueGame,
+			filePropertyFolderVirtualDisplay,
+			filePropertyBreadcrumb,
+		};
+		return host;
+	}
+}   // namespace
+
 BindableProperty FileData::getProperty(const std::string& name)
 {
-	auto it = sFileProperties.find(name);
-	if (it != sFileProperties.cend())
-		return it->second(this);
+	const EsFilePropertiesHost& host = filePropertiesHost();
+	std::string text;
+	const EsFileProperty value = es_file_property(&host, this, Utils::RustText::view(name), &text, Utils::RustText::append);
 
-	if (name == "nameShort" || name == "nameExtra")
+	switch (value.kind)
 	{
-		const std::string gameName = getName();
-		const size_t place = es_game_extra_place(Utils::RustText::view(gameName));
-		return name == "nameShort" ? gameName.substr(0, place) : gameName.substr(place);
-	}
-
-	if (name == "collection")
-	{
-		if (getSystem()->isCollection() || getSystem()->isGroupChildSystem())
-		{
-			FolderData* parent = getParent();
-
-			if (getType() == FOLDER)
-			{
-				if (parent != nullptr && (parent->getSystem()->isCollection() || getSystem()->isGroupChildSystem() || getSystem()->isGroupSystem()))
-					return BindableProperty(parent->getSystem());
-			}
-
-			if (getSystem()->isGroupChildSystem() && parent != nullptr)
-			{
-				auto group = getSystem()->getParentGroupSystem();
-				if (group != nullptr)
-				{
-					std::string showFoldersMode = group->getFolderViewMode();
-					if (showFoldersMode == "never")
-						return BindableProperty(getBindableParent());
-					else if (showFoldersMode == "having multiple games" && parent && parent->findUniqueGameForFolder() != nullptr)
-						return BindableProperty(getBindableParent());
-				}
-			}
-
-			if (getSystem()->isCollection() || getSystem()->isGroupChildSystem() || getSystem()->isGroupSystem())
-				return BindableProperty(getSystem());
-		}
-
-		return BindableProperty::Null;   // getProperty("system");
-	}
-
-	if (name == "system")
-	{
-		auto sys = getSourceFileData()->getSystem();
-		if (getPath() == ".." && sys->isGroupChildSystem())
-		{
-			SystemData* group = sys->getParentGroupSystem();
-			if (group != nullptr)
-				sys = group;
-		}
-
-		return BindableProperty(sys);
-	}
-
-	if (name == "directory")
-	{
-		if (!getSystem()->isCollection() && getSystem()->isGroupChildSystem())
-		{
-			SystemData* group = getSystem()->getParentGroupSystem();
-			if (group != nullptr)
-				return BindableProperty::EmptyString;
-		}
-
-		std::string showFoldersMode = getSystem()->getFolderViewMode();
-		if (showFoldersMode == "never")
-			return BindableProperty::EmptyString;
-
-		auto parent = getParent();
-		if (parent != nullptr)
-		{
-			if (showFoldersMode == "having multiple games")
-			{
-				auto fd = parent->findUniqueGameForFolder();
-				if (fd != nullptr)
-					return BindableProperty::EmptyString;
-			}
-
-			if (getSystem()->isCollection() && parent == getSystem()->getRootFolder())
-				return BindableProperty::EmptyString;
-
-			if (!parent->isVirtualFolderDisplay())
-				return parent->getBreadCrumbPath();
-		}
-
-		return BindableProperty::EmptyString;
-	}
-
-	if (name == "type")
-	{
-		switch (getType())
-		{
-		case FOLDER:
-			return BindableProperty("folder", BindablePropertyType::String);
-		case PLACEHOLDER:
-			return BindableProperty("placeholder", BindablePropertyType::String);
-		default:
-			return BindableProperty("game", BindablePropertyType::String);
-		}
-	}
-
-	if (name == "stars")
-	{
-#define RATINGSTAR _U("\uF005")
-
-		const int stars = es_game_stars(Utils::RustText::view(getMetadata(MetaDataId::Rating)));
-
-		std::string str;
-		for (int i = 0; i < stars; i++)
-			str += RATINGSTAR;
-
-		return str;
-	}
-
-	if (name == "folder" || name == "isFolder")
-		return getType() == FOLDER;
-
-	if (name == "virtualfolder")
-		return getType() == FOLDER && (getPath() == ".." || ((FolderData*)this)->isVirtualFolderDisplay());
-
-	if (name == "placeHolder" || name == "isPlaceHolder" || name == "placeholder")
-		return getType() == PLACEHOLDER;
-
-	if (name == "playerCount" || name == "playercount")
-	{
-		std::string part;
-		const int count = es_game_players(Utils::RustText::view(getMetadata(MetaDataId::Players)), &part, Utils::RustText::append);
-		if (count == 0)
-			return part;
-
-		return count;
-	}
-
-	if (name == "hasManual" || name == "hasmanual")
-	{
-		if (Settings::getInstance()->getBool("PreloadMedias"))
-			return !getMetadata(MetaDataId::Manual).empty() || !getMetadata(MetaDataId::Magazine).empty();   // ? _("YES") : _("NO");
-
-		return Utils::FileSystem::exists(getMetadata(MetaDataId::Manual)) || Utils::FileSystem::exists(getMetadata(MetaDataId::Magazine));   // ? _("YES") : _("NO");
-	}
-
-	if (name == "hasSaveState" || name == "hassavestate" || name == "savestate")
-	{
-		bool hasSaveState = SaveStateRepository::isEnabled(this) && getSourceFileData()->getSystem()->getSaveStateRepository()->hasSaveStates(this);
-		return hasSaveState;
-	}
-
-	if (name == "releaseyear" || name == "releaseYear")
-	{
-		std::string releaseDateMeta = getMetadata(MetaDataId::ReleaseDate);
-		if (releaseDateMeta.empty())
-			return releaseDateMeta;
-
-		Utils::Time::DateTime date = releaseDateMeta;
-		if (!date.isValid())
-			return std::string();
-
-		return Utils::Time::timeToString(date.getTime(), "%Y");
-	}
-
-	MetaDataList& md = getMetadata();
-
-	if (!md.exists(name))
-		return BindableProperty::Null;
-
-	std::string finalValue = md.get(name);
-
-	auto type = md.getType(name);
-
-	switch (type)
-	{
-	case MetaDataType::MD_PATH:
-		return BindableProperty(finalValue, BindablePropertyType::Path);
-	case MetaDataType::MD_INT:
-		return Utils::String::toInteger(finalValue);
-	case MetaDataType::MD_RATING:
-		return Utils::String::toFloat(finalValue);
-	case MetaDataType::MD_BOOL:
-		return finalValue == "1" || finalValue == "true";
-	case MetaDataType::MD_TIME:
-	case MetaDataType::MD_DATE:
-		return finalValue.empty() || finalValue == "0" ? "" : Utils::Time::timeToString(Utils::Time::DateTime(finalValue).getTime(), type == MetaDataType::MD_TIME ? "%Y%m%dT%H%M%S" : "%Y%m%d");
+	case ES_FILE_PROPERTY_STRING:
+		return BindableProperty(text, BindablePropertyType::String);
+	case ES_FILE_PROPERTY_PATH:
+		return BindableProperty(text, BindablePropertyType::Path);
+	case ES_FILE_PROPERTY_INT:
+		return BindableProperty(static_cast<int>(value.integer));
+	case ES_FILE_PROPERTY_FLOAT:
+		return BindableProperty(value.number);
+	case ES_FILE_PROPERTY_BOOL:
+		return BindableProperty(value.boolean);
+	case ES_FILE_PROPERTY_BINDABLE:
+		return BindableProperty(static_cast<IBindable*>(value.bindable));
 	default:
-		break;
+		return BindableProperty::Null;
 	}
-
-	return finalValue;
 }
 
 IBindable* FileData::getBindableParent()
 {
-	SystemData* sys = getSystem();
-
-	SystemData* group = sys->getParentGroupSystem();
-
-	if (group != nullptr && sys->isGroupChildSystem())
-		return group;
-
-	if (group != nullptr && group != sys)
-	{
-		std::string showFoldersMode = group->getFolderViewMode();
-		if (showFoldersMode == "never")
-			return group;
-
-		if (showFoldersMode == "having multiple games")
-		{
-			for (const auto& child : group->getRootFolder()->getChildren())
-			{
-				if (child->getType() == FOLDER && ((FolderData*)child)->getChildCount() == 1)
-					if (((FolderData*)child)->getChildren()[0] == this)
-						return group;
-			}
-		}
-	}
-
-	FolderData* parent = getParent();
-
-	if (getPath() == "..")
-	{
-		if (sys->isCollection())
-		{
-			parent = sys->getRootFolder()->getParent();
-			if (parent != nullptr)
-				return parent->getSystem();
-		}
-
-		if (group != nullptr && sys->isGroupChildSystem())
-			return group;
-	}
-
-	while (parent != nullptr)
-	{
-		sys = parent->getSystem();
-
-		//	if (sys->isCollection())
-		//		return sys;
-
-		parent = parent->getParent();
-	}
-
-	return sys;
+	const EsFilePropertiesHost& host = filePropertiesHost();
+	return static_cast<IBindable*>(es_file_bindable_parent(&host, this));
 }
