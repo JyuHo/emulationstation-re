@@ -1,4 +1,5 @@
 #include "guis/GuiTextEditPopupKeyboard.h"
+#include "es_rust_text_popup.h"
 #include "renderers/Renderer.h"
 
 void GuiTextEditPopupKeyboard::finishLayout()
@@ -11,40 +12,39 @@ void GuiTextEditPopupKeyboard::finishLayout()
 	// directions move between the text field and the keyboard.
 	mGrid.setUnhandledInputCallback([this](InputConfig* config, Input input) -> bool
 	    {
-		if (config->isMappedLike("down", input))
+		const Vector2i cursor = mKeyboardGrid->getCursor();
+		const EsTextPopupNavigation navigation = es_text_popup_navigate({
+			config->isMappedLike("down", input),
+			config->isMappedLike("up", input),
+			config->isMappedLike("left", input),
+			config->isMappedLike("right", input),
+			mGrid.getSelectedComponent() == mKeyboardGrid,
+			cursor.x(),
+			cursor.y(),
+			mKeyboardGrid->getGridSize().x(),
+		});
+
+		switch (navigation.target)
 		{
+		case EsTextPopupTarget::Text:
 			mGrid.setCursorTo(mText);
 			return true;
-		}
-
-		if (config->isMappedLike("up", input))
-		{
+		case EsTextPopupTarget::Keyboard:
 			mGrid.setCursorTo(mKeyboardGrid);
 			return true;
-		}
-
-		if (mGrid.getSelectedComponent() != mKeyboardGrid)
+		case EsTextPopupTarget::KeyboardCursor:
+			mKeyboardGrid->setCursorTo(Vector2i(navigation.cursor[0], navigation.cursor[1]));
+			return true;
+		case EsTextPopupTarget::None:
+		default:
 			return false;
-
-		if (config->isMappedLike("left", input))
-		{
-			Vector2i curCursor = mKeyboardGrid->getCursor();
-			mKeyboardGrid->setCursorTo(Vector2i(mKeyboardGrid->getGridSize().x() - 1, curCursor.y()));
-			return true;
-		}
-
-		if (config->isMappedLike("right", input))
-		{
-			Vector2i curCursor = mKeyboardGrid->getCursor();
-			mKeyboardGrid->setCursorTo(Vector2i(0, curCursor.y()));
-			return true;
-		}
-
-		return false; });
+		} });
 
 	setSize(size[0], size[1]);
-	const Vector2f place((Renderer::getScreenWidth() - mSize.x()) / 2, (Renderer::getScreenHeight() - mSize.y()) / 2);
-	setPosition(place.x(), place.y());
-	if (!mMultiLine)
-		animateTo(place);
+	const float extent[2] = { mSize.x(), mSize.y() };
+	const EsMenuScreen current = { Renderer::getScreenWidth(), Renderer::getScreenHeight() };
+	const EsTextPopupFinish end = es_text_popup_finish(current, extent, mMultiLine);
+	setPosition(end.position[0], end.position[1]);
+	if (end.animates)
+		animateTo(Vector2f(end.position[0], end.position[1]));
 }

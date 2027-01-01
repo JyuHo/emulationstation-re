@@ -229,6 +229,7 @@ mod text_box;
 mod text_field;
 mod text_keyboard;
 mod text_lists;
+mod text_popup;
 mod text_to_speech;
 mod texture_store;
 mod theme;
