@@ -9,6 +9,7 @@
 #include "ThemeData.h"
 #include "es_rust_collection_systems.h"
 #include "utils/RustText.h"
+#include "utils/RustTexts.h"
 
 #include <algorithm>
 #include <iterator>
@@ -47,13 +48,14 @@ void CollectionSystemManager::updateSystemsFromTheme()
 // returns the unused folders from current theme path
 std::vector<std::string> CollectionSystemManager::getUnusedSystemsFromTheme()
 {
-	std::set<std::string> used;
+	std::vector<std::string> used;
 	for (const auto& folders : { getSystemsFromConfig(), getCollectionThemeFolders(false), getCollectionThemeFolders(true), getUserCollectionThemeFolders() })
-		used.insert(folders.cbegin(), folders.cend());
+		used.insert(used.cend(), folders.cbegin(), folders.cend());
 
 	std::vector<std::string> unused;
-	std::ranges::copy_if(mSystemsFromTheme, std::back_inserter(unused), [&used](const std::string& name)
-	    { return !used.contains(name); });
+	const std::vector<EsText> themeViews = Utils::RustText::views(mSystemsFromTheme);
+	const std::vector<EsText> usedViews = Utils::RustText::views(used);
+	es_collection_unused_theme_folders({ themeViews.data(), themeViews.size() }, { usedViews.data(), usedViews.size() }, &unused, Utils::RustText::addItem);
 	return unused;
 }
 
@@ -73,31 +75,34 @@ std::vector<std::string> CollectionSystemManager::getCollectionsFromConfigFolder
 // returns the theme folders for Automatic Collections (All, Favorites, Last Played) or generic Custom Collections folder
 std::vector<std::string> CollectionSystemManager::getCollectionThemeFolders(bool custom)
 {
-	std::vector<std::string> systems;
-
+	std::vector<EsCollectionThemeDecl> decls;
+	decls.reserve(mCollectionSystemDeclsIndex.size());
 	for (auto& item : mCollectionSystemDeclsIndex)
-		if (item.second.isCustom == custom)
-			systems.push_back(item.second.themeFolder);
+		decls.push_back({ item.second.isCustom, Utils::RustText::view(item.second.themeFolder) });
 
+	std::vector<std::string> systems;
+	es_collection_theme_folders(decls.data(), decls.size(), custom ? 1 : 0, &systems, Utils::RustText::addItem);
 	return systems;
 }
 
 // returns the theme folders in use for the user-defined Custom Collections
 std::vector<std::string> CollectionSystemManager::getUserCollectionThemeFolders()
 {
-	std::vector<std::string> systems;
-	systems.reserve(mCustomCollectionSystemsData.size());
-
+	std::vector<EsCollectionThemeDecl> decls;
+	decls.reserve(mCustomCollectionSystemsData.size());
 	for (auto& item : mCustomCollectionSystemsData)
-		systems.push_back(item.second.decl.themeFolder);
+		decls.push_back({ item.second.decl.isCustom, Utils::RustText::view(item.second.decl.themeFolder) });
 
+	std::vector<std::string> systems;
+	es_collection_theme_folders(decls.data(), decls.size(), -1, &systems, Utils::RustText::addItem);
 	return systems;
 }
 
 // returns whether a specific folder exists in the theme
 bool CollectionSystemManager::themeFolderExists(const std::string& folder)
 {
-	return std::find(mSystemsFromTheme.cbegin(), mSystemsFromTheme.cend(), folder) != mSystemsFromTheme.cend();
+	const std::vector<EsText> folders = Utils::RustText::views(mSystemsFromTheme);
+	return es_collection_theme_folder_exists({ folders.data(), folders.size() }, Utils::RustText::view(folder));
 }
 
 bool CollectionSystemManager::includeFileInAutoCollections(FileData* file)

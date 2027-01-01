@@ -4,6 +4,7 @@
 
 #include "LocaleES.h"
 #include "es_rust.h"
+#include "es_rust_romm_save_local.h"
 #include "romm/RommSync.h"
 #include "SaveStateRepository.h"
 #include "FileData.h"
@@ -87,7 +88,7 @@ namespace Romm
 	bool RommSaves::syncAll(std::string& message)
 	{
 		RommConfig config = RommConfig::load();
-		if (!config.syncSaves || !config.isUsable())
+		if (!es_romm_save_sync_enabled(config.syncSaves, config.isUsable()))
 			return false;
 
 		std::vector<SaveJob> jobs;
@@ -115,9 +116,10 @@ namespace Romm
 
 		SaveConflict allConflicts;
 		bool ok = true;
-		for (size_t first = 0; first < jobs.size(); first += MAX_ROMS)
+		const size_t maxRoms = es_romm_save_max_roms();
+		for (size_t first = 0; first < jobs.size(); first += maxRoms)
 		{
-			size_t last = std::min(jobs.size(), first + MAX_ROMS);
+			size_t last = es_romm_save_batch_end(jobs.size(), first);
 			std::vector<SaveJob> chunk(jobs.cbegin() + first, jobs.cbegin() + last);
 
 			SaveConflict conflict;
@@ -129,10 +131,8 @@ namespace Romm
 				break;
 			}
 
-			if (allConflicts.empty() && !conflict.empty())
+			if (es_romm_save_conflict_merge(&allConflicts.count, conflict.count) == 1)
 				allConflicts = conflict;
-			else if (!conflict.empty())
-				allConflicts.count += conflict.count;
 		}
 
 		if (allConflicts.empty())

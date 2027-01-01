@@ -20,6 +20,7 @@
 #include "Sound.h"
 #include "utils/Platform.h"
 #include "utils/FileSystemUtil.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
 #include "utils/ThreadPool.h"
 #include "RetroAchievements.h"
@@ -37,6 +38,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <algorithm>
+#include <vector>
 #include <fstream>
 #include <SDL3/SDL.h>
 
@@ -48,16 +50,35 @@ std::string LED_COLOUR_NAME;
 std::string LED_BRIGHTNESS_VALUE;
 std::string LED_MAX_BRIGHTNESS_VALUE;
 
+namespace
+{
+	bool ledExists(void* /*context*/, EsText path) noexcept
+	{
+		return Utils::FileSystem::exists(Utils::RustText::text(path));
+	}
+
+	void writeMonoTrigger()
+	{
+		std::vector<std::string> triggers;
+		es_led_mono_node_paths(Utils::RustText::view("trigger"), &triggers, Utils::RustText::addItem);
+		for (const auto& path : triggers)
+			if (Utils::FileSystem::exists(path))
+				Utils::FileSystem::writeAllText(path, "none\n");
+	}
+}   // namespace
+
 bool ApiSystem::getLED(int& red, int& green, int& blue)
 {
+	using Utils::RustText::view;
 
 	if (mSystemLedType != LED_TYPE_NONE)
 		return true;
 
 	// Anbernic RG 55G1: the stick LEDs sit behind the joypad MCU driver, not the LED class
-	if (Utils::FileSystem::exists("/sys/devices/platform/singleadc-joypad/led_set"))
+	std::string specialName;
+	if (es_led_special(Utils::FileSystem::exists("/sys/devices/platform/singleadc-joypad/led_set"), &specialName, Utils::RustText::append))
 	{
-		LED_COLOUR_NAME = "rg55g1";
+		LED_COLOUR_NAME = specialName;
 		mSystemLedType = LED_TYPE_UNIFIED;
 		LOG(LogInfo) << "ApiSystem::getLED > Found Anbernic RG 55G1 joystick LEDs";
 	}
@@ -70,105 +91,64 @@ bool ApiSystem::getLED(int& red, int& green, int& blue)
 		if (mSystemLedType != LED_TYPE_NONE)
 			break;
 
-		const EsLight light = es_led_light(Utils::RustText::view(entry));
-		if (light == ES_LIGHT_RG_VITA_PRO)
-		{
-			LED_COLOUR_NAME = "rg_vita_pro";
-			mSystemLedType = LED_TYPE_UNIFIED;
-			LOG(LogInfo) << "ApiSystem::getLED > Found Anbernic RG Vita Pro LED at " << entry;
-			break;
-		}
-
-		if (light == ES_LIGHT_CUBEXX)
-		{
-			LED_COLOUR_NAME = "cubexx";
-			mSystemLedType = LED_TYPE_UNIFIED;
-			LOG(LogInfo) << "ApiSystem::getLED > Found Anbernic CubeXX LED at " << entry;
-			break;
-		}
-
-		if (light == ES_LIGHT_LEGION_GO_S)
-		{
-			LED_COLOUR_NAME = "legiongos";
-			mSystemLedType = LED_TYPE_UNIFIED;
-			LOG(LogInfo) << "ApiSystem::getLED > Found Lenovo Legion Go S LED at " << entry;
-			break;
-		}
-
-		if (light == ES_LIGHT_LEGION_GO)
-		{
-			LED_COLOUR_NAME = "legiongo";
-			mSystemLedType = LED_TYPE_UNIFIED;
-			LOG(LogInfo) << "ApiSystem::getLED > Found Lenovo Legion Go/Go 2 LED at " << entry;
-			break;
-		}
-
-		if (light == ES_LIGHT_COLOR)
-		{
-			std::string ledColourPath = entry + "/multi_intensity";
-			if (Utils::FileSystem::exists(ledColourPath))
-			{
-				LED_COLOUR_NAME = ledColourPath;
-				mSystemLedType = LED_TYPE_UNIFIED;
-				LOG(LogInfo) << "ApiSystem::getLED > Found UNIFIED LED at " << entry;
-				break;
-			}
-		}
-
-		// Fallback check for the Ayn Odin monochrome LEDs
-		if (light == ES_LIGHT_MONOCHROME)
-		{
-			LED_COLOUR_NAME = "monochrome";
-			mSystemLedType = LED_TYPE_UNIFIED;
-			LOG(LogInfo) << "ApiSystem::getLED > Found MONOCHROME LED at " << entry;
-
-			std::vector<std::string> mono_nodes = { "left_joystick", "right_joystick", "left_side", "right_side" };
-			for (const auto& node : mono_nodes)
-			{
-				std::string trigger_path = "/sys/class/leds/" + node + "/trigger";
-				if (Utils::FileSystem::exists(trigger_path))
-				{
-					Utils::FileSystem::writeAllText(trigger_path, "none\n");
-				}
-			}
-			break;
-		}
-
-		if (light == ES_LIGHT_ADDRESSABLE)
+		const EsLight light = es_led_light(view(entry));
+		std::string name;
+		const EsLedScan scan = es_led_scan(static_cast<uint8_t>(light), view(entry), nullptr, ledExists, &name, Utils::RustText::append);
+		if (scan == ES_LED_SCAN_OTHER)
+			continue;
+		if (scan == ES_LED_SCAN_ADDRESSABLE)
 		{
 			found_addressable = true;
+			continue;
 		}
-	}
 
-	if (mSystemLedType == LED_TYPE_NONE && found_addressable)
-	{
-		mSystemLedType = LED_TYPE_ADDRESSABLE;
-		LOG(LogInfo) << "ApiSystem::getLED > Found ADDRESSABLE LED type";
+		LED_COLOUR_NAME = name;
+		mSystemLedType = LED_TYPE_UNIFIED;
+		if (scan == ES_LED_SCAN_RG_VITA_PRO)
+			LOG(LogInfo) << "ApiSystem::getLED > Found Anbernic RG Vita Pro LED at " << entry;
+		else if (scan == ES_LED_SCAN_CUBEXX)
+			LOG(LogInfo) << "ApiSystem::getLED > Found Anbernic CubeXX LED at " << entry;
+		else if (scan == ES_LED_SCAN_LEGION_GO_S)
+			LOG(LogInfo) << "ApiSystem::getLED > Found Lenovo Legion Go S LED at " << entry;
+		else if (scan == ES_LED_SCAN_LEGION_GO)
+			LOG(LogInfo) << "ApiSystem::getLED > Found Lenovo Legion Go/Go 2 LED at " << entry;
+		else if (scan == ES_LED_SCAN_UNIFIED)
+			LOG(LogInfo) << "ApiSystem::getLED > Found UNIFIED LED at " << entry;
+		else if (scan == ES_LED_SCAN_MONOCHROME)
+		{
+			LOG(LogInfo) << "ApiSystem::getLED > Found MONOCHROME LED at " << entry;
+			writeMonoTrigger();
+		}
+		break;
 	}
 
 	if (mSystemLedType == LED_TYPE_NONE)
 	{
-		LED_COLOUR_NAME = "notfound";
-		return false;
+		std::string fallback;
+		mSystemLedType = static_cast<LED_TYPE>(es_led_fallback(found_addressable, &fallback, Utils::RustText::append));
+		if (mSystemLedType == LED_TYPE_ADDRESSABLE)
+			LOG(LogInfo) << "ApiSystem::getLED > Found ADDRESSABLE LED type";
+		else
+		{
+			LED_COLOUR_NAME = fallback;
+			return false;
+		}
 	}
 
-	if (mSystemLedType == LED_TYPE_UNIFIED)
+	switch (es_led_read_plan(static_cast<uint8_t>(mSystemLedType), view(LED_COLOUR_NAME)))
 	{
-		if (LED_COLOUR_NAME == "monochrome")
-		{
-			red = 255;
-			green = 255;
-			blue = 255;
-			executeScript("batocera-led-handheld block_color_changes");
-			return true;
-		}
-		else if (LED_COLOUR_NAME == "cubexx" || LED_COLOUR_NAME == "rg_vita_pro" || LED_COLOUR_NAME == "legiongos" || LED_COLOUR_NAME == "legiongo" || LED_COLOUR_NAME == "rg55g1")
-		{
-			getLEDColours(red, green, blue);
-			executeScript("batocera-led-handheld block_color_changes");
-			return true;
-		}
-		else if (Utils::FileSystem::exists(LED_COLOUR_NAME))
+	case ES_LED_READ_WHITE:
+		red = 255;
+		green = 255;
+		blue = 255;
+		executeScript("batocera-led-handheld block_color_changes");
+		return true;
+	case ES_LED_READ_SETTINGS:
+		getLEDColours(red, green, blue);
+		executeScript("batocera-led-handheld block_color_changes");
+		return true;
+	case ES_LED_READ_FILE:
+		if (Utils::FileSystem::exists(LED_COLOUR_NAME))
 		{
 			std::string colourValue = Utils::FileSystem::readAllText(LED_COLOUR_NAME);
 			LedColor color;
@@ -184,13 +164,9 @@ bool ApiSystem::getLED(int& red, int& green, int& blue)
 
 			return true;
 		}
+		return false;
+	case ES_LED_READ_NONE:
+	default:
+		return false;
 	}
-	else if (mSystemLedType == LED_TYPE_ADDRESSABLE)
-	{
-		getLEDColours(red, green, blue);
-		executeScript("batocera-led-handheld block_color_changes");
-		return true;
-	}
-
-	return false;
 }

@@ -46,6 +46,16 @@ pub fn directory(
     }
 }
 
+/// The name of the game in the files of a layout: its path without extension when the layout has no extension, else
+/// its file name.
+pub fn state_rom_name(no_file_extension: bool, path: &[u8]) -> &[u8] {
+    if no_file_extension {
+        crate::path::stem(path)
+    } else {
+        crate::path::file_name(path)
+    }
+}
+
 /// Whether a layout is the one of the game's emulator and core (`SaveStateConfig::isActiveConfig`). A layout without
 /// an emulator is for all of them.
 pub fn is_active(
@@ -206,6 +216,14 @@ mod tests {
         ] {
             assert_eq!(GameKey::from_name(name.as_bytes()), kind, "{name}");
         }
+    }
+
+    #[test]
+    fn names_of_the_games() {
+        assert_eq!(state_rom_name(false, b"/games/Game.zip"), b"Game.zip");
+        assert_eq!(state_rom_name(true, b"/games/Game.zip"), b"Game");
+        assert_eq!(state_rom_name(false, b"Game"), b"Game");
+        assert_eq!(state_rom_name(true, b"a.b.c"), b"a.b");
     }
 
     #[test]

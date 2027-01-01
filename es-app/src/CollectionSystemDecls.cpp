@@ -24,6 +24,17 @@
 #include "Genres.h"
 #include "Paths.h"
 
+namespace
+{
+	void setDeclaration(void* out, const EsCollectionDeclaration* decl) noexcept
+	{
+		auto& target = *static_cast<CollectionSystemDecl*>(out);
+		target.type = static_cast<CollectionSystemType>(decl->type);
+		target.name = Utils::RustText::text(decl->name);
+		target.themeFolder = Utils::RustText::text(decl->themeFolder);
+	}
+}   // namespace
+
 std::vector<CollectionSystemDecl> CollectionSystemManager::getSystemDecls()
 {
 	CollectionSystemDecl systemDecls[] = {
@@ -42,11 +53,9 @@ std::vector<CollectionSystemDecl> CollectionSystemManager::getSystemDecls()
 		es_collection_genre_name(Utils::RustText::view(genre->nom_en), &shortName, Utils::RustText::append);
 
 		CollectionSystemDecl decl;
-		decl.type = (CollectionSystemType)(10000 + genre->id);
-		decl.name = "_" + shortName;
+		es_collection_genre_declaration(genre->id, Utils::RustText::view(shortName), &decl, setDeclaration);
 		decl.longName = genre->getLocalizedName();
 		decl.defaultSortId = FileSorts::FILENAME_ASCENDING;
-		decl.themeFolder = "auto-" + shortName;
 		decl.isCustom = false;
 		decl.displayIfEmpty = false;
 		ret.push_back(decl);
@@ -56,11 +65,9 @@ std::vector<CollectionSystemDecl> CollectionSystemManager::getSystemDecls()
 	for (const auto& arcade : PlatformIds::getArcadeSystems())
 	{
 		CollectionSystemDecl decl;
-		decl.type = (CollectionSystemType)(1000 + arcade.number);
-		decl.name = "z" + arcade.shortName;
+		es_collection_arcade_declaration(arcade.number, Utils::RustText::view(arcade.shortName), &decl, setDeclaration);
 		decl.longName = arcade.name;
 		decl.defaultSortId = FileSorts::FILENAME_ASCENDING;
-		decl.themeFolder = arcade.shortName;
 		decl.isCustom = false;
 		decl.displayIfEmpty = false;
 		ret.push_back(decl);

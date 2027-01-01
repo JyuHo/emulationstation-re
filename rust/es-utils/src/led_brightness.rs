@@ -1,10 +1,109 @@
 //! The brightness of the lights of the handheld consoles.
 
 use crate::led::{self, Color};
+use crate::numbers::to_integer;
 use crate::path;
 
 fn has(path: &[u8], part: &str) -> bool {
     path.windows(part.len()).any(|at| at == part.as_bytes())
+}
+
+/// The brightness kept in the settings: 100 when it is empty.
+pub fn setting_percent(setting: &[u8]) -> i32 {
+    if setting.is_empty() {
+        100
+    } else {
+        to_integer(setting)
+    }
+}
+
+/// Keeps a brightness between 0 and 100.
+pub fn clamp_percent(percent: i32) -> i32 {
+    percent.clamp(0, 100)
+}
+
+/// The paths of `brightness` and `max_brightness` in a light folder.
+pub fn brightness_paths(directory: &[u8]) -> (Vec<u8>, Vec<u8>) {
+    (
+        [directory, &b"/brightness"[..]].concat(),
+        [directory, &b"/max_brightness"[..]].concat(),
+    )
+}
+
+/// The light that gives the brightness of all of them, with its paths.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct MainBrightness {
+    pub directory: Vec<u8>,
+    pub brightness: Vec<u8>,
+    pub maximum: Vec<u8>,
+}
+
+/// Finds the first light that gives the brightness of all of them, as the old loop of `getLEDBrightness` did.
+pub fn main_brightness(
+    directories: &[&[u8]],
+    has_ring: bool,
+    exists: impl Fn(&[u8]) -> bool,
+) -> Option<MainBrightness> {
+    for directory in directories {
+        if !is_main(directory, has_ring) {
+            continue;
+        }
+        let (brightness, maximum) = brightness_paths(directory);
+        if exists(&brightness) && exists(&maximum) {
+            return Some(MainBrightness {
+                directory: directory.to_vec(),
+                brightness,
+                maximum,
+            });
+        }
+    }
+    None
+}
+
+/// The brightness file of a light when it is one of the `rgb:l`/`rgb:r` pair.
+pub fn rgb_brightness_path(light: &[u8]) -> Option<Vec<u8>> {
+    (has(light, "/rgb:l") || has(light, "/rgb:r")).then(|| [light, &b"/brightness"[..]].concat())
+}
+
+/// The brightness files of the addressable lights, by channel: red, green and blue.
+pub fn addressable_files(entries: &[&[u8]]) -> [Vec<Vec<u8>>; 3] {
+    let mut files: [Vec<Vec<u8>>; 3] = Default::default();
+    for entry in entries {
+        for (channel, part) in [":r", ":g", ":b"].iter().enumerate() {
+            if has(entry, part) {
+                files[channel].push([*entry, &b"/brightness"[..]].concat());
+            }
+        }
+    }
+    files
+}
+
+/// Where `setLEDBrightness` writes the brightness.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
+pub enum Target {
+    None = 0,
+    Rg55G1 = 1,
+    ConfigColours = 2,
+    RgbPairs = 3,
+    AddressableChannels = 4,
+    File = 5,
+}
+
+/// The branch that writes the brightness of a light.
+pub fn target(name: &[u8], brightness_path: &[u8]) -> Target {
+    let model = led::model(name);
+    if led::script_brightness(model) {
+        Target::Rg55G1
+    } else if led::config_colours_brightness(model) {
+        Target::ConfigColours
+    } else if has(brightness_path, "rgb:l") {
+        Target::RgbPairs
+    } else if has(brightness_path, "/l:") || has(brightness_path, "/r:") {
+        Target::AddressableChannels
+    } else {
+        Target::File
+    }
 }
 
 /// Whether a light of `/sys/class/leds` tells the brightness of all of them. `has_ring`: the console has `rgb:l1`.
@@ -89,6 +188,78 @@ mod tests {
         for wrong in ["", "255 0", "zzzzzz", "+12345", "-12345", "FF00A"] {
             assert_eq!(color(wrong.as_bytes()), [255; 3], "{wrong}");
         }
+    }
+
+    #[test]
+    fn settings_and_paths() {
+        assert_eq!(
+            (
+                setting_percent(b""),
+                setting_percent(b"42"),
+                setting_percent(b"abc")
+            ),
+            (100, 42, 0)
+        );
+        assert_eq!(
+            (clamp_percent(-5), clamp_percent(40), clamp_percent(180)),
+            (0, 40, 100)
+        );
+        assert_eq!(
+            brightness_paths(b"/sys/class/leds/x"),
+            (
+                b"/sys/class/leds/x/brightness".to_vec(),
+                b"/sys/class/leds/x/max_brightness".to_vec()
+            )
+        );
+        let existing = |path: &[u8]| {
+            path == b"/sys/class/leds/rgb:l1/brightness"
+                || path == b"/sys/class/leds/rgb:l1/max_brightness"
+        };
+        let found = main_brightness(
+            &[b"/sys/class/leds/other", b"/sys/class/leds/rgb:l1"],
+            false,
+            existing,
+        )
+        .unwrap();
+        assert_eq!(found.directory, b"/sys/class/leds/rgb:l1");
+        assert_eq!(found.brightness, b"/sys/class/leds/rgb:l1/brightness");
+        assert_eq!(found.maximum, b"/sys/class/leds/rgb:l1/max_brightness");
+        assert!(main_brightness(&[b"/sys/class/leds/l:r1"], true, |_| true).is_none());
+
+        assert_eq!(
+            rgb_brightness_path(b"/sys/class/leds/rgb:l1"),
+            Some(b"/sys/class/leds/rgb:l1/brightness".to_vec())
+        );
+        assert_eq!(
+            rgb_brightness_path(b"/sys/class/leds/x/rgb:r2"),
+            Some(b"/sys/class/leds/x/rgb:r2/brightness".to_vec())
+        );
+        assert_eq!(rgb_brightness_path(b"/sys/class/leds/l:r1"), None);
+
+        let files = addressable_files(&[
+            b"/sys/class/leds/l:r1",
+            b"/sys/class/leds/l:g1",
+            b"/sys/class/leds/l:b1",
+            b"/sys/class/leds/r:r2",
+        ]);
+        assert_eq!(
+            files,
+            [
+                vec![
+                    b"/sys/class/leds/l:r1/brightness".to_vec(),
+                    b"/sys/class/leds/r:r2/brightness".to_vec()
+                ],
+                vec![b"/sys/class/leds/l:g1/brightness".to_vec()],
+                vec![b"/sys/class/leds/l:b1/brightness".to_vec()],
+            ]
+        );
+
+        assert_eq!(target(b"rg55g1", b"/l:r1"), Target::Rg55G1);
+        assert_eq!(target(b"cubexx", b"/l:r1"), Target::ConfigColours);
+        assert_eq!(target(b"other", b"/sys/rgb:l1"), Target::RgbPairs);
+        assert_eq!(target(b"other", b"/sys/l:r1"), Target::AddressableChannels);
+        assert_eq!(target(b"other", b"/sys/led/brightness"), Target::File);
+        assert_eq!(target(b"monochrome", b"/l:r1"), Target::AddressableChannels);
     }
 
     #[test]

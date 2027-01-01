@@ -1,7 +1,7 @@
 //! The BIOS files, the saves and the play sessions of RomM.
 
 use crate::list::List;
-use crate::text::{sink, Append, Text, Texts};
+use crate::text::{append_to_vec, sink, Append, Text, Texts};
 use es_utils::os::OsStrExt;
 use es_utils::romm_bios::{self, Firmware, Missing};
 use es_utils::romm_saves::{self, Save};
@@ -1107,4 +1107,304 @@ pub unsafe extern "C" fn es_romm_bios_mark_launch_checked(path: Text) {
 pub unsafe extern "C" fn es_romm_bios_consume_launch_checked(path: Text) -> bool {
     // SAFETY: guaranteed by the caller
     romm_bios::consume_launch_checked(unsafe { path.get() })
+}
+
+/// The number of games that one negotiation of the saves sends.
+#[no_mangle]
+pub extern "C" fn es_romm_save_max_roms() -> usize {
+    romm_saves::MAX_ROMS
+}
+
+/// The end of the chunk of games that starts at `first`.
+#[no_mangle]
+pub extern "C" fn es_romm_save_batch_end(total: usize, first: usize) -> usize {
+    romm_saves::batch_end(total, first)
+}
+
+/// Merges the conflicts of a chunk into the count of the previous chunks. 0 nothing, 1 the caller takes the
+/// conflict, 2 the count was added. `currentCount` is not changed when it returns 1.
+///
+/// # Safety
+/// `currentCount` is valid and writable.
+#[no_mangle]
+pub unsafe extern "C" fn es_romm_save_conflict_merge(
+    current_count: *mut i32,
+    next_count: i32,
+) -> u8 {
+    if current_count.is_null() {
+        return romm_saves::CONFLICT_NOTHING;
+    }
+    // SAFETY: guaranteed by the caller
+    let current = unsafe { &mut *current_count };
+    romm_saves::merge_conflicts(current, next_count)
+}
+
+/// Whether a game can be prepared for the synchronization.
+#[no_mangle]
+pub extern "C" fn es_romm_save_can_prepare_source(
+    is_game: bool,
+    has_source: bool,
+    is_remote: bool,
+    rom_id: i32,
+) -> bool {
+    romm_saves::can_prepare_source(is_game, has_source, is_remote, rom_id)
+}
+
+/// Whether a layout has a save or states.
+#[no_mangle]
+pub extern "C" fn es_romm_save_layout_valid(has_save: bool, has_states: bool) -> bool {
+    romm_saves::layout_valid(has_save, has_states)
+}
+
+/// Whether the synchronization of the saves is enabled.
+#[no_mangle]
+pub extern "C" fn es_romm_save_sync_enabled(sync_saves: bool, usable: bool) -> bool {
+    romm_saves::sync_enabled(sync_saves, usable)
+}
+
+/// The bank that RomM uses for the saves of an emulator.
+///
+/// # Safety
+/// The texts are valid. The result is a part of one of them or a constant.
+#[no_mangle]
+pub unsafe extern "C" fn es_romm_save_bank_core(emulator: Text, core: Text) -> Text {
+    // SAFETY: guaranteed by the caller
+    romm_saves::bank_core(unsafe { emulator.get() }, unsafe { core.get() }).into()
+}
+
+/// Batocera's name for the bank core, when it differs; empty otherwise.
+///
+/// # Safety
+/// The texts are valid. The result is a part of one of them or a constant.
+#[no_mangle]
+pub unsafe extern "C" fn es_romm_save_bank_alias(emulator: Text, core: Text) -> Text {
+    // SAFETY: guaranteed by the caller
+    romm_saves::bank_alias(unsafe { emulator.get() }, unsafe { core.get() }).into()
+}
+
+/// The emulator that the saves of a job are sent for.
+///
+/// # Safety
+/// The texts are valid. The result is a part of one of them.
+#[no_mangle]
+pub unsafe extern "C" fn es_romm_save_emulator_of(emulator: Text, bank_core: Text) -> Text {
+    // SAFETY: guaranteed by the caller
+    romm_saves::emulator_of(unsafe { emulator.get() }, unsafe { bank_core.get() }).into()
+}
+
+/// The name of the game in the files of a state.
+///
+/// # Safety
+/// The text is valid. The result is a part of it.
+#[no_mangle]
+pub unsafe extern "C" fn es_romm_state_rom_name(no_file_extension: bool, path: Text) -> Text {
+    // SAFETY: guaranteed by the caller
+    es_utils::state_config::state_rom_name(no_file_extension, unsafe { path.get() }).into()
+}
+
+/// A candidate file of a local save.
+#[repr(C)]
+pub struct LocalSaveFileData {
+    path: Text,
+    is_folder: bool,
+    is_file: bool,
+    size: u64,
+}
+
+/// Gives the files of a local save, sorted, to `add`.
+///
+/// # Safety
+/// The entries are valid, and `add` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_romm_save_local_files(
+    is_folder_save: bool,
+    entries: *const LocalSaveFileData,
+    count: usize,
+    out: *mut c_void,
+    add: Append,
+) {
+    // SAFETY: guaranteed by the caller
+    let entries = if count == 0 {
+        &[][..]
+    } else {
+        // SAFETY: guaranteed by the caller
+        unsafe { std::slice::from_raw_parts(entries, count) }
+    };
+    let mut files = Vec::with_capacity(entries.len());
+    for entry in entries {
+        // SAFETY: guaranteed by the caller
+        let path = unsafe { entry.path.get() };
+        files.push(romm_saves::LocalFile {
+            path,
+            is_folder: entry.is_folder,
+            is_file: entry.is_file,
+            size: entry.size,
+        });
+    }
+    let selected = romm_saves::local_files(is_folder_save, &files);
+    // SAFETY: guaranteed by the caller
+    let mut add = unsafe { sink(out, add) };
+    for file in &selected {
+        add(file);
+    }
+}
+
+/// Gives RomM's hash of the files of a local save to `append`.
+///
+/// # Safety
+/// The texts are valid, and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_romm_save_local_hash(
+    save_dir: Text,
+    save_stem: Text,
+    is_folder: bool,
+    files: Texts,
+    out: *mut c_void,
+    append: Append,
+) {
+    // SAFETY: guaranteed by the caller
+    let (save_dir, save_stem, files) = unsafe { (save_dir.get(), save_stem.get(), files.get()) };
+    let hash = romm_saves::local_hash(save_dir, save_stem, is_folder, &files);
+    // SAFETY: guaranteed by the caller
+    unsafe { sink(out, append)(hash.as_bytes()) }
+}
+
+/// A file of the folder of the states.
+#[repr(C)]
+pub struct LocalStateEntryData {
+    path: Text,
+    hidden: bool,
+    directory: bool,
+}
+
+/// What `es_savestates.cfg` says of the states of a layout.
+#[repr(C)]
+pub struct LocalStatePatternsData {
+    directory: Text,
+    image: Text,
+    auto_image: Text,
+    file: Text,
+    auto_file: Text,
+    rom_name: Text,
+}
+
+/// What the rules of the local states need from C++.
+#[repr(C)]
+pub struct LocalStateHostData {
+    context: *mut c_void,
+    match_slot: unsafe extern "C" fn(*mut c_void, Text, &mut i32, *mut c_void, Append) -> bool,
+    match_auto: unsafe extern "C" fn(*mut c_void, Text, *mut c_void, Append) -> bool,
+    file_size: unsafe extern "C" fn(*mut c_void, Text) -> u64,
+    exists: unsafe extern "C" fn(*mut c_void, Text) -> bool,
+}
+
+/// A state kept for the synchronization.
+#[repr(C)]
+pub struct LocalStateData {
+    slot: Text,
+    path: Text,
+    screenshot: Text,
+    hash: Text,
+}
+
+/// Gives each state of the game to `add`, in the order of the folder.
+///
+/// # Safety
+/// The patterns, entries, host and callbacks are valid, and `add` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_romm_save_local_states(
+    patterns: &LocalStatePatternsData,
+    entries: *const LocalStateEntryData,
+    count: usize,
+    host: &LocalStateHostData,
+    out: *mut c_void,
+    add: unsafe extern "C" fn(out: *mut c_void, state: &LocalStateData),
+) {
+    // SAFETY: guaranteed by the caller
+    let (directory, image, auto_image, file, auto, rom_name) = unsafe {
+        (
+            patterns.directory.get(),
+            patterns.image.get(),
+            patterns.auto_image.get(),
+            patterns.file.get(),
+            patterns.auto_file.get(),
+            patterns.rom_name.get(),
+        )
+    };
+    let patterns = romm_saves::StatePatterns {
+        directory,
+        image,
+        auto_image,
+        file,
+        auto,
+        rom_name,
+    };
+    // SAFETY: guaranteed by the caller
+    let entries = if count == 0 {
+        &[][..]
+    } else {
+        // SAFETY: guaranteed by the caller
+        unsafe { std::slice::from_raw_parts(entries, count) }
+    };
+    let entries: Vec<romm_saves::LocalStateEntry> = entries
+        .iter()
+        .map(|entry| {
+            // SAFETY: guaranteed by the caller
+            let path = unsafe { entry.path.get() };
+            romm_saves::LocalStateEntry {
+                path,
+                hidden: entry.hidden,
+                directory: entry.directory,
+            }
+        })
+        .collect();
+    let match_slot = |file_name: &[u8]| -> Option<(i32, Vec<u8>)> {
+        let mut slot = 0i32;
+        let mut rom = Vec::new();
+        // SAFETY: the host callback fills `rom` during the call and returns whether it matched
+        let matched = unsafe {
+            (host.match_slot)(
+                host.context,
+                file_name.into(),
+                &mut slot,
+                (&raw mut rom).cast(),
+                append_to_vec,
+            )
+        };
+        matched.then_some((slot, rom))
+    };
+    let match_auto = |file_name: &[u8]| -> Option<Vec<u8>> {
+        let mut rom = Vec::new();
+        // SAFETY: the host callback fills `rom` during the call and returns whether it matched
+        let matched = unsafe {
+            (host.match_auto)(
+                host.context,
+                file_name.into(),
+                (&raw mut rom).cast(),
+                append_to_vec,
+            )
+        };
+        matched.then_some(rom)
+    };
+    let file_size = |path: &[u8]| -> u64 {
+        // SAFETY: guaranteed by the caller
+        unsafe { (host.file_size)(host.context, path.into()) }
+    };
+    let exists = |path: &[u8]| -> bool {
+        // SAFETY: guaranteed by the caller
+        unsafe { (host.exists)(host.context, path.into()) }
+    };
+    let states = romm_saves::local_states(
+        &patterns, &entries, match_slot, match_auto, file_size, exists,
+    );
+    for state in states {
+        let data = LocalStateData {
+            slot: state.slot.as_slice().into(),
+            path: state.path.as_slice().into(),
+            screenshot: state.screenshot.as_slice().into(),
+            hash: state.hash.as_bytes().into(),
+        };
+        // SAFETY: guaranteed by the caller; `add` copies the texts
+        unsafe { add(out, &data) }
+    }
 }

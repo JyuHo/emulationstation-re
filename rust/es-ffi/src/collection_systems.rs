@@ -1,11 +1,12 @@
 //! The collections as systems.
 
 use crate::disk::cache;
-use crate::text::{sink, Append, Text};
+use crate::text::{sink, Append, Text, Texts};
 use es_utils::collection_systems::{
     collections_folder, custom_config_path, filter_name, filtered_path, follow, hidden_system,
     in_auto_collections, is_extension_hidden, of_theme, of_user, selects_system, system_to_view,
-    themes_of_systems, without, Change, Place, Shown, View,
+    theme_folder_exists, theme_folders, themes_of_systems, unused_theme_folders, without, Change,
+    Place, Shown, View,
 };
 use std::ffi::c_void;
 
@@ -245,4 +246,81 @@ pub unsafe extern "C" fn es_collection_hidden_system(
     hidden_system(unsafe { hidden_setting.get() }, show_hidden, unsafe {
         name.get()
     })
+}
+
+/// A declaration of a collection and its theme folder.
+#[repr(C)]
+pub struct ThemeDeclData {
+    is_custom: bool,
+    theme_folder: Text,
+}
+
+/// Gives the theme folders of the declarations, all or those of the automatic or custom collections.
+///
+/// # Safety
+/// The entries are valid, and `add` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_collection_theme_folders(
+    decls: *const ThemeDeclData,
+    count: usize,
+    custom: i32,
+    out: *mut c_void,
+    add: Append,
+) {
+    // SAFETY: guaranteed by the caller
+    let decls = if count == 0 {
+        &[][..]
+    } else {
+        // SAFETY: guaranteed by the caller
+        unsafe { std::slice::from_raw_parts(decls, count) }
+    };
+    let mut values = Vec::with_capacity(decls.len());
+    for decl in decls {
+        // SAFETY: guaranteed by the caller
+        let folder = unsafe { decl.theme_folder.get() };
+        values.push((decl.is_custom, folder));
+    }
+    let wanted = match custom {
+        0 => Some(false),
+        1 => Some(true),
+        _ => None,
+    };
+    let folders = theme_folders(&values, wanted);
+    // SAFETY: guaranteed by the caller
+    let mut add = unsafe { sink(out, add) };
+    for folder in &folders {
+        add(folder);
+    }
+}
+
+/// Gives the folders of the theme that no system or collection uses, in the order of the theme.
+///
+/// # Safety
+/// The lists are valid, and `add` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_collection_unused_theme_folders(
+    theme: Texts,
+    used: Texts,
+    out: *mut c_void,
+    add: Append,
+) {
+    // SAFETY: guaranteed by the caller
+    let (theme, used) = unsafe { (theme.get(), used.get()) };
+    let unused = unused_theme_folders(&theme, &used);
+    // SAFETY: guaranteed by the caller
+    let mut add = unsafe { sink(out, add) };
+    for folder in &unused {
+        add(folder);
+    }
+}
+
+/// Whether the theme has this folder.
+///
+/// # Safety
+/// The texts are valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_collection_theme_folder_exists(folders: Texts, folder: Text) -> bool {
+    // SAFETY: guaranteed by the caller
+    let (folders, folder) = unsafe { (folders.get(), folder.get()) };
+    theme_folder_exists(&folders, folder)
 }

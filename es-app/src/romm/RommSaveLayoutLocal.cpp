@@ -4,29 +4,18 @@
 #include "romm/RommSaveLayoutInternal.h"
 
 #include "es_rust.h"
+#include "es_rust_romm_save_local.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/RustText.h"
-#include "utils/StringUtil.h"
+#include "utils/RustTexts.h"
 #include "SaveStateConfigFile.h"
 
-#include <algorithm>
 #include <string>
 #include <utility>
 #include <vector>
 
 namespace Romm
 {
-	static std::string md5OfFile(const std::string& path)
-	{
-		return Utils::String::toLower(Utils::FileSystem::getFileMd5(path));
-	}
-
-	// Other sync tools' leftovers
-	static bool isForeignCopy(const std::string& fileName)
-	{
-		return es_romm_save_is_foreign_copy(Utils::RustText::view(fileName));
-	}
-
 	namespace detail
 	{
 		// (name in the zip, file path)
@@ -46,98 +35,118 @@ namespace Romm
 			    { static_cast<std::vector<std::pair<std::string, std::string>>*>(out)->emplace_back(text(name), text(path)); });
 			return members;
 		}
-
-		// RomM's hash of a zip: md5 of the "name:md5" lines of its files, sorted by name
-		static std::string zipContentHash(std::vector<std::pair<std::string, std::string>> members)
-		{
-			using Utils::RustText::view;
-			std::vector<EsText> names;
-			std::vector<EsText> paths;
-			names.reserve(members.size());
-			paths.reserve(members.size());
-			for (const auto& member : members)
-			{
-				names.push_back(view(member.first));
-				paths.push_back(view(member.second));
-			}
-			std::string hash;
-			es_romm_save_zip_hash({ names.data(), names.size() }, { paths.data(), paths.size() }, &hash, Utils::RustText::append);
-			return hash;
-		}
 	}   // namespace detail
+
+	namespace
+	{
+		bool matchSlot(void* context, EsText fileName, int32_t* slot, void* out, EsAppend append) noexcept
+		{
+			const auto& layout = *static_cast<const SaveLayout*>(context);
+			std::string rom;
+			int slotValue = -1;
+			if (!layout.states->matchSlotFile(Utils::RustText::text(fileName), rom, slotValue))
+				return false;
+			*slot = slotValue;
+			append(out, reinterpret_cast<const uint8_t*>(rom.data()), rom.size());
+			return true;
+		}
+
+		bool matchAuto(void* context, EsText fileName, void* out, EsAppend append) noexcept
+		{
+			const auto& layout = *static_cast<const SaveLayout*>(context);
+			std::string rom;
+			if (!layout.states->matchAutoFile(Utils::RustText::text(fileName), rom))
+				return false;
+			append(out, reinterpret_cast<const uint8_t*>(rom.data()), rom.size());
+			return true;
+		}
+
+		uint64_t fileSize(void* /*context*/, EsText path) noexcept
+		{
+			return Utils::FileSystem::getFileSize(Utils::RustText::text(path));
+		}
+
+		bool fileExists(void* /*context*/, EsText path) noexcept
+		{
+			return Utils::FileSystem::exists(Utils::RustText::text(path));
+		}
+
+		void addState(void* out, const EsRommLocalState* state) noexcept
+		{
+			auto& unit = *static_cast<LocalSaveUnit*>(out);
+			LocalState local;
+			local.slot = Utils::RustText::text(state->slot);
+			local.path = Utils::RustText::text(state->path);
+			local.screenshot = Utils::RustText::text(state->screenshot);
+			local.hash = Utils::RustText::text(state->hash);
+			unit.states[local.slot] = std::move(local);
+		}
+	}   // namespace
 
 	LocalSaveUnit RommSaveLayout::readLocal(const SaveLayout& layout)
 	{
+		using Utils::RustText::addItem;
+		using Utils::RustText::append;
+		using Utils::RustText::view;
+		using Utils::RustText::views;
+
 		LocalSaveUnit unit;
 
 		if (layout.hasSave())
 		{
+			std::vector<EsRommSaveLocalFile> entries;
+			std::vector<std::string> paths;
 			if (layout.saveIsFolder)
 			{
 				std::string folder = Utils::FileSystem::combine(layout.saveDir, layout.saveStem);
 				if (Utils::FileSystem::isDirectory(folder))
-					for (auto& file : Utils::FileSystem::getDirContent(folder, true))
-						if (!Utils::FileSystem::isDirectory(file) && !isForeignCopy(Utils::FileSystem::getFileName(file)))
-							unit.saveFiles.push_back(file);
+				{
+					auto content = Utils::FileSystem::getDirContent(folder, true);
+					paths.reserve(content.size());
+					entries.reserve(content.size());
+					for (auto& file : content)
+					{
+						const bool isFolder = Utils::FileSystem::isDirectory(file);
+						paths.push_back(file);
+						entries.push_back({ view(paths.back()), isFolder, false, 0 });
+					}
+				}
 			}
 			else
 			{
+				paths.reserve(layout.saveExtensions.size());
+				entries.reserve(layout.saveExtensions.size());
 				for (auto& ext : layout.saveExtensions)
 				{
 					std::string file = Utils::FileSystem::combine(layout.saveDir, layout.saveStem + ext);
-					if (Utils::FileSystem::isRegularFile(file) && Utils::FileSystem::getFileSize(file) > 0)
-						unit.saveFiles.push_back(file);
+					const bool isFile = Utils::FileSystem::isRegularFile(file);
+					const uint64_t size = isFile ? Utils::FileSystem::getFileSize(file) : 0;
+					paths.push_back(std::move(file));
+					entries.push_back({ view(paths.back()), false, isFile, size });
 				}
 			}
 
-			std::sort(unit.saveFiles.begin(), unit.saveFiles.end());
+			es_romm_save_local_files(layout.saveIsFolder, entries.data(), entries.size(), &unit.saveFiles, addItem);
 
 			std::string shape;
-			es_romm_save_local_shape(unit.saveFiles.size(), layout.saveIsFolder, &shape, Utils::RustText::append);
+			es_romm_save_local_shape(unit.saveFiles.size(), layout.saveIsFolder, &shape, append);
 			unit.saveShape = shape;
-			if (unit.saveFiles.size() == 1 && !layout.saveIsFolder)
-				unit.saveHash = md5OfFile(unit.saveFiles[0]);
-			else if (!unit.saveFiles.empty())
-				unit.saveHash = detail::zipContentHash(detail::saveMembers(layout, unit));
+			const std::vector<EsText> files = views(unit.saveFiles);
+			es_romm_save_local_hash(view(layout.saveDir), view(layout.saveStem), layout.saveIsFolder, { files.data(), files.size() }, &unit.saveHash, append);
 		}
 
 		if (layout.hasStates() && Utils::FileSystem::isDirectory(layout.statesDir))
 		{
-			for (auto& file : Utils::FileSystem::getDirectoryFiles(layout.statesDir))
-			{
-				if (file.hidden || file.directory)
-					continue;
+			const auto stateFiles = Utils::FileSystem::getDirectoryFiles(layout.statesDir);
+			std::vector<EsRommSaveStateEntry> entries;
+			entries.reserve(stateFiles.size());
+			for (const auto& file : stateFiles)
+				entries.push_back({ view(file.path), file.hidden, file.directory });
 
-				std::string fileName = Utils::FileSystem::getFileName(file.path);
-				if (isForeignCopy(fileName))
-					continue;
-
-				std::string rom;
-				int slot = -1;
-				std::string slotName;
-				if (layout.states->matchSlotFile(fileName, rom, slot))
-					slotName = std::to_string(slot);
-				else if (layout.states->matchAutoFile(fileName, rom))
-					slotName = "auto";
-				else
-					continue;
-
-				if (rom != layout.statesRomName || Utils::FileSystem::getFileSize(file.path) <= 0)
-					continue;
-
-				LocalState state;
-				state.slot = slotName;
-				state.path = file.path;
-				state.hash = md5OfFile(file.path);
-
-				std::string screenshot = stateScreenshot(layout, slotName);
-				if (Utils::FileSystem::exists(screenshot))
-					state.screenshot = screenshot;
-				else if (Utils::FileSystem::exists(file.path + ".png"))
-					state.screenshot = file.path + ".png";
-
-				unit.states[slotName] = state;
-			}
+			const EsRommSaveStatePatterns patterns{ view(layout.statesDir), view(layout.states->image), view(layout.states->autosave_image),
+				view(layout.states->file), view(layout.states->autosave_file), view(layout.statesRomName) };
+			const EsRommSaveStateHost host{ const_cast<SaveLayout*>(&layout), matchSlot, matchAuto, fileSize, fileExists };
+			es_romm_save_local_states(&patterns, entries.data(), entries.size(), &host, &unit, addState);
 		}
 
 		return unit;

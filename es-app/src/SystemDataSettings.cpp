@@ -9,6 +9,8 @@
 #include "SystemData.h"
 
 #include "es_rust.h"
+#include "es_rust_random_playlist.h"
+#include "es_rust_system_settings.h"
 #include "utils/RustText.h"
 
 #include "SystemConf.h"
@@ -62,9 +64,12 @@ bool SystemData::getShowFilenames()
 	if (mShowFilenames == nullptr)
 	{
 		auto group = getParentGroupSystem();
-		std::string name = group ? group->getName() : getName();
+		const std::string ownName = group != nullptr ? std::string() : getName();
+		const std::string groupName = group != nullptr ? group->getName() : std::string();
 
-		auto curFn = Settings::getInstance()->getString(name + ".ShowFilenames");
+		std::string key;
+		es_system_show_filenames_key(group != nullptr, view(groupName), view(ownName), &key, Utils::RustText::append);
+		auto curFn = Settings::getInstance()->getString(key);
 		mShowFilenames = std::make_shared<bool>(es_system_show_filenames(Settings::getInstance()->getBool("ShowFilenames"), view(curFn)));
 	}
 
@@ -98,10 +103,16 @@ std::string SystemData::getFolderViewMode()
 
 bool SystemData::getShowFavoritesFirst()
 {
+	using Utils::RustText::view;
+
 	if (!getShowFavoritesIcon())
 		return false;
 
-	return getBoolSetting("FavoritesFirst");
+	const bool global = Settings::getInstance()->getBool("FavoritesFirst");
+	std::string key;
+	es_system_setting_key(view(getName()), view("FavoritesFirst"), &key, Utils::RustText::append);
+	const std::string spf = Settings::getInstance()->getString(key);
+	return es_system_show_favorites_first(view(getName()), global, view(spf));
 }
 
 bool SystemData::getShowFavoritesIcon()
@@ -150,18 +161,17 @@ BindableRandom::BindableRandom(SystemData* system)
 
 BindableProperty BindableRandom::getProperty(const std::string& name)
 {
-	if (mRandom.empty())
+	using Utils::RustText::text;
+	using Utils::RustText::view;
+
+	if (es_random_playlist_cache_needs(view(mRandom)))
 	{
-		const auto type = static_cast<SystemRandomPlaylist::PlaylistType>(es_random_playlist_type(Utils::RustText::view(name)));
+		const auto type = static_cast<SystemRandomPlaylist::PlaylistType>(es_random_playlist_type(view(name)));
 		SystemRandomPlaylist rand(mSystem, type);
 
-		mRandom = rand.getNextItem();
-		if (mRandom.empty())
-			mRandom = "--empty--";
+		const std::string next = rand.getNextItem();
+		mRandom = text(es_random_playlist_cache_store(view(next)));
 	}
 
-	if (mRandom == "--empty--")
-		return std::string();
-
-	return mRandom;
+	return text(es_random_playlist_cache_value(view(mRandom)));
 }

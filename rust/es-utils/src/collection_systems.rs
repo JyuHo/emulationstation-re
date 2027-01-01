@@ -8,6 +8,7 @@ use crate::path::generic;
 use crate::path::{extension, file_name};
 use crate::text::split;
 use crate::xml;
+use std::collections::HashSet;
 
 fn exists(path: &[u8], cache: Option<&Cache>) -> bool {
     cache
@@ -18,6 +19,33 @@ fn exists(path: &[u8], cache: Option<&Cache>) -> bool {
 fn visible(folder: &[u8], cache: Option<&Cache>) -> impl Iterator<Item = disk::Item> {
     let items = disk::list(folder, cache).into_iter();
     items.filter(|item| !disk::is_hidden(&item.path))
+}
+
+/// The theme folders of the declarations whose `is_custom` is `custom` (all of them when `None`), in their order.
+pub fn theme_folders(decls: &[(bool, &[u8])], custom: Option<bool>) -> Vec<Vec<u8>> {
+    decls
+        .iter()
+        .filter(|(is_custom, _)| match custom {
+            Some(wanted) => *is_custom == wanted,
+            None => true,
+        })
+        .map(|(_, folder)| folder.to_vec())
+        .collect()
+}
+
+/// The folders of the theme that no system or collection uses, in the order of the theme.
+pub fn unused_theme_folders(theme: &[&[u8]], used: &[&[u8]]) -> Vec<Vec<u8>> {
+    let used: HashSet<&[u8]> = used.iter().copied().collect();
+    theme
+        .iter()
+        .filter(|name| !used.contains(**name))
+        .map(|name| name.to_vec())
+        .collect()
+}
+
+/// Whether the theme has this folder.
+pub fn theme_folder_exists(folders: &[&[u8]], folder: &[u8]) -> bool {
+    folders.iter().any(|other| *other == folder)
 }
 
 /// The names of the systems and of the collections that a theme draws, sorted: those of its `collections.info`, and the
@@ -273,6 +301,32 @@ mod tests {
         assert_eq!(used, [&b"nes"[..], b""]);
         assert!(themes_of_systems(b"/none").is_empty() && of_theme(b"/none", None).is_empty());
         fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    fn theme_folders_and_unused() {
+        let decls = [
+            (true, &b"custom-collections"[..]),
+            (false, &b"auto-allgames"[..]),
+            (true, &b"Mine"[..]),
+        ];
+        assert_eq!(
+            theme_folders(&decls, Some(true)),
+            [b"custom-collections".to_vec(), b"Mine".to_vec()]
+        );
+        assert_eq!(
+            theme_folders(&decls, Some(false)),
+            [b"auto-allgames".to_vec()]
+        );
+        assert_eq!(theme_folders(&decls, None).len(), 3);
+        let theme = [&b"snes"[..], b"nes", b"snes", b"unused"];
+        let used = [&b"nes"[..], b"custom-collections"];
+        assert_eq!(
+            unused_theme_folders(&theme, &used),
+            [b"snes".to_vec(), b"snes".to_vec(), b"unused".to_vec()]
+        );
+        assert!(theme_folder_exists(&theme, b"nes"));
+        assert!(!theme_folder_exists(&theme, b"gb"));
     }
 
     #[test]

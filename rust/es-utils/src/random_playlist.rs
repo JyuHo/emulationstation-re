@@ -27,6 +27,32 @@ impl Kind {
     }
 }
 
+/// The mark kept in the cache of `BindableRandom` when the playlist has no item.
+pub const EMPTY: &[u8] = b"--empty--";
+
+/// Whether `BindableRandom` still has to ask its playlist for an item.
+pub fn cache_needs_item(cached: &[u8]) -> bool {
+    cached.is_empty()
+}
+
+/// What `BindableRandom` keeps in its cache: the item, or the mark when there is none.
+pub fn cache_store(item: &[u8]) -> &[u8] {
+    if item.is_empty() {
+        EMPTY
+    } else {
+        item
+    }
+}
+
+/// What `BindableRandom::getProperty` returns from its cache: nothing for the mark.
+pub fn cache_value(cached: &[u8]) -> &[u8] {
+    if cached == EMPTY {
+        b""
+    } else {
+        cached
+    }
+}
+
 /// The key of the cached paths: the name of the system and the number of the kind, after a point.
 pub fn cache_key(system: &[u8], kind: Kind) -> Vec<u8> {
     let mut key = system.to_vec();
@@ -70,6 +96,18 @@ mod tests {
         }
         assert_eq!(cache_key(b"snes", Kind::Image), b"snes.0");
         assert_eq!(cache_key(b"", Kind::Video), b".5");
+    }
+
+    #[test]
+    fn the_cache_of_a_property() {
+        assert!(cache_needs_item(b""));
+        assert!(!cache_needs_item(b"a.png"));
+        assert!(!cache_needs_item(b"--empty--"));
+        assert_eq!(cache_store(b"a.png"), b"a.png");
+        assert_eq!(cache_store(b""), b"--empty--");
+        assert_eq!(cache_value(b"a.png"), b"a.png");
+        assert_eq!(cache_value(b"--empty--"), b"");
+        assert_eq!(cache_value(b""), b"");
     }
 
     #[test]

@@ -33,6 +33,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <algorithm>
+#include <vector>
 #include <fstream>
 #include <SDL3/SDL.h>
 
@@ -53,50 +54,56 @@
 // The percentage conversion is rounded once, at the boundary, so repeated
 // writes do not drift by one point due to integer truncation. Brightness and
 // colour writes are independent: changing one never resets the other.
+namespace
+{
+	bool ledExists(void* /*context*/, EsText path) noexcept
+	{
+		return Utils::FileSystem::exists(Utils::RustText::text(path));
+	}
+
+	struct BrightnessResolution
+	{
+		std::string directory;
+	};
+
+	void setBrightnessResolution(void* out, const EsLedMainBrightness* main) noexcept
+	{
+		auto& resolution = *static_cast<BrightnessResolution*>(out);
+		resolution.directory = Utils::RustText::text(main->directory);
+		LED_BRIGHTNESS_VALUE = Utils::RustText::text(main->brightness);
+		LED_MAX_BRIGHTNESS_VALUE = Utils::RustText::text(main->maximum);
+	}
+}   // namespace
+
 bool ApiSystem::getLEDBrightness(int& value)
 {
+	using Utils::RustText::view;
 
 	// Handle software-controlled brightness platforms directly from configuration
-	if (LED_COLOUR_NAME == "cubexx" || LED_COLOUR_NAME == "rg_vita_pro" || LED_COLOUR_NAME == "legiongos" || LED_COLOUR_NAME == "legiongo" || LED_COLOUR_NAME == "rg55g1")
+	if (es_led_uses_script_colours(view(LED_COLOUR_NAME)))
 	{
 		mSystemLedType = LED_TYPE_UNIFIED;
-		std::string valStr = SystemConf::getInstance()->get("led.brightness");
-		if (valStr.empty())
-		{
-			value = 100;   // Default to 100% if not yet configured
-		}
-		else
-		{
-			value = Utils::String::toInteger(valStr);
-		}
+		const std::string valStr = SystemConf::getInstance()->get("led.brightness");
+		value = es_led_setting_percent(view(valStr));
 		return true;
 	}
 
 	if (LED_BRIGHTNESS_VALUE.empty() || LED_MAX_BRIGHTNESS_VALUE.empty())
 	{
 		auto directories = Utils::FileSystem::getDirContent("/sys/class/leds");
-
 		const bool hasRing = Utils::FileSystem::exists("/sys/class/leds/rgb:l1");
-
+		std::vector<EsText> entries;
+		entries.reserve(directories.size());
 		for (const auto& directory : directories)
+			entries.push_back(view(directory));
+
+		BrightnessResolution resolution;
+		if (es_led_resolve_brightness({ entries.data(), entries.size() }, hasRing, nullptr, ledExists, &resolution, setBrightnessResolution))
 		{
-			if (es_led_is_main(Utils::RustText::view(directory), hasRing))
-			{
-				std::string ledBrightnessPath = directory + "/brightness";
-				std::string ledMaxBrightnessPath = directory + "/max_brightness";
+			if (mSystemLedType != LED_TYPE_ADDRESSABLE)
+				mSystemLedType = LED_TYPE_UNIFIED;
 
-				if (Utils::FileSystem::exists(ledBrightnessPath) && Utils::FileSystem::exists(ledMaxBrightnessPath))
-				{
-					LED_BRIGHTNESS_VALUE = ledBrightnessPath;
-					LED_MAX_BRIGHTNESS_VALUE = ledMaxBrightnessPath;
-
-					if (mSystemLedType != LED_TYPE_ADDRESSABLE)
-						mSystemLedType = LED_TYPE_UNIFIED;
-
-					LOG(LogInfo) << "ApiSystem::getLEDBrightness > LED brightness path resolved to " << directory;
-					break;
-				}
-			}
+			LOG(LogInfo) << "ApiSystem::getLEDBrightness > LED brightness path resolved to " << resolution.directory;
 		}
 	}
 
@@ -109,8 +116,8 @@ bool ApiSystem::getLEDBrightness(int& value)
 	// a raw channel holds one colour component, not the brightness
 	if (mSystemLedType == LED_TYPE_ADDRESSABLE)
 	{
-		std::string valStr = SystemConf::getInstance()->get("led.brightness");
-		value = valStr.empty() ? 100 : Utils::String::toInteger(valStr);
+		const std::string valStr = SystemConf::getInstance()->get("led.brightness");
+		value = es_led_setting_percent(view(valStr));
 		return true;
 	}
 
@@ -132,6 +139,8 @@ bool ApiSystem::getLEDBrightness(int& value)
 // hardware again. Devices without a writable node are ignored.
 void ApiSystem::setLEDBrightness(int value)
 {
+	using Utils::RustText::view;
+
 	// If we haven't resolved the path yet, try to do it now
 	int dummy;
 	if (LED_BRIGHTNESS_VALUE.empty())
@@ -140,20 +149,23 @@ void ApiSystem::setLEDBrightness(int value)
 	if ((mSystemLedType != LED_TYPE_UNIFIED && mSystemLedType != LED_TYPE_ADDRESSABLE) || LED_BRIGHTNESS_VALUE == "notfound")
 		return;
 
-	if (value < 0)
-		value = 0;
-	if (value > 100)
-		value = 100;
+	value = es_led_clamp_percent(value);
 
-	if (LED_COLOUR_NAME == "rg55g1")
+	const auto writeValue = [value](const std::string& path)
 	{
+		const int max = Utils::String::toInteger(Utils::FileSystem::readAllText(LED_MAX_BRIGHTNESS_VALUE));
+		Utils::FileSystem::writeAllText(path, std::to_string(es_led_value(value, max)) + "\n");
+	};
+
+	switch (es_led_brightness_target(view(LED_COLOUR_NAME), view(LED_BRIGHTNESS_VALUE)))
+	{
+	case ES_LED_BRIGHTNESS_RG55G1:
 		SystemConf::getInstance()->set("led.brightness", std::to_string(value));
 		SystemConf::getInstance()->saveSystemConf();
 		executeScript("batocera-led-handheld set_brightness " + std::to_string(value));
 		return;
-	}
 
-	if (LED_COLOUR_NAME == "cubexx" || LED_COLOUR_NAME == "rg_vita_pro" || LED_COLOUR_NAME == "legiongos" || LED_COLOUR_NAME == "legiongo")
+	case ES_LED_BRIGHTNESS_CONFIG_COLOURS:
 	{
 		SystemConf::getInstance()->set("led.brightness", std::to_string(value));
 		SystemConf::getInstance()->saveSystemConf();
@@ -163,43 +175,41 @@ void ApiSystem::setLEDBrightness(int value)
 		return;
 	}
 
-	const auto writeValue = [value](const std::string& path)
-	{
-		const int max = Utils::String::toInteger(Utils::FileSystem::readAllText(LED_MAX_BRIGHTNESS_VALUE));
-		Utils::FileSystem::writeAllText(path, std::to_string(es_led_value(value, max)) + "\n");
-	};
-
-	if (LED_BRIGHTNESS_VALUE.find("rgb:l") != std::string::npos)
-	{
+	case ES_LED_BRIGHTNESS_RGB_PAIRS:
 		for (const auto& ledPath : Utils::FileSystem::getDirContent("/sys/class/leds"))
 		{
-			if (ledPath.find("/rgb:l") == std::string::npos && ledPath.find("/rgb:r") == std::string::npos)
+			std::string brightPath;
+			if (!es_led_rgb_brightness_path(view(ledPath), &brightPath, Utils::RustText::append))
 				continue;
-
-			std::string brightPath = ledPath + "/brightness";
 			if (Utils::FileSystem::exists(brightPath))
 				writeValue(brightPath);
 		}
-	}
+		return;
+
 	// Check if we are on an addressable device (Retroid/Ayn style)
 	// These paths typically look like /sys/class/leds/l:r1
-	else if (LED_BRIGHTNESS_VALUE.find("/l:") != std::string::npos ||
-	    LED_BRIGHTNESS_VALUE.find("/r:") != std::string::npos)
+	case ES_LED_BRIGHTNESS_ADDRESSABLE_CHANNELS:
 	{
 		int32_t color[3];
-		es_led_color(Utils::RustText::view(SystemConf::getInstance()->get("led.colour")), &color);
+		es_led_color(view(SystemConf::getInstance()->get("led.colour")), &color);
 		es_led_dim(&color, value);
 		for (const auto& directory : Utils::FileSystem::getDirContent("/sys/class/leds"))
 		{
-			const int channel = es_led_channel(Utils::RustText::view(directory));
+			const int channel = es_led_channel(view(directory));
 			const std::string path = directory + "/brightness";
 			if (channel >= 0 && Utils::FileSystem::exists(path))
 				Utils::FileSystem::writeAllText(path, std::to_string(color[channel]) + "\n");
 		}
+		return;
 	}
-	else
-	{
+
+	case ES_LED_BRIGHTNESS_FILE:
 		// Fallback for standard devices (multicolor/joystick_rings handles scaling internally)
 		writeValue(LED_BRIGHTNESS_VALUE);
+		return;
+
+	case ES_LED_BRIGHTNESS_NONE:
+	default:
+		return;
 	}
 }
