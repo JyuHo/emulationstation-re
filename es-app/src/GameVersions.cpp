@@ -1,113 +1,63 @@
 // Parent / clone groups in the gamelists and menus. Adapted from batocera-emulationstation 874d7925a.
 #include "GameVersions.h"
 #include "FileData.h"
-#include "LangParser.h"
-#include "LocaleES.h"
-#include "SaveStateRepository.h"
-#include "Settings.h"
-#include "SystemData.h"
-#include "es_rust.h"
-#include "utils/StringUtil.h"
-#include "views/gamelist/GameNameFormatter.h"
-#include <algorithm>
-#include <memory>
-#include <unordered_map>
+#include "es_rust_game_version_rules.h"
+#include "utils/RustText.h"
+
+const EsGameVersionRulesHost& gameVersionRulesHost();
 
 void GameVersions::invalidate()
 {
 	FolderData::invalidateParentChildIndex();
 }
 
-static uintptr_t numberOf(const FileData* game)
-{
-	return reinterpret_cast<uintptr_t>(game);
-}
-
 std::unordered_set<FileData*> GameVersions::hiddenVersions(const std::vector<FileData*>& items, bool isCollection)
 {
 	std::unordered_set<FileData*> hidden;
-	if (!Settings::getInstance()->getBool("GroupCloneGames"))
-		return hidden;
+	std::vector<const void*> handles;
+	handles.reserve(items.size());
+	for (FileData* item : items)
+		handles.push_back(item);
 
-	// Groups are resolved on the games' own systems, so that collections group them too
-	std::vector<FileData*> versions;
-	std::vector<EsListedVersion> listed;
-	std::unordered_map<FileData*, FileData*> defaults;   // of each parent
-	for (auto item : items)
-	{
-		FileData* source = item->getType() == GAME ? item->getSourceFileData() : nullptr;
-		FileData* parent = source != nullptr ? source->getVersionGroupParent() : nullptr;
-		if (parent == nullptr || (parent == source && source->getChildGames().empty()))
-			continue;
-
-		auto [group, isNew] = defaults.try_emplace(parent, nullptr);
-		if (isNew)
-			group->second = parent->getDefaultVersion()->getSourceFileData();
-
-		versions.push_back(source);
-		listed.push_back({ numberOf(source), numberOf(parent), numberOf(group->second) });
-	}
-
-	const auto areHidden = std::make_unique<bool[]>(listed.size());
-	es_versions_hidden({ listed.data(), listed.size() }, isCollection, areHidden.get());
-	for (size_t i = 0; i < versions.size(); i++)
-		if (areHidden[i])
-			hidden.insert(versions[i]);
-
+	const auto add = [](void* out, void* node) noexcept
+	{ static_cast<std::unordered_set<FileData*>*>(out)->insert(static_cast<FileData*>(node)); };
+	es_game_hidden_versions(&gameVersionRulesHost(), handles.data(), handles.size(), isCollection, &hidden, add);
 	return hidden;
 }
 
 bool GameVersions::isEntryOf(FileData* cursor, FileData* game)
 {
-	if (cursor->getSourceFileData() == game->getSourceFileData())
-		return true;
-
-	return cursor->hasVersions() && cursor->getVersionGroupParent() == game->getVersionGroupParent();
+	return es_game_version_is_entry_of(&gameVersionRulesHost(), cursor, game);
 }
 
 std::vector<FileData*> GameVersions::versionsOf(FileData* game)
 {
-	FileData* parent = game->getVersionGroupParent();
-
-	std::vector<FileData*> versions = { parent };
-	for (auto child : parent->getChildGames())
-		versions.push_back(child);
-
-	auto it = std::find(versions.begin(), versions.end(), parent->getDefaultVersion()->getSourceFileData());
-	if (it != versions.end())
-		std::rotate(versions.begin(), it, it + 1);
-
+	std::vector<FileData*> versions;
+	const auto add = [](void* out, void* node) noexcept
+	{ static_cast<std::vector<FileData*>*>(out)->push_back(static_cast<FileData*>(node)); };
+	es_game_versions_of(&gameVersionRulesHost(), game, &versions, add);
 	return versions;
 }
 
 std::set<std::string> GameVersions::parentExtensions(FileData* game)
 {
-	return game != nullptr ? game->getSourceFileData()->getSystem()->getExtensions() : std::set<std::string>();
+	std::set<std::string> extensions;
+	const auto add = [](void* out, EsText extension) noexcept
+	{ static_cast<std::set<std::string>*>(out)->insert(Utils::RustText::text(extension)); };
+	es_game_version_parent_extensions(&gameVersionRulesHost(), game, &extensions, add);
+	return extensions;
 }
 
 std::string GameVersions::label(FileData* version)
 {
-	std::string name = version->getMetadata().getName();
-	return name.empty() ? version->getDisplayName() : name;
+	std::string name;
+	es_game_version_label(&gameVersionRulesHost(), version, &name, Utils::RustText::append);
+	return name;
 }
 
 std::string GameVersions::badges(FileData* version)
 {
-	std::vector<std::string> badges;
-	if (version->getFavorite())
-		badges.push_back(_U("\uF006"));
-
-	version->detectLanguageAndRegion(false);
-	std::string flag = getLangFlag(LangInfo::getFlag(version->getMetadata(MetaDataId::Language), version->getMetadata(MetaDataId::Region)));
-	if (!flag.empty())
-		badges.push_back(flag);
-
-	SystemData* system = version->getSourceFileData()->getSystem();
-	if (SaveStateRepository::isEnabled(version) && system->getSaveStateRepository()->hasSaveStates(version))
-		badges.push_back(_U("\uF0C7"));
-
-	if (version->hasCheevos())
-		badges.push_back(_U("\uF091"));
-
-	return Utils::String::join(badges, "  ");
+	std::string badges;
+	es_game_version_badges(&gameVersionRulesHost(), version, &badges, Utils::RustText::append);
+	return badges;
 }

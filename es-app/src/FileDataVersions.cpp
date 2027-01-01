@@ -1,17 +1,12 @@
 // Parent / clone groups: the versions of a game (regions, revisions, hacks, MAME clones) behind one gamelist entry.
 // Adapted from batocera-emulationstation 874d7925a.
 #include "FileData.h"
-#include "MameNames.h"
-#include "Settings.h"
-#include "SystemData.h"
-#include "es_rust.h"
-#include "utils/FileSystemUtil.h"
+#include "es_rust_game_version_rules.h"
 #include "utils/RustText.h"
 #include <atomic>
 #include <mutex>
-#include <unordered_map>
 
-using Utils::RustText::view;
+const EsGameVersionRulesHost& gameVersionRulesHost();
 
 struct ParentChildIndex
 {
@@ -24,95 +19,48 @@ struct ParentChildIndex
 static std::atomic<unsigned int> sIndexVersion(1);
 static std::mutex sIndexLock;
 
-static bool groupingEnabled()
-{
-	return Settings::getInstance()->getBool("GroupCloneGames");
-}
-
-static FolderData* rootOf(const FileData* game)
-{
-	SystemData* system = game->getSystem();
-	return system != nullptr ? system->getRootFolder() : nullptr;
-}
-
 FileData* FileData::getParentGame() const
 {
-	FolderData* root = groupingEnabled() ? rootOf(this) : nullptr;
-	return root != nullptr ? root->findParentGame(this) : nullptr;
+	return static_cast<FileData*>(es_file_parent_game(&gameVersionRulesHost(), const_cast<FileData*>(this)));
 }
 
 std::vector<FileData*> FileData::getChildGames() const
 {
-	FolderData* root = groupingEnabled() ? rootOf(this) : nullptr;
-	return root != nullptr ? root->findChildGames(this) : std::vector<FileData*>();
+	std::vector<FileData*> children;
+	const auto add = [](void* out, void* node) noexcept
+	{ static_cast<std::vector<FileData*>*>(out)->push_back(static_cast<FileData*>(node)); };
+	es_file_child_games(&gameVersionRulesHost(), const_cast<FileData*>(this), &children, add);
+	return children;
 }
 
 FileData* FileData::getMediaParentGame() const
 {
-	if (getType() != GAME)
-		return nullptr;
-
-	return const_cast<FileData*>(this)->getSourceFileData()->getParentGame();
+	return static_cast<FileData*>(es_file_media_parent(&gameVersionRulesHost(), const_cast<FileData*>(this)));
 }
 
 FileData* FileData::getVersionGroupParent()
 {
-	FileData* source = getSourceFileData();
-	FileData* parent = source->getParentGame();
-	return parent != nullptr ? parent : source;
-}
-
-// Default version of the group of this parent: nullptr when the parent has no other version
-static FileData* findGroupDefaultVersion(FileData* parent)
-{
-	auto children = parent->getChildGames();
-	if (children.empty())
-		return nullptr;
-
-	std::string path = parent->getMetadata().get(MetaDataId::DefaultVersion);
-	for (auto child : children)
-		if (!path.empty() && child->getPath() == path)
-			return child;
-
-	return parent;
+	return static_cast<FileData*>(es_file_version_group_parent(&gameVersionRulesHost(), this));
 }
 
 bool FileData::hasVersions()
 {
-	if (getType() != GAME)
-		return false;
-
-	FileData* source = getSourceFileData();
-	FileData* parent = getVersionGroupParent();
-	FileData* defaultVersion = findGroupDefaultVersion(parent);
-
-	// The parent, or the version shown in its place
-	return defaultVersion != nullptr && (source == parent || source == defaultVersion);
+	return es_file_has_versions(&gameVersionRulesHost(), this);
 }
 
 FileData* FileData::getDefaultVersion()
 {
-	FileData* defaultVersion = hasVersions() ? findGroupDefaultVersion(getVersionGroupParent()) : nullptr;
-	if (defaultVersion == nullptr || defaultVersion == getSourceFileData())
-		return this;
-
-	return defaultVersion;
+	return static_cast<FileData*>(es_file_default_version(&gameVersionRulesHost(), this));
 }
 
 void FileData::setDefaultVersion(FileData* version)
 {
-	FileData* parent = getVersionGroupParent();
-	FileData* source = version != nullptr ? version->getSourceFileData() : nullptr;
-
-	std::string value = source == nullptr || source == parent ? "" : source->getPath();
-	if (parent->getMetadata().get(MetaDataId::DefaultVersion) != value)
-		parent->setMetadata(MetaDataId::DefaultVersion, value);
+	es_file_set_default_version(&gameVersionRulesHost(), this, version);
 }
 
 bool FileData::askVersionAtLaunch()
 {
-	SystemData* system = getSourceFileData()->getSystem();
-	return system != nullptr && system->getBoolSetting("ShowVersionSelectorOnLaunch");
+	return es_file_ask_version_at_launch(&gameVersionRulesHost(), this);
 }
 
 void FolderData::invalidateParentChildIndex()
@@ -120,43 +68,7 @@ void FolderData::invalidateParentChildIndex()
 	sIndexVersion++;
 }
 
-// What Rust needs to find the parent of a game. The texts are kept until then
-struct VersionTexts
-{
-	explicit VersionTexts(const FileData& game)
-	    : path(game.getPath()), parent(game.getMetadata(MetaDataId::ParentGame))
-	{
-		// Arcade systems: the parent of a MAME clone is the cloneof set of arcaderoms.xml
-		SystemData* system = game.getSystem();
-		if (!parent.empty() || system == nullptr || !(system->hasPlatformId(PlatformIds::ARCADE) || system->hasPlatformId(PlatformIds::NEOGEO)))
-			return;
-
-		cloneOf = MameNames::getInstance()->getCloneOf(Utils::FileSystem::getStem(path));
-		const SystemEnvironmentData* data = cloneOf.empty() ? nullptr : game.getSystemEnvData();
-		if (data == nullptr)
-		{
-			cloneOf.clear();
-			return;
-		}
-
-		folder = data->mStartPath;
-		for (const std::string& extension : data->mSearchExtensions)
-			extensions.push_back(view(extension));
-	}
-
-	EsVersion version() const
-	{
-		return { view(path), view(parent), view(cloneOf), view(folder), { extensions.data(), extensions.size() } };
-	}
-
-	std::string path;
-	std::string parent;
-	std::string cloneOf;
-	std::string folder;
-	std::vector<EsText> extensions;   // those of the system
-};
-
-// One pass over the games, in rust/es-utils/src/game_versions.rs. The caller holds sIndexLock.
+// One pass over the games, in rust/es-utils/src/game_version_rules.rs and game_versions.rs. The caller holds sIndexLock.
 ParentChildIndex* FolderData::getParentChildIndex()
 {
 	if (mParentChildIndex == nullptr)
@@ -168,29 +80,23 @@ ParentChildIndex* FolderData::getParentChildIndex()
 		return index;
 
 	std::vector<FileData*> games = getFilesRecursive(GAME);
-
-	std::vector<VersionTexts> texts;
-	texts.reserve(games.size());
+	std::vector<const void*> handles;
+	handles.reserve(games.size());
 	for (const FileData* game : games)
-		texts.emplace_back(*game);
-
-	std::vector<EsVersion> versions;
-	versions.reserve(games.size());
-	for (const VersionTexts& game : texts)
-		versions.push_back(game.version());
+		handles.push_back(game);
 
 	std::vector<int64_t> places(games.size());
-	es_versions_parents({ versions.data(), versions.size() }, places.data());
+	es_file_versions_parents(&gameVersionRulesHost(), handles.data(), handles.size(), places.data());
 
 	index->parentOf.clear();
 	index->childrenOf.clear();
 
 	for (size_t i = 0; i < games.size(); i++)
 	{
-		if (places[i] < 0)
+		if (places[i] < 0 || static_cast<size_t>(places[i]) >= games.size())
 			continue;
 
-		FileData* parent = games[places[i]];
+		FileData* parent = games[static_cast<size_t>(places[i])];
 		index->parentOf[games[i]] = parent;
 		index->childrenOf[parent].push_back(games[i]);
 	}

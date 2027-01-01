@@ -2157,6 +2157,13 @@ if(ES_TESTS)
     target_link_libraries(es-rust-app-versus-challenges-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-app-versus-challenges-parity-tests COMMAND es-rust-app-versus-challenges-parity-tests)
 
+    add_executable(es-rust-app-features-media-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/app_features_media_parity_tests.cpp)
+    target_include_directories(es-rust-app-features-media-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-app-features-media-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-app-features-media-parity-tests COMMAND es-rust-app-features-media-parity-tests)
+
     add_executable(es-rust-theme-page-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/theme_page_parity_tests.cpp)
     target_include_directories(es-rust-theme-page-parity-tests PRIVATE

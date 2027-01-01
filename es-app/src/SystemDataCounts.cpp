@@ -6,6 +6,7 @@
 #include "SystemData.h"
 
 #include "es_rust_system_groups.h"
+#include "es_rust_system_selection.h"
 #include "FileData.h"
 #include "FileFilterIndex.h"
 #include "Gamelist.h"
@@ -56,24 +57,12 @@ void SystemData::deleteSystems()
 	IsManufacturerSupported = false;
 }
 
+const EsSystemSelectionHost& systemSelectionHost();
+
 // Whether the view of the systems shows it: an empty collection is only hidden in the simple modes
 bool SystemData::isVisible()
 {
-	if (mIsCollectionSystem)
-	{
-		if (mMetadata.name != "favorites" && !UIModeController::getInstance()->isUIModeFull() && getGameCountInfo()->totalGames == 0)
-			return false;
-
-		return true;
-	}
-
-	if (isGroupChildSystem())
-		return false;
-
-	if (!mHidden && !mIsCollectionSystem && (UIModeController::LoadEmptySystems() || getGameCountInfo()->totalGames > 0))
-		return true;
-
-	return false;
+	return es_system_is_visible(&systemSelectionHost(), this);
 }
 
 // This system if no other one is visible
@@ -98,16 +87,7 @@ SystemData* SystemData::getPrev() const
 // Null if no system is visible
 SystemData* SystemData::getRandomSystem()
 {
-	std::vector<SystemData*> visibleSystems;
-
-	for (const auto& system : sSystemVector)
-		if (system->isGameSystem() && system->isVisible())
-			visibleSystems.push_back(system);
-
-	if (visibleSystems.empty())
-		return nullptr;
-
-	return visibleSystems[Randomizer::random((int)visibleSystems.size())];
+	return static_cast<SystemData*>(es_system_random(&systemSelectionHost()));
 }
 
 // Null if the system has no game to show
