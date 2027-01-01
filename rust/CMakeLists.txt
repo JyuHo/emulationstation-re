@@ -931,9 +931,10 @@ if(ES_TESTS)
 
     add_executable(es-rust-romm-media-rules-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/romm_media_cache_rules_parity_tests.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldMediaCacheRules.cpp)
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldMediaCacheRules.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommFetchPlan.cpp)
     target_include_directories(es-rust-romm-media-rules-parity-tests PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src)
     target_link_libraries(es-rust-romm-media-rules-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-romm-media-rules-parity-tests COMMAND es-rust-romm-media-rules-parity-tests)
 

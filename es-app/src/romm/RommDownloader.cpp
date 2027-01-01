@@ -4,6 +4,7 @@
 #include "romm/RommCatalog.h"
 #include "romm/RommClient.h"
 #include "romm/RommConfig.h"
+#include "romm/RommFetchPlan.h"
 #include "romm/RommMedia.h"
 #include "romm/RommSync.h"
 
@@ -51,11 +52,6 @@ namespace Romm
 			return Utils::FileSystem::exists(text(path), false);
 		}
 
-		void addFetchMedia(void* out, const EsRommFetchMedia* item)
-		{
-			static_cast<std::vector<EsRommFetchMedia>*>(out)->push_back(*item);
-		}
-
 		void addEntry(void* out, EsText entry)
 		{
 			static_cast<std::vector<std::string>*>(out)->emplace_back(text(entry));
@@ -71,7 +67,7 @@ namespace Romm
 		std::vector<std::string> directories;
 		std::vector<std::string> files;
 		std::vector<std::string> urls;
-		uint8_t wanted[(size_t)Media::Count] = {};
+		std::vector<uint8_t> wanted((size_t)Media::Count);
 		directories.reserve((size_t)Media::Count);
 		files.reserve((size_t)Media::Count);
 		urls.reserve((size_t)Media::Count);
@@ -83,30 +79,20 @@ namespace Romm
 			urls.push_back(remote.mediaUrl[i]);
 			wanted[i] = config.fetchesWithRom(m.type) ? 1 : 0;
 		}
-		const std::vector<EsText> dirViews = views(directories);
-		const std::vector<EsText> fileViews = views(files);
-		const std::vector<EsText> urlViews = views(urls);
 
-		std::vector<EsRommFetchMedia> plan;
-		es_romm_download_fetch_plan({ dirViews.data(), dirViews.size() }, { fileViews.data(), fileViews.size() },
-		    { urlViews.data(), urlViews.size() }, wanted, fresh, cacheExists, &plan, addFetchMedia);
-
-		for (const EsRommFetchMedia& item : plan)
+		for (const FetchMedia& item : fetchPlan(directories, files, urls, wanted, fresh, cacheExists))
 		{
 			if (cancel != nullptr && cancel->load())
 				continue;
 
-			const Media type = static_cast<Media>(item.media);
-			const MediaInfo& m = mediaInfo(type);
-			const std::string dir = text(item.directory);
-			const std::string file = text(item.file);
+			const MediaInfo& m = mediaInfo(static_cast<Media>(item.media));
 
 			if (item.removeFirst)
-				Utils::FileSystem::removeFile(file);
+				Utils::FileSystem::removeFile(item.file);
 
-			Utils::FileSystem::createDirectory(dir);
+			Utils::FileSystem::createDirectory(item.directory);
 
-			HttpResult media = client.download(text(item.path), file, nullptr, cancel);
+			HttpResult media = client.download(item.path, item.file, nullptr, cancel);
 			if (media.ok())
 				fetched++;
 			else if (!media.cancelled)

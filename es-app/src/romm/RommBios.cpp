@@ -207,6 +207,10 @@ namespace Romm
 				continue;
 			}
 
+			// Another entry of the same run may have brought it already (zipped BIOS listed several times)
+			if (Utils::FileSystem::exists(step.destination, false))
+				continue;
+
 			const FirmwareRecord& f = firmware[step.source];
 			if (progress != nullptr)
 				progress(step.display);

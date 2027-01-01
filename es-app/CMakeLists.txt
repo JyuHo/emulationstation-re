@@ -195,6 +195,7 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSyncRunInternal.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommDownloader.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommDownloaderInternal.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommFetchPlan.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommCollections.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommCollectionsData.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommFirmwareList.h
@@ -823,6 +824,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommDownloaderBatocera.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommDownloaderGame.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommDownloaderPlace.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommFetchPlan.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommCollections.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommCollectionsData.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommFirmwareList.cpp

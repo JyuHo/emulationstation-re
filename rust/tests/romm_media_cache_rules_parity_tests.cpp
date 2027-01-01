@@ -6,12 +6,14 @@
 #include "es_rust_romm_media_rules.h"
 #include "es_rust_romm_work.h"
 #include "reference/OldMediaCacheRules.h"
+#include "romm/RommFetchPlan.h"
 
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <deque>
+#include <functional>
 #include <limits>
 #include <random>
 #include <string>
@@ -454,6 +456,78 @@ namespace
 			CHECK(mediaPath(url) == OldMediaCacheRules::mediaDownloadPath(url), url);
 		}
 	}
+
+	// About one path in three is there
+	bool isThere(const std::string& path)
+	{
+		return std::hash<std::string>{}(path) % 3 == 0;
+	}
+
+	bool isThereText(EsText path)
+	{
+		return isThere(std::string(reinterpret_cast<const char*>(path.data), path.length));
+	}
+
+	constexpr int TYPES = 18;
+
+	// What a game has for each type: a folder, and a file that may be unknown
+	struct GameMedias
+	{
+		std::vector<std::string> directories, files, urls;
+		GameMedias()
+		{
+			for (int type = 0; type < TYPES; ++type)
+			{
+				directories.push_back("/home/player/.cache/romm/medias of the type " + std::to_string(type));
+				files.push_back(below(4) == 0 ? "" : "a long name of a file " + std::to_string(below(100000)) + ".png");
+				urls.push_back(randomUrl());
+			}
+		}
+	};
+
+	// The types come sorted by how much they matter, and only the wanted ones: their places are not their numbers
+	void testMissingTypes()
+	{
+		for (int round = 0; round < 3000; ++round)
+		{
+			const GameMedias game;
+			std::vector<int32_t> types;
+			for (int32_t type = 0; type < TYPES; ++type)
+				if (below(2) == 0)
+					types.push_back(type);
+			std::shuffle(types.begin(), types.end(), generator);
+
+			std::vector<EsText> directories, files;
+			for (const int32_t type : types)
+			{
+				directories.push_back(view(game.directories[type]));
+				files.push_back(view(game.files[type]));
+			}
+			std::vector<int32_t> missing;
+			es_romm_media_missing_types(types.data(), types.size(), { directories.data(), directories.size() }, { files.data(), files.size() },
+			    isThereText, &missing, [](void* out, int32_t kind)
+			    { static_cast<std::vector<int32_t>*>(out)->push_back(kind); });
+			CHECK(missing == OldMediaCacheRules::missingTypes(types, game.directories, game.files, isThere), "round " + std::to_string(round));
+		}
+	}
+
+	// The texts of the plan are read after the call that gave them
+	void testFetchedWithRom()
+	{
+		for (int round = 0; round < 3000; ++round)
+		{
+			const GameMedias game;
+			std::vector<uint8_t> wanted;
+			for (int type = 0; type < TYPES; ++type)
+				wanted.push_back(below(3) == 0 ? 0 : 1);
+			const bool fresh = below(2) == 0;
+
+			std::vector<std::string> fetched;
+			for (const Romm::FetchMedia& item : Romm::fetchPlan(game.directories, game.files, game.urls, wanted, fresh, isThereText))
+				fetched.push_back(std::to_string(item.media) + "|" + item.directory + "|" + item.file + "|" + item.path + "|" + (item.removeFirst ? "1" : "0"));
+			CHECK(fetched == OldMediaCacheRules::fetchedWithRom(game.directories, game.files, game.urls, wanted, fresh, isThere), "round " + std::to_string(round));
+		}
+	}
 }   // namespace
 
 int main()
@@ -464,6 +538,8 @@ int main()
 	testSyncMedia();
 	testBackgroundWork();
 	testMediaPaths();
+	testMissingTypes();
+	testFetchedWithRom();
 	std::printf(failures == 0 ? "all tests passed\n" : "%d failures\n", failures);
 	return failures == 0 ? 0 : 1;
 }
