@@ -43,6 +43,24 @@ pub trait Web {
     fn log(&mut self, level: Level, text: &[u8]);
 }
 
+/// The address of a package of a release. Stable uses the latest release, beta the tag of the release.
+pub fn package_url(releases: &[u8], channel: &[u8], tag: &[u8], file: &[u8]) -> Vec<u8> {
+    let mut base = releases;
+    while base.last() == Some(&b'/') {
+        base = &base[..base.len() - 1];
+    }
+    let mut address = base.to_vec();
+    if channel == b"beta" {
+        address.extend_from_slice(b"/download/");
+        address.extend_from_slice(tag);
+    } else {
+        address.extend_from_slice(b"/latest/download");
+    }
+    address.push(b'/');
+    address.extend_from_slice(file);
+    address
+}
+
 /// A file to download.
 #[derive(Clone, Copy)]
 pub struct Download<'a> {
@@ -252,6 +270,29 @@ mod tests {
     }
 
     const RELEASES: &str = "https://github.com/me/es/releases";
+
+    #[test]
+    fn package_addresses() {
+        let base = b"https://github.com/JyuHo/emulationstation-re/releases";
+        assert_eq!(
+            package_url(base, b"stable", b"v4.0.0", b"es.zip"),
+            b"https://github.com/JyuHo/emulationstation-re/releases/latest/download/es.zip"
+        );
+        assert_eq!(
+            package_url(base, b"beta", b"v4.0.1-beta.2", b"es.zip"),
+            b"https://github.com/JyuHo/emulationstation-re/releases/download/v4.0.1-beta.2/es.zip"
+        );
+        assert_eq!(
+            package_url(b"base///", b"stable", b"v4.0.0", b"a"),
+            b"base/latest/download/a"
+        );
+        assert_eq!(
+            package_url(b"base//", b"other", b"v4.0.0", b"a"),
+            b"base/latest/download/a"
+        );
+        assert_eq!(package_url(b"///", b"beta", b"", b"a"), b"/download//a");
+        assert_eq!(package_url(b"", b"beta", b"v1", b"f"), b"/download/v1/f");
+    }
 
     #[test]
     fn channels() {

@@ -2185,4 +2185,12 @@ if(ES_TESTS)
     target_link_libraries(es-rust-app-genres-folder-save-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-app-genres-folder-save-parity-tests COMMAND es-rust-app-genres-folder-save-parity-tests)
 
+    add_executable(es-rust-app-updates-network-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/app_updates_network_parity_tests.cpp)
+    target_include_directories(es-rust-app-updates-network-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-app-updates-network-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-app-updates-network-parity-tests PRIVATE -Wall -Wextra)
+    add_test(NAME es-rust-app-updates-network-parity-tests COMMAND es-rust-app-updates-network-parity-tests)
+
 endif()

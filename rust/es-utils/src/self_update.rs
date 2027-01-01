@@ -9,6 +9,50 @@ pub fn can_install(platform: &[u8], has_pkexec: bool) -> bool {
     !platform.is_empty() && platform != b"not-packaged" && platform != b"unsupported" && has_pkexec
 }
 
+/// The channel that the setting asks for: only "beta" differs from "stable".
+pub fn channel(choice: &[u8]) -> &'static [u8] {
+    if choice == b"beta" {
+        b"beta"
+    } else {
+        b"stable"
+    }
+}
+
+/// A part of a name that goes in an address or a file name, without anything that could leave it.
+pub fn is_safe_part(text: &[u8]) -> bool {
+    !text.is_empty()
+        && !text.iter().any(|byte| b"\\/?# \t\r\n".contains(byte))
+        && !text.windows(2).any(|pair| pair == b"..")
+}
+
+/// The platform of an installation made by the Windows installer.
+pub fn windows_platform(has_uninstaller: bool) -> &'static [u8] {
+    if has_uninstaller {
+        b"windows-x86_64"
+    } else {
+        b"not-packaged"
+    }
+}
+
+/// Whether the Windows installer can update this platform.
+pub fn windows_can_install(platform: &[u8]) -> bool {
+    platform == b"windows-x86_64"
+}
+
+/// The shell command that tells whether a program is in $PATH.
+pub fn in_path_command(program: &[u8]) -> Vec<u8> {
+    [b"command -v ", program, b" >/dev/null 2>&1"].concat()
+}
+
+/// The exit code that a wait status gives, or -1 when the process was not ended by an exit.
+pub fn exit_code(status: i32) -> i32 {
+    if (status & 0x7f) == 0 {
+        (status >> 8) & 0xff
+    } else {
+        -1
+    }
+}
+
 /// Why ES cannot install an update of itself.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u8)]
@@ -78,6 +122,48 @@ pub fn should_notify(release_version: &[u8], current: &[u8], notified: &[u8]) ->
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn channels_and_names() {
+        assert_eq!(channel(b"beta"), b"beta");
+        assert_eq!(channel(b"stable"), b"stable");
+        assert_eq!(channel(b""), b"stable");
+        assert_eq!(channel(b"BETA"), b"stable");
+        for safe in [
+            "v1.2.3",
+            "emulationstation-re_1.2.0_arm64.deb",
+            "a.b",
+            "-",
+            "x",
+        ] {
+            assert!(is_safe_part(safe.as_bytes()), "{safe}");
+        }
+        for unsafe_text in [
+            "", "..", "a..b", "a/b", "a\\b", "a?b", "a#b", "a b", "a\tb", "a\rb", "a\nb",
+        ] {
+            assert!(!is_safe_part(unsafe_text.as_bytes()), "{unsafe_text:?}");
+        }
+        assert_eq!(windows_platform(true), b"windows-x86_64");
+        assert_eq!(windows_platform(false), b"not-packaged");
+        assert!(windows_can_install(b"windows-x86_64"));
+        assert!(!windows_can_install(b"not-packaged"));
+        assert!(!windows_can_install(b"linux-x86_64"));
+        assert!(!windows_can_install(b"windows-x86_64 "));
+        assert_eq!(
+            in_path_command(b"pkexec"),
+            b"command -v pkexec >/dev/null 2>&1"
+        );
+        assert_eq!(
+            in_path_command(b"a b;c"),
+            b"command -v a b;c >/dev/null 2>&1"
+        );
+        assert_eq!(exit_code(0), 0);
+        assert_eq!(exit_code(1 << 8), 1);
+        assert_eq!(exit_code(127 << 8), 127);
+        assert_eq!(exit_code(255 << 8), 255);
+        assert_eq!(exit_code(9), -1);
+        assert_eq!(exit_code(-1), -1);
+    }
 
     #[test]
     fn can_install_updates() {

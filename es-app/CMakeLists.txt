@@ -54,6 +54,7 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpServerThread.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpServerThreadInternal.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpApi.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/services/WebGamesHost.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/services/WebAnswer.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/services/WebRequests.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/RetroAchievements.h
@@ -529,6 +530,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpServerThreadActions.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpServerThreadGamelist.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpApi.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/services/WebGamesHost.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/services/WebAnswer.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/services/WebRequests.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpApiAchievements.cpp
@@ -1023,6 +1025,7 @@ if(WIN32)
         ${CMAKE_CURRENT_SOURCE_DIR}/src/windows/ApiSystemWindows.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/windows/RegistryValue.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/windows/WindowsLayout.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/windows/WindowsLayoutHost.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/windows/SystemInformationGraphics.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/windows/SystemInformationValues.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/windows/bezel/BezelPicture.cpp

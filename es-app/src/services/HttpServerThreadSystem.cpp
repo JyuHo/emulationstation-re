@@ -10,8 +10,10 @@
 #include "ThreadedHasher.h"
 #include "Window.h"
 #include "guis/GuiMenu.h"
+#include "es_rust_web_games.h"
 #include "scrapers/ThreadedScraper.h"
 #include "utils/Platform.h"
+#include "utils/RustText.h"
 
 namespace
 {
@@ -62,10 +64,10 @@ bool answerSystemPage(const WebRequest& request, WebAnswer& answer, Window* wind
 	case EsWebPage::RunningGame:
 	{
 		const std::string game = HttpApi::getRunnningGameInfo();
-		if (game.empty())
-			answer.json("{\"msg\":\"NO GAME RUNNING\"}", 201);
-		else
-			answer.json(game);
+		std::string body;
+		uint16_t status = 200;
+		es_web_running_game_reply(Utils::RustText::view(game), &body, Utils::RustText::append, &status);
+		answer.json(body, status);
 		return true;
 	}
 
@@ -75,11 +77,13 @@ bool answerSystemPage(const WebRequest& request, WebAnswer& answer, Window* wind
 		return true;
 
 	case EsWebPage::IsIdle:
-		if (isIdle())
-			answer.json("[ true ]");
-		else
-			answer.json("[ false ]", 201);
+	{
+		std::string body;
+		uint16_t status = 200;
+		es_web_idle_reply(isIdle(), &body, Utils::RustText::append, &status);
+		answer.json(body, status);
 		return true;
+	}
 
 	case EsWebPage::Logo:
 		if (!giveLogo(request.system, answer))

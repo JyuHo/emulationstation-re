@@ -9,6 +9,7 @@
 // object reports the version and the metadata it supports.
 
 #include "es_rust_web_games.h"
+#include "services/WebGamesHost.h"
 #include "utils/Platform.h"
 #include "ApiSystem.h"
 #include "Gamelist.h"
@@ -94,31 +95,21 @@ std::string HttpApi::getSystemList()
 
 std::string HttpApi::getFileDataId(FileData* game)
 {
+	if (game == nullptr)
+		return "";
+
 	std::string id;
-	es_md5_text(view(game->getPath()), &id, append);
+	es_web_game_id(view(game->getPath()), &id, append);
 	return id;
 }
 
 FileData* HttpApi::findFileData(SystemData* system, const std::string& id)
 {
-	std::stack<FolderData*> stack;
-	stack.push(system->getRootFolder());
+	if (system == nullptr || system->getRootFolder() == nullptr)
+		return nullptr;
 
-	while (stack.size())
-	{
-		FolderData* current = stack.top();
-		stack.pop();
-
-		for (auto it : current->getChildren())
-		{			
-			if (it->getType() == FOLDER)
-				stack.push((FolderData*)it);
-			else if (getFileDataId(it) == id)
-				return it;
-		}
-	}
-
-	return nullptr;
+	const EsWebGameTreeHost host = webGameTreeHost();
+	return static_cast<FileData*>(es_web_find_file_by_id(&host, system->getRootFolder(), view(id)));
 }
 
 // Only for a game: a folder has nothing to give
@@ -126,10 +117,11 @@ static void describe(EsWebGames* games, FileData* game, const std::string& id, b
 {
 	using Utils::RustText::view;
 
+	const FileData* sourceData = game->getSourceFileData();
 	const std::string path = game->getPath();
 	const std::string name = game->getName();
 	const std::string system = game->getSystemName();
-	const std::string source = game->getSourceFileData()->getSystemName();
+	const std::string source = sourceData != nullptr ? sourceData->getSystemName() : "";
 	const EsWebGame described = { view(id), view(path), view(name), view(system), view(source) };
 	es_web_games_add(games, &described, localpaths, game, [](const void* of, uint8_t field, void* out, EsAppend append) noexcept
 	    {
@@ -205,27 +197,17 @@ std::string HttpApi::ToJson(SystemData* system, bool localpaths)
 
 std::string HttpApi::getSystemGames(SystemData* system)
 {
-	std::vector<FileData*> files;
-
-	std::stack<FolderData*> stack;
-	stack.push(system->getRootFolder());
-
-	while (stack.size())
-	{
-		FolderData* current = stack.top();
-		stack.pop();
-
-		for (auto it : current->getChildren())
-		{
-			files.push_back(it);
-			if (it->getType() == FOLDER)
-				stack.push((FolderData*)it);
-		}
-	}
-
 	EsWebGames* games = es_web_games_new(true);
-	for (auto game : files)
-		if (game->getType() == GAME)
+	if (system == nullptr || system->getRootFolder() == nullptr)
+		return finish(games);
+
+	const EsWebGameTreeHost host = webGameTreeHost();
+	std::vector<FileData*> files;
+	es_web_list_files(&host, system->getRootFolder(), &files, [](void* out, void* file) noexcept
+	    { static_cast<std::vector<FileData*>*>(out)->push_back(static_cast<FileData*>(file)); });
+
+	for (FileData* game : files)
+		if (game != nullptr && game->getType() == GAME)
 			describe(games, game, getFileDataId(game), false);
 
 	return finish(games);

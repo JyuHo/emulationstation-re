@@ -1,6 +1,7 @@
 // Gamelist pages of the web server: a partial gamelist.xml adds or removes games, reloading the
 // system when it is not loaded yet and updating every collection that holds the removed games.
 #include "services/HttpServerThreadInternal.h"
+#include "services/WebGamesHost.h"
 
 #include "FileData.h"
 #include "Gamelist.h"
@@ -85,11 +86,8 @@ namespace
 		if (Utils::FileSystem::exists(path))
 			Utils::FileSystem::removeFile(path);
 
-		for (auto collection : SystemData::sSystemVector)
+		for (SystemData* collection : webCollectionsWithPath(path))
 		{
-			if (!collection->isCollection() || collection->getRootFolder()->FindByPath(path) == nullptr)
-				continue;
-
 			collection->getRootFolder()->removeFromVirtualFolders(file);
 			changed.push_back(collection);
 		}

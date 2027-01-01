@@ -6,6 +6,7 @@
 #include "Log.h"
 #include "Paths.h"
 #include "PathsSystem.h"
+#include "es_rust_self_update.h"
 #include "services/WebRequests.h"
 #include "updates/UpdateChannel.h"
 #include "utils/FileSystemUtil.h"
@@ -47,17 +48,16 @@ namespace
 
 	bool isSafePart(const std::string& text)
 	{
-		return !text.empty() && text.find_first_of("\\/?# \t\r\n") == std::string::npos && text.find("..") == std::string::npos;
+		return es_self_update_is_safe_part(view(text));
 	}
 
 	std::string packageUrl(const selfupdate::Release& release, const selfupdate::Package& package)
 	{
-		std::string base = ES_RELEASES_URL;
-		while (!base.empty() && base.back() == '/')
-			base.pop_back();
 		// The stable channel is the latest release, whose files are under latest/download; beta uses its tag
-		const std::string place = selfupdate::channel() == "beta" ? "/download/" + release.tag : "/latest/download";
-		return base + place + "/" + package.file;
+		const std::string channel = selfupdate::channel();
+		std::string url;
+		es_self_update_package_url(view(ES_RELEASES_URL), view(channel), view(release.tag), view(package.file), &url, append);
+		return url;
 	}
 
 	void report(const SelfUpdater::Progress& progress, const std::string& text)
@@ -91,12 +91,14 @@ namespace
 
 std::string updatePlatform()
 {
-	return Utils::FileSystem::exists(programFolder() + "/unins000.exe") ? PLATFORM : "not-packaged";
+	std::string platform;
+	es_self_update_windows_platform(Utils::FileSystem::exists(programFolder() + "/unins000.exe"), &platform, append);
+	return platform;
 }
 
 bool updateCanInstall(const std::string& platform)
 {
-	return platform == PLATFORM;
+	return es_self_update_windows_can_install(view(platform));
 }
 
 SelfUpdater::Result installUpdate(const SelfUpdater::Progress& progress)

@@ -209,3 +209,320 @@ pub unsafe extern "C" fn es_web_system_list_json(
     // SAFETY: guaranteed by the caller
     unsafe { sink(out, append)(&web_games::system_list_json(&systems, localpaths)) }
 }
+
+type ObjectAdd = unsafe extern "C" fn(out: *mut c_void, object: *mut c_void);
+type NodeTextOut = unsafe extern "C" fn(
+    context: *mut c_void,
+    object: *mut c_void,
+    out: *mut c_void,
+    append: Append,
+);
+
+unsafe extern "C" fn push_object(out: *mut c_void, object: *mut c_void) {
+    // SAFETY: `out` is the `Vec<usize>` of the collector during the call
+    unsafe {
+        (*out.cast::<Vec<usize>>()).push(object as usize);
+    }
+}
+
+/// `EsWebGameTreeHost` of `es_rust_web_games.h`.
+#[repr(C)]
+pub struct TreeHost {
+    context: *mut c_void,
+    children: unsafe extern "C" fn(*mut c_void, *mut c_void, *mut c_void, ObjectAdd),
+    is_folder: unsafe extern "C" fn(*mut c_void, *mut c_void) -> bool,
+    path: NodeTextOut,
+}
+
+struct TreeCallbacks<'a>(&'a TreeHost);
+
+impl web_games::FileTree for TreeCallbacks<'_> {
+    type Node = usize;
+
+    fn children(&self, folder: usize) -> Vec<usize> {
+        let mut out = Vec::new();
+        // SAFETY: the callback adds the children to `out` before returning
+        unsafe {
+            (self.0.children)(
+                self.0.context,
+                folder as *mut c_void,
+                (&raw mut out).cast(),
+                push_object,
+            )
+        };
+        out
+    }
+
+    fn is_folder(&self, node: usize) -> bool {
+        // SAFETY: guaranteed by the caller of the FFI function
+        unsafe { (self.0.is_folder)(self.0.context, node as *mut c_void) }
+    }
+
+    fn path(&self, node: usize) -> Vec<u8> {
+        let mut out = Vec::new();
+        // SAFETY: the callback appends the path to `out` before returning
+        unsafe {
+            (self.0.path)(
+                self.0.context,
+                node as *mut c_void,
+                (&raw mut out).cast(),
+                append_to_vec,
+            )
+        };
+        out
+    }
+}
+
+/// Whether a system is shown as a folder of the file manager.
+#[no_mangle]
+pub extern "C" fn es_web_is_folder_system(
+    collection: bool,
+    group_system: bool,
+    game_system: bool,
+    has_root: bool,
+) -> bool {
+    web_games::is_folder_system(collection, group_system, game_system, has_root)
+}
+
+/// The MD5 of a game path in lowercase hexadecimal.
+///
+/// # Safety
+/// The path is valid, and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_web_game_id(path: Text, out: *mut c_void, append: Append) {
+    // SAFETY: guaranteed by the caller
+    let path = unsafe { path.get() };
+    let id = web_games::game_id(path);
+    // SAFETY: guaranteed by the caller
+    unsafe { sink(out, append)(&id) }
+}
+
+/// The first non-folder whose path has this MD5, or null.
+///
+/// # Safety
+/// The host callbacks accept its context and the id is valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_web_find_file_by_id(
+    host: &TreeHost,
+    root: *mut c_void,
+    id: Text,
+) -> *mut c_void {
+    if root.is_null() {
+        return std::ptr::null_mut();
+    }
+    let tree = TreeCallbacks(host);
+    // SAFETY: guaranteed by the caller
+    let id = unsafe { id.get() };
+    web_games::find_file_by_id(&tree, root as usize, id)
+        .map_or(std::ptr::null_mut(), |node| node as *mut c_void)
+}
+
+/// The non-folder entries of a system in the order of the recursive walk.
+///
+/// # Safety
+/// The host callbacks accept its context, and `add` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_web_list_files(
+    host: &TreeHost,
+    root: *mut c_void,
+    out: *mut c_void,
+    add: ObjectAdd,
+) {
+    if root.is_null() {
+        return;
+    }
+    let tree = TreeCallbacks(host);
+    for file in web_games::list_files(&tree, root as usize) {
+        // SAFETY: guaranteed by the caller; `add` copies the handle
+        unsafe { add(out, file as *mut c_void) }
+    }
+}
+
+/// `EsWebGameSearchHost` of `es_rust_web_games.h`.
+#[repr(C)]
+pub struct SearchHost {
+    context: *mut c_void,
+    systems: unsafe extern "C" fn(*mut c_void, *mut c_void, ObjectAdd),
+    is_collection: unsafe extern "C" fn(*mut c_void, *mut c_void) -> bool,
+    is_game_system: unsafe extern "C" fn(*mut c_void, *mut c_void) -> bool,
+    games: unsafe extern "C" fn(*mut c_void, *mut c_void, *mut c_void, ObjectAdd),
+    path: NodeTextOut,
+    full_path: NodeTextOut,
+}
+
+struct SearchCallbacks<'a>(&'a SearchHost);
+
+impl web_games::SearchHost for SearchCallbacks<'_> {
+    type System = usize;
+    type Game = usize;
+
+    fn systems(&self) -> Vec<usize> {
+        let mut out = Vec::new();
+        // SAFETY: the callback adds the systems to `out` before returning
+        unsafe { (self.0.systems)(self.0.context, (&raw mut out).cast(), push_object) };
+        out
+    }
+
+    fn is_collection(&self, system: usize) -> bool {
+        // SAFETY: guaranteed by the caller of the FFI function
+        unsafe { (self.0.is_collection)(self.0.context, system as *mut c_void) }
+    }
+
+    fn is_game_system(&self, system: usize) -> bool {
+        // SAFETY: guaranteed by the caller of the FFI function
+        unsafe { (self.0.is_game_system)(self.0.context, system as *mut c_void) }
+    }
+
+    fn games(&self, system: usize) -> Vec<usize> {
+        let mut out = Vec::new();
+        // SAFETY: the callback adds the games to `out` before returning
+        unsafe {
+            (self.0.games)(
+                self.0.context,
+                system as *mut c_void,
+                (&raw mut out).cast(),
+                push_object,
+            )
+        };
+        out
+    }
+
+    fn full_path(&self, game: usize) -> Vec<u8> {
+        let mut out = Vec::new();
+        // SAFETY: the callback appends the path to `out` before returning
+        unsafe {
+            (self.0.full_path)(
+                self.0.context,
+                game as *mut c_void,
+                (&raw mut out).cast(),
+                append_to_vec,
+            )
+        };
+        out
+    }
+
+    fn path(&self, game: usize) -> Vec<u8> {
+        let mut out = Vec::new();
+        // SAFETY: the callback appends the path to `out` before returning
+        unsafe {
+            (self.0.path)(
+                self.0.context,
+                game as *mut c_void,
+                (&raw mut out).cast(),
+                append_to_vec,
+            )
+        };
+        out
+    }
+}
+
+/// The first game of an eligible system whose full path or path matches, or null.
+///
+/// # Safety
+/// The host callbacks accept its context and the path is valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_web_find_game_by_path(host: &SearchHost, path: Text) -> *mut c_void {
+    let callbacks = SearchCallbacks(host);
+    // SAFETY: guaranteed by the caller
+    let path = unsafe { path.get() };
+    web_games::find_game_by_path(&callbacks, path)
+        .map_or(std::ptr::null_mut(), |game| game as *mut c_void)
+}
+
+/// `EsWebCollectionsHost` of `es_rust_web_games.h`.
+#[repr(C)]
+pub struct CollectionsHost {
+    context: *mut c_void,
+    system_count: unsafe extern "C" fn(*mut c_void) -> usize,
+    system_at: unsafe extern "C" fn(*mut c_void, usize) -> *mut c_void,
+    is_collection: unsafe extern "C" fn(*mut c_void, *mut c_void) -> bool,
+    has_path: unsafe extern "C" fn(*mut c_void, *mut c_void, Text) -> bool,
+}
+
+struct CollectionsCallbacks<'a>(&'a CollectionsHost);
+
+impl web_games::CollectionsHost for CollectionsCallbacks<'_> {
+    type System = usize;
+
+    fn system_count(&self) -> usize {
+        // SAFETY: guaranteed by the caller of the FFI function
+        unsafe { (self.0.system_count)(self.0.context) }
+    }
+
+    fn system_at(&self, place: usize) -> usize {
+        // SAFETY: guaranteed by the caller of the FFI function
+        unsafe { (self.0.system_at)(self.0.context, place) as usize }
+    }
+
+    fn is_collection(&self, system: usize) -> bool {
+        // SAFETY: guaranteed by the caller of the FFI function
+        unsafe { (self.0.is_collection)(self.0.context, system as *mut c_void) }
+    }
+
+    fn has_path(&self, system: usize, path: &[u8]) -> bool {
+        // SAFETY: the path is valid during the call and the callback does not keep it
+        unsafe { (self.0.has_path)(self.0.context, system as *mut c_void, path.into()) }
+    }
+}
+
+/// The collections that hold a game path, in the order of the systems.
+///
+/// # Safety
+/// The host callbacks accept its context, the path is valid, and `add` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_web_collections_with_path(
+    host: &CollectionsHost,
+    path: Text,
+    out: *mut c_void,
+    add: ObjectAdd,
+) {
+    let callbacks = CollectionsCallbacks(host);
+    // SAFETY: guaranteed by the caller
+    let path = unsafe { path.get() };
+    for collection in web_games::collections_with_path(&callbacks, path) {
+        // SAFETY: guaranteed by the caller; `add` copies the handle
+        unsafe { add(out, collection as *mut c_void) }
+    }
+}
+
+/// The body and status of the answer to the running game page.
+///
+/// # Safety
+/// The text is valid, `append` accepts `out`, and `status` is valid or null.
+#[no_mangle]
+pub unsafe extern "C" fn es_web_running_game_reply(
+    game: Text,
+    out: *mut c_void,
+    append: Append,
+    status: *mut u16,
+) {
+    // SAFETY: guaranteed by the caller
+    let game = unsafe { game.get() };
+    let (code, body) = web_games::running_game_reply(game);
+    // SAFETY: guaranteed by the caller
+    if let Some(status) = unsafe { status.as_mut() } {
+        *status = code;
+    }
+    // SAFETY: guaranteed by the caller
+    unsafe { sink(out, append)(body) }
+}
+
+/// The body and status of the answer to the idle page.
+///
+/// # Safety
+/// `append` accepts `out`, and `status` is valid or null.
+#[no_mangle]
+pub unsafe extern "C" fn es_web_idle_reply(
+    is_idle: bool,
+    out: *mut c_void,
+    append: Append,
+    status: *mut u16,
+) {
+    let (code, body) = web_games::idle_reply(is_idle);
+    // SAFETY: guaranteed by the caller
+    if let Some(status) = unsafe { status.as_mut() } {
+        *status = code;
+    }
+    // SAFETY: guaranteed by the caller
+    unsafe { sink(out, append)(body) }
+}

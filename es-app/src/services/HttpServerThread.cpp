@@ -6,6 +6,7 @@
 #include "Paths.h"
 #include "Settings.h"
 #include "SystemData.h"
+#include "es_rust_web_games.h"
 #include "resources/ResourceManager.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/RustText.h"
@@ -88,10 +89,11 @@ namespace
 	{
 		for (auto system : SystemData::sSystemVector)
 		{
-			if (system->isCollection() || system->isGroupSystem() || !system->isGameSystem() || system->getRootFolder() == nullptr)
+			const FolderData* root = system->getRootFolder();
+			if (!es_web_is_folder_system(system->isCollection(), system->isGroupSystem(), system->isGameSystem(), root != nullptr))
 				continue;
 
-			const std::string path = system->getRootFolder()->getPath();
+			const std::string path = root->getPath();
 			es_web_add_folder(folders, view(""), view(system->getName()), view(path));
 		}
 
