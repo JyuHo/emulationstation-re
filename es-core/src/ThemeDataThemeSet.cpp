@@ -1,34 +1,14 @@
 #include "ThemeData.h"
 
-#include "components/ImageComponent.h"
-#include "components/TextComponent.h"
-#include "components/NinePatchComponent.h"
-#include "components/VideoVlcComponent.h"
-#include "components/PostProcessShaderComponent.h"
-#include "components/StackPanelComponent.h"
-#include "components/ClockComponent.h"
-#include "components/NetworkIconComponent.h"
-#include "components/BatteryIconComponent.h"
-#include "components/BatteryTextComponent.h"
-#include "components/WebImageComponent.h"
-#include "components/RatingComponent.h"
-#include "components/RectangleComponent.h"
-
-#include "utils/FileSystemUtil.h"
-#include "utils/StringUtil.h"
-#include "utils/Platform.h"
-#include "Log.h"
-#include "Settings.h"
-#include "SystemConf.h"
-#include <algorithm>
-#include "LocaleES.h"
 #include "Paths.h"
-#include "utils/HtmlColor.h"
+#include "Settings.h"
+#include "ThemeSetRust.h"
+#include "utils/FileSystemUtil.h"
 #include "utils/VectorEx.h"
-#include <unordered_set>
 
-#define MINIMUM_THEME_FORMAT_VERSION 3
-#define CURRENT_THEME_FORMAT_VERSION 6
+#include <map>
+#include <string>
+#include <vector>
 
 std::map<std::string, ThemeSet> ThemeData::getThemeSets()
 {
@@ -51,7 +31,7 @@ std::map<std::string, ThemeSet> ThemeData::getThemeSets()
 
 		for (Utils::FileSystem::stringList::const_iterator it = dirContent.cbegin(); it != dirContent.cend(); ++it)
 		{
-			if (Utils::String::startsWith(Utils::FileSystem::getFileName(*it), "."))
+			if (ThemeSetRust::hidden(Utils::FileSystem::getFileName(*it)))
 				continue;
 
 			if (Utils::FileSystem::isDirectory(*it))
@@ -68,19 +48,12 @@ std::map<std::string, ThemeSet> ThemeData::getThemeSets()
 std::string ThemeData::getThemeFromCurrentSet(const std::string& system)
 {
 	std::map<std::string, ThemeSet> themeSets = ThemeData::getThemeSets();
-	if (themeSets.empty())
-	{
-		// no theme sets available
+	const ThemeSetRust::Selected selected = ThemeSetRust::select(themeSets, Settings::getInstance()->getString("ThemeSet"), system);
+	if (!selected.found)
 		return "";
-	}
 
-	std::map<std::string, ThemeSet>::const_iterator set = themeSets.find(Settings::getInstance()->getString("ThemeSet"));
-	if (set == themeSets.cend())
-	{
-		// currently selected theme set is missing, so just pick the first available set
-		set = themeSets.cbegin();
-		Settings::getInstance()->setString("ThemeSet", set->first);
-	}
+	if (selected.changed)
+		Settings::getInstance()->setString("ThemeSet", selected.name);
 
-	return set->second.getThemePath(system);
+	return selected.path;
 }

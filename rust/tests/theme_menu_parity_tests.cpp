@@ -4,6 +4,7 @@
 
 #include "es_rust_theme_menu.h"
 #include "es_rust_theme_shader.h"
+#include "es_rust_theme_set.h"
 #include "es_rust_theme_subset.h"
 
 #include <algorithm>
@@ -1540,6 +1541,86 @@ namespace
 			checkSubsets(randomSubsets, views, "random subsets " + std::to_string(round));
 		}
 	}
+
+	// -----------------------------------------------------------------------------
+	// Theme set tests.
+	// -----------------------------------------------------------------------------
+
+	struct OldChoice
+	{
+		bool found = false;
+		bool changed = false;
+		size_t index = 0;
+	};
+
+	// ThemeDataThemeSet.cpp selection, copied before the port.
+	OldChoice oldChoose(const std::vector<std::string>& names, const std::string& selected)
+	{
+		if (names.empty())
+			return {};
+		const auto found = std::find(names.cbegin(), names.cend(), selected);
+		if (found != names.cend())
+			return { true, false, static_cast<size_t>(found - names.cbegin()) };
+		return { true, true, 0 };
+	}
+
+	void testThemeSets()
+	{
+		// The old check is Utils::String::startsWith(name, ".") on the file name of the folder.
+		for (int round = 0; round < 200; ++round)
+		{
+			std::string name = below(3) == 0 ? "." + randomBytes(6) : below(2) == 0 ? randomBytes(8)
+			                                                                        : std::string(".hidden");
+			const bool expectedHidden = !name.empty() && name[0] == '.';
+			check(es_theme_set_hidden(asText(name)) == expectedHidden, "hidden theme set folder " + std::to_string(round));
+		}
+		check(es_theme_set_hidden(asText(".")), "dot folder is hidden");
+		check(es_theme_set_hidden(asText(std::string(".\0x", 3))), "hidden folder with a zero");
+		check(!es_theme_set_hidden(asText(std::string("\0.", 2))), "a zero before a dot is not hidden");
+		check(!es_theme_set_hidden(asText("")), "empty folder is not hidden");
+
+		for (int round = 0; round < 200; ++round)
+		{
+			const std::string path = below(3) == 0 ? randomBytes(10) : "/themes/main";
+			const std::string system = below(3) == 0 ? randomBytes(8) : "snes";
+			const std::string expected = path + "/" + system + "/theme.xml";
+			std::string got;
+			es_theme_set_path(asText(path), asText(system), &got, append);
+			check(got == expected, "theme set path " + std::to_string(round));
+		}
+
+		std::vector<std::string> names = { "alpha", "beta", "gamma" };
+		for (const std::string& selected : { std::string("alpha"), std::string("beta"), std::string("gamma"), std::string("missing"), std::string(""), std::string("Beta") })
+		{
+			std::vector<EsText> texts;
+			for (const auto& name : names)
+				texts.push_back(asText(name));
+			const OldChoice expected = oldChoose(names, selected);
+			const EsThemeSetChoice got = es_theme_set_choose({ texts.data(), texts.size() }, asText(selected));
+			check(got.found == expected.found && got.changed == expected.changed && got.index == expected.index, "theme set choose " + selected);
+		}
+		{
+			const EsThemeSetChoice empty = es_theme_set_choose({ nullptr, 0 }, asText("alpha"));
+			check(!empty.found && !empty.changed && empty.index == 0, "theme set choose without sets");
+		}
+
+		for (int round = 0; round < 200; ++round)
+		{
+			std::vector<std::string> randomNames;
+			const int count = below(8);
+			for (int i = 0; i < count; ++i)
+				randomNames.push_back((below(2) == 0 ? "set" + std::to_string(below(5)) : randomBytes(6)));
+			std::sort(randomNames.begin(), randomNames.end());
+			randomNames.erase(std::unique(randomNames.begin(), randomNames.end()), randomNames.end());
+			std::vector<EsText> texts;
+			for (const auto& name : randomNames)
+				texts.push_back(asText(name));
+			const std::string selected = below(2) == 0 && !randomNames.empty() ? randomNames[below(static_cast<int>(randomNames.size()))] : randomBytes(8);
+			const OldChoice expected = oldChoose(randomNames, selected);
+			const EsThemeSetChoice got = es_theme_set_choose({ texts.data(), texts.size() }, asText(selected));
+			check(got.found == expected.found && got.changed == expected.changed && got.index == expected.index, "random theme set choose " + std::to_string(round));
+		}
+	}
 }   // namespace
 
 int main()
@@ -1549,6 +1630,7 @@ int main()
 	testShaderFixed();
 	testShaderRandom();
 	testSubsets();
+	testThemeSets();
 
 	if (failures == 0)
 		std::printf("OK: the same as the C++ code\n");

@@ -233,6 +233,7 @@ mod theme;
 mod theme_files;
 mod theme_menu;
 mod theme_page;
+mod theme_set;
 mod theme_shader;
 mod theme_subset;
 mod theme_view;

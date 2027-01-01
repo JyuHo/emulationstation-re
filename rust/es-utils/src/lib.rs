@@ -307,6 +307,7 @@ pub mod theme;
 pub mod theme_files;
 pub mod theme_menu;
 pub mod theme_page;
+pub mod theme_set;
 pub mod theme_shader;
 pub mod theme_subset;
 pub mod theme_view;
