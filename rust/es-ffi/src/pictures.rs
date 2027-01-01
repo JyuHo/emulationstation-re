@@ -94,8 +94,14 @@ pub unsafe extern "C" fn es_picture_flip(pixels: *mut u8, width: usize, height: 
     if pixels.is_null() {
         return;
     }
+    let Some(length) = width
+        .checked_mul(height)
+        .and_then(|count| count.checked_mul(4))
+    else {
+        return;
+    };
     // SAFETY: guaranteed by the caller
-    let pixels = unsafe { std::slice::from_raw_parts_mut(pixels, width * height * 4) };
+    let pixels = unsafe { std::slice::from_raw_parts_mut(pixels, length) };
     pictures::flip(pixels, width);
 }
 
@@ -129,7 +135,33 @@ pub unsafe extern "C" fn es_is_png(file: Text) -> bool {
 /// `pixels` points to `count` pixels of 4 bytes, that nothing else uses during the call.
 #[no_mangle]
 pub unsafe extern "C" fn es_pixels_change(pixels: *mut u8, count: usize, table: &[u8; 256]) {
+    if pixels.is_null() {
+        return;
+    }
+    let Some(length) = count.checked_mul(4) else {
+        return;
+    };
     // SAFETY: guaranteed by the caller
-    let pixels = unsafe { std::slice::from_raw_parts_mut(pixels, count * 4) };
+    let pixels = unsafe { std::slice::from_raw_parts_mut(pixels, length) };
     pictures::change_colors(pixels, table);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn overflowing_sizes_do_nothing() {
+        let mut pixel = 0u8;
+        let table = [0u8; 256];
+        // SAFETY: overflowing sizes return before the slices are made
+        unsafe {
+            es_picture_flip(&mut pixel, usize::MAX, 2);
+            es_picture_flip(&mut pixel, 1, usize::MAX);
+            es_picture_flip(&mut pixel, 1 << (usize::BITS - 1), 4);
+            es_pixels_change(&mut pixel, usize::MAX / 2 + 1, &table);
+            es_pixels_change(std::ptr::null_mut(), 1, &table);
+        }
+        assert_eq!(pixel, 0);
+    }
 }

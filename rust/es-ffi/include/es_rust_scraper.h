@@ -86,7 +86,7 @@ extern "C"
 	};
 	EsScraperTries es_scraper_tries(EsScraperAsked asked);
 	EsScraperStep es_scraper_wait(EsScraperTries* tries, int64_t now);   // in milliseconds, before looking at the answer
-	EsScraperStep es_scraper_next(EsScraperTries* tries, int64_t now, int32_t status, EsText retryAfter);	EsScraperStep es_scraper_next(EsScraperTries* tries, int64_t now, int32_t status, EsText retryAfter);
+	EsScraperStep es_scraper_next(EsScraperTries* tries, int64_t now, int32_t status, EsText retryAfter);
 	int32_t es_scraper_effective_status(int32_t status, bool isNotFound);
 
 	// The answers and dependencies of one request

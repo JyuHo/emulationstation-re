@@ -196,11 +196,23 @@ namespace SystemServices
 
 int main()
 {
-	char folder[] = "/tmp/es-services-parity-XXXXXX";
-	if (mkdtemp(folder) == nullptr)
+	struct TempFolder
+	{
+		std::string path;
+		~TempFolder()
+		{
+			std::error_code error;
+			fs::remove_all(path, error);
+		}
+	};
+
+	std::string pattern = (fs::temp_directory_path() / "es-services-parity-XXXXXX").string();
+	if (mkdtemp(pattern.data()) == nullptr)
 		return 1;
+	const TempFolder temp{ pattern };
+	const std::string& folder = temp.path;
 	makeFiles(folder);
-	setenv("XKB_CONFIG_ROOT", folder, 1);
+	setenv("XKB_CONFIG_ROOT", folder.c_str(), 1);
 
 	size_t items = 0;
 	size_t granted = 0;
@@ -217,7 +229,6 @@ int main()
 		granted += compareAccess() ? 1 : 0;
 		paths += comparePath(folder) ? 1 : 0;
 	}
-	fs::remove_all(folder);
 
 	std::printf("%zu items in the answers, %zu granted, %zu paths\n", items, granted, paths);
 	CHECK(items > 20000 && granted > 2000 && paths > 2000, "the made-up data is not varied enough");

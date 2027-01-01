@@ -64,7 +64,7 @@ void SystemView::showQuickSearch()
 
 void SystemView::showNetplay()
 {
-	if (!SystemData::isNetplayActivated() && SystemConf::getInstance()->getBool("global.netplay"))
+	if (!SystemData::isNetplayActivated() || !SystemConf::getInstance()->getBool("global.netplay"))
 		return;
 
 	if (ApiSystem::getInstance()->getIpAddress() == "NOT CONNECTED")

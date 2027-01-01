@@ -96,8 +96,6 @@ void signalHandler(int signum)
 		LOG(LogError) << "Interrupt signal SIGSEGV received.\n";
 	else if (signum == SIGFPE)
 		LOG(LogError) << "Interrupt signal SIGFPE received.\n";
-	else if (signum == SIGFPE)
-		LOG(LogError) << "Interrupt signal SIGFPE received.\n";
 	else
 		LOG(LogError) << "Interrupt signal (" << signum << ") received.\n";
 

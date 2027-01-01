@@ -71,6 +71,7 @@ extern "C"
 	struct EsFont;
 	EsFont* es_font_open(const EsFonts* fonts, EsText path, int32_t size);
 	EsFont* es_font_share(const EsFonts* fonts, EsText path, int32_t size, int32_t drawn);   // the one that is already open, or a new one. drawn: the size of its letters
+	// null does nothing
 	void es_font_close(EsFont* font);
 	bool es_font_is_same(const EsFont* font, const EsFont* other);
 	void es_fonts_unload_all(const EsFonts* fonts);   // the graphics card is for another program, or its context is made again
@@ -113,6 +114,7 @@ extern "C"
 	};
 	struct EsDrawnText;
 	EsDrawnText* es_font_write(EsFont* font, EsText text, const EsTextStyle* style);
+	// null does nothing
 	void es_drawn_text_close(EsDrawnText* text);
 	EsTextSize es_drawn_text_size(const EsDrawnText* text);
 	void es_drawn_text_set_color(EsDrawnText* text, uint32_t color, const uint32_t* inBrackets);   // null: the same color

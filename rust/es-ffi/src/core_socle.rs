@@ -879,14 +879,23 @@ pub unsafe extern "C" fn es_core_image_downscale_box(
     let src = if src.is_null() {
         &[]
     } else {
+        let Some(length) = src_pitch.checked_mul(src_height) else {
+            return;
+        };
         // SAFETY: guaranteed by the caller
-        unsafe { std::slice::from_raw_parts(src, src_pitch * src_height) }
+        unsafe { std::slice::from_raw_parts(src, length) }
     };
     let dst = if dst.is_null() {
         &mut []
     } else {
+        let Some(length) = dst_width
+            .checked_mul(dst_height)
+            .and_then(|count| count.checked_mul(4))
+        else {
+            return;
+        };
         // SAFETY: guaranteed by the caller
-        unsafe { std::slice::from_raw_parts_mut(dst, dst_width * dst_height * 4) }
+        unsafe { std::slice::from_raw_parts_mut(dst, length) }
     };
     core_image::downscale_box(
         src, src_pitch, src_width, src_height, dst, dst_width, dst_height,
@@ -992,4 +1001,23 @@ pub extern "C" fn es_core_image_multi_bitmap_plan(
         frame_time: plan.frame_time,
         has_animation: plan.has_animation,
     };
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn overflowing_image_sizes_do_nothing() {
+        let src = [1u8; 4];
+        let mut dst = [0u8; 4];
+        // SAFETY: overflowing sizes return before the slices are made
+        unsafe {
+            es_core_image_downscale_box(src.as_ptr(), usize::MAX, 1, 2, dst.as_mut_ptr(), 1, 1);
+            assert_eq!(dst, [0u8; 4]);
+            es_core_image_downscale_box(src.as_ptr(), 1, 1, 1, dst.as_mut_ptr(), usize::MAX, 2);
+            es_core_image_downscale_box(src.as_ptr(), 1, 1, 1, dst.as_mut_ptr(), 1, usize::MAX);
+        }
+        assert_eq!(dst, [0u8; 4]);
+    }
 }

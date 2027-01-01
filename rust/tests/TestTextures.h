@@ -20,8 +20,7 @@ class TestTextures
 public:
 	TestTextures()
 	{
-		const char* folder = getenv("TMPDIR");
-		home() = std::string(folder != nullptr ? folder : "/tmp") + "/es-textures-" + std::to_string(getpid());
+		home() = (std::filesystem::temp_directory_path() / ("es-textures-" + std::to_string(getpid()))).string();
 		std::filesystem::create_directories(home());
 		for (int i = 0; i < SIZES; ++i)
 			for (const bool isDrawing : { false, true })

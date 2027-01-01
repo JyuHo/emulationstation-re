@@ -114,7 +114,7 @@ void DetailedContainer::updateFolderViewAmbiantProperties()
 			auto opacity = parent->getOpacity();
 
 			for (int i = 0; i < (int)mFolderView->getChildCount(); i++)
-				mFolderView->setOpacity(opacity);
+				mFolderView->getChild(i)->setOpacity(opacity);
 		}
 	}
 }

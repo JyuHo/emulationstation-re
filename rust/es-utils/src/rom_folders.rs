@@ -2,7 +2,6 @@
 //! The list is in rom_folders.txt: one name per line, lines starting with # are ignored.
 
 use crate::disk::to_path;
-use crate::files;
 use crate::path::combine;
 use std::collections::HashSet;
 use std::fs;
@@ -70,14 +69,6 @@ pub fn create(roms_folder: &[u8], list: &[u8]) -> Vec<Vec<u8>> {
         }
     }
     failed
-}
-
-/// [`create`] with the list read from `list_file`; an unreadable file gives no folder.
-pub fn create_from_file(roms_folder: &[u8], list_file: &[u8]) -> Vec<Vec<u8>> {
-    if roms_folder.is_empty() {
-        return Vec::new();
-    }
-    create(roms_folder, &files::read_text(to_path(list_file)))
 }
 
 #[cfg(test)]

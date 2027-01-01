@@ -229,6 +229,7 @@ extern "C"
 	uint8_t es_metadata_kind(size_t id);
 	bool es_metadata_is_path(size_t id);   // whether the field is a path to a media
 	EsMetadata* es_metadata_new();
+	// null does nothing
 	void es_metadata_close(EsMetadata* game);
 	void es_metadata_copy(EsMetadata* game, const EsMetadata* other);
 	EsText es_metadata_get(const EsMetadata* game, size_t id);   // valid until the game is changed. A path can be relative
@@ -398,6 +399,7 @@ extern "C"
 		bool (*hasMedia)(const void* game, EsText key);   // whether the file of this field exists
 	};
 	EsFilters* es_filters_new();
+	// null does nothing
 	void es_filters_close(EsFilters* filters);
 	bool es_filter_at(size_t index, int32_t* filter);   // in the order of the menu. False after the last one
 	void es_filters_values(const EsFilters* filters, int32_t filter, bool onlyChosen, void* out, EsAppend append);
@@ -1906,7 +1908,6 @@ extern "C"
 	void es_system_read(const EsXml* document, uint32_t system, void* out, void (*add)(void* out, const EsSystem* system));
 	// Each emulator is followed by its cores
 	void es_system_emulators(const EsXml* document, uint32_t system, void* out, void (*add)(void* out, const EsSystemEmulator* emulator), void (*addCore)(void* out, const EsSystemCore* core));
-	void es_system_full_names(const EsXml* document, uint32_t list, void* out, EsAppend add);
 	void es_system_full_names(const EsXml* document, uint32_t list, void* out, EsAppend add);
 
 	// The collections of games (CollectionSystem*.cpp). `kind` is a CollectionSystemType, `arcadeSystem` the one that the

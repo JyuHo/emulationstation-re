@@ -6,6 +6,7 @@
 #include "Window.h"
 #include "es_rust_ui_finish.h"
 #include "guis/GuiFileBrowser.h"
+#include "guis/SettingsRow.h"
 #include "guis/GuiTextEditPopup.h"
 #include "guis/GuiTextEditPopupKeyboard.h"
 #include "utils/FileSystemUtil.h"
@@ -30,7 +31,7 @@ namespace
 void GuiSettings::addTextRow(const EsSettingsRow& description)
 {
 	const auto theme = ThemeData::getMenuTheme();
-	const std::string label = _(Utils::RustText::text(description.label.text).c_str());
+	const std::string label = settingsRowText(description.label);
 	const std::string key = Utils::RustText::text(description.key);
 	ComponentListRow row;
 

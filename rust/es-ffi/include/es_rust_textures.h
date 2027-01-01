@@ -57,7 +57,8 @@ extern "C"
 	// All of them
 	struct EsTextures;
 	EsTextures* es_textures_open(const EsTextureFunctions* functions);
-	void es_textures_close(EsTextures* textures);   // waits for the threads. The pictures can be closed after
+	// waits for the threads. The pictures can be closed after. Null does nothing
+	void es_textures_close(EsTextures* textures);
 	size_t es_textures_memory(const EsTextures* textures, uint8_t type);   // MemoryUsageType
 	void es_textures_clean_up(const EsTextures* textures);   // to call at each frame
 	void es_textures_clear_queue(const EsTextures* textures);
@@ -82,6 +83,7 @@ extern "C"
 	// isShared the next ones find it. group: components of different groups do not share it
 	EsTexture* es_texture_share(const EsTextures* textures, EsText path, EsText group, EsTextureOptions options, const EsPictureLimit* limit, bool isShared);
 	EsTexture* es_texture_open(const EsTextures* textures, EsText path, EsTextureOptions options, const EsPictureLimit* limit);   // no path: the pixels are given
+	// null does nothing
 	void es_texture_close(EsTexture* texture);
 	void es_texture_ask(const EsTexture* texture);   // it is shown soon
 	bool es_texture_bind(const EsTexture* texture);   // whether it is there

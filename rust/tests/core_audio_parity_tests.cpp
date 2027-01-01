@@ -944,7 +944,7 @@ namespace
 
 		TempTree()
 		{
-			root = "/tmp/opencode/es-core-audio-parity-" + std::to_string(getpid());
+			root = (std::filesystem::temp_directory_path() / ("es-core-audio-parity-" + std::to_string(getpid()))).string();
 			themeDir = root + "/theme";
 			userDir = root + "/user";
 			esDir = root + "/es";

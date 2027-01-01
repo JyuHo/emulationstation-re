@@ -160,7 +160,6 @@ mod render_demo;
 mod replace;
 mod resource_manager;
 mod retro_achievements;
-mod rom_folders;
 mod romm;
 mod romm_catalog;
 mod romm_catalog_state;

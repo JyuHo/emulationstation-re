@@ -124,9 +124,12 @@ pub extern "C" fn es_metadata_new() -> *mut Metadata {
 }
 
 /// # Safety
-/// `game` comes from `es_metadata_new` and is not used afterwards.
+/// `game` comes from `es_metadata_new` and is not used afterwards. Null does nothing.
 #[no_mangle]
 pub unsafe extern "C" fn es_metadata_close(game: *mut Metadata) {
+    if game.is_null() {
+        return;
+    }
     // SAFETY: guaranteed by the caller
     drop(unsafe { Box::from_raw(game) });
 }
@@ -259,4 +262,15 @@ pub unsafe extern "C" fn es_metadata_scraped(game: &Metadata, scraper: Text) -> 
     // SAFETY: guaranteed by the caller
     let time = game.scraped(unsafe { scraper.get() });
     time.unwrap_or_default()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn null_is_ignored() {
+        // SAFETY: null is accepted
+        unsafe { es_metadata_close(std::ptr::null_mut()) };
+    }
 }

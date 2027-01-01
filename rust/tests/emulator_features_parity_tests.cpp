@@ -206,10 +206,21 @@ namespace
 
 int main(int count, char** arguments)
 {
-	char name[] = "/tmp/es-emulator-features-XXXXXX";
-	if (mkdtemp(name) == nullptr)
+	struct TempFolder
+	{
+		std::string path;
+		~TempFolder()
+		{
+			std::error_code error;
+			std::filesystem::remove_all(path, error);
+		}
+	};
+
+	std::string pattern = (std::filesystem::temp_directory_path() / "es-emulator-features-XXXXXX").string();
+	if (mkdtemp(pattern.data()) == nullptr)
 		return 1;
-	folder = name;
+	const TempFolder temp{ pattern };
+	folder = temp.path;
 
 	size_t size = 0;
 	for (int i = 0; i < 5000; ++i)
@@ -235,7 +246,6 @@ int main(int count, char** arguments)
 		if (size < 10000)
 			++failures;
 	}
-	std::filesystem::remove_all(folder);
 
 	std::printf(failures == 0 ? "all tests passed\n" : "%d failures\n", failures);
 	return failures == 0 ? 0 : 1;

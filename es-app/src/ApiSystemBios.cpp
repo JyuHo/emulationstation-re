@@ -62,22 +62,17 @@ std::string ApiSystem::getRootPassword()
 {
 	LOG(LogDebug) << "ApiSystem::getRootPassword";
 
-	std::ostringstream oss;
-	oss << "batocera-config getRootPassword";
 	// NOLINTNEXTLINE(bugprone-command-processor)
-	FILE* pipe = popen(oss.str().c_str(), "r");
-	char line[1024];
-
+	FILE* pipe = popen("batocera-config getRootPassword", "r");
 	if (pipe == nullptr)
-	{
 		return "";
-	}
 
-	if (fgets(line, 1024, pipe))
-	{
-		strtok(line, "\n");
-		pclose(pipe);
-		return std::string(line);
-	}
-	return oss.str().c_str();
+	char line[1024];
+	const bool read = fgets(line, sizeof(line), pipe) != nullptr;
+	pclose(pipe);
+	if (!read)
+		return "";
+
+	strtok(line, "\n");
+	return line;
 }

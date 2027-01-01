@@ -91,6 +91,7 @@ extern "C"
 		size_t childCount;
 	};
 	EsComponent* es_component_new(void* owner);
+	// null does nothing
 	void es_component_free(EsComponent* component);
 	void es_component_update_transform(EsComponent* component, const float turned[2]);   // turned: the size for the rotation
 	uint8_t es_component_seen_opacity(const EsComponent* component);

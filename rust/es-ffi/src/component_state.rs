@@ -15,9 +15,12 @@ pub extern "C" fn es_component_new(owner: *mut c_void) -> *mut Node {
 }
 
 /// # Safety
-/// `node` comes from `es_component_new`, and nothing uses it any more.
+/// `node` comes from `es_component_new`, and nothing uses it any more. Null does nothing.
 #[no_mangle]
 pub unsafe extern "C" fn es_component_free(node: *mut Node) {
+    if node.is_null() {
+        return;
+    }
     // SAFETY: guaranteed by the caller
     drop(unsafe { Box::from_raw(node) });
 }
@@ -73,4 +76,15 @@ pub unsafe extern "C" fn es_component_write(
     value
         .and_then(|value| state.change(name, value, space))
         .into()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn null_is_ignored() {
+        // SAFETY: null is accepted
+        unsafe { es_component_free(std::ptr::null_mut()) };
+    }
 }
