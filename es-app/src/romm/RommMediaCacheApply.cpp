@@ -1,5 +1,6 @@
 // Refresh of a game after its media were fetched on demand: the cache file is attached to the
 // metadata of the game, and the visible list is asked to redraw the tile or the details.
+#include "es_rust_romm_media_rules.h"
 #include "romm/RommMediaCache.h"
 #include "romm/RommMediaCacheInternal.h"
 
@@ -35,10 +36,18 @@ namespace Romm
 				// The file did not exist when ES last looked: forget that, or the tile would stay empty
 				Utils::FileSystem::FileSystemCache::reset(file);
 
-				if (imageIndex == (int)mediaIndex(type))
+				switch (es_romm_media_apply_target((int)type, imageIndex, m.imageOnly,
+				    !md.get(MetaDataId::Image).empty()))
+				{
+				case 1:
 					md.set(MetaDataId::Image, file);   // the image shown
-				else if (!m.imageOnly && !(type == Media::Cover && imageIndex >= 0 && !md.get(MetaDataId::Image).empty()))
+					break;
+				case 2:
 					md.set(m.metadata, file);
+					break;
+				default:
+					break;
+				}
 
 				md.resetChangedFlag();
 

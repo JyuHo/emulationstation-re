@@ -1,3 +1,4 @@
+#include "es_rust_romm_media_rules.h"
 #include "romm/RommSyncInternal.h"
 
 #include "romm/RommCatalog.h"
@@ -16,7 +17,6 @@
 #include "es_rust.h"
 #include "utils/RustText.h"
 #include "utils/RustTexts.h"
-#include "utils/StringUtil.h"
 
 #include <atomic>
 #include <map>
@@ -107,27 +107,26 @@ namespace Romm
 			    size_t mi = mediaIndex(job.type);
 
 			    // The user cancelled or the type was turned off: leave the rest for the next run.
-			    if (sCancel)
-			    {
-				    stopMedia = true;
+				switch (es_romm_sync_media_start(sCancel, config.fetchesFromLibrary(job.type), projected, plan.admit))
+				{
+				case 0:
+					stopMedia = true;
 				    return;
-			    }
+				case 1:
+					return;
+				default:
+					break;
+				}
 
-			    if (!config.fetchesFromLibrary(job.type)) // turned off meanwhile
-				    return;
-
-			    if (projected >= plan.admit)
-				    return; // the actual sizes ran past the estimates: the rest waits for the next sync
-
-			    int n = ++done;
-			    if (n == 1 || n % 10 == 0 || n == total)
-				    setStatus(_("DOWNLOADING MEDIA") + " " + std::to_string(n) + "/" + std::to_string(total));
+				int n = ++done;
+				if (es_romm_sync_media_progress(n, total))
+					setStatus(_("DOWNLOADING MEDIA") + " " + std::to_string(n) + "/" + std::to_string(total));
 
 			    // Resources are static files; documents uploaded to RomM come from the content endpoint
 			    const std::string& url = job.record->mediaUrl[mi];
-			    std::string path = Utils::String::startsWith(url, "/api/") ? url : coverPath(url);
+				std::string path = coverPath(url);
 
-			    RommClient worker(config);
+				RommClient worker(config);
 			    std::string dest = getMediaCacheDir(baseUrl, job.type) + "/" + job.record->mediaFile[mi];
 			    HttpResult res = worker.download(path, dest, nullptr, &sCancel);
 
@@ -136,14 +135,19 @@ namespace Romm
 				    fetched++;
 				    projected += Utils::FileSystem::getFileSize(dest);
 			    }
-			    else if (!res.cancelled && ++failures >= 20 && fetched == 0)
-			    {
-				    LOG(LogWarning) << "RomM: media downloads stopped, 20 failures and none downloaded";
-				    stopMedia = true;
-			    } },
+				else if (!res.cancelled)
+				{
+					const int failed = ++failures;
+					if (es_romm_sync_media_failures_stop(failed, fetched))
+					{
+						LOG(LogWarning) << "RomM: media downloads stopped, " << es_romm_sync_media_failure_limit()
+						                << " failures and none downloaded";
+						stopMedia = true;
+					}
+				} },
 			    stopMedia);
 
-			if (fetched > 0)
+			if (es_romm_sync_media_notifies(fetched))
 			{
 				sPendingChanges = true;   // shown once the game lists are reloaded
 				notify(_("ROMM MEDIA DOWNLOADED") + " (" + std::to_string(fetched.load()) + ")");

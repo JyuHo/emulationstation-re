@@ -257,6 +257,23 @@ pub fn plan(
 /// The most games whose media wait on demand: the oldest request leaves the queue.
 pub const DEMAND_LIMIT: usize = 50;
 
+/// The order of the on-demand queue after `path` is requested: `None` is the new request at the front, and `Some`
+/// is the place of an older request to keep after it. The latest selection replaces an older one of the same game,
+/// and the oldest requests leave the queue above `DEMAND_LIMIT`.
+pub fn demand_order(paths: &[&[u8]], path: &[u8]) -> Vec<Option<usize>> {
+    let mut order = Vec::with_capacity(paths.len().saturating_add(1));
+    order.push(None);
+    order.extend(
+        paths
+            .iter()
+            .enumerate()
+            .filter(|(_, queued)| **queued != path)
+            .map(|(place, _)| Some(place)),
+    );
+    order.truncate(DEMAND_LIMIT);
+    order
+}
+
 /// The media types fetched from the library, the ones that matter most first (`image` is the media shown, or None).
 pub fn wanted_types(wanted: &[bool], image: Option<i32>) -> Vec<usize> {
     let mut types: Vec<usize> = (0..KINDS.len())
@@ -408,5 +425,30 @@ mod tests {
         });
         assert_eq!(missing, [2]);
         assert_eq!(DEMAND_LIMIT, 50);
+    }
+
+    #[test]
+    fn demand_orders_the_queue() {
+        assert_eq!(demand_order(&[], b"a"), [None]);
+        assert_eq!(
+            demand_order(&[b"a", b"b", b"c"], b"b"),
+            [None, Some(0), Some(2)]
+        );
+        assert_eq!(
+            demand_order(&[b"a", b"b", b"a", b"c"], b"a"),
+            [None, Some(1), Some(3)]
+        );
+
+        let names: Vec<Vec<u8>> = (0..60).map(|at| at.to_string().into_bytes()).collect();
+        let paths: Vec<&[u8]> = names.iter().map(Vec::as_slice).collect();
+        let order = demand_order(&paths, b"new");
+        assert_eq!(order.len(), DEMAND_LIMIT);
+        assert_eq!(order[0], None);
+        assert_eq!(order[1], Some(0));
+        assert_eq!(order[DEMAND_LIMIT - 1], Some(DEMAND_LIMIT - 2));
+
+        let order = demand_order(&paths, b"59");
+        assert_eq!((order.len(), order[0], order[49]), (50, None, Some(48)));
+        assert!(!order.contains(&Some(59)));
     }
 }
