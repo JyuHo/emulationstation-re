@@ -19,6 +19,7 @@
 #include "utils/FileSystemUtil.h"
 #include "utils/RustText.h"
 #include "utils/StringUtil.h"
+#include "es_rust_file_paths.h"
 #include "utils/TimeUtil.h"
 #include "AudioManager.h"
 #include "CollectionSystemManager.h"
@@ -59,6 +60,11 @@
 
 using namespace Utils::Platform;
 
+namespace FileDataPaths
+{
+	const EsFilePathsHost& filePathsHost();
+}
+
 FileData* FileData::mRunningGame = nullptr;
 
 // A save state the control center asked to load once the current game has stopped.
@@ -95,11 +101,13 @@ FileData::FileData(const EsTreeEntry& entry, SystemData* system)
 	mMetadata.resetChangedFlag();
 }
 
+// Parent folder in the tree, or null for the root folder of a system.
 FolderData* FileData::getParent() const
 {
 	return static_cast<FolderData*>(es_tree_parent(mNode));
 }
 
+// Path of the file in the tree, empty for a collection entry without its own path.
 std::string FileData::getOwnPath() const
 {
 	std::string path;
@@ -108,50 +116,31 @@ std::string FileData::getOwnPath() const
 }
 
 // Absolute path of the file on disk (or of the virtual collection entry).
+// A file without its own path takes the start path of its system environment.
+// The rules of the paths, breadcrumbs, configuration names, display names and names are in Rust
+// (rust/es-utils/src/file_paths.rs).
 std::string FileData::getPath() const
 {
-	const std::string path = getOwnPath();
-	return path.empty() ? getSystemEnvData()->mStartPath : path;
+	std::string path;
+	es_file_path(&FileDataPaths::filePathsHost(), const_cast<FileData*>(this), &path, Utils::RustText::append);
+	return path;
 }
 
 // Path relative to the system root, used by the breadcrumb and search views.
+// It walks the parents up to the stopping system and joins their names with " > ".
 const std::string FileData::getBreadCrumbPath()
 {
-	std::vector<std::string> paths;
-
-	FileData* root = getSystem()->getParentGroupSystem() != nullptr ? getSystem()->getParentGroupSystem()->getRootFolder() : getSystem()->getRootFolder();
-
-	FileData* parent = (getType() == GAME ? getParent() : this);
-	parent = (getType() == GAME ? getParent() : this);
-	while (parent != nullptr)
-	{
-		if (parent == root->getSystem()->getRootFolder() && !parent->getSystem()->isCollection())
-			break;
-
-		if (parent->getSystem()->getName() == CollectionSystemManager::get()->getCustomCollectionsBundle()->getName())
-			break;
-
-		if (parent->getSystem()->isGroupChildSystem() &&
-		    parent->getSystem()->getParentGroupSystem() != nullptr &&
-		    parent->getParent() == parent->getSystem()->getParentGroupSystem()->getRootFolder() &&
-		    parent->getSystem()->getName() != "windows_installers")
-			break;
-
-		paths.push_back(parent->getName());
-		parent = parent->getParent();
-	}
-
-	std::reverse(paths.begin(), paths.end());
-	return Utils::String::join(paths, " > ");
+	std::string path;
+	es_file_breadcrumb_path(&FileDataPaths::filePathsHost(), this, &path, Utils::RustText::append);
+	return path;
 }
 
+// Name of the file in the configuration files, as <system>["<file name>"], without '=' nor '#'.
 const std::string FileData::getConfigurationName()
 {
-	std::string gameConf = Utils::FileSystem::getFileName(getPath());
-	gameConf = Utils::String::replace(gameConf, "=", "");
-	gameConf = Utils::String::replace(gameConf, "#", "");
-	gameConf = getSourceFileData()->getSystem()->getName() + std::string("[\"") + gameConf + std::string("\"]");
-	return gameConf;
+	std::string name;
+	es_file_configuration_name(&FileDataPaths::filePathsHost(), this, &name, Utils::RustText::append);
+	return name;
 }
 
 inline SystemEnvironmentData* FileData::getSystemEnvData() const
@@ -159,6 +148,7 @@ inline SystemEnvironmentData* FileData::getSystemEnvData() const
 	return mSystem->getSystemEnvData();
 }
 
+// Name of the system that the file belongs to.
 std::string FileData::getSystemName() const
 {
 	return mSystem->getName();
@@ -176,15 +166,13 @@ FileData::~FileData()
 		mSystem->removeFromIndex(this);
 }
 
-// User-visible name: metadata name, then the file name as a fallback.
+// User-visible name: the stem of the file, translated for arcade and Neo Geo games, cached here.
 std::string& FileData::getDisplayName()
 {
 	if (mDisplayName == nullptr)
 	{
-		std::string stem = Utils::FileSystem::getStem(getPath());
-		if (mSystem && (mSystem->hasPlatformId(PlatformIds::ARCADE) || mSystem->hasPlatformId(PlatformIds::NEOGEO)))
-			stem = MameNames::getInstance()->getRealName(stem);
-
+		std::string stem;
+		es_file_display_name(&FileDataPaths::filePathsHost(), this, &stem, Utils::RustText::append);
 		mDisplayName = new std::string(stem);
 	}
 
@@ -200,12 +188,13 @@ void FileData::resetSettings()
 {
 }
 
+// User-visible name: metadata name, then the file name as a fallback when it has none.
+// The display name is used when the system shows file names.
 std::string FileData::getName()
 {
-	if (mSystem != nullptr && mSystem->getShowFilenames())
-		return getDisplayName();
-
-	return mMetadata.getName();
+	std::string name;
+	es_file_name(&FileDataPaths::filePathsHost(), this, &name, Utils::RustText::append);
+	return name;
 }
 
 std::string FileData::getKey()
@@ -213,6 +202,7 @@ std::string FileData::getKey()
 	return getFileName();
 }
 
+// The file that a collection entry takes its metadata and system from (itself otherwise).
 FileData* FileData::getSourceFileData()
 {
 	return this;

@@ -69,6 +69,7 @@ pub mod expression;
 pub mod favorite_songs;
 pub mod feature_rows;
 pub mod file_browser;
+pub mod file_paths;
 pub mod file_properties;
 pub mod files;
 pub mod film;
