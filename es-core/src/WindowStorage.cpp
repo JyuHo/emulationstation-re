@@ -4,37 +4,195 @@
 // helper parses the request and forwards it to the matching subsystem without
 // blocking the UI thread. Unrecognized lines are ignored so newer platform
 // integrations can add request types without breaking older builds.
+//
+// Parsing, messages, button decisions, the queue and the reload decision are in Rust:
+// rust/es-utils/src/window_storage.rs. Here stay the threads, the message boxes,
+// ApiSystem, the notifications and the UI actions.
 #include "Window.h"
+#include "WindowStorageSupport.h"
 
-#include "LocaleES.h"
 #include "Log.h"
 #include "SystemConf.h"
 #include "../es-app/src/ApiSystem.h"
+#include "es_rust_window_storage.h"
 #include "guis/GuiMsgBox.h"
-#include "utils/StringUtil.h"
+#include "utils/RustText.h"
 
+#include <memory>
+#include <string>
 #include <thread>
+#include <utility>
+
+namespace
+{
+	using storage_support::ReplyTexts;
+	class StoragePresenter : public std::enable_shared_from_this<StoragePresenter>
+	{
+	  public:
+		struct Reply
+		{
+			EsStorageReply action = {};
+			ReplyTexts texts;
+		};
+
+		using PostFromThread = std::function<void(const std::function<void()>&)>;
+		using ReloadGamelists = std::function<bool()>;
+
+		StoragePresenter(Window* window, EsWindowStorage* state, PostFromThread postFromThread, ReloadGamelists reloadGamelists)
+		    : mWindow(window), mState(state), mPostFromThread(std::move(postFromThread)), mReloadGamelists(std::move(reloadGamelists))
+		{
+		}
+
+		void process(const std::string& line)
+		{
+			Reply reply;
+			const EsStorageTexts texts = { nullptr, storage_support::sayText };
+			reply.action = es_window_storage_process(mState, Utils::RustText::view(line), &texts, &reply.texts, storage_support::collectText);
+			handle(std::move(reply));
+		}
+
+	  private:
+		Reply choose(size_t button)
+		{
+			Reply reply;
+			const EsStorageTexts texts = { nullptr, storage_support::sayText };
+			reply.action = es_window_storage_choose(mState, button, &texts, &reply.texts, storage_support::collectText);
+			return reply;
+		}
+
+		Reply mergeDone(bool success)
+		{
+			Reply reply;
+			const EsStorageTexts texts = { nullptr, storage_support::sayText };
+			reply.action = es_window_storage_merge_done(mState, success, &texts, &reply.texts, storage_support::collectText);
+			return reply;
+		}
+
+		Reply formatDone(bool success)
+		{
+			Reply reply;
+			const EsStorageTexts texts = { nullptr, storage_support::sayText };
+			reply.action = es_window_storage_format_done(mState, success, &texts, &reply.texts, storage_support::collectText);
+			return reply;
+		}
+
+		Reply ignoreDone()
+		{
+			Reply reply;
+			const EsStorageTexts texts = { nullptr, storage_support::sayText };
+			reply.action = es_window_storage_ignore_done(mState, &texts, &reply.texts, storage_support::collectText);
+			return reply;
+		}
+
+		void handle(Reply reply)
+		{
+			switch (reply.action.step)
+			{
+			case EsStorageStep::None:
+				return;
+			case EsStorageStep::Prompt:
+				showPrompt(reply.action, reply.texts);
+				return;
+			case EsStorageStep::Start:
+				mWindow->displayNotificationMessage(reply.texts.notification);
+				startOperation(reply.action.operation, reply.texts);
+				return;
+			case EsStorageStep::Reload:
+				if (!mReloadGamelists || !mReloadGamelists())
+					return;
+				mWindow->displayNotificationMessage(reply.texts.notification);
+				return;
+			}
+		}
+
+		void showPrompt(const EsStorageReply& action, const ReplyTexts& texts)
+		{
+			auto self = shared_from_this();
+			auto press = [self](size_t button) -> std::function<void()>
+			{
+				return [self, button]()
+				{ self->handle(self->choose(button)); };
+			};
+
+			if (action.buttonCount <= 1)
+				mWindow->pushGui(new GuiMsgBox(mWindow, texts.message, texts.buttons[0], press(0)));
+			else if (action.buttonCount == 2)
+				mWindow->pushGui(new GuiMsgBox(mWindow, texts.message,
+				    texts.buttons[0], press(0),
+				    texts.buttons[1], press(1)));
+			else
+				mWindow->pushGui(new GuiMsgBox(mWindow, texts.message,
+				    texts.buttons[0], press(0),
+				    texts.buttons[1], press(1),
+				    texts.buttons[2], press(2)));
+		}
+
+		void startOperation(EsStorageOperation operation, const ReplyTexts& texts)
+		{
+			auto self = shared_from_this();
+			auto postFromThread = mPostFromThread;
+
+			switch (operation)
+			{
+			case EsStorageOperation::Merge:
+			{
+				const std::string mountPoint = texts.mountPoint;
+				std::thread([self, mountPoint, postFromThread]()
+				    {
+					bool success = ApiSystem::getInstance()->mergeDrive(mountPoint);
+					postFromThread([self, success]() {
+						self->handle(self->mergeDone(success));
+					}); })
+				    .detach();
+				break;
+			}
+			case EsStorageOperation::Format:
+			{
+				const std::string deviceName = texts.deviceName;
+				std::thread([self, deviceName, postFromThread]()
+				    {
+					std::string fsType = SystemConf::getInstance()->get("system.external_disk_format");
+					if (fsType.empty())
+						fsType = "btrfs";
+					bool success = ApiSystem::getInstance()->prepareDrive(deviceName, fsType);
+					postFromThread([self, success]() {
+						self->handle(self->formatDone(success));
+					}); })
+				    .detach();
+				break;
+			}
+			case EsStorageOperation::Ignore:
+			{
+				const std::string uniqueId = texts.uniqueId;
+				std::thread([self, uniqueId, postFromThread]()
+				    {
+					ApiSystem::getInstance()->ignoreDevicePermanently(uniqueId);
+					postFromThread([self]() {
+						self->handle(self->ignoreDone());
+					}); })
+				    .detach();
+				break;
+			}
+			}
+		}
+
+		Window* mWindow;
+		EsWindowStorage* mState;
+		PostFromThread mPostFromThread;
+		ReloadGamelists mReloadGamelists;
+	};
+}   // namespace
 
 void Window::processStorageRequest(const std::string& line)
 {
-	// Helper function to process the next item in the queue
-	auto processNext = [this]()
+	if (mStorageState == nullptr)
 	{
-		if (mStorageQueue.empty())
-		{
-			mStorageProcessing = false;
-			if (mStorageNeedReload && mReloadGamelistsCallback)
-			{
-				mReloadGamelistsCallback();
-				this->displayNotificationMessage(_("Reloaded the games list..."));
-				mStorageNeedReload = false;
-			}
-			return;
-		}
+		mStorageState = es_window_storage_new();
+		es_window_storage_set_reload_callback(mStorageState, static_cast<bool>(mReloadGamelistsCallback));
+	}
 
-		// Trigger the logic for the next item
-		this->processStorageRequest("");
-	};
+	if (!line.empty())
+		LOG(LogInfo) << "Storage Request Received via API: " << line;
 
 	auto postFromThread = [this, state = mStorageDispatch](const std::function<void()>& function)
 	{
@@ -43,149 +201,14 @@ void Window::processStorageRequest(const std::string& line)
 			this->postToUiThread(function, this);
 	};
 
-	// Add new incoming API request to the queue
-	if (!line.empty())
+	auto reloadGamelists = [this]() -> bool
 	{
-		LOG(LogInfo) << "Storage Request Received via API: " << line;
-		mStorageQueue.push_back(line);
-		if (mStorageProcessing)
-			return;
-	}
+		if (!mReloadGamelistsCallback)
+			return false;
+		mReloadGamelistsCallback();
+		return true;
+	};
 
-	if (mStorageQueue.empty())
-		return;
-
-	// Start processing the front of the queue
-	mStorageProcessing = true;
-	std::string currentTask = mStorageQueue.front();
-	mStorageQueue.erase(mStorageQueue.begin());
-
-	std::vector<std::string> parts = Utils::String::split(currentTask, ':');
-	if (parts.empty())
-	{
-		processNext();
-		return;
-	}
-
-	const std::string& type = parts[0];
-
-	if (type == "REQUEST_MERGE" && parts.size() >= 5)
-	{
-		const std::string& deviceName = parts[1];
-		const std::string& deviceModel = parts[2];
-		const std::string& deviceSize = parts[3];
-		const std::string& mountPoint = parts[4];
-		std::string uniqueId = (parts.size() > 5 && !parts[5].empty()) ? parts[5] : "";
-
-		std::string message = _("GAME DRIVE DETECTED") + "\n\n" +
-		    _("DEVICE") + ": " + deviceName + "\n" +
-		    _("MODEL") + ": " + deviceModel + "\n" +
-		    _("SIZE") + ": " + deviceSize + "\n" +
-		    _("MOUNT") + ": " + mountPoint + "\n\n" +
-		    _("Merge games from this drive partition now?") + "\n" +
-		    _("(This will also apply on future boots)");
-
-		auto mergeLambda = [this, mountPoint, processNext, postFromThread]
-		{
-			this->displayNotificationMessage(_("Merge requested... Please wait."));
-			mStorageNeedReload = true;
-
-			std::thread([this, mountPoint, processNext, postFromThread]()
-			    {
-					bool success = ApiSystem::getInstance()->mergeDrive(mountPoint);
-					postFromThread([this, success, processNext]() {
-						if (!success) {
-							this->pushGui(new GuiMsgBox(this, _("MERGE FAILED") + "\n" + _("Please check the logs."), _("OK"), [processNext] { processNext(); }));
-						} else {
-							processNext(); 
-						}
-					}); })
-			    .detach();
-		};
-
-		if (!uniqueId.empty())
-		{
-			auto* msg = new GuiMsgBox(this, message, _("NO, IGNORE THIS TIME"), [processNext]
-			    { processNext(); }, _("NO, IGNORE FOREVER"), [this, uniqueId, processNext, postFromThread]
-			    {
-					this->displayNotificationMessage(_("Adding drive to ignore list..."));
-					std::thread([uniqueId, processNext, postFromThread]() {
-						ApiSystem::getInstance()->ignoreDevicePermanently(uniqueId);
-						postFromThread([processNext] { processNext(); });
-					}).detach(); }, _("YES, MERGE DRIVE"), mergeLambda);
-			pushGui(msg);
-		}
-		else
-		{
-			auto* msg = new GuiMsgBox(this, message,
-			    _("YES"), mergeLambda,
-			    _("NO"), [processNext]
-			    { processNext(); });
-			pushGui(msg);
-		}
-	}
-	else if (type == "REQUEST_FORMAT" && parts.size() >= 2)
-	{
-		const std::string& deviceName = parts[1];
-		const std::string& deviceModel = (parts.size() > 2 && !parts[2].empty()) ? parts[2] : _("N/A");
-		const std::string& deviceSize = (parts.size() > 3 && !parts[3].empty()) ? parts[3] : _("N/A");
-		std::string uniqueId = (parts.size() > 4 && !parts[4].empty()) ? parts[4] : "";
-
-		std::string message = _("NEW DRIVE DETECTED") + "\n\n" +
-		    _("DEVICE") + ": " + deviceName + "\n" +
-		    _("MODEL") + ": " + deviceModel + "\n" +
-		    _("SIZE") + ": " + deviceSize + "\n\n" +
-		    _("Format and prepare this drive for game storage?") + "\n" +
-		    _("(ALL EXISTING DATA WILL BE ERASED)");
-
-		auto formatLambda = [this, deviceName, processNext, postFromThread]
-		{
-			this->displayNotificationMessage(_("Starting format process..."));
-			mStorageNeedReload = true;
-
-			std::thread([this, deviceName, processNext, postFromThread]()
-			    {
-				std::string fsType = SystemConf::getInstance()->get("system.external_disk_format");
-				if (fsType.empty()) fsType = "btrfs";
-				bool success = ApiSystem::getInstance()->prepareDrive(deviceName, fsType);
-				postFromThread([this, success, processNext]() {
-					if (!success) {
-						this->pushGui(new GuiMsgBox(this, _("FORMAT FAILED") + "\n" + _("Please check the logs."), _("OK"), [processNext] { processNext(); }));
-					} else {
-						processNext();
-					}
-				}); })
-			    .detach();
-		};
-
-		auto confirmLambda = [this, formatLambda, processNext]
-		{
-			this->pushGui(new GuiMsgBox(this, _("ARE YOU SURE?"), _("NO"), [processNext]
-			    { processNext(); }, _("YES"), formatLambda));
-		};
-
-		if (!uniqueId.empty())
-		{
-			auto* msg = new GuiMsgBox(this, message, _("NO, IGNORE THIS TIME"), [processNext]
-			    { processNext(); }, _("NO, IGNORE FOREVER"), [this, uniqueId, processNext, postFromThread]
-			    {
-					this->displayNotificationMessage(_("Adding drive to ignore list..."));
-					std::thread([uniqueId, processNext, postFromThread]() {
-						ApiSystem::getInstance()->ignoreDevicePermanently(uniqueId);
-						postFromThread([processNext] { processNext(); });
-					}).detach(); }, _("YES, FORMAT & MERGE"), confirmLambda);
-			pushGui(msg);
-		}
-		else
-		{
-			auto* msg = new GuiMsgBox(this, message, _("NO, IGNORE"), [processNext]
-			    { processNext(); }, _("YES, FORMAT & MERGE"), confirmLambda);
-			pushGui(msg);
-		}
-	}
-	else
-	{
-		// Cleanup
-		processNext();
-	}
+	auto presenter = std::make_shared<StoragePresenter>(this, mStorageState, postFromThread, reloadGamelists);
+	presenter->process(line);
 }

@@ -251,6 +251,7 @@ mod widget;
 mod widgets;
 mod window;
 mod window_notifications;
+mod window_storage;
 #[cfg(windows)]
 mod windows_game;
 #[cfg(windows)]

@@ -41,6 +41,7 @@ set(CORE_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/VolumeControl.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/VolumeControlPulse.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/Window.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/WindowStorageSupport.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/MultiStateInput.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/TextToSpeech.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/Paths.h
@@ -281,6 +282,7 @@ set(CORE_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/WindowTheme.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/WindowMouse.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/WindowStorage.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/WindowStorageSupport.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/MultiStateInput.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/TextToSpeech.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/Paths.cpp
