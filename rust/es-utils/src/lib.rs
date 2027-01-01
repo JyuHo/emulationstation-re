@@ -331,6 +331,7 @@ pub mod web_server;
 pub mod web_site;
 pub mod widget;
 pub mod window;
+pub mod window_notifications;
 #[cfg(windows)]
 pub mod windows_game;
 pub mod windows_input;

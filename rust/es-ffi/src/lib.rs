@@ -250,6 +250,7 @@ mod web_image;
 mod widget;
 mod widgets;
 mod window;
+mod window_notifications;
 #[cfg(windows)]
 mod windows_game;
 #[cfg(windows)]

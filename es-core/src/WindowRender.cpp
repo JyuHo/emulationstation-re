@@ -68,8 +68,8 @@ void Window::render()
 
 	if (!mRenderScreenSaver)
 	{
-		for (auto popup : mNotificationPopups)
-			popup->render(transform);
+		for (auto& entry : mNotificationPopups)
+			entry.second->render(transform);
 
 		renderAsyncNotifications(transform);
 	}
