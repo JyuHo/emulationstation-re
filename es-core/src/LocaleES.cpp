@@ -6,7 +6,9 @@
 
 #include "SystemConf.h"
 #include "SystemLocale.h"
+#include "es_rust_locale_choice.h"
 #include "utils/Environment.h"
+#include "utils/RustText.h"
 
 std::string EsLocale::default_LANGUAGE = "";
 
@@ -70,12 +72,17 @@ std::string EsLocale::init(std::string locale, std::string path) {
 const std::string& EsLocale::language()
 {
 	static const std::string chosen = SystemConf::getInstance()->get("system.language");
-	static const std::string current = chosen.empty() ? SystemLocale::language() : chosen;
+	static const std::string current = []
+	{
+		std::string value;
+		const std::string system = chosen.empty() ? SystemLocale::language() : chosen;
+		es_locale_choose_language(Utils::RustText::view(chosen), Utils::RustText::view(system), &value, Utils::RustText::append);
+		return value;
+	}();
 	return current;
 }
 
 const bool EsLocale::isRTL()
 {
-	return language().find("ar") == 0 || language().find("he") == 0;
+	return es_locale_is_rtl(Utils::RustText::view(language()));
 }
-

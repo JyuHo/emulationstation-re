@@ -1,13 +1,13 @@
 #include "math/Misc.h"
+#include "es_rust_math.h"
 
 #include <math.h>
 
 namespace Math
 {
 	// Small wrappers so translation units do not need <cmath> and so all easing
-	// helpers share the same clamped semantics. Scroll::bounce() runs
-	// wait -> forward -> wait -> back, while Scroll::loop() only runs
-	// wait -> forward and snaps back; both take times in milliseconds.
+	// helpers share the same clamped semantics. The rules and the scrolling
+	// helpers live in Rust (es-utils/src/math.rs).
 	// added here to avoid including math.h whenever these are used
 	float cosf(const float _num)
 	{
@@ -59,115 +59,67 @@ namespace Math
 
 	float clamp(const float _min, const float _max, const float _num)
 	{
-		return max(min(_num, _max), _min);
+		return es_math_clamp(_min, _max, _num);
 
 	}   // Math::clamp
 
 	float round(const float _num)
 	{
-		return (float)(int)(_num + 0.5);
+		return es_math_round(_num);
 
 	}   // Math::round
 
 	unsigned int rasterSize(const float _size)
 	{
 		// larger than any GL texture: rasterizing beyond it only wastes memory
-		constexpr float maxSize = 65536.0f;
-
-		const float size = ::fabsf(_size);
-		if (!(size >= 0.5f))   // also NaN
-			return 0;
-
-		return size >= maxSize ? (unsigned int)maxSize : (unsigned int)::lroundf(size);
+		return es_math_raster_size(_size);
 
 	}   // Math::rasterSize
 
 	float lerp(const float _start, const float _end, const float _fraction)
 	{
-		return (_start + ((_end - _start) * clamp(0, 1, _fraction)));
+		return es_math_lerp(_start, _end, _fraction);
 
 	}   // Math::lerp
 
 	float smoothStep(const float _left, const float _right, const float _x)
 	{
-		const float x = clamp(0, 1, (_x - _left) / (_right - _left));
-		return x * x * (3 - (2 * x));
+		return es_math_smooth_step(_left, _right, _x);
 
 	}   // Math::smoothStep
 
 	float smootherStep(const float _left, const float _right, const float _x)
 	{
-		const float x = clamp(0, 1, (_x - _left) / (_right - _left));
-		return x * x * x * (x * ((x * 6) - 15) + 10);
+		return es_math_smoother_step(_left, _right, _x);
 
 	}   // Math::smootherStep
 
 	float easeOutCubic(const float _t)
 	{
-		float f = Math::lerp(0, 1.01, 1 - pow(1 - _t, 3));
-		return f >= 1.0 ? 1.0 : f;
+		return es_math_ease_out_cubic(_t);
 	}   // Math::easeOutCubic
 
 	float easeOutQuint(const float _t)
 	{
-		float f = Math::lerp(0, 1.01, 1 - pow(1 - _t, 5));
-		return f >= 1.0 ? 1.0 : f;
+		return es_math_ease_out_quint(_t);
 	}   // Math::easeOutQuint
 
 	float easeOutExpo(const float _t)
 	{
-		float f = Math::lerp(0, 1.01, _t == 1 ? 1 : 1 - pow(2, -10 * _t));
-		return f >= 1.0 ? 1.0 : f;
+		return es_math_ease_out_expo(_t);
 	}   // Math::easeOutExpo
 
 	namespace Scroll
 	{
 		float bounce(const float _delayTime, const float _scrollTime, const float _currentTime, const float _scrollLength)
 		{
-			if (_currentTime < _delayTime)
-			{
-				// wait
-				return 0;
-			}
-			else if (_currentTime < (_delayTime + _scrollTime))
-			{
-				// lerp from 0 to scrollLength
-				const float fraction = (_currentTime - _delayTime) / _scrollTime;
-				return lerp(0.0f, _scrollLength, smootherStep(0, 1, fraction));
-			}
-			else if (_currentTime < (_delayTime + _scrollTime + _delayTime))
-			{
-				// wait some more
-				return _scrollLength;
-			}
-			else if (_currentTime < (_delayTime + _scrollTime + _delayTime + _scrollTime))
-			{
-				// lerp back from scrollLength to 0
-				const float fraction = (_currentTime - _delayTime - _scrollTime - _delayTime) / _scrollTime;
-				return lerp(_scrollLength, 0.0f, smootherStep(0, 1, fraction));
-			}
-
-			// and back to waiting
-			return 0;
+			return es_math_scroll_bounce(_delayTime, _scrollTime, _currentTime, _scrollLength);
 
 		}   // Math::Scroll::bounce
 
 		float loop(const float _delayTime, const float _scrollTime, const float _currentTime, const float _scrollLength)
 		{
-			if (_currentTime < _delayTime)
-			{
-				// wait
-				return 0;
-			}
-			else if (_currentTime < (_delayTime + _scrollTime))
-			{
-				// lerp from 0 to scrollLength
-				const float fraction = (_currentTime - _delayTime) / _scrollTime;
-				return lerp(0.0f, _scrollLength, fraction);
-			}
-
-			// and back to waiting
-			return 0;
+			return es_math_scroll_loop(_delayTime, _scrollTime, _currentTime, _scrollLength);
 
 		}   // Math::Scroll::loop
 

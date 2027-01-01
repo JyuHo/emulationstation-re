@@ -180,6 +180,37 @@ pub fn extract(text: &[u8], open: &[u8], close: &[u8], keep: bool, mut found: im
     }
 }
 
+/// The `%d` and `%%` of a translated template, filled with the numbers in order.
+pub fn format_ints(template: &[u8], values: &[i32]) -> Vec<u8> {
+    let mut numbers = values.iter().map(i32::to_string);
+    let mut out = Vec::with_capacity(template.len() + 16);
+    let mut at = 0;
+    while at < template.len() {
+        if template[at] == b'%' && at + 1 < template.len() {
+            match template[at + 1] {
+                b'%' => {
+                    out.push(b'%');
+                    at += 2;
+                    continue;
+                }
+                b'd' => {
+                    if let Some(number) = numbers.next() {
+                        out.extend_from_slice(number.as_bytes());
+                    } else {
+                        out.extend_from_slice(b"%d");
+                    }
+                    at += 2;
+                    continue;
+                }
+                _ => {}
+            }
+        }
+        out.push(template[at]);
+        at += 1;
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -256,5 +287,12 @@ mod tests {
             ["<a>", "<b>"]
         );
         assert!(list(|f| extract(b"abc", b"", b"c", false, f)).is_empty());
+    }
+
+    #[test]
+    fn filling_templates() {
+        assert_eq!(format_ints(b"100%% of %d", &[7]), b"100% of 7");
+        assert_eq!(format_ints(b"%d %d", &[7]), b"7 %d");
+        assert_eq!(format_ints(b"%s", &[7]), b"%s");
     }
 }

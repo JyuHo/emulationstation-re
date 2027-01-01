@@ -5,18 +5,27 @@
 // other locale of the system then does the job, since LANGUAGE is what chooses the texts.
 #include "SystemLocale.h"
 
-#include <algorithm>
+#include "es_rust_locale_choice.h"
+#include "utils/RustText.h"
+
 #include <clocale>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <string_view>
 
 namespace
 {
+	EsText environment(const char* name)
+	{
+		const char* found = getenv(name);
+		return Utils::RustText::view(found != nullptr ? std::string_view(found) : std::string_view());
+	}
+
 	bool isUntranslated(const char* locale)
 	{
-		const std::string name = locale != nullptr ? locale : "C";
-		return name == "C" || name == "POSIX" || name.compare(0, 2, "C.") == 0;
+		const std::string_view name = locale != nullptr ? locale : "C";
+		return es_locale_is_untranslated(Utils::RustText::view(name));
 	}
 
 	char* anyOther()
@@ -42,15 +51,9 @@ namespace
 std::string SystemLocale::language()
 {
 	std::string value;
-	for (const char* name : { "LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG" })
-	{
-		const char* found = getenv(name);
-		if (value.empty() && found != nullptr)
-			value = found;
-	}
-
-	value.resize(std::min(value.size(), value.find_first_of(":.@")));
-	return value.empty() || isUntranslated(value.c_str()) ? "en_US" : value;
+	es_locale_unix_language(environment("LANGUAGE"), environment("LC_ALL"), environment("LC_MESSAGES"), environment("LANG"), &value,
+	    Utils::RustText::append);
+	return value;
 }
 
 char* SystemLocale::messagesFor(const std::string& language)

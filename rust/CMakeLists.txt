@@ -2033,6 +2033,18 @@ if(ES_TESTS)
     target_link_libraries(es-rust-theme-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-theme-parity-tests COMMAND es-rust-theme-parity-tests)
 
+    add_executable(es-rust-core-math-time-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/core_math_time_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/TimeUtil.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/TimeUtilDateTime.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/SystemLocale.cpp)
+    target_include_directories(es-rust-core-math-time-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-core-math-time-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-core-math-time-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-core-math-time-parity-tests COMMAND es-rust-core-math-time-parity-tests)
+
     add_executable(es-rust-core-input-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/core_input_parity_tests.cpp)
     target_include_directories(es-rust-core-input-parity-tests PRIVATE

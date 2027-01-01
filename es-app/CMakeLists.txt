@@ -1332,6 +1332,7 @@ if(ES_TESTS)
         ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp)
     target_include_directories(es-core-math-tests PRIVATE
         ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-core-math-tests PRIVATE es-rust)
     add_test(NAME es-core-math-tests COMMAND es-core-math-tests)
 
     add_executable(es-core-math-clamp-tests
@@ -1339,6 +1340,7 @@ if(ES_TESTS)
         ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp)
     target_include_directories(es-core-math-clamp-tests PRIVATE
         ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-core-math-clamp-tests PRIVATE es-rust)
     add_test(NAME es-core-math-clamp-tests COMMAND es-core-math-clamp-tests)
 
     add_executable(es-core-shell-escape-tests
