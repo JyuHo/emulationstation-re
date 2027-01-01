@@ -377,7 +377,6 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/SystemConfigFile.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/SystemConfigMerge.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/SystemData.cpp    
-	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataInternal.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataLoad.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataLoadConfig.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataLoadSystem.cpp
@@ -392,6 +391,9 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataGroups.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataSettings.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataProperty.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataPropertyHost.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataPropertyRules.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataPropertyStats.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataSystems.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataSort.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Gamelist.cpp

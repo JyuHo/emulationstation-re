@@ -1,7 +1,7 @@
 #include "SystemData.h"
-#include "SystemDataInternal.h"
 
 #include "es_rust.h"
+#include "es_rust_system_data_properties.h"
 #include "utils/RustText.h"
 
 #include "SystemConf.h"
@@ -145,11 +145,13 @@ void SystemData::loadTheme()
 		es_system_theme_variables(&values, &sysData, [](void* out, EsText name, EsText value) noexcept
 		    { (*static_cast<std::map<std::string, std::string>*>(out))[Utils::RustText::text(name)] = Utils::RustText::text(value); });
 
-		for (const auto& property : properties)
+		std::vector<std::string> propertyNames;
+		es_system_property_names(&propertyNames, Utils::RustText::addItem);
+		for (const std::string& property : propertyNames)
 		{
-			auto name = "system." + property.first;
+			auto name = "system." + property;
 			if (sysData.find(name) == sysData.cend())
-				sysData.insert(std::pair<std::string, std::string>("system." + property.first, property.second(this).toString()));
+				sysData.insert(std::pair<std::string, std::string>(name, getProperty(property).toString()));
 		}
 
 		mTheme->loadFile(getThemeFolder(), sysData, path);

@@ -331,6 +331,7 @@ class SystemData : public IKeyboardMapContainer, public IBindable
 
 	// IBindable
 	BindableProperty getProperty(const std::string& name) override;
+	IBindable* getRandomBindable();
 	std::string getBindableTypeName() override
 	{
 		return "system";

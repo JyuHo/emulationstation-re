@@ -575,6 +575,13 @@ if(ES_TESTS)
     target_link_libraries(es-rust-game-properties-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-game-properties-parity-tests COMMAND es-rust-game-properties-parity-tests)
 
+    add_executable(es-rust-system-data-properties-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/system_data_properties_parity_tests.cpp)
+    target_include_directories(es-rust-system-data-properties-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-system-data-properties-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-system-data-properties-parity-tests COMMAND es-rust-system-data-properties-parity-tests)
+
     add_executable(es-rust-system-groups-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/system_groups_parity_tests.cpp)
     target_include_directories(es-rust-system-groups-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
         ${CMAKE_SOURCE_DIR}/es-core/src)
