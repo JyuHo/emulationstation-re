@@ -506,7 +506,10 @@ namespace
 			for (const std::string& name : settings)
 				if (name.rfind("subset.", 0) == 0)
 					expected[name]++;
-			static const char* perSystem[] = { "FavoritesFirst", "ShowHiddenFiles", "IndexDirectoryDepth", "FolderViewMode", "ShowFilenames", "ShowParentFolder" };
+			// Every per-system option of the view customization, and the file extensions that it hides.
+			static const char* perSystem[] = { "FavoritesFirst", "ShowHiddenFiles", "IndexDirectoryDepth", "FolderViewMode", "ShowParentFolder", "ShowTags", "ShowFlags",
+				"ShowSaveStates", "ShowManualIcon", "ShowCheevosIcon", "ShowGunIconOnGames", "ShowWheelIconOnGames", "ShowTrackballIconOnGames", "ShowSpinnerIconOnGames",
+				"ShowFilenames", "HiddenExt" };
 			for (const std::string& system : systems)
 				for (const char* name : perSystem)
 					expected[system + "." + name]++;

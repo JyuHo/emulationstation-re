@@ -204,7 +204,7 @@ pub fn grid_setting(size: &[u8]) -> Vec<u8> {
     [&size[..at], b" ", &size[at + 1..]].concat()
 }
 
-/// The settings that are emptied to go back to what the theme wants: its own ones, then the ones of each system.
+/// The settings that are emptied to go back to what the theme wants: its own ones. The ones of its subsets follow.
 const THEME_SETTINGS: [&str; 8] = [
     "GamelistViewStyle",
     "DefaultGridSize",
@@ -215,26 +215,32 @@ const THEME_SETTINGS: [&str; 8] = [
     "ThemeSystemView",
     "ThemeGamelistView",
 ];
-const SYSTEM_SETTINGS: [&str; 6] = [
-    "FavoritesFirst",
-    "ShowHiddenFiles",
-    "IndexDirectoryDepth",
-    "FolderViewMode",
-    "ShowFilenames",
-    "ShowParentFolder",
-];
 
-/// Gives the settings to empty. `settings`: the names of all of them.
-pub fn reset(settings: &[&[u8]], systems: &[&[u8]], mut empty: impl FnMut(&[u8])) {
+/// The settings of each system that the page of the view customization changes: every option of the list, and the
+/// file extensions that it hides.
+fn system_settings() -> impl Iterator<Item = &'static [u8]> {
+    LIST_OPTIONS
+        .iter()
+        .map(|option| option.key.as_bytes())
+        .chain(std::iter::once(&b"HiddenExt"[..]))
+}
+
+/// Gives the settings of the theme itself to empty, with those of its subsets. `settings`: the names of all of them.
+pub fn reset_theme(settings: &[&[u8]], mut empty: impl FnMut(&[u8])) {
     for name in THEME_SETTINGS {
         empty(name.as_bytes());
     }
     for name in settings.iter().filter(|name| name.starts_with(b"subset.")) {
         empty(name);
     }
+}
+
+/// Gives the settings to empty. `settings`: the names of all of them.
+pub fn reset(settings: &[&[u8]], systems: &[&[u8]], mut empty: impl FnMut(&[u8])) {
+    reset_theme(settings, &mut empty);
     for system in systems {
-        for name in SYSTEM_SETTINGS {
-            empty(&[system, &b"."[..], name.as_bytes()].concat());
+        for name in system_settings() {
+            empty(&[system, &b"."[..], name].concat());
         }
     }
 }
@@ -581,10 +587,20 @@ mod tests {
         reset(&[b"subset.a", b"Volume", b"snes.b"], &[b"snes"], |name| {
             emptied.push(name.to_vec());
         });
-        assert_eq!(emptied.len(), 8 + 1 + 6);
+        assert_eq!(emptied.len(), 8 + 1 + LIST_OPTIONS.len() + 1);
         assert!(emptied.contains(&b"subset.a".to_vec()));
         assert!(emptied.contains(&b"snes.ShowFilenames".to_vec()));
+        assert!(emptied.contains(&b"snes.ShowTags".to_vec()));
+        assert!(emptied.contains(&b"snes.HiddenExt".to_vec()));
         assert!(!emptied.contains(&b"Volume".to_vec()));
+
+        emptied.clear();
+        reset_theme(&[b"subset.a", b"Volume", b"snes.ShowTags"], |name| {
+            emptied.push(name.to_vec());
+        });
+        assert_eq!(emptied.len(), 8 + 1);
+        assert!(emptied.contains(&b"subset.a".to_vec()));
+        assert!(!emptied.contains(&b"snes.ShowTags".to_vec()));
     }
 }
 
