@@ -1,8 +1,20 @@
 #include "ThemeData.h"
 
 #include "GuiComponent.h"
-#include "utils/StringUtil.h"
-#include "resources/ResourceManager.h"
+#include "es_rust_theme_shader.h"
+#include "utils/RustText.h"
+
+#include <map>
+#include <string>
+#include <vector>
+
+namespace
+{
+	void addShaderParameter(void* parameters, EsText name, EsText value)
+	{
+		(*static_cast<std::map<std::string, std::string>*>(parameters))[Utils::RustText::text(name)] = Utils::RustText::text(value);
+	}
+}   // namespace
 
 bool ThemeData::parseCustomShader(const ThemeData::ThemeElement* elem, Renderer::ShaderInfo* pShader, const std::string& type)
 {
@@ -11,33 +23,24 @@ bool ThemeData::parseCustomShader(const ThemeData::ThemeElement* elem, Renderer:
 
 	pShader->path = "";
 	pShader->parameters.clear();
+	if (elem == nullptr)
+		return false;
 
+	std::vector<EsThemeShaderProperty> properties;
+	std::vector<EsThemeShaderChild> children;
+	children.reserve(elem->children.size());
 	for (const auto& child : elem->children)
 	{
-		if (child.second.type == type && child.second.has("path"))
-		{
-			auto path = child.second.get<std::string>("path");
-			if (!path.empty())   // ResourceManager::getInstance()->fileExists(path))
-			{
-				pShader->path = path;
-
-				for (const auto& prop : child.second.properties)
-				{
-					if (prop.first == "pos" || prop.first == "path" || prop.first == "size" || prop.first == "zIndex")
-						continue;
-
-					if (prop.second.type != ThemeData::ThemeElement::Property::PropertyType::String)
-						continue;
-
-					pShader->parameters[prop.first] = prop.second.s;
-
-					if (prop.first != "enabled_binding" && prop.first.find("_binding") != std::string::npos)
-						pShader->parameters[Utils::String::replace(prop.first, "_binding", "")] = "";
-				}
-			}
-		}
+		children.push_back({ Utils::RustText::view(child.second.type), properties.size(), 0 });
+		for (const auto& prop : child.second.properties)
+			properties.push_back({ Utils::RustText::view(prop.first), static_cast<uint8_t>(prop.second.type), Utils::RustText::view(prop.second.s) });
+		children.back().propertyCount = properties.size() - children.back().firstProperty;
 	}
 
+	const EsThemeShaderInput input{ children.data(), children.size(), properties.data(), properties.size() };
+	std::string path;
+	es_theme_shader_parse(&input, Utils::RustText::view(type), &path, Utils::RustText::append, &pShader->parameters, addShaderParameter);
+	pShader->path = path;
 	return !pShader->path.empty();
 }
 

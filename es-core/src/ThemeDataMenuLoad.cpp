@@ -1,230 +1,226 @@
 // Menu theme helper.
 //
-// Builds the ThemeMenu object used by the main menu from a theme file. The
-// helper validates menu-specific elements and keeps the menu independent from
-// the game-list views.
+// Maps the optional menu elements and properties of a theme to the fields of
+// ThemeMenu. The rules are in Rust (es-utils/src/theme_menu.rs); this file gives
+// them the theme, the resources and the fonts, then assigns what changed.
 #include "ThemeData.h"
 
-#include "components/ImageComponent.h"
-#include "components/TextComponent.h"
-#include "components/NinePatchComponent.h"
-#include "components/VideoVlcComponent.h"
-#include "components/PostProcessShaderComponent.h"
-#include "components/StackPanelComponent.h"
-#include "components/ClockComponent.h"
-#include "components/NetworkIconComponent.h"
-#include "components/BatteryIconComponent.h"
-#include "components/BatteryTextComponent.h"
-#include "components/WebImageComponent.h"
-#include "components/RatingComponent.h"
-#include "components/RectangleComponent.h"
-
-#include "utils/FileSystemUtil.h"
-#include "utils/StringUtil.h"
-#include "utils/Platform.h"
-#include "Log.h"
-#include "Settings.h"
-#include "SystemConf.h"
-#include <algorithm>
 #include "LocaleES.h"
-#include "Paths.h"
-#include "utils/HtmlColor.h"
-#include "utils/VectorEx.h"
+#include "es_rust_theme_menu.h"
+#include "resources/Font.h"
 #include "resources/ResourceManager.h"
-#include <unordered_set>
+#include "utils/RustText.h"
 
-// Applies the menu background, text, grid, switch, slider and button
-// elements to an existing ThemeMenu. Every attribute is optional: when the
-// theme omits it, the default from the ThemeMenu constructor is kept.
-//
-// Paths are validated against the resource manager before being stored, so a
-// missing image falls back to the bundled resource instead of failing at
-// render time. Custom shaders are parsed with the same helper as the rest of
-// the theme. Menu entries that are absent keep their default colors and fonts.
-void loadMenuTheme(ThemeData::ThemeMenu& menu, ThemeData* theme)
+#include <array>
+#include <map>
+#include <memory>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace
 {
-	auto elem = theme->getElement("menu", "menubg", "menuBackground");
-	if (elem)
+	struct MenuLoadContext
 	{
-		if (elem->has("path") && ResourceManager::getInstance()->fileExists(elem->get<std::string>("path")))
-			menu.Background.path = elem->get<std::string>("path");
+		ThemeData* theme = nullptr;
+		std::vector<std::shared_ptr<Font>> fonts;
+		std::array<std::string, ES_THEME_MENU_TEXT_COUNT> texts;
+		std::vector<std::pair<std::string, std::string>> menuIcons;
+		std::array<std::map<std::string, std::string>, 2> shaderParameters;
+	};
 
-		if (elem->has("fadePath") && ResourceManager::getInstance()->fileExists(elem->get<std::string>("fadePath")))
-			menu.Background.fadePath = elem->get<std::string>("fadePath");
-
-		if (elem->has("color"))
-		{
-			menu.Background.color = elem->get<unsigned int>("color");
-			menu.Background.centerColor = menu.Background.color;
-		}
-
-		if (elem->has("centerColor"))
-		{
-			menu.Background.centerColor = elem->get<unsigned int>("centerColor");
-			if (!elem->has("color"))
-				menu.Background.color = menu.Background.centerColor;
-		}
-
-		if (elem->has("cornerSize"))
-			menu.Background.cornerSize = elem->get<Vector2f>("cornerSize");
-
-		if (elem->has("scrollbarColor"))
-			menu.Background.scrollbarColor = elem->get<unsigned int>("scrollbarColor");
-
-		if (elem->has("scrollbarSize"))
-			menu.Background.scrollbarSize = elem->get<float>("scrollbarSize");
-
-		if (elem->has("scrollbarCorner"))
-			menu.Background.scrollbarCorner = elem->get<float>("scrollbarCorner");
-
-		if (elem->has("scrollbarAlignment"))
-			menu.Background.scrollbarAlignment = elem->get<std::string>("scrollbarAlignment");
-
-		ThemeData::parseCustomShader(elem, &menu.Background.shader, "fadeShader");
-		ThemeData::parseCustomShader(elem, &menu.Background.menuShader, "menuShader");
+	const ThemeElement& elementOf(const void* element)
+	{
+		return *static_cast<const ThemeElement*>(element);
 	}
 
-	elem = theme->getElement("menu", "menutitle", "menuText");
-	if (elem)
+	const void* menuFindElement(void* context, EsText view, EsText name, EsText expectedType)
 	{
-		if (elem->has("fontPath") || elem->has("fontSize"))
-			menu.Title.font = Font::getFromTheme(elem, ThemeFlags::ALL, Font::get(FONT_SIZE_LARGE), true);
-		if (elem->has("color"))
-			menu.Title.color = elem->get<unsigned int>("color");
-		if (elem->has("selectorColor"))
-			menu.Title.selectorColor = elem->get<unsigned int>("selectorColor");
+		return static_cast<MenuLoadContext*>(context)->theme->getElement(Utils::RustText::text(view), Utils::RustText::text(name), Utils::RustText::text(expectedType));
 	}
 
-	elem = theme->getElement("menu", "menufooter", "menuText");
-	if (elem)
+	bool menuHas(void* /*context*/, const void* element, EsText name)
 	{
-		if (elem->has("fontPath") || elem->has("fontSize"))
-			menu.Footer.font = Font::getFromTheme(elem, ThemeFlags::ALL, Font::get(FONT_SIZE_SMALL), true);
-		if (elem->has("color"))
-			menu.Footer.color = elem->get<unsigned int>("color");
-		if (elem->has("selectorColor"))
-			menu.Footer.selectorColor = elem->get<unsigned int>("selectorColor");
+		return elementOf(element).has(Utils::RustText::text(name));
 	}
 
-	elem = theme->getElement("menu", "menugrid", "menuGrid");
-	if (elem)
+	EsText menuString(void* /*context*/, const void* element, EsText name)
 	{
-		if (elem->has("separatorColor"))
-		{
-			menu.Grid.hasSeparatorColor = true;
-			menu.Grid.separatorColor = elem->get<unsigned int>("separatorColor");
-		}
+		return Utils::RustText::view(elementOf(element).properties.at(Utils::RustText::text(name)).s);
 	}
 
-	elem = theme->getElement("menu", "menutextsmall", "menuTextSmall");
-	if (elem)
+	uint32_t menuColor(void* /*context*/, const void* element, EsText name)
 	{
-		menu.Group.visible = true;
-
-		if (elem->has("fontPath") || elem->has("fontSize"))
-		{
-			menu.TextSmall.font = Font::getFromTheme(elem, ThemeFlags::ALL, Font::get(FONT_SIZE_SMALL), true);
-			menu.Group.font = menu.TextSmall.font;
-		}
-
-		if (elem->has("color"))
-		{
-			menu.TextSmall.color = elem->get<unsigned int>("color");
-			menu.Group.color = menu.TextSmall.color;
-		}
-
-		if (elem->has("selectedColor"))
-			menu.Text.selectedColor = elem->get<unsigned int>("selectedColor");
-		if (elem->has("selectorColor"))
-			menu.Text.selectedColor = elem->get<unsigned int>("selectorColor");
+		return elementOf(element).get<unsigned int>(Utils::RustText::text(name));
 	}
 
-	elem = theme->getElement("menu", "menutext", "menuText");
-	if (elem)
+	float menuNumber(void* /*context*/, const void* element, EsText name)
 	{
-		if (elem->has("fontPath") || elem->has("fontSize"))
-			menu.Text.font = Font::getFromTheme(elem, ThemeFlags::ALL, Font::get(FONT_SIZE_MEDIUM), true);
-
-		if (elem->has("color"))
-			menu.Text.color = elem->get<unsigned int>("color");
-		if (elem->has("separatorColor"))
-		{
-			menu.Text.separatorColor = elem->get<unsigned int>("separatorColor");
-			menu.Group.separatorColor = menu.Text.separatorColor;
-		}
-		if (elem->has("selectedColor"))
-			menu.Text.selectedColor = elem->get<unsigned int>("selectedColor");
-		if (elem->has("selectorColor"))
-		{
-			menu.Text.selectorColor = elem->get<unsigned int>("selectorColor");
-			menu.Text.selectorGradientColor = menu.Text.selectorColor;
-		}
-		if (elem->has("selectorColorEnd"))
-			menu.Text.selectorGradientColor = elem->get<unsigned int>("selectorColorEnd");
-		if (elem->has("selectorGradientType"))
-			menu.Text.selectorGradientType = (elem->get<std::string>("selectorGradientType").compare("horizontal"));
+		return elementOf(element).get<float>(Utils::RustText::text(name));
 	}
 
-	elem = theme->getElement("menu", "menugroup", "menuGroup");
-	if (elem)
+	bool menuBoolean(void* /*context*/, const void* element, EsText name)
 	{
-		menu.Group.visible = true;
-
-		if (elem->has("fontPath") || elem->has("fontSize"))
-			menu.Group.font = Font::getFromTheme(elem, ThemeFlags::ALL, Font::get(FONT_SIZE_SMALL), true);
-		if (elem->has("color"))
-			menu.Group.color = elem->get<unsigned int>("color");
-		if (elem->has("backgroundColor"))
-			menu.Group.backgroundColor = elem->get<unsigned int>("backgroundColor");
-		if (elem->has("separatorColor"))
-			menu.Group.separatorColor = elem->get<unsigned int>("separatorColor");
-		if (elem->has("lineSpacing"))
-			menu.Group.lineSpacing = elem->get<float>("lineSpacing");
-		if (elem->has("visible"))
-			menu.Group.visible = elem->get<bool>("visible");
-
-		if (elem->has("alignment"))
-		{
-			std::string str = elem->get<std::string>("alignment");
-			if (str == "left")
-				menu.Group.alignment = ALIGN_LEFT;
-			else if (str == "center")
-				menu.Group.alignment = ALIGN_CENTER;
-			else if (str == "right")
-				menu.Group.alignment = ALIGN_RIGHT;
-		}
+		return elementOf(element).get<bool>(Utils::RustText::text(name));
 	}
 
-	elem = theme->getElement("menu", "menubutton", "menuButton");
-	if (elem)
+	EsThemeVector2 menuCorner(void* /*context*/, const void* element, EsText name)
 	{
-		if (elem->has("path"))
-			menu.Button.path = elem->get<std::string>("path");
-		if (elem->has("filledPath"))
-			menu.Button.filledPath = elem->get<std::string>("filledPath");
-		if (elem->has("cornerSize"))
-			menu.Button.cornerSize = elem->get<Vector2f>("cornerSize");
+		const Vector2f corner = elementOf(element).get<Vector2f>(Utils::RustText::text(name));
+		return { corner.x(), corner.y() };
 	}
 
-	elem = theme->getElement("menu", "menutextedit", "menuTextEdit");
-	if (elem)
+	void menuProperties(void* /*context*/, const void* element, void* out, void (*add)(void* out, EsText name, EsText value))
 	{
-		if (elem->has("active") && ResourceManager::getInstance()->fileExists(elem->get<std::string>("active")))
-			menu.Icons.textinput_ninepatch_active = elem->get<std::string>("active");
-		if (elem->has("inactive") && ResourceManager::getInstance()->fileExists(elem->get<std::string>("inactive")))
-			menu.Icons.textinput_ninepatch = elem->get<std::string>("inactive");
+		for (const auto& [name, property] : elementOf(element).properties)
+			add(out, Utils::RustText::view(name), Utils::RustText::view(property.s));
 	}
 
-	elem = theme->getElement("menu", "menuswitch", "menuSwitch");
-	if (elem)
+	bool menuExists(void* /*context*/, EsText path)
 	{
-		if (elem->has("pathOn") && ResourceManager::getInstance()->fileExists(elem->get<std::string>("pathOn")))
-			menu.Icons.on = elem->get<std::string>("pathOn");
-		if (elem->has("pathOff") && ResourceManager::getInstance()->fileExists(elem->get<std::string>("pathOff")))
-			menu.Icons.off = elem->get<std::string>("pathOff");
+		return ResourceManager::getInstance()->fileExists(Utils::RustText::text(path));
 	}
 
-	elem = theme->getElement("menu", "menuslider", "menuSlider");
-	if (elem && elem->has("path") && ResourceManager::getInstance()->fileExists(elem->get<std::string>("path")))
-		menu.Icons.knob = elem->get<std::string>("path");
+	size_t menuFont(void* context, const void* element, EsThemeMenuFont font)
+	{
+		const int size = font == ES_THEME_MENU_FONT_LARGE ? FONT_SIZE_LARGE : font == ES_THEME_MENU_FONT_MEDIUM ? FONT_SIZE_MEDIUM
+		                                                                                                        : FONT_SIZE_SMALL;
+		auto& fonts = static_cast<MenuLoadContext*>(context)->fonts;
+		fonts.push_back(Font::getFromTheme(static_cast<const ThemeElement*>(element), ThemeFlags::ALL, Font::get(size), true));
+		return fonts.size() - 1;
+	}
+
+	void menuParseShader(void* /*context*/, const void* element, EsText type, void* pathOut, EsAppend appendPath, void* parametersOut, void (*addParameter)(void* parametersOut, EsText name, EsText value))
+	{
+		Renderer::ShaderInfo shader;
+		ThemeData::parseCustomShader(static_cast<const ThemeElement*>(element), &shader, Utils::RustText::text(type));
+		appendPath(pathOut, reinterpret_cast<const uint8_t*>(shader.path.data()), shader.path.size());
+		for (const auto& [name, value] : shader.parameters)
+			addParameter(parametersOut, Utils::RustText::view(name), Utils::RustText::view(value));
+	}
+
+	void menuSetText(void* context, EsThemeMenuText field, EsText value)
+	{
+		static_cast<MenuLoadContext*>(context)->texts[field] = Utils::RustText::text(value);
+	}
+
+	void menuAddIcon(void* context, EsText name, EsText path)
+	{
+		static_cast<MenuLoadContext*>(context)->menuIcons.emplace_back(Utils::RustText::text(name), Utils::RustText::text(path));
+	}
+
+	void menuAddShaderParameter(void* context, uint8_t shader, EsText name, EsText value)
+	{
+		static_cast<MenuLoadContext*>(context)->shaderParameters[shader][Utils::RustText::text(name)] = Utils::RustText::text(value);
+	}
+}   // namespace
+
+void loadMenuTheme(ThemeData::ThemeMenu& menu, ThemeData* theme, std::map<std::string, std::string>& menuIcons)
+{
+	// The rules ask C++ for the theme elements and their properties only when the old code
+	// did: existence checks are not made for absent properties and fonts are created only
+	// when fontPath or fontSize is present.
+	MenuLoadContext context;
+	context.theme = theme;
+	const EsThemeMenuHost host{ &context, menuFindElement, menuHas, menuString, menuColor, menuNumber, menuBoolean, menuCorner, menuProperties, menuExists, menuFont, menuParseShader };
+	const EsThemeMenuOutput output{ &context, menuSetText, menuAddIcon, menuAddShaderParameter };
+	const EsThemeMenuUpdate update = es_theme_menu_load(&host, Utils::RustText::view(EsLocale::language()), &output);
+	const auto& texts = context.texts;
+
+	// Background fields: the paths were kept only when their resource exists and the center
+	// color copied its fallback into the main color when that one was absent.
+	if (update.background.setPath)
+		menu.Background.path = texts[ES_THEME_MENU_TEXT_BACKGROUND_PATH];
+	if (update.background.setFadePath)
+		menu.Background.fadePath = texts[ES_THEME_MENU_TEXT_BACKGROUND_FADE_PATH];
+	if (update.background.setColor)
+		menu.Background.color = update.background.color;
+	if (update.background.setCenterColor)
+		menu.Background.centerColor = update.background.centerColor;
+	if (update.background.setCornerSize)
+		menu.Background.cornerSize = Vector2f(update.background.cornerWidth, update.background.cornerHeight);
+	if (update.background.setScrollbarColor)
+		menu.Background.scrollbarColor = update.background.scrollbarColor;
+	if (update.background.setScrollbarSize)
+		menu.Background.scrollbarSize = update.background.scrollbarSize;
+	if (update.background.setScrollbarCorner)
+		menu.Background.scrollbarCorner = update.background.scrollbarCorner;
+	if (update.background.setScrollbarAlignment)
+		menu.Background.scrollbarAlignment = texts[ES_THEME_MENU_TEXT_BACKGROUND_SCROLLBAR_ALIGNMENT];
+	if (update.background.setFadeShader)
+	{
+		menu.Background.shader.path = texts[ES_THEME_MENU_TEXT_BACKGROUND_FADE_SHADER_PATH];
+		menu.Background.shader.parameters = context.shaderParameters[0];
+	}
+	if (update.background.setMenuShader)
+	{
+		menu.Background.menuShader.path = texts[ES_THEME_MENU_TEXT_BACKGROUND_MENU_SHADER_PATH];
+		menu.Background.menuShader.parameters = context.shaderParameters[1];
+	}
+
+	// Title, footer and text share their update layout; the flags tell which fields changed.
+	// Menutextsmall also writes the group fields and the selected color of text.
+	auto applyElement = [&context](const EsThemeMenuElementUpdate& from, MenuElement& to)
+	{
+		if (from.setFont)
+			to.font = context.fonts[from.font];
+		if (from.setColor)
+			to.color = from.color;
+		if (from.setSelectedColor)
+			to.selectedColor = from.selectedColor;
+		if (from.setSelectorColor)
+			to.selectorColor = from.selectorColor;
+		if (from.setSeparatorColor)
+			to.separatorColor = from.separatorColor;
+		if (from.setSelectorGradientColor)
+			to.selectorGradientColor = from.selectorGradientColor;
+		if (from.setSelectorGradientType)
+			to.selectorGradientType = from.selectorGradientType;
+	};
+	applyElement(update.title, menu.Title);
+	applyElement(update.footer, menu.Footer);
+	applyElement(update.text, menu.Text);
+	applyElement(update.textSmall, menu.TextSmall);
+
+	if (update.setGridSeparatorColor)
+	{
+		menu.Grid.hasSeparatorColor = true;
+		menu.Grid.separatorColor = update.gridSeparatorColor;
+	}
+	if (update.group.setFont)
+		menu.Group.font = context.fonts[update.group.font];
+	if (update.group.setColor)
+		menu.Group.color = update.group.color;
+	if (update.group.setBackgroundColor)
+		menu.Group.backgroundColor = update.group.backgroundColor;
+	if (update.group.setSeparatorColor)
+		menu.Group.separatorColor = update.group.separatorColor;
+	if (update.group.setLineSpacing)
+		menu.Group.lineSpacing = update.group.lineSpacing;
+	if (update.group.setVisible)
+		menu.Group.visible = update.group.visible;
+	if (update.group.setAlignment)
+		menu.Group.alignment = update.group.alignment;
+	if (update.button.setPath)
+		menu.Button.path = texts[ES_THEME_MENU_TEXT_BUTTON_PATH];
+	if (update.button.setFilledPath)
+		menu.Button.filledPath = texts[ES_THEME_MENU_TEXT_BUTTON_FILLED_PATH];
+	if (update.button.setCornerSize)
+		menu.Button.cornerSize = Vector2f(update.button.cornerWidth, update.button.cornerHeight);
+	// Icon paths are only set when their resource exists, except the automatic language icon.
+	if (update.icons.setOn)
+		menu.Icons.on = texts[ES_THEME_MENU_TEXT_ICON_ON];
+	if (update.icons.setOff)
+		menu.Icons.off = texts[ES_THEME_MENU_TEXT_ICON_OFF];
+	if (update.icons.setKnob)
+		menu.Icons.knob = texts[ES_THEME_MENU_TEXT_ICON_KNOB];
+	if (update.icons.setTextInput)
+		menu.Icons.textinput_ninepatch = texts[ES_THEME_MENU_TEXT_ICON_TEXTINPUT];
+	if (update.icons.setTextInputActive)
+		menu.Icons.textinput_ninepatch_active = texts[ES_THEME_MENU_TEXT_ICON_TEXTINPUT_ACTIVE];
+	if (update.icons.setOnOffAuto)
+		menu.Icons.onoffauto = texts[ES_THEME_MENU_TEXT_ICON_ONOFFAUTO];
+
+	for (const auto& [name, path] : context.menuIcons)
+		menuIcons[name] = path;
 }
