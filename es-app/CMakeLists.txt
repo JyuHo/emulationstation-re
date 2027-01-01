@@ -126,6 +126,7 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusTunnel.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusTunnelGame.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusJoin.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusJoinHost.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusReferee.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusServerAddress.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusMailbox.h
@@ -143,13 +144,17 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusWait.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusCartridges.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusFiles.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusAppText.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusGames.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusGamesFiles.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusGamesHost.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusHttp.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusPlay.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiVersus.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineOpponent.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiVersusSearch.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/Challenge.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/ChallengeGamesHost.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/ChallengePlay.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/ChallengeRanking.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/ChallengeServer.h
@@ -696,6 +701,10 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusFiles.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusFilesText.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusGames.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusGamesFiles.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusGamesHost.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusGamesLoad.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusGamesFind.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusHttp.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusMeeting.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusAgreement.cpp
@@ -703,6 +712,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusTunnel.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusTunnelGame.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusJoin.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusJoinHost.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusReferee.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusServerAddress.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusMailbox.cpp
@@ -728,11 +738,13 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiVersusSearch.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/Challenge.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/ChallengeGames.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/ChallengeGamesHost.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/ChallengePlay.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/ChallengeRanking.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/ChallengeServer.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/ChallengeServerRequest.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/Challenges.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/ChallengesLoad.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiChallenge.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiChallengeScores.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiChallengeText.cpp

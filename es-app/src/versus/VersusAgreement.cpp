@@ -1,16 +1,17 @@
 #include "versus/VersusAgreement.h"
 
-#include "LocaleES.h"
 #include "es_rust.h"
+#include "es_rust_versus_app.h"
 #include "utils/RustText.h"
+#include "versus/VersusAppText.h"
 #include "versus/VersusFiles.h"
 #include "versus/VersusGames.h"
-#include "versus/VersusProgram.h"
+#include "versus/VersusJoinHost.h"
 #include "versus/VersusTunnel.h"
 
-#include <algorithm>
-#include <functional>
 #include <optional>
+#include <utility>
+#include <vector>
 
 using Utils::RustText::view;
 
@@ -43,9 +44,14 @@ namespace
 	std::shared_ptr<const Versus> find(const std::string& id)
 	{
 		const auto games = VersusGames::load();
-		const auto found = std::ranges::find_if(games, [&id](const auto& versus)
-		    { return versus->id == id; });
-		return found != games.cend() ? *found : nullptr;
+		if (games.empty())
+			return nullptr;
+		std::vector<const EsVersus*> items;
+		items.reserve(games.size());
+		for (const auto& versus : games)
+			items.push_back(versus->get());
+		const int64_t found = es_versus_find_by_id(view(id), items.data(), items.size());
+		return found >= 0 ? games[static_cast<size_t>(found)] : nullptr;
 	}
 
 	// Null when this computer has no port for the game
@@ -65,7 +71,7 @@ namespace
 	{
 		VersusRoom& room = match.room.emplace();
 		room.game = match.versus->id;
-		room.address = "127.0.0.1";
+		room.address = Utils::RustText::text(es_versus_host_room_address());
 		room.port = match.bridgePort;
 		// RetroArch does not know how to give the password: the bridge does it
 		return match.versus->isFlycast || match.openBridge();
@@ -75,10 +81,12 @@ namespace
 	std::string refusal(const Versus& versus, FileData* game, EsVersusPrints& prints)
 	{
 		const VersusFiles files = VersusFiles::check(versus, game);
-		// a friend may have the same other version of a game of RetroArch: ES asks them
-		if (!files.isRight() && (versus.isFlycast || !files.isDifferent()))
-			return versus.name + "\n" + files.advice();
-		return VersusGames::readPrints(versus, game, prints) ? "" : VersusProgram::notInstalled(versus);
+		VersusJoinHostContext hostContext{ versus, game, &files };
+		const EsVersusJoinHost host = versusJoinHost(hostContext);
+		std::string error;
+		es_versus_refusal(versus.isFlycast, view(versus.name), view(versus.core), files.isRight(), files.isDifferent(), &host, &prints, &error,
+		    appendVersusAppText);
+		return error;
 	}
 }   // namespace
 
@@ -92,15 +100,13 @@ std::shared_ptr<VersusMatch> VersusAgreement::host(const std::shared_ptr<const V
 	auto match = tunnel != nullptr ? toMatch(versus, code, tunnel) : nullptr;
 	if (match == nullptr)
 	{
-		if (error.empty())
-			error = _("THE MATCH CANNOT START.");
+		es_versus_host_cannot_start(error.empty(), &error, appendVersusAppText);
 		return nullptr;
 	}
 	tunnel->mail().offer(write(false, *versus, prints));
 	if (listen(tunnel->mail(), true, patience, progress, error))
 		return match;
-	if (error.empty() && !progress.isCancelled())
-		error = _("Nobody came. Start the match again.");
+	es_versus_host_timeout(error.empty(), progress.isCancelled(), &error, appendVersusAppText);
 	return nullptr;
 }
 
@@ -118,7 +124,7 @@ VersusJoin VersusAgreement::join(const VersusCode& code, std::chrono::seconds pa
 	const auto versus = find(id);
 	if (versus == nullptr)
 	{
-		found.error = _("This version of ES does not know the game of this match:") + " " + id;
+		es_versus_unknown_game(view(id), &found.error, appendVersusAppText);
 		return found;
 	}
 	found = VersusJoin::check(*versus, VersusGames::findGame(*versus), hello.prints);
@@ -128,7 +134,9 @@ VersusJoin VersusAgreement::join(const VersusCode& code, std::chrono::seconds pa
 	auto match = toMatch(versus, code, tunnel);
 	if (match == nullptr || !goToHost(*match))
 	{
-		found.error = _("THE MATCH CANNOT START.");
+		std::string error;
+		es_versus_cannot_start(&error, appendVersusAppText);
+		found.error = std::move(error);
 		return found;
 	}
 	match->ready = write(true, *versus, prints);

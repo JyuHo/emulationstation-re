@@ -1,87 +1,16 @@
 #include "versus/VersusGames.h"
 
 #include "FileData.h"
-#include "Log.h"
 #include "SystemConf.h"
-#include "SystemData.h"
 #include "es_rust.h"
 #include "online/OnlineAvatar.h"
 #include "online/OnlineKey.h"
 #include "online/OnlineProfile.h"
-#include "resources/ResourceManager.h"
-#include "utils/FileSystemUtil.h"
 #include "utils/RustText.h"
 #include "utils/StringUtil.h"
-#include "versus/VersusCartridges.h"
-#include "versus/VersusMatch.h"
 #include "versus/VersusProgram.h"
 
-#include <algorithm>
-
 using Utils::RustText::view;
-
-namespace
-{
-	bool isArcade(SystemData* system)
-	{
-		return system->isGameSystem() && !system->isCollection() && system->getRootFolder() != nullptr &&
-		    (system->hasPlatformId(PlatformIds::ARCADE) || system->hasPlatformId(PlatformIds::NEOGEO) || system->hasPlatformId(PlatformIds::NAOMI));
-	}
-
-}   // namespace
-
-std::vector<std::shared_ptr<const Versus>> VersusGames::load()
-{
-	std::vector<std::shared_ptr<const Versus>> list;
-	for (const std::string& file : Utils::FileSystem::getDirContent(ResourceManager::getInstance()->getResourcePath(":/versus")))
-	{
-		if (Utils::String::toLower(Utils::FileSystem::getExtension(file)) != ".json")
-			continue;
-
-		std::string error;
-		if (auto versus = Versus::read(Utils::FileSystem::readAllText(file), error))
-			list.push_back(std::move(versus));
-		else
-			LOG(LogWarning) << "Versus: " << file << ": " << error;
-	}
-	std::ranges::sort(list, {}, [](const auto& versus)
-	    { return versus->name; });
-	return list;
-}
-
-static FileData* findArcadeGame(const Versus& versus)
-{
-	// The players do not all put their arcade games in the same system
-	const auto names = versus.games();
-	for (SystemData* system : SystemData::sSystemVector)
-	{
-		if (!isArcade(system))
-			continue;
-		for (FileData* file : system->getRootFolder()->getFilesRecursive(GAME))
-			if (!file->isRemote() && std::ranges::find(names, Utils::FileSystem::getStem(file->getPath())) != names.cend())
-				return file;
-	}
-	return nullptr;
-}
-
-FileData* VersusGames::findGame(const Versus& versus)
-{
-	return versus.cartridge.empty() ? findArcadeGame(versus) : VersusCartridges::find(versus);
-}
-
-std::shared_ptr<const Versus> VersusGames::find(const VersusRoom& room, FileData*& game)
-{
-	game = nullptr;
-	for (const auto& versus : load())
-	{
-		const auto names = versus->games();
-		if (std::ranges::find(names, room.game) == names.cend() && !versus->isCartridgeOf(room))
-			continue;
-		game = findGame(*versus);
-		return versus;
-	}
-	return nullptr;
-}
 
 bool VersusGames::readPrints(const Versus& versus, FileData* game, EsVersusPrints& prints)
 {

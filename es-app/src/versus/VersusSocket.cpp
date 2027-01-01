@@ -1,8 +1,10 @@
 #include "versus/VersusSocket.h"
 
-#include "LocaleES.h"
 #include "Log.h"
 #include "utils/Sockets.h"
+#include "es_rust_versus_app.h"
+#include "utils/RustText.h"
+#include "versus/VersusAppText.h"
 #include "versus/VersusServerAddress.h"
 
 #include <array>
@@ -130,17 +132,5 @@ void VersusSocket::wait(int other, int milliseconds) const
 // The numbers of relay.rs, in the server
 std::string VersusSocket::explain(const std::string& reason)
 {
-	const int code = reason.size() < 2 ? 0 : static_cast<uint8_t>(reason[0]) * 256 + static_cast<uint8_t>(reason[1]);
-	switch (code)
-	{
-	case 4001:
-		return VersusServerAddress::explain(503);
-	case 4000:
-	case 4002:
-		return _("This match already has two players.");
-	case 4003:
-		return _("Nobody came. Start the match again.");
-	default:
-		return _("The connection with the server was lost.");
-	}
+	return versusAppText(es_versus_socket_explain(Utils::RustText::view(reason)));
 }

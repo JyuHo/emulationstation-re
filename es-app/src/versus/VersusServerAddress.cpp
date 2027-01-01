@@ -1,32 +1,28 @@
 #include "versus/VersusServerAddress.h"
 
-#include "LocaleES.h"
 #include "SystemConf.h"
+#include "es_rust_versus_app.h"
+#include "utils/RustText.h"
+#include "versus/VersusAppText.h"
 
 std::string VersusServerAddress::page()
 {
 	const std::string chosen = SystemConf::getInstance()->get("global.versus.server");
-	return chosen.empty() ? "https://online.emulationstation-re.org" : chosen;
+	std::string result;
+	es_versus_server_page(Utils::RustText::view(chosen), &result, Utils::RustText::append);
+	return result;
 }
 
 // "http" is also the start of "https"
 std::string VersusServerAddress::socket()
 {
 	const std::string address = page();
-	return address.starts_with("http") ? "ws" + address.substr(4) : address;
+	std::string result;
+	es_versus_server_socket(Utils::RustText::view(address), &result, Utils::RustText::append);
+	return result;
 }
 
 std::string VersusServerAddress::explain(long status)
 {
-	switch (status)
-	{
-	case 403:
-		return _("The server refuses this address for 24 hours: it received too many requests.");
-	case 429:
-		return _("Too many searches. Wait a minute, then try again.");
-	case 503:
-		return _("The server cannot carry more matches today. Try again tomorrow.");
-	default:
-		return _("The server does not answer");
-	}
+	return versusAppText(es_versus_server_explain(static_cast<int64_t>(status)));
 }
