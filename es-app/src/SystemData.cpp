@@ -30,58 +30,6 @@
 
 using namespace Utils;
 
-// NOLINTNEXTLINE(bugprone-throwing-static-initialization): fixed property table
-std::map<std::string, std::function<BindableProperty(SystemData*)>> properties = {
-	{ "name", [](SystemData* sys)
-	    { return sys->getName(); } },
-	{ "fullName", [](SystemData* sys)
-	    { return sys->getFullName(); } },
-	{ "manufacturer", [](SystemData* sys)
-	    { return sys->getSystemMetadata().manufacturer; } },
-	{ "theme", [](SystemData* sys)
-	    { return sys->getThemeFolder(); } },
-	{ "releaseYear", [](SystemData* sys)
-	    { return sys->getSystemMetadata().releaseYear <= 0 ? std::string() : std::to_string(sys->getSystemMetadata().releaseYear); } },
-	{ "hardwareType", [](SystemData* sys)
-	    { return sys->getSystemMetadata().hardwareType.empty() ? "system" : sys->getSystemMetadata().hardwareType; } },
-	{ "command", [](SystemData* sys)
-	    { return sys->getSystemEnvData()->mLaunchCommand; } },
-	{ "group", [](SystemData* sys)
-	    { return sys->getSystemEnvData()->mGroup; } },
-	{ "collection", [](SystemData* sys)
-	    { return sys->isCollection(); } },
-	{ "showManual", [](SystemData* sys)
-	    { return sys->getBoolSetting("ShowManualIcon"); } },
-	{ "showSaveStates", [](SystemData* sys)
-	    { return sys->getBoolSetting("ShowSaveStates"); } },
-	{ "showCheevos", [](SystemData* sys)
-	    { return sys->getShowCheevosIcon() && sys->getBoolSetting("ShowCheevosIcon"); } },
-	{ "showFlags", [](SystemData* sys)
-	    { return sys->getShowFlags(); } },
-	{ "showFavorites", [](SystemData* sys)
-	    { return sys->getShowFavoritesIcon(); } },
-	{ "showGun", [](SystemData* sys)
-	    { return sys->getBoolSetting("ShowGunIconOnGames"); } },
-	{ "showWheel", [](SystemData* sys)
-	    { return sys->getBoolSetting("ShowWheelIconOnGames"); } },
-	{ "showTrackball", [](SystemData* sys)
-	    { return sys->getBoolSetting("ShowTrackballIconOnGames"); } },
-	{ "showSpinner", [](SystemData* sys)
-	    { return sys->getBoolSetting("ShowSpinnerIconOnGames"); } },
-	{ "showParentFolder", [](SystemData* sys)
-	    { return sys->getShowParentFolder(); } },
-	{ "hasKeyboardMapping", [](SystemData* sys)
-	    { return sys->hasKeyboardMapping(); } },
-	{ "isCheevosSupported", [](SystemData* sys)
-	    { return sys->isCheevosSupported(); } },
-	{ "isNetplaySupported", [](SystemData* sys)
-	    { return sys->isNetplaySupported(); } },
-	{ "hasfilter", [](SystemData* sys)
-	    { auto idx = sys->getIndex(false); return idx != nullptr && idx->isFiltered(); } },
-	{ "filter", [](SystemData* sys)
-	    { auto idx = sys->getIndex(false); return (idx != nullptr && idx->isFiltered() ? idx->getDisplayLabel(true) : BindableProperty::EmptyString); } },
-};
-
 VectorEx<SystemData*> SystemData::sSystemVector;
 bool SystemData::IsManufacturerSupported = false;
 

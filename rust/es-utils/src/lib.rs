@@ -273,6 +273,7 @@ pub mod steam_grid;
 pub mod story_player;
 pub mod switch_widget;
 pub mod system_config;
+pub mod system_data_properties;
 pub mod system_extras;
 pub mod system_features;
 pub mod system_files;
