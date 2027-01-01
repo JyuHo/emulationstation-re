@@ -2,6 +2,7 @@
 
 #include "GuiComponent.h"
 #include "Scripting.h"
+#include "es_rust_window_dispatch.h"
 
 void Window::startScreenSaver()
 {
@@ -21,11 +22,9 @@ void Window::startScreenSaver()
 
 bool Window::cancelScreenSaver()
 {
-	bool ret = false;
+	const EsCancelScreenSaver plan = es_window_cancel_screensaver(&mRest, mScreenSaver != nullptr, mRenderScreenSaver);
 
-	const bool isAwake = es_rest_wakes(&mRest);
-
-	if (mScreenSaver && mRenderScreenSaver)
+	if (plan.stop)
 	{
 		mScreenSaver->stopScreenSaver();
 		mRenderScreenSaver = false;
@@ -37,18 +36,12 @@ bool Window::cancelScreenSaver()
 
 		for (auto extra : mScreenExtras)
 			extra->onScreenSaverDeactivate();
-
-		ret = true;
 	}
 
-	if (isAwake)
-	{
+	if (plan.wakes)
 		Scripting::fireEvent("wake");
 
-		ret = true;
-	}
-
-	return ret;
+	return plan.consumed;
 }
 
 void Window::renderScreenSaver()

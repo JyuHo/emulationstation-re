@@ -1,8 +1,9 @@
 #include "Window.h"
 
 #include "InputManager.h"
-#include "es_rust_window.h"
 #include "components/ControllerActivityComponent.h"
+#include "es_rust_window_dispatch.h"
+#include "utils/RustText.h"
 
 // Window-level input dispatch.
 //
@@ -19,51 +20,47 @@ void Window::input(InputConfig* config, Input input)
 	if (config == nullptr)
 		return;
 
-	if (config->getDeviceIndex() >= 0 && Settings::getInstance()->getBool("FirstJoystickOnly"))
-	{
-		// Find first player controller info
+	// Find first player controller info
+	if (es_window_input_filtered(config->getDeviceIndex(), Settings::getInstance()->getBool("FirstJoystickOnly"), nullptr, [](void*) noexcept
+	        {
 		const auto& playerDevices = InputManager::getInstance()->lastKnownPlayersDeviceIndexes();
 		const auto playerDevice = playerDevices.find(0);
-		if (es_is_other_player(config->getDeviceIndex(), playerDevice == playerDevices.cend() ? -1 : playerDevice->second.index))
-			return;
-	}
+		return playerDevice == playerDevices.cend() ? -1 : playerDevice->second.index; }))
+		return;
 
 	if (mScreenSaver)
 	{
-		if (mScreenSaver->isScreenSaverActive() && Settings::getInstance()->getBool("ScreenSaverControls") &&
-		    ((Settings::getInstance()->getString("ScreenSaverBehavior") == "slideshow") ||
-		        (Settings::getInstance()->getString("ScreenSaverBehavior") == "random video")))
+		const EsScreenSaverInput action = es_window_screen_saver_input(&mRest, true, mScreenSaver->isScreenSaverActive(),
+		    Settings::getInstance()->getBool("ScreenSaverControls"), Utils::RustText::view(Settings::getInstance()->getString("ScreenSaverBehavior")),
+		    config->isMappedLike("right", input), config->isMappedTo("select", input), config->isMappedTo("start", input), input.value != 0, mScreenSaver,
+		    [](void* context) noexcept
+		    { return static_cast<Window::ScreenSaver*>(context)->getCurrentGame() != nullptr; });
+		if (action == ES_SAVER_INPUT_NEXT_VIDEO)
 		{
-			if (config->isMappedLike("right", input) || config->isMappedTo("select", input))
-			{
-				if (input.value != 0)   // handle screensaver control
-					mScreenSaver->nextVideo();
-
-				mRest.idle = 0;
-				return;
-			}
-			else if (config->isMappedTo("start", input) && input.value != 0 && mScreenSaver->getCurrentGame() != nullptr)
-			{
-				// launch game!
-				cancelScreenSaver();
-				mScreenSaver->launchGame();
-				// to force handling the wake up process
-				mRest.isSleeping = true;
-			}
+			mScreenSaver->nextVideo();   // handle screensaver control
+			return;
+		}
+		if (action == ES_SAVER_INPUT_CONSUMED)
+			return;
+		if (action == ES_SAVER_INPUT_LAUNCH)
+		{
+			// launch game!
+			cancelScreenSaver();
+			mScreenSaver->launchGame();
+			// to force handling the wake up process
+			es_window_input_force_sleep(&mRest);
 		}
 	}
 
 	if (cancelScreenSaver())
 		return;
 
-	if (!keyboardShortcut(config, input))
-	{
-		if (mControllerActivity != nullptr)
-			mControllerActivity->input(config, input);
+	const EsInputRoute route = es_window_input_route(keyboardShortcut(config, input), mControllerActivity != nullptr, peekGui() != nullptr);
+	if (route.controllerActivity && mControllerActivity != nullptr)
+		mControllerActivity->input(config, input);
 
-		if (peekGui())
-			peekGui()->input(config, input);   // this is where the majority of inputs will be consumed: the GuiComponent Stack
-	}
+	if (route.gui && peekGui())
+		peekGui()->input(config, input);   // this is where the majority of inputs will be consumed: the GuiComponent Stack
 }
 
 // Notification messages

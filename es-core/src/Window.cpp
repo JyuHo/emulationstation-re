@@ -4,8 +4,10 @@
 #include "es_rust_window_storage.h"
 #include "components/HelpComponent.h"
 #include "components/ImageComponent.h"
+#include "es_rust_window_dispatch.h"
 #include "es_rust_window_notifications.h"
 #include "utils/FileSystemUtil.h"
+#include "utils/RustText.h"
 
 #include <algorithm>
 #include <utility>
@@ -109,21 +111,25 @@ void Window::normalizeNextUpdate()
 
 std::string Window::getCustomSplashScreenImage()
 {
-	std::string alternateSplashScreen = Settings::getInstance()->getString("AlternateSplashScreen");
-	if (alternateSplashScreen != "" && Utils::FileSystem::exists(alternateSplashScreen))
+	const std::string alternateSplashScreen = Settings::getInstance()->getString("AlternateSplashScreen");
+	if (es_window_use_alternate_splash(Utils::RustText::view(alternateSplashScreen), nullptr, [](void*, EsText path)
+	        { return Utils::FileSystem::exists(Utils::RustText::text(path)); }))
 		return alternateSplashScreen;
 	return DEFAULT_SPLASH_IMAGE;
 }
 
 void Window::setCustomSplashScreen(const std::string& imagePath, std::string customText, IBindable* bindable)
 {
-	if (Settings::getInstance()->getBool("HideWindow"))
+	const EsCustomSplash choice = es_window_custom_splash(Settings::getInstance()->getBool("HideWindow"), Utils::RustText::view(imagePath), nullptr,
+	    [](void*, EsText path)
+	    { return Utils::FileSystem::exists(Utils::RustText::text(path)); });
+	if (choice == ES_CUSTOM_SPLASH_HIDDEN)
 		return;
 
-	if (!Utils::FileSystem::exists(imagePath))
-		mSplash = std::make_shared<Splash>(this, getCustomSplashScreenImage(), false, bindable);
-	else
+	if (choice == ES_CUSTOM_SPLASH_USE_IMAGE)
 		mSplash = std::make_shared<Splash>(this, imagePath, false, bindable);
+	else
+		mSplash = std::make_shared<Splash>(this, getCustomSplashScreenImage(), false, bindable);
 
 	mSplash->update(std::move(customText));
 }

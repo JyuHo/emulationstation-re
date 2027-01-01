@@ -1918,6 +1918,12 @@ if(ES_TESTS)
     target_compile_options(es-rust-notifications-parity-tests PRIVATE -ffp-contract=off)
     add_test(NAME es-rust-notifications-parity-tests COMMAND es-rust-notifications-parity-tests)
 
+    add_executable(es-rust-window-dispatch-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/window_dispatch_parity_tests.cpp)
+    target_include_directories(es-rust-window-dispatch-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-window-dispatch-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-window-dispatch-parity-tests COMMAND es-rust-window-dispatch-parity-tests)
+
     add_executable(es-rust-window-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/window_parity_tests.cpp)
     target_include_directories(es-rust-window-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
         ${CMAKE_SOURCE_DIR}/es-core/src)
