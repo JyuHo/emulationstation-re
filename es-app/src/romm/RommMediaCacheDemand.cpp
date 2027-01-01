@@ -10,7 +10,6 @@
 #include "romm/RommConfig.h"
 #include "utils/FileSystemUtil.h"
 
-#include <algorithm>
 #include <string>
 #include <vector>
 
@@ -21,6 +20,7 @@ namespace Romm
 		std::vector<Media> fetchedTypes(const RommConfig& config, int image);
 		void missingTypes(const std::vector<Media>& types, const RemoteGame& remote, const std::string& baseUrl,
 		    std::vector<Media>& missing);
+		void queueOnDemand(DemandState& state, const std::string& path, OnDemandRequest request);
 	}   // namespace detail
 
 	namespace detail
@@ -90,13 +90,8 @@ namespace Romm
 
 			LOG(LogDebug) << "RomM: media on demand: " << request.types.size() << " type(s) for " << path;
 
-			// Latest selection first, each game once, up to 50 pending
-			state.queue.erase(std::remove_if(state.queue.begin(), state.queue.end(), [&path](const OnDemandRequest& r)
-			                      { return r.path == path; }),
-			    state.queue.end());
-			state.queue.push_front(request);
-			while (state.queue.size() > 50)
-				state.queue.pop_back();
+			// Latest selection first, each game once, up to the limit of Rust
+			detail::queueOnDemand(state, path, request);
 
 			if (!state.thread.joinable())
 			{

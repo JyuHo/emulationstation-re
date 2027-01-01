@@ -776,6 +776,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommMediaCacheViewed.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommMediaCachePlan.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommMediaCacheDemand.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommMediaCacheDemandQueue.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommMediaCacheDemandPlan.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommMediaCacheApply.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommMediaCacheWorker.cpp
