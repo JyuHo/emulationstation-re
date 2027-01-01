@@ -330,6 +330,7 @@ pub mod theme_view;
 pub mod tile_widget;
 pub mod time;
 pub mod ui_mode;
+pub mod ui_texts;
 pub mod ui_theme_meta;
 pub mod uinput;
 pub mod unicode;

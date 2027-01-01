@@ -3,8 +3,7 @@
 #include "LocaleES.h"
 #include "es_rust_online_versus.h"
 #include "es_rust_ui_more.h"
-#include "guis/SettingsRow.h"
-#include "utils/StringUtil.h"
+#include "guis/OnlineTexts.h"
 #include "versus/VersusGames.h"
 
 void GuiOnlineOpponent::drawQuestion(OnlineCanvas& canvas)
@@ -13,13 +12,13 @@ void GuiOnlineOpponent::drawQuestion(OnlineCanvas& canvas)
 	const std::string name = VersusGames::playerName();
 	canvas.text(name, { 120, 810, 520, 100 }, { 70, OnlineColor::LIGHT, ALIGN_CENTER, true });
 	canvas.text(opponent.name, { 1280, 810, 520, 100 }, { 70, OnlineColor::LIGHT, ALIGN_CENTER, true });
-	canvas.text(std::to_string(opponent.ping) + " ms, " + settingsRowText(es_online_opponent_connection(opponent.ping)), { 1280, 910, 520, 46 }, { 30, OnlineColor::GREY, ALIGN_CENTER });
+	canvas.text(OnlineTexts::opponentPing(opponent.ping), { 1280, 910, 520, 46 }, { 30, OnlineColor::GREY, ALIGN_CENTER });
 
 	const int patience = es_online_opponent_patience();
 	const int left = es_online_opponent_left(mTime);
 	const int seconds = es_online_opponent_seconds(left);
 	canvas.text(mSearch->versus()->name, { 660, 800, 600, 46 }, { 34, OnlineColor::LIGHT, ALIGN_CENTER });
-	canvas.text(Utils::String::format(ngettext("%i second to answer", "%i seconds to answer", seconds), seconds), { 660, 846, 600, 40 }, { 28, OnlineColor::GREY, ALIGN_CENTER });
+	canvas.text(OnlineTexts::opponentSeconds(seconds), { 660, 846, 600, 40 }, { 28, OnlineColor::GREY, ALIGN_CENTER });
 	canvas.fill({ 720, 894, 480, 12 }, OnlineColor::BUTTON);
 	canvas.fill({ 720, 894, es_online_opponent_bar_width(left, patience), 12 }, OnlineColor::AMBER);
 

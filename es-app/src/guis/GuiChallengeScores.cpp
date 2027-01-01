@@ -3,7 +3,9 @@
 #include "LocaleES.h"
 #include "components/TextComponent.h"
 #include "es_rust_ui_more.h"
+#include "es_rust_ui_texts.h"
 #include "guis/GuiChallengeText.h"
+#include "guis/UiTextsHost.h"
 #include "utils/RustText.h"
 #include "utils/TimeUtil.h"
 
@@ -13,16 +15,10 @@ namespace
 	// When it was played, for how long, and why it does not count
 	std::string describeRun(const ChallengeRun& run)
 	{
-		std::string details = Utils::Time::timeToString(run.time, Utils::Time::getSystemDateFormat(true)) + " - " + Utils::Time::secondsToString(run.seconds);
-		const uint8_t suffixes = es_challenge_run_suffixes(run.finished, Utils::RustText::view(run.refused), run.sent);
-		if (suffixes & ES_CHALLENGE_RUN_FINISHED)
-			details += " - " + _("Game finished");
-		if (suffixes & ES_CHALLENGE_RUN_CONTINUED)
-			details += " - " + _("Does not count: continued");
-		else if (suffixes & ES_CHALLENGE_RUN_WRONG_SETTINGS)
-			details += " - " + _("Does not count: wrong settings");
-		else if (suffixes & ES_CHALLENGE_RUN_SENT)
-			details += " - " + _("Sent");
+		const std::string time = Utils::Time::timeToString(run.time, Utils::Time::getSystemDateFormat(true));
+		const std::string seconds = Utils::Time::secondsToString(run.seconds);
+		std::string details;
+		es_challenge_run_message(Utils::RustText::view(time), Utils::RustText::view(seconds), run.finished, Utils::RustText::view(run.refused), run.sent, &UiTexts::host(), &details, Utils::RustText::append);
 		return details;
 	}
 }   // namespace
@@ -57,6 +53,8 @@ void GuiChallenge::addRanking()
 		const bool hasPrevious = i > 0;
 		const int64_t previousScore = hasPrevious ? mRanking.scores[i - 1].score : 0;
 		rank = es_challenge_rank(rank, i, score.score, hasPrevious, previousScore, mChallenge->source == Challenge::Source::Official);
-		addWithLabel(std::to_string(rank) + ". " + score.player, GuiChallengeText::makeText(mWindow, mChallenge->show(score.score)));
+		std::string label;
+		es_challenge_rank_label(rank, Utils::RustText::view(score.player), &label, Utils::RustText::append);
+		addWithLabel(label, GuiChallengeText::makeText(mWindow, mChallenge->show(score.score)));
 	}
 }

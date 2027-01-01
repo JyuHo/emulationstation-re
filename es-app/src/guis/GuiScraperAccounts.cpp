@@ -4,11 +4,14 @@
 #include "Settings.h"
 #include "Window.h"
 #include "es_rust.h"
+#include "es_rust_ui_texts.h"
 #include "guis/SettingsRow.h"
+#include "guis/UiTextsHost.h"
 #include "utils/RustText.h"
 #include "utils/StringUtil.h"
 
 #include <algorithm>
+#include <cstdint>
 #include <vector>
 
 namespace
@@ -71,9 +74,11 @@ GuiScraperAccounts::GuiScraperAccounts(Window* window)
 std::string GuiScraperAccounts::state()
 {
 	const std::vector<Site> all = sites();
-	const auto count = static_cast<int>(std::ranges::count_if(all, [](const Site& site)
-	    { return !Settings::getInstance()->getString(site.fields.front().setting).empty(); }));
-	if (count == 0)
-		return _("NOT CONFIGURED");
-	return Utils::String::format(ngettext("%i ACCOUNT OF %i", "%i ACCOUNTS OF %i", count), count, static_cast<int>(all.size()));
+	std::vector<uint8_t> configured;
+	configured.reserve(all.size());
+	for (const Site& site : all)
+		configured.push_back(Settings::getInstance()->getString(site.fields.front().setting).empty() ? 0 : 1);
+	std::string text;
+	es_scraper_accounts_state(configured.data(), configured.size(), &UiTexts::host(), &text, Utils::RustText::append);
+	return text;
 }

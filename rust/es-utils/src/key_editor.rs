@@ -1,8 +1,9 @@
 //! The page that gives keys of the keyboard to the buttons of a pad: its rows, and what changes in the mappings of a player.
 
+use crate::case;
 use crate::keyboard::Mapping;
 use crate::settings_page::{tr, Label};
-use crate::text::{split_any, trim};
+use crate::text::{split_any, trim, until_zero};
 use std::collections::BTreeSet;
 
 /// A button of a pad, as the page shows it.
@@ -494,6 +495,53 @@ pub fn starts_combinations(buttons: usize, is_editable: bool, has_combinations: 
     buttons > 1 && is_editable && !has_combinations
 }
 
+/// A button of a row of the keyboard mappings, as `EsKeyButton`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SignButton<'a> {
+    pub name: &'a [u8],
+    /// Empty for the buttons whose name and picture depend on the settings of ES.
+    pub label: &'a [u8],
+    pub picture: &'a [u8],
+}
+
+/// The pictures and the label of the buttons of a row.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Signs {
+    pub label: Vec<u8>,
+    pub pictures: Vec<Vec<u8>>,
+}
+
+/// The label of a row in capitals with ` + ` between its buttons, and the picture of each one.
+/// `display_name` and `picture` give the name and picture of the buttons placed by the settings;
+/// `joystick` is `pgettext("joystick", ...)`.
+pub fn signs(
+    buttons: &[SignButton],
+    mut display_name: impl FnMut(&[u8]) -> Vec<u8>,
+    mut picture: impl FnMut(&[u8]) -> Vec<u8>,
+    mut joystick: impl FnMut(&[u8]) -> Vec<u8>,
+) -> Signs {
+    let mut label = Vec::new();
+    let mut pictures = Vec::with_capacity(buttons.len());
+    for (index, button) in buttons.iter().enumerate() {
+        let is_moving = button.label.is_empty();
+        let words = if is_moving {
+            display_name(button.name)
+        } else {
+            button.label.to_vec()
+        };
+        if index > 0 {
+            label.extend_from_slice(b" + ");
+        }
+        label.extend_from_slice(&case::upper(&joystick(until_zero(&words))));
+        pictures.push(if is_moving {
+            picture(button.name)
+        } else {
+            button.picture.to_vec()
+        });
+    }
+    Signs { label, pictures }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -695,5 +743,94 @@ mod tests {
         assert!(!starts_combinations(2, true, true));
         assert!(!starts_combinations(2, false, false));
         assert!(!starts_combinations(1, true, false));
+    }
+
+    #[test]
+    fn the_signs_of_a_row_join_the_buttons() {
+        let buttons = [
+            SignButton {
+                name: b"a",
+                label: b"",
+                picture: b"",
+            },
+            SignButton {
+                name: b"start",
+                label: b"start",
+                picture: b":/help/button_start.svg",
+            },
+            SignButton {
+                name: b"l2",
+                label: b"left trigger",
+                picture: b":/help/button_lt.svg",
+            },
+        ];
+        let found = signs(
+            &buttons,
+            |name| {
+                if name == b"a" {
+                    b"south".to_vec()
+                } else {
+                    name.to_vec()
+                }
+            },
+            |name| [b":/help/".as_slice(), name, b".svg"].concat(),
+            |text| {
+                let mut out = b"joy:".to_vec();
+                out.extend_from_slice(text);
+                out
+            },
+        );
+        assert_eq!(
+            found.label,
+            "JOY:SOUTH + JOY:START + JOY:LEFT TRIGGER".as_bytes()
+        );
+        assert_eq!(
+            found.pictures,
+            [
+                b":/help/a.svg".to_vec(),
+                b":/help/button_start.svg".to_vec(),
+                b":/help/button_lt.svg".to_vec()
+            ]
+        );
+        assert_eq!(
+            signs(&[], |_| vec![], |_| vec![], |_| vec![]),
+            Signs {
+                label: Vec::new(),
+                pictures: Vec::new()
+            }
+        );
+        // The joystick context only sees the text before a zero byte, as pgettext does.
+        let found = signs(
+            &[SignButton {
+                name: b"up",
+                label: b"up\0down",
+                picture: b"p",
+            }],
+            |_| unreachable!(),
+            |_| unreachable!(),
+            |text| text.to_vec(),
+        );
+        assert_eq!(found.label, b"UP");
+        assert_eq!(found.pictures, [b"p".to_vec()]);
+        // A missing label leaves an empty translated button, still joined.
+        let found = signs(
+            &[
+                SignButton {
+                    name: b"a",
+                    label: b"",
+                    picture: b"",
+                },
+                SignButton {
+                    name: b"b",
+                    label: b"",
+                    picture: b"",
+                },
+            ],
+            |_| b"".to_vec(),
+            |name| name.to_vec(),
+            case::upper,
+        );
+        assert_eq!(found.label, b" + ");
+        assert_eq!(found.pictures, [b"a".to_vec(), b"b".to_vec()]);
     }
 }

@@ -85,6 +85,9 @@ set(ES_HEADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuInternal.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuPages.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiSettings.h    
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/UiTextsHost.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/KeyMappingSigns.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/OnlineTexts.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiScraperStart.h		
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiHashStart.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGamelistFilter.h

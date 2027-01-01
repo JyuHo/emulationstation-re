@@ -5,6 +5,7 @@ use crate::metadata::Id;
 use crate::path::file_name;
 use crate::settings_page::{raw, tr, Label};
 use crate::theme_page::Shown;
+use crate::ui_texts::{self, Plural, Texts, Value};
 
 /// A scraper, in the order of `Scraper::getScraperKind`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -373,6 +374,19 @@ pub const ACCOUNTS: &[(Label, &[Field])] = &[
         &[secret(tr("API KEY"), "SteamGridDBAPIKey")],
     ),
 ];
+
+/// What the page of the accounts says: how many sites have their first field filled.
+pub fn accounts_state(configured: &[u8], texts: &mut impl Texts) -> Vec<u8> {
+    let count = configured.iter().filter(|value| **value != 0).count() as i32;
+    if count == 0 {
+        return texts.label(tr("NOT CONFIGURED"));
+    }
+    let template = texts.plural(Plural::Accounts, count);
+    ui_texts::format_template(
+        &template,
+        &[Value::Int(count), Value::Int(configured.len() as i32)],
+    )
+}
 
 /// The title of a game in the dialog of a single scrape: its file name in capitals.
 pub fn dialog_game_title(path: &[u8]) -> Vec<u8> {
@@ -862,5 +876,48 @@ mod tests {
         assert_eq!(search_progress(3, 3), 100);
         assert_eq!(search_progress(2, 0), 0);
         assert_eq!(text(|out| search_wait_text(33, out)), "_PLEASE WAIT 33%");
+    }
+
+    struct AccountTexts {
+        plural: Option<(Plural, i32)>,
+    }
+
+    impl Texts for AccountTexts {
+        fn translate(&mut self, text: &[u8], is_translated: bool) -> Vec<u8> {
+            if is_translated {
+                b"NON CONFIGURE".to_vec()
+            } else {
+                text.to_vec()
+            }
+        }
+
+        fn plural(&mut self, plural: Plural, count: i32) -> Vec<u8> {
+            self.plural = Some((plural, count));
+            b"%i COMPTE(S) SUR %i".to_vec()
+        }
+
+        fn joystick(&mut self, text: &[u8]) -> Vec<u8> {
+            text.to_vec()
+        }
+    }
+
+    #[test]
+    fn the_accounts_count_what_is_configured() {
+        let mut texts = AccountTexts { plural: None };
+        assert_eq!(accounts_state(&[], &mut texts), b"NON CONFIGURE");
+        assert_eq!(texts.plural, None);
+        assert_eq!(accounts_state(&[0, 0, 0], &mut texts), b"NON CONFIGURE");
+        assert_eq!(texts.plural, None);
+        assert_eq!(
+            accounts_state(&[1, 0, 1, 1, 0], &mut texts),
+            "3 COMPTE(S) SUR 5".as_bytes()
+        );
+        assert_eq!(texts.plural, Some((Plural::Accounts, 3)));
+        texts.plural = None;
+        assert_eq!(
+            accounts_state(&[1, 1], &mut texts),
+            "2 COMPTE(S) SUR 2".as_bytes()
+        );
+        assert_eq!(texts.plural, Some((Plural::Accounts, 2)));
     }
 }

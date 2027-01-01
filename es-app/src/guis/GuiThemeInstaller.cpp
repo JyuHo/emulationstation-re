@@ -6,7 +6,9 @@
 #include "guis/GuiLoading.h"
 #include "guis/InstallerChoices.h"
 #include "es_rust_installer.h"
+#include "es_rust_ui_texts.h"
 #include "guis/InstallerTexts.h"
+#include "guis/SettingsRow.h"
 #include "utils/RustText.h"
 #include "utils/StringUtil.h"
 #include "views/ViewController.h"
@@ -79,7 +81,7 @@ std::vector<InstallerItem> GuiThemeInstaller::getItems(int tab)
 
 std::string GuiThemeInstaller::getEmptyText()
 {
-	return _("No items");
+	return settingsRowText(es_installer_empty_label());
 }
 
 const BatoceraTheme* GuiThemeInstaller::find(const std::string& name) const
@@ -114,7 +116,8 @@ void GuiThemeInstaller::remove(const std::string& name)
 	    { return ApiSystem::getInstance()->uninstallBatoceraTheme(name); },
 	    [this, name](Status status)
 	    {
-		    const std::string text = status.second == 0 ? name + " : " + _("THEME UNINSTALLED SUCCESSFULLY") : _("AN ERROR OCCURRED") + std::string(": ") + status.first;
+		    std::string text;
+		    es_theme_remove_text(view(name), view(status.first), status.second, &text, sayInstallerText);
 		    mWindow->displayNotificationMessage(_U("\uF019 ") + text);
 		    refresh();
 	    }));

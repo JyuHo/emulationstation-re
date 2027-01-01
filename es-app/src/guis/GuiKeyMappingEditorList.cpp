@@ -7,9 +7,9 @@
 #include "LocaleES.h"
 #include "ThemeData.h"
 #include "es_rust_ui_more.h"
+#include "guis/KeyMappingSigns.h"
 #include "guis/SettingsRow.h"
 #include "utils/RustText.h"
-#include "utils/StringUtil.h"
 
 using Utils::RustText::text;
 
@@ -41,20 +41,6 @@ void GuiKeyMappingEditor::loadList(bool restoreIndex)
 	centerWindow();
 }
 
-static KeyMappingEditorSigns signsOf(const EsKeyRow& row)
-{
-	KeyMappingEditorSigns signs;
-	for (size_t i = 0; i < row.count; i++)
-	{
-		const EsKeyButton& button = row.buttons[i];
-		const bool isMoving = button.label.length == 0;   // its place depends on the settings
-		const std::string label = isMoving ? InputConfig::buttonDisplayName(text(button.name)) : text(button.label);
-		signs.label += (i == 0 ? "" : " + ") + Utils::String::toUpper(pgettext("joystick", label.c_str()));
-		signs.pictures.push_back(isMoving ? InputConfig::buttonImage(text(button.name)) : text(button.picture));
-	}
-	return signs;
-}
-
 void GuiKeyMappingEditor::addRow(const EsKeyRow& row, bool& hasCombinations)
 {
 	if (es_key_starts_combinations(row.count, mEditable, hasCombinations))
@@ -70,7 +56,7 @@ void GuiKeyMappingEditor::addRow(const EsKeyRow& row, bool& hasCombinations)
 	const std::string buttons = text(row.name);
 	mDescriptions[buttons] = mapping.description;
 	ComponentListRow line;
-	line.addElement(std::make_shared<GuiKeyMappingEditorEntry>(mWindow, signsOf(row), mapping), true);
+	line.addElement(std::make_shared<GuiKeyMappingEditorEntry>(mWindow, KeyMappingSigns::of(row), mapping), true);
 	if (mEditable)
 		line.makeAcceptInputHandler([this, buttons, keys = mapping.targets]
 		    { chooseKeys(buttons, keys); });

@@ -5,7 +5,9 @@
 #include "SystemData.h"
 #include "es_rust_online_versus.h"
 #include "es_rust_ui_more.h"
+#include "es_rust_ui_texts.h"
 #include "guis/SettingsRow.h"
+#include "guis/UiTextsHost.h"
 #include "utils/RustText.h"
 #include "utils/StringUtil.h"
 
@@ -37,7 +39,11 @@ std::string GuiOnlineVersus::stateText(const Game& game) const
 	if (state.kind == EsOnlineVersusStateKind::Files)
 		return game.files.summary();
 	if (state.kind == EsOnlineVersusStateKind::Waiting)
-		return Utils::String::format(ngettext("%i player is waiting", "%i players are waiting", state.count), state.count);
+	{
+		std::string text;
+		es_online_waiting_message(state.count, &UiTexts::host(), &text, Utils::RustText::append);
+		return text;
+	}
 	return settingsRowText(es_online_versus_nobody());
 }
 

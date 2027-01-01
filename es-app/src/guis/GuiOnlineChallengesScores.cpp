@@ -3,10 +3,22 @@
 #include "LocaleES.h"
 #include "es_rust_online_versus.h"
 #include "es_rust_ui_more.h"
+#include "es_rust_ui_texts.h"
+#include "guis/UiTextsHost.h"
+#include "utils/RustText.h"
 
 #include <algorithm>
 #include <cstdint>
+#include <utility>
 #include <vector>
+
+namespace
+{
+	void addChallengeResult(void* out, EsText label, EsText value) noexcept
+	{
+		static_cast<std::vector<std::pair<std::string, std::string>>*>(out)->emplace_back(Utils::RustText::text(label), Utils::RustText::text(value));
+	}
+}   // namespace
 
 // How the right side of the page of a challenge looks: the best scores, then what the player did
 void GuiOnlineChallenges::drawRows(OnlineCanvas& canvas) const
@@ -49,13 +61,11 @@ void GuiOnlineChallenges::drawResults(OnlineCanvas& canvas) const
 	const OnlineArea area = { 750, 694, 1090, 220 };
 	canvas.card(area, OnlineColor::CARD);
 	// they are sorted: the ones that do not count are the last
-	const bool hasScore = es_online_challenge_has_score(mDetails.runs.size(), !mDetails.runs.empty() && mDetails.runs.front().counts());
-	const Challenge& challenge = *mList.challenges[mCursor];
-	const std::vector<std::pair<std::string, std::string>> results = {
-		{ challenge.isTimed ? _("My best time") : _("My best score"), hasScore ? challenge.show(mDetails.runs.front().score) : "-" },
-		{ _("My rank"), mDetails.rank.empty() ? "-" : mDetails.rank },
-		{ _("My games"), std::to_string(mDetails.runs.size()) },
-	};
+	const bool firstCounts = !mDetails.runs.empty() && mDetails.runs.front().counts();
+	const int64_t firstScore = mDetails.runs.empty() ? 0 : mDetails.runs.front().score;
+	std::vector<std::pair<std::string, std::string>> results;
+	es_online_challenge_result_rows(mList.challenges[mCursor]->isTimed, mDetails.runs.size(), firstCounts, firstScore,
+	    Utils::RustText::view(mDetails.rank), &UiTexts::host(), &results, addChallengeResult);
 	for (size_t index = 0; index < results.size(); ++index)
 	{
 		const auto& [name, value] = results[index];

@@ -1,6 +1,7 @@
 //! The pages of Versus, of an opponent who asks to play, of the ranking and of the challenges.
 
 use crate::settings_page::{tr, Label};
+use crate::ui_texts::{self, Plural, Texts, Value};
 use std::cmp::Ordering;
 
 /// The names of the actions of the page of the games.
@@ -580,6 +581,138 @@ pub fn versus_score_text(outcome: ScoreOutcome) -> Label {
     }
 }
 
+/// How many players wait, with the plural chosen by gettext; nothing when nobody waits.
+pub fn waiting_message(count: i32, texts: &mut impl Texts) -> Vec<u8> {
+    if count <= 0 {
+        return Vec::new();
+    }
+    let template = texts.plural(Plural::PlayersWaiting, count);
+    ui_texts::format_template(&template, &[Value::Int(count)])
+}
+
+/// The ping of an opponent and how good its connection is.
+pub fn opponent_ping_message(ping: i32, connection: &[u8]) -> Vec<u8> {
+    let mut text = ping.to_string().into_bytes();
+    text.extend_from_slice(b" ms, ");
+    text.extend_from_slice(connection);
+    text
+}
+
+/// How many seconds an opponent has left to answer.
+pub fn opponent_seconds_message(seconds: i32, texts: &mut impl Texts) -> Vec<u8> {
+    let template = texts.plural(Plural::SecondsToAnswer, seconds);
+    ui_texts::format_template(&template, &[Value::Int(seconds)])
+}
+
+/// A line of the results of a challenge. The label and the value are shown side by side.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ChallengeResultRow {
+    pub label: Vec<u8>,
+    pub value: Vec<u8>,
+}
+
+/// The results of a challenge: the best score or time, the rank and the number of games.
+pub fn challenge_result_rows(
+    timed: bool,
+    runs_count: usize,
+    first_counts: bool,
+    first_score: i64,
+    rank: &[u8],
+    texts: &mut impl Texts,
+) -> Vec<ChallengeResultRow> {
+    let has_score = challenge_has_score(runs_count, first_counts);
+    let best = if has_score {
+        crate::challenge_page::show_score(timed, first_score)
+    } else {
+        b"-".to_vec()
+    };
+    let rank = if rank.is_empty() {
+        b"-".to_vec()
+    } else {
+        rank.to_vec()
+    };
+    vec![
+        ChallengeResultRow {
+            label: texts.label(if timed {
+                tr("My best time")
+            } else {
+                tr("My best score")
+            }),
+            value: best,
+        },
+        ChallengeResultRow {
+            label: texts.label(tr("My rank")),
+            value: rank,
+        },
+        ChallengeResultRow {
+            label: texts.label(tr("My games")),
+            value: runs_count.to_string().into_bytes(),
+        },
+    ]
+}
+
+/// What the box of the end of a match says after its outcome.
+pub fn versus_score_message(
+    outcome: &[u8],
+    won: u32,
+    lost: u32,
+    drawn: u32,
+    texts: &mut impl Texts,
+) -> Vec<u8> {
+    let info = versus_score(won, lost, drawn);
+    let mut text = outcome.to_vec();
+    if info.played {
+        text.extend_from_slice(b"\n\n");
+        let template = texts.label(tr("Matches won: %i"));
+        text.extend(ui_texts::format_template(
+            &template,
+            &[Value::Int(won as i32)],
+        ));
+        text.push(b'\n');
+        let template = texts.label(tr("Matches lost: %i"));
+        text.extend(ui_texts::format_template(
+            &template,
+            &[Value::Int(lost as i32)],
+        ));
+        if info.show_draws {
+            text.push(b'\n');
+            let template = texts.label(tr("Draws: %i"));
+            text.extend(ui_texts::format_template(
+                &template,
+                &[Value::Int(drawn as i32)],
+            ));
+        }
+    }
+    text
+}
+
+/// The results of a player in the ranking, filled into its translated pattern.
+pub fn ranking_results_message(won: u32, lost: u32, texts: &mut impl Texts) -> Vec<u8> {
+    let template = texts.label(ranking_format(RankingFormat::Results));
+    ui_texts::format_template(
+        &template,
+        &[Value::Int(won as i32), Value::Int(lost as i32)],
+    )
+}
+
+/// The place of the player in the ranking, or how many matches are missing for one.
+pub fn ranking_place_message(place: u32, missing: u32, texts: &mut impl Texts) -> Vec<u8> {
+    if place > 0 {
+        let template = texts.label(ranking_format(RankingFormat::Place));
+        ui_texts::format_template(&template, &[Value::Int(place as i32)])
+    } else {
+        let format = crate::online_pages::ranking_place_format(i64::from(missing));
+        let template = texts.label(ranking_format(format));
+        ui_texts::format_template(&template, &[Value::Int(missing as i32)])
+    }
+}
+
+/// The points of the player in the ranking, filled into its translated pattern.
+pub fn ranking_points_message(rating: i32, texts: &mut impl Texts) -> Vec<u8> {
+    let template = texts.label(ranking_format(RankingFormat::Points));
+    ui_texts::format_template(&template, &[Value::Int(rating)])
+}
+
 /// After a filter of genres, the same game stays chosen when it is shown, else the first one.
 pub fn versus_filtered_position(shown: &[usize], before: Option<usize>) -> usize {
     before
@@ -977,5 +1110,154 @@ mod timer_tests {
         assert_eq!(opponent_bar_width(0, 25000), 0.0);
         assert_eq!(opponent_bar_width(12500, 25000), 240.0);
         assert_eq!(opponent_bar_width(1000, 5000), 96.0);
+    }
+}
+
+#[cfg(test)]
+mod text_tests {
+    use super::*;
+
+    struct Fake {
+        plurals: Vec<(Plural, i32)>,
+    }
+
+    impl Fake {
+        fn new() -> Self {
+            Self {
+                plurals: Vec::new(),
+            }
+        }
+    }
+
+    impl Texts for Fake {
+        fn translate(&mut self, text: &[u8], is_translated: bool) -> Vec<u8> {
+            if is_translated {
+                let translated = match text {
+                    b"Matches won: %i" => b"Victoires : %i (%%)".as_slice(),
+                    b"Matches lost: %i" => b"Defaites : %i".as_slice(),
+                    b"Draws: %i" => b"Nuls : %i".as_slice(),
+                    b"%i won, %i lost" => b"%i gagnes, %i perdus".as_slice(),
+                    b"%i points" => b"%i points (%%!)".as_slice(),
+                    _ => text,
+                };
+                translated.to_vec()
+            } else {
+                text.to_vec()
+            }
+        }
+
+        fn plural(&mut self, plural: Plural, count: i32) -> Vec<u8> {
+            self.plurals.push((plural, count));
+            match plural {
+                Plural::PlayersWaiting => b"%i joueur(s) en attente".to_vec(),
+                Plural::SecondsToAnswer => b"%i seconde(s) pour repondre".to_vec(),
+                _ => b"%i".to_vec(),
+            }
+        }
+
+        fn joystick(&mut self, text: &[u8]) -> Vec<u8> {
+            text.to_vec()
+        }
+    }
+
+    #[test]
+    fn waiting_and_opponent_texts() {
+        let mut fake = Fake::new();
+        assert_eq!(waiting_message(0, &mut fake), b"");
+        assert_eq!(waiting_message(-2, &mut fake), b"");
+        assert!(fake.plurals.is_empty());
+        assert_eq!(waiting_message(3, &mut fake), b"3 joueur(s) en attente");
+        assert_eq!(fake.plurals, [(Plural::PlayersWaiting, 3)]);
+        assert_eq!(opponent_ping_message(42, b"tres bon"), b"42 ms, tres bon");
+        assert_eq!(opponent_ping_message(0, b""), b"0 ms, ");
+        assert_eq!(
+            opponent_seconds_message(2, &mut fake),
+            b"2 seconde(s) pour repondre"
+        );
+        assert_eq!(fake.plurals.last(), Some(&(Plural::SecondsToAnswer, 2)));
+    }
+
+    #[test]
+    fn the_results_of_a_challenge() {
+        let mut fake = Fake::new();
+        let labels = |rows: Vec<ChallengeResultRow>| {
+            rows.into_iter()
+                .map(|row| {
+                    (
+                        String::from_utf8(row.label).unwrap(),
+                        String::from_utf8(row.value).unwrap(),
+                    )
+                })
+                .collect::<Vec<_>>()
+        };
+        let rows = challenge_result_rows(true, 2, true, 12345, b"", &mut fake);
+        assert_eq!(
+            labels(rows),
+            [
+                ("My best time".to_string(), "2'03\"45".to_string()),
+                ("My rank".to_string(), "-".to_string()),
+                ("My games".to_string(), "2".to_string()),
+            ]
+        );
+        let rows = challenge_result_rows(false, 0, true, 9, b"3", &mut fake);
+        assert_eq!(
+            labels(rows),
+            [
+                ("My best score".to_string(), "-".to_string()),
+                ("My rank".to_string(), "3".to_string()),
+                ("My games".to_string(), "0".to_string()),
+            ]
+        );
+        let rows = challenge_result_rows(false, 1, false, 9, b"4", &mut fake);
+        assert_eq!(
+            labels(rows)[0],
+            ("My best score".to_string(), "-".to_string())
+        );
+        let rows = challenge_result_rows(false, 1, true, 9, b"4", &mut fake);
+        assert_eq!(
+            labels(rows)[0],
+            ("My best score".to_string(), "9".to_string())
+        );
+    }
+
+    #[test]
+    fn the_score_of_a_match_has_its_lines() {
+        let mut fake = Fake::new();
+        assert_eq!(versus_score_message(b"WIN", 0, 0, 0, &mut fake), b"WIN");
+        assert_eq!(
+            versus_score_message(b"WIN", 2, 1, 0, &mut fake),
+            "WIN\n\nVictoires : 2 (%)\nDefaites : 1".as_bytes()
+        );
+        assert_eq!(
+            versus_score_message(b"DRAW", 1, 1, 2, &mut fake),
+            "DRAW\n\nVictoires : 1 (%)\nDefaites : 1\nNuls : 2".as_bytes()
+        );
+        assert_eq!(
+            versus_score_message(b"WIN", u32::MAX, 0, 0, &mut fake),
+            "WIN\n\nVictoires : -1 (%)\nDefaites : 0".as_bytes()
+        );
+    }
+
+    #[test]
+    fn the_patterns_of_the_ranking() {
+        let mut fake = Fake::new();
+        assert_eq!(
+            ranking_results_message(3, 2, &mut fake),
+            "3 gagnes, 2 perdus".as_bytes()
+        );
+        assert_eq!(ranking_place_message(5, 0, &mut fake), b"PLACE 5");
+        assert_eq!(
+            ranking_place_message(0, 1, &mut fake),
+            b"1 match before a place"
+        );
+        assert_eq!(
+            ranking_place_message(0, 4, &mut fake),
+            b"4 matches before a place"
+        );
+        assert_eq!(ranking_points_message(-12, &mut fake), b"-12 points (%!)");
+        assert_eq!(
+            ranking_results_message(u32::MAX, 0, &mut fake),
+            "-1 gagnes, 0 perdus".as_bytes()
+        );
     }
 }

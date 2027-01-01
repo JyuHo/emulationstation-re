@@ -1,6 +1,7 @@
 //! What the page of a challenge says: the time or score, the dates, the result of a run and its rank.
 
 use crate::settings_page::{tr, Label};
+use crate::ui_texts::{self, Texts, Value};
 
 /// The state of a challenge, as `Challenge::State` in C++: running, coming or over.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -185,9 +186,215 @@ pub fn shown_scores(count: usize) -> usize {
     count.min(100)
 }
 
+/// The text of [`period_text`], with its days. A plural is chosen by the host with the number of days.
+pub fn period_message(state: State, days: i64, texts: &mut impl Texts) -> Vec<u8> {
+    let count = days as i32;
+    match period_text(state, days) {
+        PeriodText::Coming => {
+            let template = texts.plural(ui_texts::Plural::StartsInDays, count);
+            ui_texts::format_template(&template, &[Value::Int(count)])
+        }
+        PeriodText::Over => texts.label(tr("Over")),
+        PeriodText::NoEnd => texts.label(tr("No end date")),
+        PeriodText::LastDay => texts.label(tr("Last day")),
+        PeriodText::DaysLeft => {
+            let template = texts.plural(ui_texts::Plural::DaysLeft, count);
+            ui_texts::format_template(&template, &[Value::Int(count)])
+        }
+    }
+}
+
+/// The text of [`session_text`]: what the game says once it has ended.
+pub fn session_message(
+    readable: bool,
+    saved: bool,
+    valid: usize,
+    runs: usize,
+    timed: bool,
+    best: i64,
+    texts: &mut impl Texts,
+) -> Vec<u8> {
+    let result = session_text(readable, saved, valid, runs, timed, best);
+    match result.kind {
+        SessionText::NotReadable => texts.label(tr(
+            "The score could not be read: the core does not give the memory of this game.",
+        )),
+        SessionText::NotSaved => {
+            texts.label(tr("Your score could not be saved: check the free space."))
+        }
+        SessionText::Score => {
+            let template = texts.label(if result.timed {
+                tr("Your time: %s")
+            } else {
+                tr("Your score: %s")
+            });
+            let score = show_score(result.timed, result.score);
+            ui_texts::format_template(&template, &[Value::Text(&score)])
+        }
+        SessionText::DoesNotCount => texts.label(tr(
+            "This game does not count: it was continued, or its settings were not the right ones.",
+        )),
+        SessionText::NoTime => texts.label(tr("No time: only a finished race counts.")),
+        SessionText::NoScore => texts.label(tr("No score this time.")),
+    }
+}
+
+/// The description of a run: when and how long, then why it does or does not count.
+pub fn run_message(
+    time: &[u8],
+    seconds: &[u8],
+    finished: bool,
+    refused: &[u8],
+    sent: bool,
+    texts: &mut impl Texts,
+) -> Vec<u8> {
+    let suffixes = run_suffixes(finished, refused, sent);
+    let mut details = Vec::with_capacity(time.len() + seconds.len() + 32);
+    details.extend_from_slice(time);
+    details.extend_from_slice(b" - ");
+    details.extend_from_slice(seconds);
+    if suffixes & run_suffix::FINISHED != 0 {
+        details.extend_from_slice(b" - ");
+        details.extend(texts.label(tr("Game finished")));
+    }
+    if suffixes & run_suffix::CONTINUED != 0 {
+        details.extend_from_slice(b" - ");
+        details.extend(texts.label(tr("Does not count: continued")));
+    } else if suffixes & run_suffix::WRONG_SETTINGS != 0 {
+        details.extend_from_slice(b" - ");
+        details.extend(texts.label(tr("Does not count: wrong settings")));
+    } else if suffixes & run_suffix::SENT != 0 {
+        details.extend_from_slice(b" - ");
+        details.extend(texts.label(tr("Sent")));
+    }
+    details
+}
+
+/// The label of a score in the ranking: its place and the name of the player.
+pub fn rank_label(rank: i64, player: &[u8]) -> Vec<u8> {
+    let mut label = rank.to_string().into_bytes();
+    label.extend_from_slice(b". ");
+    label.extend_from_slice(player);
+    label
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ui_texts::Plural;
+
+    struct Fake {
+        plural: Vec<(Plural, i32)>,
+    }
+
+    impl Fake {
+        fn new() -> Self {
+            Self { plural: Vec::new() }
+        }
+    }
+
+    impl Texts for Fake {
+        fn translate(&mut self, text: &[u8], is_translated: bool) -> Vec<u8> {
+            if is_translated {
+                [b"<", text, b">"].concat()
+            } else {
+                text.to_vec()
+            }
+        }
+
+        fn plural(&mut self, plural: Plural, count: i32) -> Vec<u8> {
+            self.plural.push((plural, count));
+            match plural {
+                Plural::StartsInDays => format!("dans %i jours ({count})").into_bytes(),
+                Plural::DaysLeft => format!("%i jours restants ({count})").into_bytes(),
+                _ => b"other %i".to_vec(),
+            }
+        }
+
+        fn joystick(&mut self, text: &[u8]) -> Vec<u8> {
+            text.to_vec()
+        }
+    }
+
+    #[test]
+    fn the_messages_of_a_challenge() {
+        let mut fake = Fake::new();
+        assert_eq!(
+            period_message(State::Coming, 3, &mut fake),
+            b"dans 3 jours (3)"
+        );
+        assert_eq!(period_message(State::Over, 0, &mut fake), b"<Over>");
+        assert_eq!(
+            period_message(State::Running, -1, &mut fake),
+            b"<No end date>"
+        );
+        assert_eq!(period_message(State::Running, 0, &mut fake), b"<Last day>");
+        assert_eq!(
+            period_message(State::Running, 4, &mut fake),
+            "4 jours restants (4)".as_bytes()
+        );
+        assert_eq!(
+            fake.plural,
+            [(Plural::StartsInDays, 3), (Plural::DaysLeft, 4)]
+        );
+
+        let mut fake = Fake::new();
+        assert_eq!(
+            session_message(false, true, 0, 0, true, 0, &mut fake),
+            b"<The score could not be read: the core does not give the memory of this game.>"
+        );
+        assert_eq!(
+            session_message(true, false, 0, 0, true, 0, &mut fake),
+            b"<Your score could not be saved: check the free space.>"
+        );
+        assert_eq!(
+            session_message(true, true, 1, 1, true, 12345, &mut fake),
+            b"<Your time: 2'03\"45>"
+        );
+        assert_eq!(
+            session_message(true, true, 1, 1, false, 42, &mut fake),
+            b"<Your score: 42>"
+        );
+        assert_eq!(
+            session_message(true, true, 0, 1, true, 0, &mut fake),
+            b"<This game does not count: it was continued, or its settings were not the right ones.>"
+        );
+        assert_eq!(
+            session_message(true, true, 0, 0, true, 0, &mut fake),
+            b"<No time: only a finished race counts.>"
+        );
+        assert_eq!(
+            session_message(true, true, 0, 0, false, 0, &mut fake),
+            b"<No score this time.>"
+        );
+
+        let run = |finished, refused: &[u8], sent| {
+            run_message(
+                b"01/02 10:00",
+                b"2 mn",
+                finished,
+                refused,
+                sent,
+                &mut Fake::new(),
+            )
+        };
+        assert_eq!(run(false, b"", false), b"01/02 10:00 - 2 mn");
+        assert_eq!(
+            run(true, b"", false),
+            b"01/02 10:00 - 2 mn - <Game finished>"
+        );
+        assert_eq!(
+            run(true, b"continue", true),
+            b"01/02 10:00 - 2 mn - <Game finished> - <Does not count: continued>"
+        );
+        assert_eq!(
+            run(false, b"settings", false),
+            b"01/02 10:00 - 2 mn - <Does not count: wrong settings>"
+        );
+        assert_eq!(run(false, b"", true), b"01/02 10:00 - 2 mn - <Sent>");
+        assert_eq!(rank_label(3, b"ann"), b"3. ann");
+        assert_eq!(rank_label(-1, b"\xff"), b"-1. \xff");
+    }
 
     #[test]
     fn scores_and_times_as_the_game_shows_them() {

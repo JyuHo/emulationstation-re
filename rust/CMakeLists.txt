@@ -2237,4 +2237,12 @@ if(ES_TESTS)
     target_link_libraries(es-rust-app-custom-filters-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-app-custom-filters-parity-tests COMMAND es-rust-app-custom-filters-parity-tests)
 
+    add_executable(es-rust-ui-texts-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/ui_texts_parity_tests.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-ui-texts-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-ui-texts-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-ui-texts-parity-tests COMMAND es-rust-ui-texts-parity-tests)
+
 endif()

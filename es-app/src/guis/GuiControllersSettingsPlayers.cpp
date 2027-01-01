@@ -7,6 +7,8 @@
 #include "components/OptionListComponent.h"
 #include "es_rust.h"
 #include "es_rust_ui_more.h"
+#include "es_rust_ui_texts.h"
+#include "guis/UiTextsHost.h"
 #include "utils/RustText.h"
 #include "utils/StringUtil.h"
 
@@ -90,7 +92,8 @@ void GuiControllersSettings::addPlayers()
 	std::vector<std::shared_ptr<OptionListComponent<int>>> lists;
 	for (int player = 0; player < MAX_PLAYERS; ++player)
 	{
-		const std::string label = Utils::String::format(_("P%i'S CONTROLLER").c_str(), player + 1);
+		std::string label;
+		es_controller_player_title(player, &UiTexts::host(), &label, Utils::RustText::append);
 		const std::string chosen = chosenPad(player).name;
 		const bool isMissing = es_controller_player_missing(places[player], Utils::RustText::view(chosen));
 
@@ -102,7 +105,11 @@ void GuiControllersSettings::addPlayers()
 			list->add(labels[place], place + 1, selected);
 		}
 		if (isMissing)   // it stays the one of the player until another is chosen
-			list->add(chosen + " (" + _("NOT CONNECTED") + ")", IS_MISSING, true);
+		{
+			std::string missing;
+			es_controller_missing_label(Utils::RustText::view(chosen), &UiTexts::host(), &missing, Utils::RustText::append);
+			list->add(missing, IS_MISSING, true);
+		}
 		addWithLabel(label, list);
 		lists.push_back(list);
 	}
