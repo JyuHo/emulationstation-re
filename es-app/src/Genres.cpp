@@ -2,8 +2,10 @@
 // linked to their parents; the queries over them live in their own files.
 #include "Genres.h"
 
+#include "GenresRustHost.h"
 #include "Log.h"
 #include "es_rust.h"
+#include "es_rust_genre_query.h"
 #include "resources/ResourceManager.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/RustText.h"
@@ -58,14 +60,17 @@ void Genres::init()
 		return;
 	}
 
-	for (auto genre : mGameGenres)
+	auto linkGenre = [](void* out, size_t child, size_t parent, bool addChild)
 	{
-		auto parent = mGenres.find(genre->parentId);
-		if (genre->parentId == 0 || parent == mGenres.cend())
-			continue;
+		auto& genres = *static_cast<std::vector<GameGenre*>*>(out);
+		if (child >= genres.size() || parent >= genres.size())
+			return;
 
-		genre->parent = parent->second;
-		if (genre->parent->parentId == 0)
-			genre->parent->children.push_back(genre);
-	}
+		GameGenre* genre = genres[child];
+		GameGenre* found = genres[parent];
+		genre->parent = found;
+		if (addChild)
+			found->children.push_back(genre);
+	};
+	es_genres_links(mNames, &mGameGenres, linkGenre);
 }

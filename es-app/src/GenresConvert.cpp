@@ -4,21 +4,17 @@
 #include "Genres.h"
 
 #include "FileData.h"
+#include "GenresRustHost.h"
 #include "Log.h"
 #include "es_rust.h"
+#include "es_rust_genre_query.h"
 #include "utils/RustText.h"
 
 #include <string>
 
 bool Genres::genreExists(MetaDataList* file, int id)
 {
-	auto idToFind = std::to_string(id);
-
-	for (const auto& id : getGenreFiltersNames(file))
-		if (id == idToFind)
-			return true;
-
-	return false;
+	return es_genre_exists_for_game(&GenresRustHost::host(), file, id);
 }
 
 // A libretext genre can be "Action/Platformer" or a comma-separated list; each part is looked up as

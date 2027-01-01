@@ -1,23 +1,17 @@
 // Localized name of a genre: the system language picks one of the translated names, falling back
-// to English when the translation is empty.
+// to English when the translation is empty. The choice and the cached language are in Rust.
 #include "Genres.h"
 
-#include "LocaleES.h"
-#include "es_rust.h"
+#include "GenresRustHost.h"
+#include "es_rust_genre_query.h"
 #include "utils/RustText.h"
-#include "utils/StringUtil.h"
 
 #include <string>
 
 std::string& GameGenre::getLocalizedName()
 {
-	static int locale = -1;
-
-	if (locale < 0)
-		locale = static_cast<int>(es_genre_locale(Utils::RustText::view(EsLocale::language())));
-
 	const EsText names[6] = { Utils::RustText::view(nom_en), Utils::RustText::view(nom_fr), Utils::RustText::view(nom_de), Utils::RustText::view(nom_es), Utils::RustText::view(nom_pt), Utils::RustText::view(nom_ja) };
-	switch (es_genre_pick(static_cast<uint32_t>(locale), { names, 6 }))
+	switch (es_genre_localized_index(&GenresRustHost::host(), names))
 	{
 	case 1:
 		return nom_fr;

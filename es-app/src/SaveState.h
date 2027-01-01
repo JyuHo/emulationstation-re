@@ -8,6 +8,7 @@ class FileData;
 
 struct SaveState
 {
+	friend struct SaveStateRustHost;
 	friend class SaveStateRepository;
 
 	virtual ~SaveState() = default;
