@@ -48,6 +48,9 @@ std::map<std::string, ThemeSet> ThemeData::getThemeSets()
 std::string ThemeData::getThemeFromCurrentSet(const std::string& system)
 {
 	std::map<std::string, ThemeSet> themeSets = ThemeData::getThemeSets();
+	if (themeSets.empty())
+		return "";
+
 	const ThemeSetRust::Selected selected = ThemeSetRust::select(themeSets, Settings::getInstance()->getString("ThemeSet"), system);
 	if (!selected.found)
 		return "";
