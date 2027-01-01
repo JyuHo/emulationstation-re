@@ -144,6 +144,7 @@ pub mod light_guns;
 pub mod list_actions;
 pub mod list_scroll;
 pub mod main_window;
+pub mod math;
 pub mod md5;
 pub mod memory;
 pub mod menu_choices;

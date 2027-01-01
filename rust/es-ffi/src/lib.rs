@@ -119,6 +119,7 @@ mod list;
 mod list_actions;
 mod lists;
 mod main_window;
+mod math;
 mod menu_choices;
 mod menu_controls;
 mod menu_layout;

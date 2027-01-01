@@ -65,6 +65,70 @@ const JAPANESE_SYSTEMS: [&[u8]; 10] = [
     b"x68000",
 ];
 
+/// The language of the texts when the system names none.
+pub const FALLBACK_LANGUAGE: &[u8] = b"en_US";
+
+/// `SystemLocale.cpp`: a locale in which gettext translates nothing.
+pub fn is_untranslated(locale: &[u8]) -> bool {
+    locale == b"C" || locale == b"POSIX" || locale.starts_with(b"C.")
+}
+
+fn before_any<'a>(value: &'a [u8], separators: &[u8]) -> &'a [u8] {
+    let end = value
+        .iter()
+        .position(|byte| separators.contains(byte))
+        .unwrap_or(value.len());
+    &value[..end]
+}
+
+/// The language of the environment on Unix: the first non-empty of `LANGUAGE`, `LC_ALL`,
+/// `LC_MESSAGES` and `LANG`, cut at the first of `:`, `.` or `@`. `en_US` when it is empty or untranslated.
+pub fn unix_language(language: &[u8], lc_all: &[u8], lc_messages: &[u8], lang: &[u8]) -> Vec<u8> {
+    let value = [language, lc_all, lc_messages, lang]
+        .into_iter()
+        .find(|value| !value.is_empty())
+        .unwrap_or_default();
+    let value = before_any(value, b":.@");
+    if value.is_empty() || is_untranslated(value) {
+        FALLBACK_LANGUAGE.to_vec()
+    } else {
+        value.to_vec()
+    }
+}
+
+/// The language of Windows: `LANGUAGE` when it is not empty, else the locale of the user with
+/// `-` replaced by `_`, cut at the first `:`. `en_US` when it is empty.
+pub fn windows_language(language: &[u8], user_locale: &[u8]) -> Vec<u8> {
+    let value = if language.is_empty() {
+        user_locale
+            .iter()
+            .map(|byte| if *byte == b'-' { b'_' } else { *byte })
+            .collect()
+    } else {
+        language.to_vec()
+    };
+    let value = before_any(&value, b":");
+    if value.is_empty() {
+        FALLBACK_LANGUAGE.to_vec()
+    } else {
+        value.to_vec()
+    }
+}
+
+/// The language of the texts: the setting when it is not empty, else the one of the system.
+pub fn chosen_language(setting: &[u8], system: &[u8]) -> Vec<u8> {
+    if setting.is_empty() {
+        system.to_vec()
+    } else {
+        setting.to_vec()
+    }
+}
+
+/// `EsLocale::isRTL`: Arabic and Hebrew are written from right to left.
+pub fn is_rtl(language: &[u8]) -> bool {
+    language.starts_with(b"ar") || language.starts_with(b"he")
+}
+
 fn tag_of(word: &[u8]) -> Option<&'static Tag> {
     TAGS.iter()
         .find(|tag| tag.words.iter().any(|other| other.as_bytes() == word))
@@ -264,6 +328,65 @@ mod tests {
         ] {
             let found = flag(languages.as_bytes(), region.as_bytes(), locale.as_bytes());
             assert_eq!(found, expected.as_bytes(), "{languages} {region}");
+        }
+    }
+
+    #[test]
+    fn system_languages() {
+        let unix = |a: &str, b: &str, c: &str, d: &str| {
+            String::from_utf8(unix_language(
+                a.as_bytes(),
+                b.as_bytes(),
+                c.as_bytes(),
+                d.as_bytes(),
+            ))
+            .unwrap()
+        };
+        assert_eq!(unix("", "", "", ""), "en_US");
+        assert_eq!(unix("", "", "", "fr_FR.UTF-8"), "fr_FR");
+        assert_eq!(unix("", "de_DE@euro", "it_IT", "fr_FR"), "de_DE");
+        assert_eq!(unix("", "", "pt_BR.UTF-8", "fr_FR"), "pt_BR");
+        assert_eq!(unix("es_ES:en_US.UTF-8", "fr_FR", "", ""), "es_ES");
+        assert_eq!(unix("C.UTF-8", "fr_FR", "", ""), "en_US");
+        assert_eq!(unix("POSIX", "fr_FR", "", ""), "en_US");
+        assert_eq!(unix("C", "fr_FR", "", ""), "en_US");
+        assert_eq!(unix(":fr_FR", "fr_FR", "", ""), "en_US");
+        assert_eq!(unix("fr-FR", "", "", ""), "fr-FR");
+
+        let windows = |language: &str, user: &str| {
+            String::from_utf8(windows_language(language.as_bytes(), user.as_bytes())).unwrap()
+        };
+        assert_eq!(windows("", ""), "en_US");
+        assert_eq!(windows("", "fr-FR"), "fr_FR");
+        assert_eq!(windows("", "zh-Hans-CN"), "zh_Hans_CN");
+        assert_eq!(windows("", "fr-FR:en"), "fr_FR");
+        assert_eq!(windows("fr-FR", "de-DE"), "fr-FR");
+        assert_eq!(windows("fr_FR.UTF-8", "de-DE"), "fr_FR.UTF-8");
+        assert_eq!(windows(":", "fr-FR"), "en_US");
+
+        assert_eq!(chosen_language(b"", b"fr_FR"), b"fr_FR");
+        assert_eq!(chosen_language(b"de_DE", b"fr_FR"), b"de_DE");
+        for (language, expected) in [
+            ("ar", true),
+            ("ar_SA", true),
+            ("he_IL", true),
+            ("fr_FR", false),
+            ("", false),
+            ("xar", false),
+            ("AR_SA", false),
+        ] {
+            assert_eq!(is_rtl(language.as_bytes()), expected, "{language}");
+        }
+        for (locale, expected) in [
+            ("C", true),
+            ("POSIX", true),
+            ("C.UTF-8", true),
+            ("C.", true),
+            ("c", false),
+            ("POSIX.1", false),
+            ("fr_FR", false),
+        ] {
+            assert_eq!(is_untranslated(locale.as_bytes()), expected, "{locale}");
         }
     }
 }
