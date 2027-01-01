@@ -319,6 +319,7 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuNetwork.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuWifi.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/FileData.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataPathsHost.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataInternal.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataMedia.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataFlags.cpp

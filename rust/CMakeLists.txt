@@ -563,6 +563,12 @@ if(ES_TESTS)
     target_link_libraries(es-rust-pad-to-key-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-pad-to-key-parity-tests COMMAND es-rust-pad-to-key-parity-tests)
 
+    add_executable(es-rust-file-paths-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/file_paths_parity_tests.cpp)
+    target_include_directories(es-rust-file-paths-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-file-paths-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-file-paths-parity-tests COMMAND es-rust-file-paths-parity-tests)
+
     add_executable(es-rust-file-properties-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/file_properties_parity_tests.cpp)
     target_include_directories(es-rust-file-properties-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
         ${CMAKE_SOURCE_DIR}/es-core/src)
