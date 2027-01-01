@@ -30,6 +30,22 @@ pub struct Hints {
     pub has_choice: bool,
 }
 
+/// The hints of a message. The labels are the translated texts given by C++.
+pub fn hints(
+    text: &[u8],
+    first_button: &[u8],
+    yes_label: &[u8],
+    ok_label: &[u8],
+    has_choice: bool,
+) -> Hints {
+    Hints {
+        is_question: text.contains(&b'?'),
+        is_yes: first_button == yes_label,
+        is_ok: first_button == ok_label,
+        has_choice,
+    }
+}
+
 /// The sizes of what is in the window.
 #[derive(Clone, Copy, Debug)]
 #[repr(C)]
@@ -103,6 +119,58 @@ pub fn picture(icon: Icon, hints: Hints) -> Option<&'static str> {
         Icon::Automatic if hints.is_ok => Some(":/info.svg"),
         Icon::Automatic => None,
     }
+}
+
+/// The largest size of the picture: twice the height of the letters of the text.
+pub fn picture_size(letter_height: f32) -> f32 {
+    letter_height * 2.0
+}
+
+/// The margin on each side of the text: 1.5 % of the width of the screen.
+pub fn text_margin(screen_width: i32) -> f32 {
+    screen_width as f32 * 0.015
+}
+
+/// Where the picture and the text go in the grid of the window and how the text aligns.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(C)]
+pub struct Layout {
+    pub picture_column: i32,
+    pub text_column: i32,
+    pub text_columns: i32,
+    /// 0 left, 1 center, 2 right (`Alignment` of C++).
+    pub text_alignment: i32,
+}
+
+const ALIGN_LEFT: i32 = 0;
+const ALIGN_CENTER: i32 = 1;
+const ALIGN_RIGHT: i32 = 2;
+
+/// The placement of a message. Right-to-left puts the picture on the right of the text.
+pub fn layout(has_picture: bool, is_small_screen: bool, is_rtl: bool) -> Layout {
+    let text_alignment = if is_rtl {
+        ALIGN_RIGHT
+    } else if has_picture && !is_small_screen {
+        ALIGN_LEFT
+    } else {
+        ALIGN_CENTER
+    };
+    Layout {
+        picture_column: picture_column(is_rtl),
+        text_column: i32::from(has_picture && !is_rtl),
+        text_columns: if has_picture { 1 } else { 2 },
+        text_alignment,
+    }
+}
+
+/// The column of the picture in the grid.
+pub fn picture_column(is_rtl: bool) -> i32 {
+    i32::from(is_rtl)
+}
+
+/// Whether a button of the message is one that closes it: "OK" or "NO".
+pub fn is_refusing(label: &[u8], ok_label: &[u8], no_label: &[u8]) -> bool {
+    label == ok_label || label == no_label
 }
 
 /// The space between the parts.
@@ -305,5 +373,56 @@ mod tests {
             ),
             (0.1, 480.0)
         );
+    }
+
+    #[test]
+    fn hints_and_layout() {
+        let found = hints(b"Delete this?", b"YES", b"YES", b"OK", true);
+        assert!(found.is_question && found.is_yes && !found.is_ok && found.has_choice);
+        let found = hints(b"Done", b"OK", b"YES", b"OK", false);
+        assert!(!found.is_question && !found.is_yes && found.is_ok && !found.has_choice);
+        assert_eq!(picture_size(12.5), 25.0);
+        assert_eq!(text_margin(1000), 15.0);
+
+        let plain = layout(false, false, false);
+        assert_eq!(
+            plain,
+            Layout {
+                picture_column: 0,
+                text_column: 0,
+                text_columns: 2,
+                text_alignment: ALIGN_CENTER,
+            }
+        );
+        let picture = layout(true, false, false);
+        assert_eq!(
+            picture,
+            Layout {
+                picture_column: 0,
+                text_column: 1,
+                text_columns: 1,
+                text_alignment: ALIGN_LEFT,
+            }
+        );
+        let small = layout(true, true, false);
+        assert_eq!(small.text_alignment, ALIGN_CENTER);
+        assert_eq!(small.text_columns, 1);
+        let rtl = layout(true, true, true);
+        assert_eq!(
+            rtl,
+            Layout {
+                picture_column: 1,
+                text_column: 0,
+                text_columns: 1,
+                text_alignment: ALIGN_RIGHT,
+            }
+        );
+        assert_eq!(layout(false, true, true).text_columns, 2);
+        assert_eq!(picture_column(false), 0);
+        assert_eq!(picture_column(true), 1);
+        assert!(is_refusing(b"OK", b"OK", b"NO"));
+        assert!(is_refusing(b"NO", b"OK", b"NO"));
+        assert!(!is_refusing(b"OUI", b"OK", b"NO"));
+        assert!(is_refusing(b"OUI", b"OUI", b"NON"));
     }
 }

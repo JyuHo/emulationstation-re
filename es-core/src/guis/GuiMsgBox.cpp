@@ -39,30 +39,30 @@ GuiMsgBox::GuiMsgBox(Window* window, const std::string& text,
 
 	mImage = nullptr;
 
-	const EsMessageHints hints = { text.find('?') != std::string::npos, name1 == _("YES"), name1 == _("OK"), !name2.empty() };
+	const EsMessageHints hints = es_message_hints(Utils::RustText::view(text), Utils::RustText::view(name1), Utils::RustText::view(_("YES")),
+	    Utils::RustText::view(_("OK")), !name2.empty());
 	const std::string imageFile = Utils::RustText::text(es_message_picture(static_cast<EsMessageIcon>(icon), hints));
 
-	if (!imageFile.empty() && ResourceManager::getInstance()->fileExists(imageFile) && !Renderer::isSmallScreen())
+	const bool hasImage = !imageFile.empty() && ResourceManager::getInstance()->fileExists(imageFile) && !Renderer::isSmallScreen();
+	const bool isSmall = Renderer::isSmallScreen();
+	const bool isRtl = EsLocale::isRTL();
+	const EsMessageLayout layout = es_message_layout(hasImage, isSmall, isRtl);
+	if (hasImage)
 	{
 		mImage = std::make_shared<ImageComponent>(window);
 		mImage->setImage(imageFile);
 		mImage->setIsLinear(true);
 		mImage->setColorShift(theme->Text.color);
 		mImage->setOrigin(0.5f, 0.5f);
-		mImage->setMaxSize(theme->Text.font->getLetterHeight() * 2.0f, theme->Text.font->getLetterHeight() * 2.0f);
-
-		if (EsLocale::isRTL())
-		  mGrid.setEntry(mImage, Vector2i(1, 0), false, false);
-		else
-		  mGrid.setEntry(mImage, Vector2i(0, 0), false, false);
+		const float pictureSize = es_message_picture_size(theme->Text.font->getLetterHeight());
+		mImage->setMaxSize(pictureSize, pictureSize);
+		mGrid.setEntry(mImage, Vector2i(layout.pictureColumn, 0), false, false);
 	}
 
-	mMsg = std::make_shared<TextComponent>(mWindow, text, ThemeData::getMenuTheme()->Text.font, ThemeData::getMenuTheme()->Text.color, mImage == nullptr || Renderer::isSmallScreen() ? ALIGN_CENTER : (EsLocale::isRTL() ? ALIGN_RIGHT : ALIGN_LEFT)); // CENTER
-	mMsg->setPadding(Vector4f(Renderer::getScreenWidth()*0.015f, 0, Renderer::getScreenWidth()*0.015f, 0));
-	if (EsLocale::isRTL())
-	  mMsg->setHorizontalAlignment(Alignment::ALIGN_RIGHT);
-
-	mGrid.setEntry(mMsg, Vector2i((mImage == nullptr || EsLocale::isRTL()) ? 0 : 1, 0), false, false, Vector2i(mImage == nullptr ? 2 : 1, 1));
+	mMsg = std::make_shared<TextComponent>(mWindow, text, ThemeData::getMenuTheme()->Text.font, ThemeData::getMenuTheme()->Text.color, static_cast<Alignment>(layout.textAlignment));
+	const float margin = es_message_text_margin(Renderer::getScreenWidth());
+	mMsg->setPadding(Vector4f(margin, 0, margin, 0));
+	mGrid.setEntry(mMsg, Vector2i(layout.textColumn, 0), false, false, Vector2i(layout.textColumns, 1));
 
 	// create the buttons
 	mButtons.push_back(std::make_shared<ButtonComponent>(mWindow, name1, name1, std::bind(&GuiMsgBox::deleteMeAndCall, this, func1)));
@@ -76,7 +76,7 @@ GuiMsgBox::GuiMsgBox(Window* window, const std::string& text,
 	for (size_t i = 0; i < mButtons.size(); ++i)
 	{
 		const std::string name = Utils::String::toUpper(mButtons[i]->getText());
-		refuses[i] = name == _("OK") || name == _("NO");
+		refuses[i] = es_message_is_refusing(Utils::RustText::view(name), Utils::RustText::view(_("OK")), Utils::RustText::view(_("NO")));
 	}
 	es_message_init(state(), { refuses, mButtons.size() });
 
@@ -156,7 +156,7 @@ void GuiMsgBox::onSizeChanged()
 	if (mImage != nullptr)
 	{
 		const float part = es_message_picture_part(menuScreen(), mImage->getSize().x(), mSize.x(), Renderer::isSmallScreen());
-		mGrid.setColWidthPerc(EsLocale::isRTL() ? 1 : 0, part, true);
+		mGrid.setColWidthPerc(es_message_picture_column(EsLocale::isRTL()), part, true);
 	}
 
 	mGrid.setRowHeightPerc(1, mButtonGrid->getSize().y() / mSize.y());

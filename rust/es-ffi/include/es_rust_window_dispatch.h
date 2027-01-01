@@ -112,6 +112,27 @@ extern "C"
 	bool es_window_update_clock(EsRest* rest, int32_t deltaTime, bool drawClock, bool hasClock);
 	bool es_window_clock_year_is_set(int32_t year);   // tm_year
 	EsText es_window_clock_format(bool clockMode12);
+
+	// WindowInit.cpp and WindowTheme.cpp
+	uint32_t es_window_clock_color();
+	struct EsWindowClockPlacement
+	{
+		float x;
+		float y;
+		float width;
+		float height;
+	};
+	EsWindowClockPlacement es_window_clock_placement(int32_t screenWidth, int32_t screenHeight, float fontHeight);
+	struct EsWindowClockFallback
+	{
+		bool useColor;   // the help text color applies to the clock
+		bool useFont;    // the help font applies to the clock
+	};
+	EsWindowClockFallback es_window_clock_fallback(bool hasClockElement, bool hasHelpElement, bool hasTextColor, bool hasFontPath,
+	    bool hasFontSize);
+	typedef float (*EsWindowZIndex)(const void* extra);
+	// Sorts the extras by z-index, the smallest first, equal ones in their order
+	void es_window_sort_extras(void** extras, size_t count, EsWindowZIndex zIndex);
 }
 
 #endif   // ES_RUST_WINDOW_DISPATCH_H

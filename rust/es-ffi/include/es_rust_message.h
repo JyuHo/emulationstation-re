@@ -25,6 +25,19 @@ extern "C"
 		bool hasChoice;    // there is a second button
 	};
 	EsText es_message_picture(EsMessageIcon icon, EsMessageHints hints);   // empty for a plain text
+	EsMessageHints es_message_hints(EsText text, EsText firstButton, EsText yesLabel, EsText okLabel, bool hasChoice);
+	float es_message_picture_size(float letterHeight);   // twice the height of the letters
+	float es_message_text_margin(int32_t screenWidth);    // 1.5 % of the width of the screen
+	struct EsMessageLayout
+	{
+		int32_t pictureColumn;
+		int32_t textColumn;
+		int32_t textColumns;
+		int32_t textAlignment;   // Alignment: 0 left, 1 center, 2 right
+	};
+	EsMessageLayout es_message_layout(bool hasPicture, bool isSmallScreen, bool isRtl);
+	int32_t es_message_picture_column(bool isRtl);
+	bool es_message_is_refusing(EsText label, EsText okLabel, EsText noLabel);
 
 	// The window: which button is pressed to go back
 	struct EsMessageButtons

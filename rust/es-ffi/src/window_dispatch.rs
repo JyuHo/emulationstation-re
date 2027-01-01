@@ -5,8 +5,8 @@ use es_utils::main_window::{Page, Rest};
 use es_utils::time::Date;
 use es_utils::window::Frames;
 use es_utils::window_dispatch::{
-    self, CancelScreenSaver, CustomSplash, EarlyHelpPlan, InputRoute, RenderOverlayPlan,
-    RenderPlan, ScreenSaverInput,
+    self, CancelScreenSaver, ClockHelpFallback, ClockPlacement, CustomSplash, EarlyHelpPlan,
+    InputRoute, RenderOverlayPlan, RenderPlan, ScreenSaverInput,
 };
 use std::ffi::c_void;
 
@@ -14,6 +14,7 @@ type FirstPlayerDevice = unsafe extern "C" fn(*mut c_void) -> i32;
 type HasCurrentGame = unsafe extern "C" fn(*mut c_void) -> bool;
 type AllowSleep = unsafe extern "C" fn(*mut c_void) -> bool;
 type PathExists = unsafe extern "C" fn(*mut c_void, Text) -> bool;
+type ZIndex = unsafe extern "C" fn(*const c_void) -> f32;
 
 /// Whether a pad is ignored because only the first player can use the menus.
 ///
@@ -347,4 +348,68 @@ pub extern "C" fn es_window_clock_year_is_set(year: i32) -> bool {
 #[no_mangle]
 pub extern "C" fn es_window_clock_format(clock_mode_12: bool) -> Text {
     window_dispatch::clock_format(clock_mode_12).into()
+}
+
+/// The color of the clock until the theme chooses another one.
+#[no_mangle]
+pub extern "C" fn es_window_clock_color() -> u32 {
+    window_dispatch::CLOCK_COLOR
+}
+
+/// Where the clock is on the screen, with the height of its font.
+#[no_mangle]
+pub extern "C" fn es_window_clock_placement(
+    screen_width: i32,
+    screen_height: i32,
+    font_height: f32,
+) -> ClockPlacement {
+    window_dispatch::clock_placement(screen_width, screen_height, font_height)
+}
+
+/// Which parts of the system help the clock takes when the screen view has no clock.
+#[no_mangle]
+pub extern "C" fn es_window_clock_fallback(
+    has_clock_element: bool,
+    has_help_element: bool,
+    has_text_color: bool,
+    has_font_path: bool,
+    has_font_size: bool,
+) -> ClockHelpFallback {
+    window_dispatch::clock_help_fallback(
+        has_clock_element,
+        has_help_element,
+        has_text_color,
+        has_font_path,
+        has_font_size,
+    )
+}
+
+/// Sorts the extras of the screen by z-index, the smallest first, keeping the order of equal ones.
+///
+/// # Safety
+/// `extras` has `count` valid pointers, and `z_index` is a valid callback when it is not null.
+#[no_mangle]
+pub unsafe extern "C" fn es_window_sort_extras(
+    extras: *mut *mut c_void,
+    count: usize,
+    z_index: Option<ZIndex>,
+) {
+    if count == 0 {
+        return;
+    }
+    let Some(z_index) = z_index else {
+        return;
+    };
+    // SAFETY: guaranteed by the caller
+    let items = unsafe { std::slice::from_raw_parts_mut(extras, count) };
+    let z_indices: Vec<f32> = items
+        .iter()
+        .map(|item| {
+            // SAFETY: guaranteed by the caller
+            unsafe { z_index((*item).cast_const()) }
+        })
+        .collect();
+    let order = window_dispatch::extras_order(&z_indices);
+    let sorted: Vec<*mut c_void> = order.into_iter().map(|place| items[place]).collect();
+    items.copy_from_slice(&sorted);
 }

@@ -194,3 +194,21 @@ pub extern "C" fn es_detect_device_update(
         config: update.config.unwrap_or(0),
     }
 }
+
+#[no_mangle]
+pub extern "C" fn es_detect_device_dialog_size(
+    full_screen: bool,
+    screen_width: i32,
+    screen_height: i32,
+) -> detect_device::DialogSize {
+    detect_device::dialog_size(full_screen, screen_width, screen_height)
+}
+
+#[no_mangle]
+pub extern "C" fn es_detect_device_dialog_rows(
+    title: f32,
+    message1: f32,
+    message2: f32,
+) -> detect_device::DialogRows {
+    detect_device::dialog_rows(title, message1, message2)
+}

@@ -38,6 +38,7 @@ mod config;
 mod content_installer;
 mod control_center;
 mod controls;
+mod core_helpers;
 mod core_input;
 mod curl;
 mod date_time;

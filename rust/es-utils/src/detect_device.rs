@@ -5,6 +5,43 @@ use crate::case;
 /// The time a button is held before the configuration of its device starts, in milliseconds.
 pub const HOLD_TIME: i32 = 1000;
 
+/// The size of the dialog: the whole screen, or 60 % by 50 % of it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[repr(C)]
+pub struct DialogSize {
+    pub width: f32,
+    pub height: f32,
+}
+
+pub fn dialog_size(full_screen: bool, screen_width: i32, screen_height: i32) -> DialogSize {
+    let (width, height) = (screen_width as f32, screen_height as f32);
+    if full_screen {
+        DialogSize { width, height }
+    } else {
+        DialogSize {
+            width: width * 0.6,
+            height: height * 0.5,
+        }
+    }
+}
+
+/// The heights of the rows of the dialog that depend on the height of their fonts.
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[repr(C)]
+pub struct DialogRows {
+    pub title: f32,
+    pub message1: f32,
+    pub message2: f32,
+}
+
+pub fn dialog_rows(title: f32, message1: f32, message2: f32) -> DialogRows {
+    DialogRows {
+        title: title * 1.1,
+        message1,
+        message2,
+    }
+}
+
 const DEVICE_KEYBOARD: i32 = -1;
 const DEVICE_MOUSE: i32 = -3;
 const TYPE_BUTTON: i32 = 1;
@@ -454,5 +491,31 @@ mod tests {
         let update = dialog.update(1010, false, 0);
         assert!(update.start_config);
         assert_eq!(update.color, Some(0xFEFEFEFF));
+    }
+
+    #[test]
+    fn dialog_geometry() {
+        assert_eq!(
+            dialog_size(true, 1000, 600),
+            DialogSize {
+                width: 1000.0,
+                height: 600.0
+            }
+        );
+        assert_eq!(
+            dialog_size(false, 1000, 600),
+            DialogSize {
+                width: 600.0,
+                height: 300.0
+            }
+        );
+        assert_eq!(
+            dialog_rows(10.0, 12.0, 8.0),
+            DialogRows {
+                title: 11.0,
+                message1: 12.0,
+                message2: 8.0,
+            }
+        );
     }
 }

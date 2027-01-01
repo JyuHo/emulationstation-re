@@ -160,14 +160,8 @@ void WebImageComponent::render(const Transform4x4f& parentTrans)
 
 	Transform4x4f trans = parentTrans * getTransform();
 
-	float xClipMargin = mSize.x() / 2.0f;
-	int yClipMargin = mSize.y() / 2.0f;
-
-	if (!Renderer::isVisibleOnScreen(
-	        trans.translation().x() - xClipMargin,
-	        trans.translation().y() - yClipMargin,
-	        mSize.x() + 2 * xClipMargin,
-	        mSize.y() + 2 * yClipMargin))
+	const EsWebImageClipArea area = es_web_image_clip_area(trans.translation().x(), trans.translation().y(), mSize.x(), mSize.y());
+	if (!Renderer::isVisibleOnScreen(area.x, area.y, area.width, area.height))
 		return;
 
 	if (mRequest == nullptr && es_web_image_has_pending(mState))

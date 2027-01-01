@@ -1,8 +1,7 @@
 #include "utils/StringUtil.h"
 
+#include "es_rust_core_helpers.h"
 #include "utils/RustText.h"
-
-#include <cstdio>
 
 namespace Utils
 {
@@ -35,10 +34,8 @@ namespace Utils
 
 		std::string toHexString(unsigned int color)
 		{
-			char hex[10];
-			hex[0] = 0;
-			auto len = snprintf(hex, sizeof(hex) - 1, "%08X", color);
-			hex[len] = 0;
+			std::string hex;
+			es_core_hex_string(color, &hex, RustText::append);
 			return hex;
 		}
 	}   // namespace String

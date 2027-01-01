@@ -3,6 +3,7 @@
 #include "ControllerMotion.h"
 #include "InputManager.h"
 #include "Log.h"
+#include "es_rust_window_dispatch.h"
 #include "components/BatteryIndicatorComponent.h"
 #include "components/ControllerActivityComponent.h"
 #include "components/ImageComponent.h"
@@ -52,9 +53,10 @@ bool Window::init(bool initRenderer, bool initInputManager)
 		mClock->setFont(Font::get(FONT_SIZE_SMALL));
 		mClock->setHorizontalAlignment(ALIGN_RIGHT);
 		mClock->setVerticalAlignment(ALIGN_TOP);
-		mClock->setPosition(Renderer::getScreenWidth() * 0.94, Renderer::getScreenHeight() * 0.9965 - Font::get(FONT_SIZE_SMALL)->getHeight());
-		mClock->setSize(Renderer::getScreenWidth() * 0.05, 0);
-		mClock->setColor(0x777777FF);
+		const EsWindowClockPlacement placement = es_window_clock_placement(Renderer::getScreenWidth(), Renderer::getScreenHeight(), Font::get(FONT_SIZE_SMALL)->getHeight());
+		mClock->setPosition(placement.x, placement.y);
+		mClock->setSize(placement.width, placement.height);
+		mClock->setColor(es_window_clock_color());
 	}
 
 	if (mControllerActivity == nullptr)

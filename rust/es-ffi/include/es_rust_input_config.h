@@ -40,6 +40,22 @@ extern "C"
 		int32_t number;
 	};
 	EsInputConfigDeviceTitle es_input_config_device_title(int32_t deviceId);
+	struct EsInputConfigDialogSize
+	{
+		float width;
+		float height;
+	};
+	EsInputConfigDialogSize es_input_config_dialog_size(bool fullScreen, int32_t screenWidth, int32_t screenHeight);
+	struct EsInputConfigDialogRows
+	{
+		float title;
+		float subtitle1;
+		float subtitle2;
+		float list;
+		float buttons;
+	};
+	EsInputConfigDialogRows es_input_config_dialog_rows(float title, float subtitle1, float subtitle2, float buttons, float height,
+	    float rowHeight);
 
 	struct EsInputConfigRow
 	{

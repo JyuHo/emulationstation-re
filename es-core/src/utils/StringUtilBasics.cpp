@@ -1,10 +1,9 @@
 #include "utils/StringUtil.h"
 
+#include "es_rust_core_helpers.h"
 #include "utils/RustText.h"
 
-#include <algorithm>
-
-// Except for the comma lists, computed by rust/es-utils/src/text.rs.
+// Computed by rust/es-utils/src/text.rs and rust/es-utils/src/core_helpers.rs.
 
 namespace Utils
 {
@@ -58,20 +57,20 @@ namespace Utils
 
 		std::string vectorToCommaString(stringVector _vector)
 		{
+			std::vector<EsText> items;
+			items.reserve(_vector.size());
+			for (const auto& item : _vector)
+				items.push_back(RustText::view(item));
 			std::string string;
-
-			std::sort(_vector.begin(), _vector.end());
-
-			for (stringVector::const_iterator it = _vector.cbegin(); it != _vector.cend(); ++it)
-				string += (string.length() ? "," : "") + (*it);
-
+			es_core_vector_to_comma_string({ items.data(), items.size() }, &string, RustText::append);
 			return string;
-
 		}   // vectorToCommaString
 
 		stringVector commaStringToVector(const std::string& _string)
 		{
-			return Utils::String::split(_string, ',', false);
+			stringVector output;
+			es_core_comma_string_to_vector(RustText::view(_string), &output, RustText::addItem);
+			return output;
 		}
 	}   // namespace String
 }   // namespace Utils

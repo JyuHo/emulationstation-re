@@ -1,7 +1,7 @@
 //! Pictures read from the web.
 
 use crate::text::{Append, Text};
-use es_utils::web_image::{Choice, Files, WebImage};
+use es_utils::web_image::{self, Choice, Files, WebImage};
 use std::ffi::c_void;
 
 /// `EsWebImageFiles` of `es_rust_web_image.h`.
@@ -161,4 +161,14 @@ pub unsafe extern "C" fn es_web_image_cleanup(
     // SAFETY: guaranteed by the caller
     let cache_path = unsafe { cache_path.get() };
     image.cleanup(cache_path, &Callbacks { functions: files });
+}
+
+#[no_mangle]
+pub extern "C" fn es_web_image_clip_area(
+    x: f32,
+    y: f32,
+    width: f32,
+    height: f32,
+) -> web_image::ClipArea {
+    web_image::clip_area(x, y, width, height)
 }

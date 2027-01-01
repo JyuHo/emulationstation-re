@@ -3,6 +3,7 @@
 #include "RustText.h"
 #include "StringUtil.h"
 #include "es_rust.h"
+#include "es_rust_core_helpers.h"
 #include "md5.h"
 
 #include <algorithm>
@@ -72,14 +73,15 @@ namespace Utils
 		// The time of an entry is a local one, with the date of DOS
 		static void setFileTime(const std::string& path, const EsDosTime& time)
 		{
+			const EsDosTimeFields fields = es_core_dos_time_fields(time.date, time.time);
 			struct tm tm{};
 			tm.tm_isdst = -1;
-			tm.tm_year = ((time.date >> 9) & 127) + 80;
-			tm.tm_mon = ((time.date >> 5) & 15) - 1;
-			tm.tm_mday = time.date & 31;
-			tm.tm_hour = (time.time >> 11) & 31;
-			tm.tm_min = (time.time >> 5) & 63;
-			tm.tm_sec = (time.time << 1) & 62;
+			tm.tm_year = fields.year;
+			tm.tm_mon = fields.month;
+			tm.tm_mday = fields.day;
+			tm.tm_hour = fields.hour;
+			tm.tm_min = fields.minute;
+			tm.tm_sec = fields.second;
 
 			struct utimbuf times{};
 			times.actime = times.modtime = mktime(&tm);
@@ -141,10 +143,15 @@ namespace Utils
 				return "";
 
 			auto files = namelist();
-			std::sort(files.begin(), files.end());
+			std::vector<EsText> views;
+			views.reserve(files.size());
+			for (const auto& file : files)
+				views.push_back(RustText::view(file));
+			std::vector<std::string> sorted;
+			es_core_sort_texts({ views.data(), views.size() }, &sorted, RustText::addItem);
 
 			MD5 md5;
-			for (const auto& file : files)
+			for (const auto& file : sorted)
 				if (!readBuffered(file, updateMd5, &md5))
 					return "";
 

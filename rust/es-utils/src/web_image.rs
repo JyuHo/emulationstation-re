@@ -11,6 +11,29 @@ pub trait Files {
     fn remove(&self, path: &[u8]);
 }
 
+/// The rectangle checked to see whether the component can be on screen.
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[repr(C)]
+pub struct ClipArea {
+    pub x: f32,
+    pub y: f32,
+    pub width: f32,
+    pub height: f32,
+}
+
+/// The area around the component: half of its width and half of its height, the height margin as an `int`.
+/// Sizes outside the range of an `int` are undefined in C++ and guarded by the casts of Rust.
+pub fn clip_area(x: f32, y: f32, width: f32, height: f32) -> ClipArea {
+    let x_margin = width / 2.0;
+    let y_margin = (height / 2.0) as i32;
+    ClipArea {
+        x: x - x_margin,
+        y: y - y_margin as f32,
+        width: width + 2.0 * x_margin,
+        height: height + y_margin.wrapping_mul(2) as f32,
+    }
+}
+
 /// What `set_image` asks the component to do.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Choice {
@@ -379,5 +402,37 @@ mod tests {
         assert!(!image.request_ready(true, &files));
         files.add(b"/cache/tmp/host/pic", 1);
         assert!(image.request_ready(true, &files));
+    }
+
+    #[test]
+    fn clip_area_around_the_component() {
+        assert_eq!(
+            clip_area(100.0, 50.0, 40.0, 30.0),
+            ClipArea {
+                x: 80.0,
+                y: 35.0,
+                width: 80.0,
+                height: 60.0,
+            }
+        );
+        // 99 / 2 = 49.5, truncated to 49 for the vertical margin
+        assert_eq!(
+            clip_area(0.0, 0.0, 41.0, 99.0),
+            ClipArea {
+                x: -20.5,
+                y: -49.0,
+                width: 82.0,
+                height: 197.0,
+            }
+        );
+        assert_eq!(
+            clip_area(10.0, 20.0, 0.0, 0.0),
+            ClipArea {
+                x: 10.0,
+                y: 20.0,
+                width: 0.0,
+                height: 0.0,
+            }
+        );
     }
 }

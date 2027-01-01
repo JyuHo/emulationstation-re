@@ -100,10 +100,8 @@ GuiDetectDevice::GuiDetectDevice(Window* window, bool firstRun, const std::funct
 	mDeviceHeld = std::make_shared<TextComponent>(mWindow, "", theme->Text.font, theme->Text.selectedColor, ALIGN_CENTER);
 	mGrid.setEntry(mDeviceHeld, Vector2i(0, 4), false, true);
 
-	if (Renderer::ScreenSettings::fullScreenMenus())
-		setSize(Renderer::getScreenWidth(), Renderer::getScreenHeight());
-	else
-		setSize(Renderer::getScreenWidth() * 0.6f, Renderer::getScreenHeight() * 0.5f);
+	const EsDetectDialogSize dialog = es_detect_device_dialog_size(Renderer::ScreenSettings::fullScreenMenus(), Renderer::getScreenWidth(), Renderer::getScreenHeight());
+	setSize(dialog.width, dialog.height);
 
 	setPosition((Renderer::getScreenWidth() - mSize.x()) / 2, (Renderer::getScreenHeight() - mSize.y()) / 2);
 }
@@ -116,9 +114,10 @@ void GuiDetectDevice::onSizeChanged()
 
 	// grid
 	mGrid.setSize(mSize);
-	mGrid.setRowHeight(0, mTitle->getFont()->getHeight() * 1.1f);
-	mGrid.setRowHeight(2, mMsg1->getFont()->getHeight());
-	mGrid.setRowHeight(3, mMsg2->getFont()->getHeight());
+	const EsDetectDialogRows rows = es_detect_device_dialog_rows(mTitle->getFont()->getHeight(), mMsg1->getFont()->getHeight(), mMsg2->getFont()->getHeight());
+	mGrid.setRowHeight(0, rows.title);
+	mGrid.setRowHeight(2, rows.message1);
+	mGrid.setRowHeight(3, rows.message2);
 }
 
 GuiDetectDevice::~GuiDetectDevice()

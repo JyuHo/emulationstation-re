@@ -49,6 +49,7 @@ pub mod component_state;
 pub mod config;
 pub mod content_installer;
 pub mod control_center;
+pub mod core_helpers;
 pub mod core_input;
 pub mod core_motion;
 pub mod crc32;
