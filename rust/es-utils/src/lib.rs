@@ -304,6 +304,7 @@ pub mod textures;
 pub mod theme;
 pub mod theme_files;
 pub mod theme_page;
+pub mod theme_view;
 pub mod tile_widget;
 pub mod time;
 pub mod ui_mode;
