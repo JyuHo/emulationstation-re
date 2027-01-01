@@ -34,26 +34,26 @@ pub fn token_changed(token: &[u8], saved: &[u8]) -> bool {
     token != saved
 }
 
-/// Whether the list of pads changed between two readings. Both readings have their battery as kept.
+/// Replaces the battery of every reading with what ES shows: -1 while charging.
+pub fn normalize_pads(pads: &mut [Pad]) {
+    for pad in pads {
+        pad.battery = pad_battery(pad.status, pad.battery);
+    }
+}
+
+/// Whether the list of pads changed between two readings, as their hosts keep them (normalized).
 pub fn pads_changed(old: &[Pad], new: &[Pad]) -> bool {
     if old.len() != new.len() {
         return true;
     }
-    old.iter().zip(new).any(|(old, new)| {
-        let battery = pad_battery(new.status, new.battery);
-        let new = Pad {
-            battery,
-            ..Pad {
-                id: new.id,
-                name: new.name,
-                device: new.device,
-                status: new.status,
-                path: new.path,
-                battery: new.battery,
-            }
-        };
-        pad_changed(old, &new)
-    })
+    old.iter().zip(new).any(|(old, new)| pad_changed(old, new))
+}
+
+/// Normalizes the new reading of the pads, then tells whether the list changed since the old one. The host keeps the
+/// normalized reading, so the next call compares two normalized lists.
+pub fn update_pads(old: &[Pad], new: &mut [Pad]) -> bool {
+    normalize_pads(new);
+    pads_changed(old, new)
 }
 
 /// Whether the RetroAchievements token has to be checked: the service is enabled and has credentials.
@@ -139,5 +139,44 @@ mod tests {
         assert!(!cheevos_check_enabled(true, b"", b"p"));
         assert!(!cheevos_check_enabled(true, b"u", b""));
         assert!(cheevos_check_enabled(true, b"u", b"p"));
+    }
+
+    #[test]
+    fn updating_readings_normalizes_them_once() {
+        let mut new = [Pad {
+            status: b"Charging",
+            battery: 80,
+            ..PAD
+        }];
+        let old = [Pad {
+            status: b"Charging",
+            battery: -1,
+            ..PAD
+        }];
+        assert!(!update_pads(&old, &mut new));
+        assert_eq!(new[0].battery, -1);
+        // pads_changed compares what the host keeps, without normalizing again
+        let raw = Pad {
+            status: b"Charging",
+            battery: 80,
+            ..PAD
+        };
+        assert!(pads_changed(&old, &[raw]));
+        assert!(!pads_changed(&old, &new));
+
+        let mut first = [Pad {
+            status: b"Charging",
+            battery: 80,
+            ..PAD
+        }];
+        assert!(update_pads(&[], &mut first));
+        assert_eq!(first[0].battery, -1);
+        let mut second = [Pad {
+            status: b"Charging",
+            battery: 55,
+            ..PAD
+        }];
+        assert!(!update_pads(&first, &mut second));
+        assert_eq!(second[0].battery, -1);
     }
 }

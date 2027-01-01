@@ -3,12 +3,26 @@
 use crate::disk::{self, Cache};
 use crate::json::{Json, Value};
 use crate::json_write::Writer;
-use crate::{files, path, text};
+use crate::{case, files, path, text};
 use std::collections::BTreeSet;
 
 /// The kinds of files that name others, in small letters.
 pub fn names_files(extension: &[u8]) -> bool {
     matches!(extension, b".m3u" | b".cue" | b".ccd" | b".gdi")
+}
+
+/// Whether a game has files of its own that its file names: only its own path, an extension that names files (
+/// `.cue`, `.m3u`, `.ccd`, `.gdi`), a system that accepts that extension, and several extensions on the system.
+pub fn has_content_files(path: &[u8], is_source: bool, extensions: &[&[u8]]) -> bool {
+    if path.is_empty() || !is_source {
+        return false;
+    }
+    let extension = case::lower(path::extension(path, true));
+    names_files(&extension)
+        && extensions
+            .iter()
+            .any(|other| *other == extension.as_slice())
+        && extensions.len() > 1
 }
 
 /// Gives the names of the files, as they are written next to `game`. `contents`: what is in this file.
@@ -247,5 +261,25 @@ mod tests {
             assert_eq!(look(old).files, first.files);
         }
         std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn games_with_content_files() {
+        assert!(!has_content_files(b"", true, &[b".cue", b".bin"]));
+        assert!(!has_content_files(b"/r/g.cue", false, &[b".cue", b".bin"]));
+        assert!(!has_content_files(b"/r/g.cue", true, &[b".cue"]));
+        assert!(!has_content_files(b"/r/g.cue", true, &[b".bin", b".iso"]));
+        assert!(has_content_files(b"/r/g.CUE", true, &[b".cue", b".bin"]));
+        assert!(has_content_files(b"/r/g.m3u", true, &[b".m3u", b".bin"]));
+        assert!(has_content_files(b"/r/g.gdi", true, &[b".gdi", b".bin"]));
+        assert!(has_content_files(b"/r/g.ccd", true, &[b".ccd", b".cue"]));
+        assert!(!has_content_files(b"/r/g.iso", true, &[b".iso", b".cue"]));
+        // the extension is read from the whole path, as Utils::FileSystem::getExtension
+        assert!(has_content_files(
+            b"/r/dir.with.dot/g.CUE",
+            true,
+            &[b".cue", b".bin"]
+        ));
+        assert!(!has_content_files(b"/r/.cue/g", true, &[b".cue", b".bin"]));
     }
 }

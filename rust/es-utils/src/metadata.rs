@@ -606,6 +606,58 @@ fn can_import(id: Id) -> bool {
     )
 }
 
+/// The settings that tell which medias a scraper may replace, as `es_settings.cfg` gives them.
+pub trait ScraperSettings {
+    fn string(&self, key: &[u8]) -> Vec<u8>;
+    fn boolean(&self, key: &[u8]) -> bool;
+}
+
+/// The fields that ScreenScraper must not replace, one bit for each [`Id`]. Other scrapers leave all of them.
+pub fn skipped_scraped_medias(settings: &impl ScraperSettings) -> u64 {
+    if settings.string(b"Scraper") != b"ScreenScraper" {
+        return 0;
+    }
+
+    let mut skipped = 0u64;
+    let mut skip_unless = |wanted: bool, id: Id| {
+        if !wanted {
+            skipped |= 1u64 << id as u64;
+        }
+    };
+    skip_unless(!settings.string(b"ScrapperImageSrc").is_empty(), Id::Image);
+    skip_unless(
+        !settings.string(b"ScrapperThumbSrc").is_empty(),
+        Id::Thumbnail,
+    );
+    skip_unless(!settings.string(b"ScrapperLogoSrc").is_empty(), Id::Marquee);
+    skip_unless(settings.boolean(b"ScrapeVideos"), Id::Video);
+    skip_unless(settings.boolean(b"ScrapeFanart"), Id::FanArt);
+    skip_unless(settings.boolean(b"ScrapeBoxBack"), Id::BoxBack);
+    skip_unless(settings.boolean(b"ScrapeTitleShot"), Id::TitleShot);
+    skip_unless(settings.boolean(b"ScrapeMap"), Id::Map);
+    skip_unless(settings.boolean(b"ScrapeManual"), Id::Manual);
+    skipped
+}
+
+/// The genre read from the genre ids, or the genre field of the game when it is empty.
+pub fn genre_with_fallback(metadata: &Metadata, resolved: &[u8]) -> Vec<u8> {
+    if resolved.is_empty() {
+        metadata.get(Id::Genre).to_vec()
+    } else {
+        resolved.to_vec()
+    }
+}
+
+/// The sort name of the game, or its display name when it has none.
+pub fn sort_name_with_fallback(metadata: &Metadata, name: &[u8]) -> Vec<u8> {
+    let stored = metadata.get(Id::SortName);
+    if stored.is_empty() {
+        name.to_vec()
+    } else {
+        stored.to_vec()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -765,5 +817,127 @@ mod tests {
         assert!(!is_path(Id::Name as usize));
         assert!(!is_path(Id::Desc as usize));
         assert!(!is_path(COUNT));
+    }
+
+    struct Settings {
+        values: Vec<(Vec<u8>, Vec<u8>)>,
+        calls: std::cell::RefCell<Vec<Vec<u8>>>,
+    }
+
+    impl Settings {
+        fn new(values: &[(&str, &str)]) -> Self {
+            Settings {
+                values: values
+                    .iter()
+                    .map(|(key, value)| (key.as_bytes().to_vec(), value.as_bytes().to_vec()))
+                    .collect(),
+                calls: std::cell::RefCell::new(Vec::new()),
+            }
+        }
+        fn get(&self, key: &[u8]) -> Vec<u8> {
+            self.calls.borrow_mut().push(key.to_vec());
+            self.values
+                .iter()
+                .find(|(name, _)| name == key)
+                .map_or_else(Vec::new, |(_, value)| value.clone())
+        }
+    }
+
+    impl ScraperSettings for Settings {
+        fn string(&self, key: &[u8]) -> Vec<u8> {
+            self.get(key)
+        }
+        fn boolean(&self, key: &[u8]) -> bool {
+            self.get(key).as_slice() == b"true"
+        }
+    }
+
+    #[test]
+    fn skipped_medias_of_screenscraper() {
+        let other = Settings::new(&[("Scraper", "TheGamesDB"), ("ScrapperImageSrc", "x")]);
+        assert_eq!(skipped_scraped_medias(&other), 0);
+        assert_eq!(*other.calls.borrow(), [b"Scraper".to_vec()]);
+
+        let all = Settings::new(&[
+            ("Scraper", "ScreenScraper"),
+            ("ScrapperImageSrc", "image"),
+            ("ScrapperThumbSrc", "thumb"),
+            ("ScrapperLogoSrc", "logo"),
+            ("ScrapeVideos", "true"),
+            ("ScrapeFanart", "true"),
+            ("ScrapeBoxBack", "true"),
+            ("ScrapeTitleShot", "true"),
+            ("ScrapeMap", "true"),
+            ("ScrapeManual", "true"),
+        ]);
+        assert_eq!(skipped_scraped_medias(&all), 0);
+        let calls = all.calls.borrow();
+        let keys: Vec<&[u8]> = calls.iter().map(Vec::as_slice).collect();
+        assert_eq!(
+            keys,
+            [
+                b"Scraper".as_slice(),
+                b"ScrapperImageSrc".as_slice(),
+                b"ScrapperThumbSrc".as_slice(),
+                b"ScrapperLogoSrc".as_slice(),
+                b"ScrapeVideos".as_slice(),
+                b"ScrapeFanart".as_slice(),
+                b"ScrapeBoxBack".as_slice(),
+                b"ScrapeTitleShot".as_slice(),
+                b"ScrapeMap".as_slice(),
+                b"ScrapeManual".as_slice()
+            ]
+        );
+
+        let none = Settings::new(&[("Scraper", "ScreenScraper")]);
+        let expected = [
+            Id::Image,
+            Id::Thumbnail,
+            Id::Marquee,
+            Id::Video,
+            Id::FanArt,
+            Id::BoxBack,
+            Id::TitleShot,
+            Id::Map,
+            Id::Manual,
+        ]
+        .iter()
+        .fold(0u64, |mask, id| mask | (1 << *id as u64));
+        assert_eq!(skipped_scraped_medias(&none), expected);
+
+        let some = Settings::new(&[
+            ("Scraper", "ScreenScraper"),
+            ("ScrapperImageSrc", "image"),
+            ("ScrapeVideos", "true"),
+            ("ScrapeManual", "true"),
+        ]);
+        let expected = [
+            Id::Thumbnail,
+            Id::Marquee,
+            Id::FanArt,
+            Id::BoxBack,
+            Id::TitleShot,
+            Id::Map,
+        ]
+        .iter()
+        .fold(0u64, |mask, id| mask | (1 << *id as u64));
+        assert_eq!(skipped_scraped_medias(&some), expected);
+    }
+
+    #[test]
+    fn genre_and_sort_name_fallbacks() {
+        let mut game = Metadata::default();
+        assert_eq!(genre_with_fallback(&game, b""), b"");
+        game.set(Id::Genre, b"Action", None, b"");
+        assert_eq!(genre_with_fallback(&game, b""), b"Action");
+        assert_eq!(
+            genre_with_fallback(&game, b"Action / Platform"),
+            b"Action / Platform"
+        );
+
+        game.set(Id::SortName, b"Zelda", None, b"");
+        assert_eq!(sort_name_with_fallback(&game, b"Name"), b"Zelda");
+        let empty = Metadata::default();
+        assert_eq!(sort_name_with_fallback(&empty, b"Name\xff"), b"Name\xff");
     }
 }

@@ -1,5 +1,7 @@
 #include "SystemRandomPlaylist.h"
+#include "SystemRandomPlaylistHost.h"
 #include "es_rust.h"
+#include "es_rust_app_custom_filters.h"
 #include "utils/RustText.h"
 
 // Random background playlist: caches the artwork and video paths of one system and returns a
@@ -41,47 +43,10 @@ std::string SystemRandomPlaylist::getNextItem()
 		else
 		{
 			std::vector<FileData*> files = mSystem->getRootFolder()->getFilesRecursive(GAME, false);
-
-			for (auto file : files)
-			{
-				std::string path;
-
-				switch (mType)
-				{
-				case IMAGE:
-					path = file->getImagePath();
-					break;
-				case THUMBNAIL:
-					path = file->getThumbnailPath();
-					break;
-				case MARQUEE:
-					path = file->getMarqueePath();
-					break;
-				case FANART:
-					path = file->getMetadata(MetaDataId::FanArt);
-					break;
-				case TITLESHOT:
-					path = file->getMetadata(MetaDataId::TitleShot);
-					break;
-				case VIDEO:
-					path = file->getVideoPath();
-					break;
-				}
-
-				if (!path.empty())
-					mPaths.push_back(path);
-			}
-
-			if (mType == FANART && mPaths.size() == 0)
-			{
-				for (auto file : files)
-				{
-					std::string path = file->getThumbnailPath();
-					if (!path.empty())
-						mPaths.push_back(path);
-				}
-			}
-
+			const EsRandomPlaylistMediaHost host = randomPlaylistMediaHost(files);
+			std::vector<std::string> paths;
+			es_random_playlist_paths(static_cast<uint8_t>(mType), &host, &paths, Utils::RustText::addItem);
+			mPaths = std::move(paths);
 			mFileCache[key] = mPaths;
 		}
 
@@ -94,19 +59,16 @@ std::string SystemRandomPlaylist::getNextItem()
 	if (mPaths.size() > 0)
 	{
 		const int idx = mUniformDistribution(mMt19937);
-		if (idx >= 0 && idx < (int)mPaths.size())
-		{
-			std::vector<EsText> paths;
-			paths.reserve(mPaths.size());
-			for (const std::string& path : mPaths)
-				paths.push_back(view(path));
+		std::vector<EsText> paths;
+		paths.reserve(mPaths.size());
+		for (const std::string& path : mPaths)
+			paths.push_back(view(path));
 
-			const auto exists = [](void*, EsText path)
-			{ return Utils::FileSystem::exists(Utils::RustText::text(path)); };
-			const int32_t found = es_random_playlist_next({ paths.data(), paths.size() }, static_cast<size_t>(idx), nullptr, exists);
-			if (found >= 0 && found < (int32_t)mPaths.size())
-				return mPaths[static_cast<size_t>(found)];
-		}
+		const auto exists = [](void*, EsText path)
+		{ return Utils::FileSystem::exists(Utils::RustText::text(path)); };
+		const int32_t found = es_random_playlist_choose({ paths.data(), paths.size() }, idx, nullptr, exists);
+		if (found >= 0 && found < (int32_t)mPaths.size())
+			return mPaths[static_cast<size_t>(found)];
 	}
 
 	return "";

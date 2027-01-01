@@ -3,6 +3,7 @@
 // Genre, sort name, players range and the bindable property map used by
 // themes and storyboards.
 #include "FileData.h"
+#include "es_rust_app_custom_filters.h"
 #include "es_rust_file_properties.h"
 #include "utils/RustText.h"
 #include "FileDataInternal.h"
@@ -81,22 +82,19 @@ void FileData::setSelectedGame()
 // files, so lookups stay cheap during theme binding.
 std::string FileData::getGenre()
 {
-	std::string genre = Genres::genreStringFromIds(Utils::String::split(getMetadata(MetaDataId::GenreIds), ',', true));
-	if (genre.empty())
-		genre = getMetadata(MetaDataId::Genre);
-
+	const std::string resolved = Genres::genreStringFromIds(Utils::String::split(getMetadata(MetaDataId::GenreIds), ',', true));
+	std::string genre;
+	es_metadata_genre_with_fallback(getMetadata().fields(), Utils::RustText::view(resolved), &genre, Utils::RustText::append);
 	return genre;
 }
 
 std::string FileData::getSortName() const
 {
-	// Try to get sortname first to get precedence over (scraped) name
-	std::string sortName = getMetadata().get(MetaDataId::SortName);
-
-	// If empty, fallback to the standard display name
-	if (sortName.empty())
-		sortName = const_cast<FileData*>(this)->getName();
-
+	std::string sortName;
+	es_metadata_sort_name(getMetadata().fields(), const_cast<FileData*>(this), [](void* context, void* out, EsAppend append)
+	    {
+		    const std::string name = static_cast<FileData*>(context)->getName();
+		    append(out, reinterpret_cast<const uint8_t*>(name.data()), name.size()); }, &sortName, Utils::RustText::append);
 	return sortName;
 }
 

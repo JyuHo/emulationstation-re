@@ -1,6 +1,7 @@
 #include "NetworkThread.h"
 #include "ApiSystem.h"
 #include "es_rust.h"
+#include "es_rust_app_custom_filters.h"
 #include "utils/RustText.h"
 #include "SystemConf.h"
 #include "guis/GuiMsgBox.h"
@@ -42,12 +43,7 @@ CheckPadsBatteryLevelComponent::CheckPadsBatteryLevelComponent()
 
 bool CheckPadsBatteryLevelComponent::check()
 {
-	using Utils::RustText::view;
 	auto padsInfo = ApiSystem::getInstance()->getPadsInfo();
-
-	if (mPadsInfo.size() == padsInfo.size())
-		for (auto& pad : padsInfo)
-			pad.battery = es_network_pad_battery(view(pad.status), pad.battery);
 
 	const auto makePads = [](const std::vector<PadInfo>& pads)
 	{
@@ -58,8 +54,10 @@ bool CheckPadsBatteryLevelComponent::check()
 		return views;
 	};
 	const auto oldPads = makePads(mPadsInfo);
-	const auto newPads = makePads(padsInfo);
-	const bool changed = es_network_pads_changed(oldPads.data(), oldPads.size(), newPads.data(), newPads.size());
+	auto newPads = makePads(padsInfo);
+	const bool changed = es_network_pads_update(oldPads.data(), oldPads.size(), newPads.data(), newPads.size());
+	for (size_t i = 0; i < padsInfo.size(); ++i)
+		padsInfo[i].battery = newPads[i].battery;
 
 	mPadsInfo = padsInfo;
 	return changed;

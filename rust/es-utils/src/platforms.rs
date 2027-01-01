@@ -451,6 +451,27 @@ pub fn name(platform: u32) -> &'static str {
     found.map_or("unknown", |(name, _)| name)
 }
 
+/// The systems whose archives keep their hashes outside, by the extensions of their games.
+const ARCHIVE_HASH_OUTSIDE: [Platform; 7] = [
+    Platform::Arcade,
+    Platform::Neogeo,
+    Platform::Daphne,
+    Platform::Lutro,
+    Platform::SegaDreamcast,
+    Platform::Atomiswave,
+    Platform::Naomi,
+];
+
+/// Whether hashes and checksums of a game are read from the content of its archive. Arcade, Neo Geo and the disc
+/// systems of the old `shouldExtractHashesFromArchives` read the archive itself instead.
+pub fn extracts_hashes_from_archives(platforms: &[u32]) -> bool {
+    !platforms.iter().any(|platform| {
+        ARCHIVE_HASH_OUTSIDE
+            .iter()
+            .any(|excluded| *excluded as u32 == *platform)
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -467,5 +488,20 @@ mod tests {
         );
         assert!(NAMES.is_sorted_by_key(|(name, _)| name));
         assert!(ARCADE_SYSTEMS.is_sorted_by_key(|(number, ..)| number));
+    }
+
+    #[test]
+    fn hashes_are_not_extracted_for_some_platforms() {
+        assert!(extracts_hashes_from_archives(&[]));
+        assert!(extracts_hashes_from_archives(&[
+            Platform::SuperNintendo as u32
+        ]));
+        for platform in ARCHIVE_HASH_OUTSIDE {
+            assert!(!extracts_hashes_from_archives(&[platform as u32]));
+            assert!(!extracts_hashes_from_archives(&[
+                Platform::SuperNintendo as u32,
+                platform as u32
+            ]));
+        }
     }
 }

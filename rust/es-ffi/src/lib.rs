@@ -13,6 +13,7 @@ mod achievements_window;
 mod activity;
 mod animation;
 mod api_system;
+mod app_custom_filters;
 mod arcade;
 mod arcade_db;
 mod arguments;

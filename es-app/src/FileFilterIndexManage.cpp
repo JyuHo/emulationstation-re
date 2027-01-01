@@ -4,6 +4,7 @@
 #include "FileTag.h"
 #include "Settings.h"
 #include "es_rust.h"
+#include "es_rust_app_custom_filters.h"
 #include "romm/RommCatalog.h"
 #include "utils/RustText.h"
 #include "views/UIModeController.h"
@@ -29,9 +30,12 @@ void FileFilterIndex::resetFilters()
 
 void FileFilterIndex::setUIModeFilters()
 {
-	if (Settings::getInstance()->getBool("ForceDisableFilters") || !UIModeController::getInstance()->isUIModeKid())
-		return;
-
-	const std::vector<std::string> yes = { "TRUE" };
-	setFilter(KIDGAME_FILTER, &yes);
+	const EsFilterUiModeHost host = {
+		nullptr,
+		[](void*) noexcept
+		{ return Settings::getInstance()->getBool("ForceDisableFilters"); },
+		[](void*) noexcept
+		{ return UIModeController::getInstance()->isUIModeKid(); },
+	};
+	es_filters_apply_ui_mode(mFilters.get(), &host);
 }

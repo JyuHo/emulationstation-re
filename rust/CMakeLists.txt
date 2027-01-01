@@ -885,6 +885,7 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/emulator_features_parity_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldCustomFeatures.cpp
         ${CMAKE_SOURCE_DIR}/es-app/src/CustomFeatures.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/CustomFeaturesHost.cpp
         ${CMAKE_SOURCE_DIR}/es-app/src/CustomFeaturesFiles.cpp
         ${CMAKE_SOURCE_DIR}/es-app/src/CustomFeaturesLoader.cpp
         ${CMAKE_SOURCE_DIR}/es-app/src/CustomFeaturesResult.cpp
@@ -2228,5 +2229,12 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
     target_link_libraries(es-rust-app-romm-save-system-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-app-romm-save-system-parity-tests COMMAND es-rust-app-romm-save-system-parity-tests)
+
+    add_executable(es-rust-app-custom-filters-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/app_custom_filters_parity_tests.cpp)
+    target_include_directories(es-rust-app-custom-filters-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-app-custom-filters-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-app-custom-filters-parity-tests COMMAND es-rust-app-custom-filters-parity-tests)
 
 endif()

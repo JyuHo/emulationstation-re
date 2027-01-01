@@ -1,5 +1,8 @@
 //! Which emulator and which core start a game, and what they can do.
 
+use crate::case;
+use crate::path;
+
 /// A core of an emulator.
 #[derive(Clone, Copy)]
 pub struct Core<'a> {
@@ -163,6 +166,76 @@ pub fn any_core(emulators: &[Emulator], test: impl Fn(&Core) -> bool) -> bool {
     cores.any(test)
 }
 
+/// The marker that a launch command asks `es-launcher` for NetPlay.
+pub const NETPLAY_TOKEN: &[u8] = b"%NETPLAY%";
+
+/// Whether a launch command contains the NetPlay marker.
+pub fn command_has_netplay(command: &[u8]) -> bool {
+    command
+        .windows(NETPLAY_TOKEN.len())
+        .any(|part| part == NETPLAY_TOKEN)
+}
+
+/// Whether a system offers a choice of emulator or core: more than one emulator or more than one core. Collections
+/// and ignored platforms have none. `cores_per_emulator` is the number of cores of each emulator, in order.
+pub fn has_emulator_selection(
+    is_collection: bool,
+    ignores_platform: bool,
+    cores_per_emulator: &[usize],
+) -> bool {
+    if is_collection || ignores_platform {
+        return false;
+    }
+    let cores: usize = cores_per_emulator.iter().sum();
+    cores_per_emulator.len() > 1 || cores > 1
+}
+
+/// The incompatible extensions of an emulator or of one of its cores.
+pub struct ExtensionCore<'a> {
+    pub name: &'a [u8],
+    pub incompatible: Vec<&'a [u8]>,
+}
+
+pub struct ExtensionEmulator<'a> {
+    pub name: &'a [u8],
+    pub incompatible: Vec<&'a [u8]>,
+    pub cores: Vec<ExtensionCore<'a>>,
+}
+
+/// Whether the emulator and core of a game accept its extension. The extension is read from the whole path, in
+/// small letters. When the emulator has a core with the name of the game's core, only that core decides; when the
+/// emulator or the core is not found, the extension is accepted.
+pub fn is_extension_compatible(
+    path: &[u8],
+    emulator: &[u8],
+    core: &[u8],
+    emulators: &[ExtensionEmulator],
+) -> bool {
+    let extension = case::lower(path::extension(path, true));
+    for found in emulators {
+        if found.name != emulator {
+            continue;
+        }
+        if found
+            .incompatible
+            .iter()
+            .any(|value| *value == extension.as_slice())
+        {
+            return false;
+        }
+        for candidate in &found.cores {
+            if candidate.name == core {
+                return !candidate
+                    .incompatible
+                    .iter()
+                    .any(|value| *value == extension.as_slice());
+            }
+        }
+        break;
+    }
+    true
+}
+
 /// The emulators and the cores with a feature, to show them: `mame, libretro/fbneo`.
 pub fn names_with(emulators: &[Emulator], wanted: u32) -> Vec<u8> {
     let mut names: Vec<Vec<u8>> = Vec::new();
@@ -267,5 +340,106 @@ mod tests {
         assert_eq!(command(&list, b"libretro", b"fbneo"), b"fbneo %ROM%");
         assert_eq!(command(&list, b"libretro", b"gone"), b"retroarch %ROM%");
         assert_eq!(command(&list, b"mame", b"mame"), b"");
+    }
+
+    #[test]
+    fn netplay_marker_and_emulator_selection() {
+        for (command, expected) in [
+            ("", false),
+            ("%NETPLAY%", true),
+            ("run %NETPLAY% %ROM%", true),
+            ("run %NETPLA%", false),
+            ("run %netplay%", false),
+            ("%NETPLAY%%NETPLAY%", true),
+            ("abc\0%NETPLAY%", true),
+        ] {
+            assert_eq!(
+                command_has_netplay(command.as_bytes()),
+                expected,
+                "{command}"
+            );
+        }
+
+        assert!(!has_emulator_selection(true, false, &[1, 1]));
+        assert!(!has_emulator_selection(false, true, &[1, 1]));
+        assert!(!has_emulator_selection(false, false, &[]));
+        assert!(!has_emulator_selection(false, false, &[1]));
+        assert!(!has_emulator_selection(false, false, &[0]));
+        assert!(has_emulator_selection(false, false, &[2]));
+        assert!(has_emulator_selection(false, false, &[1, 0]));
+        assert!(has_emulator_selection(false, false, &[1, 1]));
+        assert!(has_emulator_selection(false, false, &[0, 0]));
+        assert!(has_emulator_selection(false, false, &[0, 0, 1]));
+    }
+
+    #[test]
+    fn incompatible_extensions_follow_the_emulator_and_its_core() {
+        let emulators = [ExtensionEmulator {
+            name: b"libretro",
+            incompatible: vec![b".zip"],
+            cores: vec![
+                ExtensionCore {
+                    name: b"core",
+                    incompatible: vec![b".smc"],
+                },
+                ExtensionCore {
+                    name: b"core",
+                    incompatible: vec![],
+                },
+            ],
+        }];
+        assert!(!is_extension_compatible(
+            b"/roms/snes/game.SMC",
+            b"libretro",
+            b"core",
+            &emulators
+        ));
+        assert!(is_extension_compatible(
+            b"/roms/snes/game.sfc",
+            b"libretro",
+            b"core",
+            &emulators
+        ));
+        // The incompatible extensions of the emulator are checked before its cores are looked up.
+        assert!(!is_extension_compatible(
+            b"/roms/snes/game.ZIP",
+            b"libretro",
+            b"other",
+            &emulators
+        ));
+        assert!(!is_extension_compatible(
+            b"/roms/snes/game.zip",
+            b"libretro",
+            b"gone",
+            &emulators
+        ));
+        // The first core with the name decides.
+        assert!(!is_extension_compatible(
+            b"/roms/snes/game.smc",
+            b"libretro",
+            b"core",
+            &emulators
+        ));
+        // An unknown emulator accepts everything.
+        assert!(is_extension_compatible(
+            b"/roms/snes/game.smc",
+            b"mame",
+            b"core",
+            &emulators
+        ));
+        // An unknown core of a known emulator is accepted when the emulator is compatible.
+        assert!(is_extension_compatible(
+            b"/roms/snes/game.sfc",
+            b"libretro",
+            b"gone",
+            &emulators
+        ));
+        // No dot gives an empty extension, which can be listed too.
+        let empty = [ExtensionEmulator {
+            name: b"emu",
+            incompatible: vec![b""],
+            cores: vec![],
+        }];
+        assert!(!is_extension_compatible(b"/roms/game", b"emu", b"", &empty));
     }
 }

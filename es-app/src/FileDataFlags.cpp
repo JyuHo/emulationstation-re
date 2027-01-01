@@ -1,5 +1,6 @@
 #include "FileData.h"
 #include "es_rust.h"
+#include "es_rust_app_custom_filters.h"
 #include "utils/RustText.h"
 #include "ControlCenter.h"
 #include "GameLauncher.h"
@@ -103,10 +104,8 @@ bool FileData::isSpinnerGame()
 
 void FileData::detectLanguageAndRegion(bool overWrite)
 {
-	if (!overWrite && (!getMetadata(MetaDataId::Language).empty() || !getMetadata(MetaDataId::Region).empty()))
-		return;
-
-	if (getSystem()->isCollection() || getType() == FOLDER)
+	SystemData* system = getSystem();
+	if (system == nullptr || !es_language_should_detect(overWrite, mMetadata.fields(), system->isCollection(), getType() == FOLDER))
 		return;
 
 	auto info = LangInfo::parse(getSourceFileData()->getPath(), getSourceFileData()->getSystem());

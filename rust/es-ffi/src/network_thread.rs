@@ -6,12 +6,30 @@ use es_utils::network_thread::{self, Pad};
 /// `EsNetworkPad` of `es_rust.h`.
 #[repr(C)]
 pub struct PadView {
-    id: i32,
-    name: Text,
-    device: Text,
-    status: Text,
-    path: Text,
-    battery: i32,
+    pub(crate) id: i32,
+    pub(crate) name: Text,
+    pub(crate) device: Text,
+    pub(crate) status: Text,
+    pub(crate) path: Text,
+    pub(crate) battery: i32,
+}
+
+impl PadView {
+    /// # Safety
+    /// The texts are valid during `'a`.
+    pub(crate) unsafe fn read<'a>(&self) -> Pad<'a> {
+        // SAFETY: guaranteed by the caller
+        unsafe {
+            Pad {
+                id: self.id,
+                name: self.name.get(),
+                device: self.device.get(),
+                status: self.status.get(),
+                path: self.path.get(),
+                battery: self.battery,
+            }
+        }
+    }
 }
 
 /// # Safety
@@ -85,22 +103,13 @@ pub unsafe extern "C" fn es_network_pads_changed(
     };
     let convert = |pads: &[PadView]| -> Vec<Pad> {
         pads.iter()
-            .map(|pad| {
-                // SAFETY: guaranteed by the caller
-                unsafe {
-                    Pad {
-                        id: pad.id,
-                        name: pad.name.get(),
-                        device: pad.device.get(),
-                        status: pad.status.get(),
-                        path: pad.path.get(),
-                        battery: pad.battery,
-                    }
-                }
-            })
+            // SAFETY: guaranteed by the caller
+            .map(|pad| unsafe { pad.read() })
             .collect()
     };
-    network_thread::pads_changed(&convert(old), &convert(new))
+    // The old interface compared readings with the battery of the new one normalized, as update_pads does.
+    let mut new = convert(new);
+    network_thread::update_pads(&convert(old), &mut new)
 }
 
 /// # Safety

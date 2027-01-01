@@ -1,5 +1,7 @@
 //! What ES gives es-launcher to start a game: the emulator and core to use, and the save state or netplay choices.
 
+use crate::state_config;
+
 /// The emulator and core selected for a launch.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Selection<'a> {
@@ -38,6 +40,55 @@ pub fn netplay_core(selected_core: &[u8], requested_core: &[u8], cores: &[&[u8]]
         return None;
     }
     cores.iter().position(|core| *core == requested_core)
+}
+
+/// What a save state chosen for the launch asks: whether there is one, whether its slot is valid, and the emulator
+/// and core of its configuration (empty without a configuration).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct SaveStateInput<'a> {
+    pub has_info: bool,
+    pub is_slot_valid: bool,
+    pub emulator: &'a [u8],
+    pub core: &'a [u8],
+}
+
+/// The emulator and core of a launch: the challenge or match first, then the game, then the emulator of the save
+/// state when the player chose a state made with another one, then the core asked by a NetPlay host when this
+/// client will not run the selected core. The active check and the cores of the system are only asked when needed.
+#[allow(clippy::too_many_arguments)]
+pub fn select_emulator<'a>(
+    game_emulator: &'a [u8],
+    game_core: &'a [u8],
+    challenge_core: Option<&'a [u8]>,
+    versus: Option<(bool, &'a [u8])>,
+    save_state: SaveStateInput<'a>,
+    is_active_config: impl FnOnce() -> bool,
+    netplay_client: bool,
+    requested_core: &'a [u8],
+    netplay_cores: impl FnOnce() -> Vec<(&'a [u8], &'a [u8])>,
+) -> Selection<'a> {
+    let mut selection = base_selection(game_emulator, game_core, challenge_core, versus);
+    if save_state.has_info
+        && save_state.is_slot_valid
+        && state_config::has_explicit(Some(save_state.emulator))
+        && !is_active_config()
+    {
+        selection.emulator =
+            state_config::emulator_for(selection.emulator, Some(save_state.emulator));
+        selection.core =
+            state_config::core_for(selection.core, Some((save_state.emulator, save_state.core)));
+    }
+    if netplay_client && !requested_core.is_empty() && requested_core != selection.core {
+        let pairs = netplay_cores();
+        let cores: Vec<&[u8]> = pairs.iter().map(|(_, core)| *core).collect();
+        if let Some(index) = netplay_core(selection.core, requested_core, &cores) {
+            return Selection {
+                emulator: pairs[index].0,
+                core: pairs[index].1,
+            };
+        }
+    }
+    selection
 }
 
 /// What an `eslauncher` setting does.
@@ -222,5 +273,283 @@ mod tests {
         assert!(!use_x11_env(true, b"wayland", true));
         assert!(!use_x11_env(true, b"x11", false));
         assert_eq!(launch_id(42, 123456789), b"42-123456789");
+    }
+
+    #[test]
+    fn launch_emulator_selection_order() {
+        use std::cell::Cell;
+        let no_active = || -> bool { panic!("isActiveConfig must not be asked") };
+        let no_cores = || -> Vec<(&[u8], &[u8])> { panic!("cores must not be listed") };
+
+        // challenge wins over versus and game
+        let selection = select_emulator(
+            b"duckstation",
+            b"swanstation",
+            Some(b"challenge"),
+            Some((true, b"versus")),
+            SaveStateInput::default(),
+            no_active,
+            false,
+            b"",
+            no_cores,
+        );
+        assert_eq!(
+            selection,
+            Selection {
+                emulator: b"libretro",
+                core: b"challenge"
+            }
+        );
+        let selection = select_emulator(
+            b"duckstation",
+            b"swanstation",
+            None,
+            Some((true, b"flycast_core")),
+            SaveStateInput::default(),
+            no_active,
+            false,
+            b"",
+            no_cores,
+        );
+        assert_eq!(
+            selection,
+            Selection {
+                emulator: b"flycast",
+                core: b"flycast_core"
+            }
+        );
+        let selection = select_emulator(
+            b"duckstation",
+            b"swanstation",
+            None,
+            Some((false, b"versus")),
+            SaveStateInput::default(),
+            no_active,
+            false,
+            b"",
+            no_cores,
+        );
+        assert_eq!(
+            selection,
+            Selection {
+                emulator: b"libretro",
+                core: b"versus"
+            }
+        );
+        let selection = select_emulator(
+            b"duckstation",
+            b"swanstation",
+            None,
+            None,
+            SaveStateInput::default(),
+            no_active,
+            false,
+            b"",
+            no_cores,
+        );
+        assert_eq!(
+            selection,
+            Selection {
+                emulator: b"duckstation",
+                core: b"swanstation"
+            }
+        );
+
+        // save state: only when there is a valid state with an explicit emulator that is not active
+        let calls = Cell::new(0);
+        let state = SaveStateInput {
+            has_info: true,
+            is_slot_valid: true,
+            emulator: b"pcsx2",
+            core: b"",
+        };
+        let selection = select_emulator(
+            b"duckstation",
+            b"swanstation",
+            None,
+            None,
+            state,
+            || {
+                calls.set(calls.get() + 1);
+                false
+            },
+            false,
+            b"",
+            no_cores,
+        );
+        assert_eq!(
+            selection,
+            Selection {
+                emulator: b"pcsx2",
+                core: b""
+            }
+        );
+        assert_eq!(calls.get(), 1);
+
+        let selection = select_emulator(
+            b"duckstation",
+            b"swanstation",
+            None,
+            None,
+            SaveStateInput {
+                is_slot_valid: false,
+                ..state
+            },
+            no_active,
+            false,
+            b"",
+            no_cores,
+        );
+        assert_eq!(
+            selection,
+            Selection {
+                emulator: b"duckstation",
+                core: b"swanstation"
+            }
+        );
+
+        let selection = select_emulator(
+            b"duckstation",
+            b"swanstation",
+            None,
+            None,
+            SaveStateInput {
+                emulator: b"",
+                ..state
+            },
+            no_active,
+            false,
+            b"",
+            no_cores,
+        );
+        assert_eq!(
+            selection,
+            Selection {
+                emulator: b"duckstation",
+                core: b"swanstation"
+            }
+        );
+
+        let selection = select_emulator(
+            b"duckstation",
+            b"swanstation",
+            None,
+            None,
+            state,
+            || true,
+            false,
+            b"",
+            no_cores,
+        );
+        assert_eq!(
+            selection,
+            Selection {
+                emulator: b"duckstation",
+                core: b"swanstation"
+            }
+        );
+
+        // netplay client runs the core of the host; the list is only asked when needed
+        let cores = Cell::new(0);
+        let pairs = || -> Vec<(&[u8], &[u8])> {
+            cores.set(cores.get() + 1);
+            vec![
+                (b"mame", b"mame"),
+                (b"libretro", b"fbneo"),
+                (b"libretro", b"fbneo"),
+                (b"flycast", b"flycast_core"),
+            ]
+        };
+        let selection = select_emulator(
+            b"mame",
+            b"mame",
+            None,
+            None,
+            SaveStateInput::default(),
+            no_active,
+            true,
+            b"fbneo",
+            pairs,
+        );
+        assert_eq!(
+            selection,
+            Selection {
+                emulator: b"libretro",
+                core: b"fbneo"
+            }
+        );
+        assert_eq!(cores.get(), 1);
+
+        // the first pair with the core is used
+        let selection = select_emulator(
+            b"mame",
+            b"mame",
+            None,
+            None,
+            SaveStateInput::default(),
+            no_active,
+            true,
+            b"fbneo",
+            pairs,
+        );
+        assert_eq!(selection.emulator, b"libretro");
+        assert_eq!(cores.get(), 2);
+
+        let selection = select_emulator(
+            b"mame",
+            b"mame",
+            None,
+            None,
+            SaveStateInput::default(),
+            no_active,
+            true,
+            b"mame",
+            no_cores,
+        );
+        assert_eq!(
+            selection,
+            Selection {
+                emulator: b"mame",
+                core: b"mame"
+            }
+        );
+
+        let selection = select_emulator(
+            b"mame",
+            b"mame",
+            None,
+            None,
+            SaveStateInput::default(),
+            no_active,
+            false,
+            b"fbneo",
+            no_cores,
+        );
+        assert_eq!(
+            selection,
+            Selection {
+                emulator: b"mame",
+                core: b"mame"
+            }
+        );
+
+        let selection = select_emulator(
+            b"mame",
+            b"mame",
+            None,
+            None,
+            SaveStateInput::default(),
+            no_active,
+            true,
+            b"gone",
+            || vec![(b"libretro", b"fbneo")],
+        );
+        assert_eq!(
+            selection,
+            Selection {
+                emulator: b"mame",
+                core: b"mame"
+            }
+        );
     }
 }

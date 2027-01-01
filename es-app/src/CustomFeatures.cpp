@@ -1,4 +1,5 @@
 #include "CustomFeatures.h"
+#include "CustomFeaturesHost.h"
 
 bool CustomFeatures::FeaturesLoaded = false;
 
@@ -8,19 +9,15 @@ std::map<std::string, EmulatorData> CustomFeatures::EmulatorFeatures;
 
 void CustomFeatures::sort()
 {
-	// std::sort is not always keeping the original sequence, when elements equals. Use stable_sort
-	std::stable_sort(begin(), end(), [](const auto& feat1, const auto& feat2)
-	    { return feat1.order < feat2.order; });
+	sortCustomFeatures(*this);
 }
 
 bool CustomFeatures::hasFeature(const std::string& name) const
 {
-	return any([name](const auto& x)
-	    { return x.value == name; });
+	return customFeaturesHas(*this, name, false);
 }
 
 bool CustomFeatures::hasGlobalFeature(const std::string& name) const
 {
-	return any([name](const auto& x)
-	    { return x.value == name || x.value == "global." + name; });
+	return customFeaturesHas(*this, name, true);
 }
