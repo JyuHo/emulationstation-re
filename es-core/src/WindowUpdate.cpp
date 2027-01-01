@@ -8,6 +8,7 @@
 #include "components/ControllerActivityComponent.h"
 #include "components/TextComponent.h"
 #include "components/VolumeInfoComponent.h"
+#include "es_rust_window_dispatch.h"
 #include "renderers/Renderer.h"
 #include "resources/Font.h"
 #include "resources/TextureResource.h"
@@ -63,11 +64,13 @@ void Window::update(int deltaTime)
 	AudioManager::update(deltaTime);
 }
 
+// The statistics and clock guards are decided in Rust (window_dispatch.rs), while the
+// formatting of the text and the calls to the renderer stay here.
 // What F9 shows
 void Window::updateStatistics(int deltaTime)
 {
-	EsFrames counted;
-	if (!es_frames_add(&mFrames, deltaTime, &counted) || !Settings::DrawFramerate())
+	EsFrames counted = {};
+	if (!es_window_update_statistics(&mFrames, deltaTime, Settings::DrawFramerate(), &counted))
 		return;
 
 	const auto megabytes = [](size_t bytes)
@@ -92,11 +95,11 @@ void Window::updateStatistics(int deltaTime)
 
 void Window::updateClock(int deltaTime)
 {
-	if (!Settings::DrawClock() || !mClock || !es_rest_clock_is_late(&mRest, deltaTime))
+	if (!es_window_update_clock(&mRest, deltaTime, Settings::DrawClock(), mClock != nullptr))
 		return;
 
 	const time_t now = time(nullptr);
 	// Before 2001 the computer has no clock, and no network yet: the time has no value
-	if (localtime(&now)->tm_year > 100)
-		mClock->setText(Utils::Time::timeToString(now, Settings::ClockMode12() ? "%I:%M %p" : "%H:%M"));
+	if (es_window_clock_year_is_set(localtime(&now)->tm_year))
+		mClock->setText(Utils::Time::timeToString(now, Utils::RustText::text(es_window_clock_format(Settings::ClockMode12()))));
 }

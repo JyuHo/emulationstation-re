@@ -1,6 +1,7 @@
 // What the window draws, in its order.
 #include "Window.h"
 
+#include "InputManager.h"
 #include "Scripting.h"
 #include "ThemeData.h"
 #include "components/AsyncNotificationComponent.h"
@@ -10,6 +11,7 @@
 #include "components/ImageComponent.h"
 #include "components/TextComponent.h"
 #include "components/VolumeInfoComponent.h"
+#include "es_rust_window_dispatch.h"
 #include "guis/GuiInfoPopup.h"
 #include "guis/GuiMsgBox.h"
 #include "renderers/Renderer.h"
@@ -23,7 +25,7 @@ std::vector<EsPage> Window::pages() const
 {
 	std::vector<EsPage> pages;
 	std::ranges::transform(mGuiStack, std::back_inserter(pages), [](GuiComponent* gui)
-	    { return EsPage{ gui->isKindOf<GuiMsgBox>() || gui->getTag() == "popup", gui->getTag() == "GuiLoading" }; });
+	    { return es_window_page(gui->isKindOf<GuiMsgBox>(), gui->getTag() == "popup", gui->getTag() == "GuiLoading"); });
 	return pages;
 }
 
@@ -44,20 +46,24 @@ void Window::render()
 	renderPages();
 	renderGunBorders();
 
-	// A page of a small screen covers what is around it
-	const bool hasSurroundings = mGuiStack.size() < 2 || !Renderer::ScreenSettings::fullScreenMenus();
-	if (hasSurroundings && !mRenderedHelpPrompts)
+	// What to draw over the pages and the window chrome, and which extras are visible, is
+	// decided by es_rust_window_dispatch.h (window_dispatch.rs) from the window state.
+	const EsRenderPlan plan = es_window_render_plan(mGuiStack.size(), Renderer::ScreenSettings::fullScreenMenus(), Renderer::isSmallScreen(),
+	    Settings::DrawFramerate(), mFrameDataText != nullptr, Settings::DrawClock(), mClock != nullptr, Settings::ShowControllerActivity(),
+	    mControllerActivity != nullptr, mRenderedHelpPrompts, mBatteryIndicator != nullptr);
+	if (plan.help)
 		mHelp->render(transform);
 
-	renderStatistics();
+	if (plan.statistics)
+		renderStatistics();
 
-	if (Settings::DrawClock() && mClock && hasSurroundings)
+	if (plan.clock)
 		mClock->render(transform);
 
-	if (Settings::ShowControllerActivity() && mControllerActivity != nullptr && (mGuiStack.size() < 2 || !Renderer::isSmallScreen()))
+	if (plan.controllerActivity)
 		mControllerActivity->render(transform);
 
-	if (mBatteryIndicator != nullptr && hasSurroundings)
+	if (plan.battery)
 		mBatteryIndicator->render(transform);
 
 	Renderer::setMatrix(transform);
@@ -66,7 +72,10 @@ void Window::render()
 	if (es_rest_is_long(&mRest, screensaverTime))
 		startScreenSaver();
 
-	if (!mRenderScreenSaver)
+	// The overlay plan decides which elements are drawn after the screensaver update.
+	const EsRenderOverlayPlan overlay = es_window_render_overlay_plan(mRenderScreenSaver, mVolumeInfo != nullptr, Settings::VolumePopup(),
+	    mCalibrationText != nullptr, !InputManager::getInstance()->getGuns().empty(), Settings::DrawGunCrosshair());
+	if (overlay.notifications)
 	{
 		for (auto& entry : mNotificationPopups)
 			entry.second->render(transform);
@@ -75,26 +84,29 @@ void Window::render()
 	}
 
 	// Even if it is not there: it can fade out
-	renderScreenSaver();
+	if (overlay.renderScreenSaver)
+		renderScreenSaver();
 
-	if (!mRenderScreenSaver)
+	if (overlay.screenExtras)
 		for (auto extra : mScreenExtras)
 			extra->render(transform);
 
-	if (mVolumeInfo && Settings::VolumePopup())
+	if (overlay.volume)
 		mVolumeInfo->render(transform);
 
-	if (es_rest_falls_asleep(&mRest, screensaverTime, !mScreenSaver || mScreenSaver->allowSleep()))
+	if (es_window_render_sleep(&mRest, screensaverTime, mScreenSaver != nullptr, mScreenSaver, [](void* saver) noexcept
+	        { return static_cast<Window::ScreenSaver*>(saver)->allowSleep(); }))
 		Scripting::fireEvent("sleep");
 
-	if (mCalibrationText)
+	if (overlay.calibration)
 	{
 		Renderer::setMatrix(transform);
 		Renderer::drawRect(0, 0, Renderer::getScreenWidth(), Renderer::getScreenHeight(), 0x000000A0);
 		mCalibrationText->render(transform);
 	}
 
-	renderGunAims();
+	if (overlay.gunAims)
+		renderGunAims();
 }
 
 // Only the first page and the last one, with the shade between them. A small page leaves the one below visible
@@ -129,7 +141,7 @@ void Window::renderPages()
 
 void Window::renderBlur()
 {
-	if (!Settings::getInstance()->getBool("MenuBackdropBlur"))
+	if (!es_window_blur_enabled(Settings::getInstance()->getBool("MenuBackdropBlur")))
 		return;
 
 	const int width = Renderer::getScreenWidth(), height = Renderer::getScreenHeight();
@@ -141,9 +153,6 @@ void Window::renderBlur()
 // The text of F9, with its shadow
 void Window::renderStatistics()
 {
-	if (!Settings::DrawFramerate() || !mFrameDataText)
-		return;
-
 	const Transform4x4f transform = Transform4x4f::Identity();
 	const auto& size = mFrameDataText->metrics.size;
 	Renderer::setMatrix(transform);

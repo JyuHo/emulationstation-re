@@ -252,6 +252,7 @@ mod web_image;
 mod widget;
 mod widgets;
 mod window;
+mod window_dispatch;
 mod window_notifications;
 mod window_storage;
 #[cfg(windows)]

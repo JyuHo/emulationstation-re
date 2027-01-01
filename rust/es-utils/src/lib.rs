@@ -333,6 +333,7 @@ pub mod web_server;
 pub mod web_site;
 pub mod widget;
 pub mod window;
+pub mod window_dispatch;
 pub mod window_notifications;
 pub mod window_storage;
 #[cfg(windows)]

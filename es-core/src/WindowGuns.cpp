@@ -46,8 +46,6 @@ void Window::renderGunBorders()
 void Window::renderGunAims()
 {
 	const auto guns = InputManager::getInstance()->getGuns();
-	if (mRenderScreenSaver || guns.empty() || !Settings::DrawGunCrosshair())
-		return;
 
 	const auto margin = Renderer::setScreenMargin(0, 0);
 	Renderer::setMatrix(Transform4x4f::Identity());
