@@ -1,7 +1,7 @@
 //! The window of the save states of a game.
 
 use crate::list::List;
-use crate::text::{sink, Append, Text};
+use crate::text::{sink, Append, ByValue, Text};
 use es_utils::state_tiles::{
     self, Action, CenterAnimation, EmulatorNumbers, Kind, SaveState, Tile, WindowInputs,
     WindowLayout,
@@ -130,7 +130,7 @@ type Say = unsafe extern "C" fn(context: *mut c_void, piece: Piece);
 /// `say` accepts `context`.
 #[no_mangle]
 pub unsafe extern "C" fn es_state_tile_title(
-    kind: Kind,
+    ByValue(kind): ByValue<Kind>,
     slot: i32,
     context: *mut c_void,
     say: Say,

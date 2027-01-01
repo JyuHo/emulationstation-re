@@ -32,6 +32,15 @@ impl From<&[u8]> for Text {
     }
 }
 
+/// A small `enum class` that C++ gives by value.
+///
+/// Rust expects the caller to clear the register above the 8 bits of the enum. GCC 14 does not do it for an
+/// `enum class` (it does for the integers), and a `match` then reads far out of its table. Only the bits of the enum
+/// are read from a struct. Every function of `es-ffi` that receives such an enum must take it in this way.
+#[derive(Clone, Copy)]
+#[repr(C)]
+pub struct ByValue<T>(pub T);
+
 /// A list of texts of C++, borrowed for the time of the call.
 #[repr(C)]
 pub struct Texts {

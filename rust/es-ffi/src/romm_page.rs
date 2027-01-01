@@ -1,7 +1,7 @@
 //! What the pages and the windows of `RomM` say, and how a device is paired.
 
 use crate::settings_page::Label;
-use crate::text::{sink, Append, Text};
+use crate::text::{sink, Append, ByValue, Text};
 use es_utils::romm_medias::MEDIAS;
 use es_utils::romm_page::{self as page, Answer, Pace, Pairing};
 use std::ffi::c_void;
@@ -122,6 +122,9 @@ pub unsafe extern "C" fn es_romm_progress(
 
 /// Changes how often the server is asked, and says whether to ask again.
 #[no_mangle]
-pub extern "C" fn es_romm_pairing_follow(pace: &mut Pace, answer: Answer) -> Pairing {
+pub extern "C" fn es_romm_pairing_follow(
+    pace: &mut Pace,
+    ByValue(answer): ByValue<Answer>,
+) -> Pairing {
     pace.follow(answer)
 }

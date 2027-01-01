@@ -1,6 +1,6 @@
 //! The dialog that detects a controller.
 
-use crate::text::{append_to_vec, Append, Text};
+use crate::text::{append_to_vec, Append, ByValue, Text};
 use es_utils::detect_device::{self, DetectDevice, Input, Message};
 use std::ffi::c_void;
 
@@ -97,7 +97,7 @@ pub unsafe extern "C" fn es_detect_device_free(device: *mut DetectDevice) {
 #[no_mangle]
 pub unsafe extern "C" fn es_detect_device_text(
     device: &DetectDevice,
-    part: Part,
+    ByValue(part): ByValue<Part>,
     num_gamepads: i32,
     texts: &Texts,
     out: *mut c_void,

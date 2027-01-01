@@ -1,6 +1,6 @@
 //! What the views show about the selected game.
 
-use crate::text::{sink, Append, Text, Texts};
+use crate::text::{sink, Append, ByValue, Text, Texts};
 use es_utils::game_details::{self, Answer, Fact, MainPicture, BADGES, PICTURES};
 use std::ffi::c_void;
 
@@ -26,7 +26,7 @@ pub extern "C" fn es_game_badge(index: usize, out: &mut Badge) -> bool {
 }
 
 #[no_mangle]
-pub extern "C" fn es_game_badge_is_visible(when: bool, answer: Answer) -> bool {
+pub extern "C" fn es_game_badge_is_visible(when: bool, ByValue(answer): ByValue<Answer>) -> bool {
     let badge = game_details::Badge { when, ..BADGES[0] };
     badge.is_visible(answer)
 }

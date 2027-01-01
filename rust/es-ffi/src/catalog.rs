@@ -2,7 +2,7 @@
 
 use crate::list::List;
 use crate::settings_page::Label;
-use crate::text::{sink, Append, Text, Texts};
+use crate::text::{sink, Append, ByValue, Text, Texts};
 use es_utils::catalog::{
     self, is_safe_id, read_installed, write_installed, Build, Catalog, Installed, Kind, State,
 };
@@ -841,7 +841,7 @@ pub extern "C" fn es_catalog_core_open(state: State) -> catalog::OpenAction {
 /// `say` accepts `context`. See `pieces`.
 #[no_mangle]
 pub unsafe extern "C" fn es_catalog_emulator_open_text(
-    action: catalog::OpenAction,
+    ByValue(action): ByValue<catalog::OpenAction>,
     context: *mut c_void,
     say: Say,
 ) {
@@ -856,7 +856,7 @@ pub unsafe extern "C" fn es_catalog_emulator_open_text(
 /// `say` accepts `context`. See `pieces`.
 #[no_mangle]
 pub unsafe extern "C" fn es_catalog_core_open_text(
-    action: catalog::OpenAction,
+    ByValue(action): ByValue<catalog::OpenAction>,
     context: *mut c_void,
     say: Say,
 ) {

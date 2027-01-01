@@ -1,7 +1,7 @@
 //! The pages of Versus, the opponent, the ranking and the challenges.
 
 use crate::settings_page::Label;
-use crate::text::{sink, Append, Text};
+use crate::text::{sink, Append, ByValue, Text};
 use es_utils::online_versus as page;
 use es_utils::online_versus::{
     ChallengeRow, ChallengeTable, RankingFormat, RankingMove, RankingOwn, RankingState, ScoreInfo,
@@ -183,12 +183,15 @@ pub extern "C" fn es_online_ranking_first(player_count: usize, requested: usize)
 }
 
 #[no_mangle]
-pub extern "C" fn es_online_ranking_empty(state: RankingState) -> Label {
+pub extern "C" fn es_online_ranking_empty(ByValue(state): ByValue<RankingState>) -> Label {
     page::ranking_empty(state).into()
 }
 
 #[no_mangle]
-pub extern "C" fn es_online_ranking_own(known: bool, state: RankingState) -> RankingOwn {
+pub extern "C" fn es_online_ranking_own(
+    known: bool,
+    ByValue(state): ByValue<RankingState>,
+) -> RankingOwn {
     page::ranking_own(known, state)
 }
 
@@ -203,7 +206,7 @@ pub extern "C" fn es_online_ranking_rules() -> Label {
 }
 
 #[no_mangle]
-pub extern "C" fn es_online_ranking_format(format: RankingFormat) -> Label {
+pub extern "C" fn es_online_ranking_format(ByValue(format): ByValue<RankingFormat>) -> Label {
     page::ranking_format(format).into()
 }
 
@@ -424,6 +427,6 @@ pub extern "C" fn es_online_versus_score(won: u32, lost: u32, drawn: u32) -> Sco
 }
 
 #[no_mangle]
-pub extern "C" fn es_online_versus_score_text(outcome: ScoreOutcome) -> Label {
+pub extern "C" fn es_online_versus_score_text(ByValue(outcome): ByValue<ScoreOutcome>) -> Label {
     page::versus_score_text(outcome).into()
 }

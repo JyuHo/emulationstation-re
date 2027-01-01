@@ -1,7 +1,7 @@
 //! The last rules of the views: the theme elements of the systems, the navigation of the lists and the details of a
 //! game.
 
-use crate::text::{append_to_vec, sink, Append, Text, Texts};
+use crate::text::{append_to_vec, sink, Append, ByValue, Text, Texts};
 use es_utils::details_motion::Story;
 use es_utils::ui_final_views::{
     self, BackAction, BackFolder, BiosSystem, ChangedList, ExtraPlaylist, FilterOperation,
@@ -158,7 +158,7 @@ pub extern "C" fn es_final_is_wall_extra(
 }
 
 #[no_mangle]
-pub extern "C" fn es_final_story_name(story: Story) -> Text {
+pub extern "C" fn es_final_story_name(ByValue(story): ByValue<Story>) -> Text {
     ui_final_views::story_name(story).into()
 }
 
@@ -535,6 +535,8 @@ pub extern "C" fn es_final_fade_full_opacity(comes: bool, current_opacity: u8) -
 }
 
 #[no_mangle]
-pub extern "C" fn es_final_quick_button_name(button: es_utils::game_list_view::Button) -> Text {
+pub extern "C" fn es_final_quick_button_name(
+    ByValue(button): ByValue<es_utils::game_list_view::Button>,
+) -> Text {
     ui_final_views::quick_button_name(button).into()
 }

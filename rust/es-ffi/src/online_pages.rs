@@ -1,7 +1,7 @@
 //! The pages of ES-ONLINE.
 
 use crate::settings_page::Label;
-use crate::text::{sink, Append, Text};
+use crate::text::{sink, Append, ByValue, Text};
 use es_utils::online_pages as page;
 use es_utils::online_pages::{
     Filter, KeyActionInfo, KeyActionKind, KeyUse, Message, PanelKind, ProfileChoice, ProfileMove,
@@ -285,7 +285,7 @@ pub extern "C" fn es_online_profile_initial_place(name_empty: bool) -> ProfilePl
 }
 
 #[no_mangle]
-pub extern "C" fn es_online_profile_choose(place: ProfilePlace) -> ProfileChoice {
+pub extern "C" fn es_online_profile_choose(ByValue(place): ByValue<ProfilePlace>) -> ProfileChoice {
     page::profile_choose(place)
 }
 
@@ -294,7 +294,7 @@ pub extern "C" fn es_online_profile_choose(place: ProfilePlace) -> ProfileChoice
 #[no_mangle]
 pub unsafe extern "C" fn es_online_profile_after_name(
     cleaned: Text,
-    place: ProfilePlace,
+    ByValue(place): ByValue<ProfilePlace>,
 ) -> ProfilePlace {
     // SAFETY: guaranteed by the caller
     page::profile_after_name(unsafe { cleaned.get() }, place)
@@ -310,7 +310,7 @@ pub unsafe extern "C" fn es_online_profile_can_save(name: Text) -> bool {
 
 #[no_mangle]
 pub extern "C" fn es_online_profile_move(
-    place: ProfilePlace,
+    ByValue(place): ByValue<ProfilePlace>,
     avatar: usize,
     color: usize,
     x: i32,
@@ -374,6 +374,6 @@ pub unsafe extern "C" fn es_online_key_use(
 }
 
 #[no_mangle]
-pub extern "C" fn es_online_message(message: Message) -> Label {
+pub extern "C" fn es_online_message(ByValue(message): ByValue<Message>) -> Label {
     page::message(message).into()
 }

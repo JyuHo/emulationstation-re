@@ -1,7 +1,7 @@
 //! The pages that install themes, bezels, emulators and cores.
 
 use crate::settings_page::Label;
-use crate::text::{sink, Append, Text};
+use crate::text::{sink, Append, ByValue, Text};
 use es_utils::installer_rows::{
     self as rows, BezelReload, BuildKind, Choice, Columns, Kind, Lines, ListKey, PageHeights,
     Placement, Reload, ReloadStep, Sizes, State,
@@ -22,7 +22,11 @@ unsafe fn pieces(context: *mut c_void, say: Say) -> impl FnMut(Shown) {
 
 /// The icon at the left of a row: a constant.
 #[no_mangle]
-pub extern "C" fn es_installer_sign(state: State, is_pending: bool, is_current: bool) -> Text {
+pub extern "C" fn es_installer_sign(
+    ByValue(state): ByValue<State>,
+    is_pending: bool,
+    is_current: bool,
+) -> Text {
     rows::sign(state, is_pending, is_current).as_bytes().into()
 }
 
@@ -152,7 +156,7 @@ pub unsafe extern "C" fn es_program_details(program: &Program, context: *mut c_v
 /// `add` accepts `context`.
 #[no_mangle]
 pub unsafe extern "C" fn es_installer_choices(
-    state: State,
+    ByValue(state): ByValue<State>,
     is_used: bool,
     context: *mut c_void,
     add: unsafe extern "C" fn(context: *mut c_void, choice: Choice),
@@ -184,12 +188,17 @@ pub unsafe extern "C" fn es_bezels_after(
 }
 
 #[no_mangle]
-pub extern "C" fn es_installer_columns(kind: Kind, sizes: &Sizes) -> Columns {
+pub extern "C" fn es_installer_columns(ByValue(kind): ByValue<Kind>, sizes: &Sizes) -> Columns {
     rows::columns(kind, sizes)
 }
 
 #[no_mangle]
-pub extern "C" fn es_installer_lines(kind: Kind, sizes: &Sizes, title: f32, details: f32) -> Lines {
+pub extern "C" fn es_installer_lines(
+    ByValue(kind): ByValue<Kind>,
+    sizes: &Sizes,
+    title: f32,
+    details: f32,
+) -> Lines {
     rows::lines(kind, sizes, title, details)
 }
 
@@ -217,7 +226,7 @@ pub extern "C" fn es_installer_page_heights(
 
 /// What the shared page does when it comes back on screen.
 #[no_mangle]
-pub extern "C" fn es_installer_reload_step(reload: Reload) -> ReloadStep {
+pub extern "C" fn es_installer_reload_step(ByValue(reload): ByValue<Reload>) -> ReloadStep {
     rows::reload_step(reload)
 }
 

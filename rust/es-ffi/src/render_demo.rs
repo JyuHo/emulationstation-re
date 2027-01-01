@@ -1,6 +1,6 @@
 //! The rendering demo screen.
 
-use crate::text::{sink, Append, Text};
+use crate::text::{sink, Append, ByValue, Text};
 use es_utils::render_demo::{
     self as demo, Demo, FontKind, PropertyValue, RectProp, Stats, TextDef, Update,
 };
@@ -133,7 +133,7 @@ pub unsafe extern "C" fn es_render_demo_rects(context: *mut c_void, add: AddRect
 }
 
 #[no_mangle]
-pub extern "C" fn es_render_demo_font_size(font: FontKind, height: f32) -> i32 {
+pub extern "C" fn es_render_demo_font_size(ByValue(font): ByValue<FontKind>, height: f32) -> i32 {
     demo::font_size(font, height)
 }
 

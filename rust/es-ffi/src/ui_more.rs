@@ -2,7 +2,7 @@
 //! C++ keeps the components, translates the texts and draws.
 
 use crate::settings_page::Label;
-use crate::text::{sink, Append, Text, Texts};
+use crate::text::{sink, Append, ByValue, Text, Texts};
 use es_utils::achievements_page as achievement_pages;
 use es_utils::challenge_page::{self, PeriodText, State as ChallengeState};
 use es_utils::collections;
@@ -640,7 +640,10 @@ pub unsafe extern "C" fn es_challenge_show_text(
 }
 
 #[no_mangle]
-pub extern "C" fn es_challenge_period_text(state: ChallengeState, days: i64) -> PeriodText {
+pub extern "C" fn es_challenge_period_text(
+    ByValue(state): ByValue<ChallengeState>,
+    days: i64,
+) -> PeriodText {
     challenge_page::period_text(state, days)
 }
 

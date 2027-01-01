@@ -1,6 +1,6 @@
 //! The rows of the pages of the settings.
 
-use crate::text::Text;
+use crate::text::{ByValue, Text};
 use es_utils::emulator_features::flag;
 use es_utils::settings_page::{
     self as page, Action, After, Choice, Kind, Need, Part, Store, Unknown,
@@ -232,7 +232,7 @@ impl Row {
 /// `prefix` is valid, and the functions accept `context`. A row is valid during its call.
 #[no_mangle]
 pub unsafe extern "C" fn es_settings_rows(
-    part: Part,
+    ByValue(part): ByValue<Part>,
     prefix: Text,
     context: *mut c_void,
     has: unsafe extern "C" fn(*mut c_void, RowNeed) -> bool,

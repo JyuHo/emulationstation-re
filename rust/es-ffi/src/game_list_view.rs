@@ -1,7 +1,7 @@
 //! The rules of the lists of games.
 
 use crate::list::List;
-use crate::text::{sink, Append, Text};
+use crate::text::{sink, Append, ByValue, Text};
 use es_utils::game_list_view::{
     self, EntryKind, ListKind, MediaTarget, QuickButtons, SelectedAction,
 };
@@ -11,7 +11,7 @@ use std::ffi::c_void;
 #[no_mangle]
 pub extern "C" fn es_game_list_selected_action(
     has_stack: bool,
-    kind: EntryKind,
+    ByValue(kind): ByValue<EntryKind>,
     is_parent: bool,
 ) -> SelectedAction {
     game_list_view::selected_action(has_stack, kind, is_parent)
@@ -19,7 +19,7 @@ pub extern "C" fn es_game_list_selected_action(
 
 #[no_mangle]
 pub extern "C" fn es_game_list_quick_buttons(
-    kind: ListKind,
+    ByValue(kind): ByValue<ListKind>,
     horizontal_carousel: bool,
 ) -> QuickButtons {
     game_list_view::quick_buttons(kind, horizontal_carousel)
@@ -81,7 +81,7 @@ pub unsafe extern "C" fn es_game_list_parent_folder_image(
 }
 
 #[no_mangle]
-pub extern "C" fn es_game_list_media_target(action: Action) -> MediaTarget {
+pub extern "C" fn es_game_list_media_target(ByValue(action): ByValue<Action>) -> MediaTarget {
     game_list_view::media_target(action)
 }
 
