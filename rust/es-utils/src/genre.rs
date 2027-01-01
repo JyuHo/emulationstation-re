@@ -125,6 +125,36 @@ impl Genres {
             })
             .collect()
     }
+
+    /// The English names of the genres of a comma list of ids, joined by `, `, as the page of the metadata keeps
+    /// them. A genre with a parent is written `parent / child`; ids that are not known are left out. The map of
+    /// `Genres::mGenres` kept the last of two genres with the same id, and so does this lookup.
+    pub fn unlocalized_string_from_ids(&self, ids: &[u8]) -> Vec<u8> {
+        let mut names = Vec::new();
+        text::split(ids, b',', true, |id| {
+            let number = numbers::to_integer(id);
+            let Some(genre) = self.list.iter().rev().find(|genre| genre.id == number) else {
+                return;
+            };
+            let parent = if genre.parent_id != 0 {
+                self.list
+                    .iter()
+                    .rev()
+                    .find(|parent| parent.id == genre.parent_id)
+            } else {
+                None
+            };
+            if !names.is_empty() {
+                names.extend_from_slice(b", ");
+            }
+            if let Some(parent) = parent {
+                names.extend_from_slice(&parent.names[0]);
+                names.extend_from_slice(b" / ");
+            }
+            names.extend_from_slice(&genre.names[0]);
+        });
+        names
+    }
 }
 
 fn ids_of_names(list: &[Genre]) -> HashMap<Vec<u8>, i32> {
@@ -197,6 +227,16 @@ mod tests {
             ("x", &[]),
         ] {
             assert!(genres.find_all(names.as_bytes()).iter().eq(ids), "{names}");
+        }
+        for (ids, expected) in [
+            (&b"1,3,2"[..], b"Action, Action / Race, Sport"[..].as_ref()),
+            (b"3,999,,3", b"Action / Race, Action / Race"),
+            (b" 1,1", b"Action, Action"),
+            (b"0,x,1abc", b""),
+            (b"1\0,2", b"Action"),
+            (b"\xff,2", b"Sport"),
+        ] {
+            assert_eq!(genres.unlocalized_string_from_ids(ids), expected);
         }
         assert!(Genres::read(&file).is_err());
     }

@@ -1,6 +1,7 @@
 #include "guis/GuiMenuInternal.h"
 
 #include "es_rust_theme_page.h"
+#include "es_rust_ui_theme_meta.h"
 #include "guis/SettingsRow.h"
 #include "utils/RustText.h"
 
@@ -33,13 +34,20 @@ void GuiMenuPages::openUISettings()
 		auto theme_set = std::make_shared<OptionListComponent<std::string>>(mWindow, _("THEME SET"), false);
 
 		std::vector<std::string> themeList;
+		themeList.reserve(themeSets.size());
 		for (auto it = themeSets.begin(); it != themeSets.end(); it++)
 			themeList.push_back(it->first);
 
-		std::sort(themeList.begin(), themeList.end(), [](const std::string& a, const std::string& b) -> bool
-		    { return Utils::String::toLower(a).compare(Utils::String::toLower(b)) < 0; });
+		std::vector<EsText> themeViews;
+		themeViews.reserve(themeList.size());
+		for (const auto& name : themeList)
+			themeViews.push_back(Utils::RustText::view(name));
+		std::vector<std::string> sortedThemes;
+		sortedThemes.reserve(themeList.size());
+		es_ui_theme_sort({ themeViews.data(), themeViews.size() }, &sortedThemes, [](void* out, EsText name)
+		    { static_cast<std::vector<std::string>*>(out)->push_back(Utils::RustText::text(name)); });
 
-		for (const auto& themeName : themeList)
+		for (const auto& themeName : sortedThemes)
 			theme_set->add(themeName, themeName, themeName == selectedSet->first);
 
 		// for (auto it = themeSets.begin(); it != themeSets.end(); it++)
@@ -56,21 +64,14 @@ void GuiMenuPages::openUISettings()
 				Settings::getInstance()->setString("ThemeSet", theme_set->getSelected());
 
 				// theme changed without setting options, forcing options to avoid crash/blank theme
-				Settings::getInstance()->setString("ThemeRegionName", "");
-				Settings::getInstance()->setString("ThemeColorSet", "");
-				Settings::getInstance()->setString("ThemeIconSet", "");
-				Settings::getInstance()->setString("ThemeMenu", "");
-				Settings::getInstance()->setString("ThemeSystemView", "");
-				Settings::getInstance()->setString("ThemeGamelistView", "");
-				Settings::getInstance()->setString("GamelistViewStyle", "");
-				Settings::getInstance()->setString("DefaultGridSize", "");
-
-				for (const auto& name : Settings::getInstance()->getTextNames())
-					if (Utils::String::startsWith(name, "subset."))
-						Settings::getInstance()->setString(name, "");
-
-				for (auto sysIt = SystemData::sSystemVector.cbegin(); sysIt != SystemData::sSystemVector.cend(); sysIt++)
-					(*sysIt)->setSystemViewMode("automatic", Vector2f(0,0));
+				std::vector<EsText> settingViews;
+				const auto settingNames = Settings::getInstance()->getTextNames();
+				settingViews.reserve(settingNames.size());
+				for (const auto& name : settingNames)
+					settingViews.push_back(Utils::RustText::view(name));
+				es_ui_theme_change_reset({ settingViews.data(), settingViews.size() }, SystemData::sSystemVector.size(), nullptr, [](void*, EsText name)
+				    { Settings::getInstance()->setString(Utils::RustText::text(name), ""); }, [](void*, size_t index)
+				    { SystemData::sSystemVector[index]->setSystemViewMode("automatic", Vector2f(0, 0)); });
 
 				loadSubsetSettings(theme_set->getSelected());
 
