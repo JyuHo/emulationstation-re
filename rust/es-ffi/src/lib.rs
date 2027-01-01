@@ -230,6 +230,7 @@ mod texture_store;
 mod theme;
 mod theme_files;
 mod theme_page;
+mod theme_view;
 mod time;
 mod ui_final_guards;
 mod ui_final_views;

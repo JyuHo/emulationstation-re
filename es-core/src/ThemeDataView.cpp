@@ -32,7 +32,14 @@
 #include "utils/VectorEx.h"
 #include <unordered_set>
 #include "es_rust_storyboards.h"
+#include "es_rust_theme_view.h"
 #include "utils/RustText.h"
+
+static void translateView(void* /*context*/, EsText view, void* out, EsAppend append)
+{
+	const std::string translated = _(Utils::RustText::text(view).c_str());
+	append(out, reinterpret_cast<const uint8_t*>(translated.data()), translated.size());
+}
 
 // Custom views inherit from a standard view (basic, detailed, grid, video or
 // carousel); the base type controls which components are created. The lookup
@@ -40,53 +47,38 @@
 std::string ThemeData::getCustomViewBaseType(const std::string& view)
 {
 	const ThemeView* themeView = getView(view);
-	if (themeView != nullptr)
-		return themeView->baseType;
-
-	return "";
+	std::string ret;
+	es_theme_view_base_type(themeView != nullptr, themeView != nullptr ? Utils::RustText::view(themeView->baseType) : EsText{}, &ret, Utils::RustText::append);
+	return ret;
 }
 
 std::string ThemeData::getViewDisplayName(const std::string& view)
 {
 	const ThemeView* themeView = getView(view);
-	if (themeView != nullptr)
-	{
-		if (themeView->displayName.empty())
-			return _(view.c_str());
-
-		return themeView->displayName;
-	}
-
-	return view;
+	std::string ret;
+	es_theme_view_display_name(themeView != nullptr, Utils::RustText::view(view), themeView != nullptr ? Utils::RustText::view(themeView->displayName) : EsText{}, nullptr, translateView, &ret, Utils::RustText::append);
+	return ret;
 }
 
 bool ThemeData::isCustomView(const std::string& view)
 {
 	const ThemeView* themeView = getView(view);
-	if (themeView != nullptr)
-		return themeView->isCustomView;
-
-	return false;
+	return es_theme_view_is_custom(themeView != nullptr, themeView != nullptr && themeView->isCustomView);
 }
 
 const ThemeData::ThemeElement* ThemeData::getElement(const std::string& view, const std::string& element, const std::string& expectedType) const
 {
 	const ThemeView* themeView = getView(view);
 	if (themeView == nullptr)
-		return nullptr;   // not found
+		return nullptr;
 
 	auto elemIt = themeView->elements.find(element);
-	if (elemIt == themeView->elements.cend())
-		return nullptr;
-
-	if (elemIt->second.type != expectedType && !expectedType.empty())
-	{
+	const ThemeElement* elem = elemIt == themeView->elements.cend() ? nullptr : &elemIt->second;
+	const EsThemeElementOutcome outcome = es_theme_element_lookup(elem != nullptr, elem != nullptr ? Utils::RustText::view(elem->type) : EsText{}, Utils::RustText::view(expectedType));
+	if (outcome == EsThemeElementOutcome::Mismatch)
 		LOG(LogWarning) << " requested mismatched theme type for [" << view << "." << element << "] - expected \""
-		                << expectedType << "\", got \"" << elemIt->second.type << "\"";
-		return nullptr;
-	}
-
-	return &elemIt->second;
+		                << expectedType << "\", got \"" << elem->type << "\"";
+	return outcome == EsThemeElementOutcome::Match ? elem : nullptr;
 }
 
 const std::vector<std::string> ThemeData::getElementNames(const std::string& view, const std::string& expectedType) const
@@ -97,7 +89,7 @@ const std::vector<std::string> ThemeData::getElementNames(const std::string& vie
 	if (themeView != nullptr)
 	{
 		for (auto& element : themeView->elements)
-			if (element.second.type == expectedType)
+			if (es_theme_type_matches(Utils::RustText::view(element.second.type), Utils::RustText::view(expectedType)))
 				ret.push_back(element.first);
 	}
 
@@ -108,34 +100,53 @@ GuiComponent* ThemeData::createExtraComponent(Window* window, const ThemeElement
 {
 	GuiComponent* comp = nullptr;
 
-	if (elem.type == "container" || elem.type == "control")
+	switch (es_theme_component_kind(Utils::RustText::view(elem.type)))
+	{
+	case EsThemeComponentKind::Component:
 		comp = new GuiComponent(window);
-	else if (elem.type == "image")
+		break;
+	case EsThemeComponentKind::Image:
 		comp = new ImageComponent(window, forceLoad);
-	else if (elem.type == "text")
+		break;
+	case EsThemeComponentKind::Text:
 		comp = new TextComponent(window);
-	else if (elem.type == "ninepatch")
+		break;
+	case EsThemeComponentKind::NinePatch:
 		comp = new NinePatchComponent(window);
-	else if (elem.type == "video")
+		break;
+	case EsThemeComponentKind::Video:
 		comp = new VideoVlcComponent(window);
-	else if (elem.type == "screenshader")
+		break;
+	case EsThemeComponentKind::ScreenShader:
 		comp = new PostProcessShaderComponent(window);
-	else if (elem.type == "stackpanel")
+		break;
+	case EsThemeComponentKind::StackPanel:
 		comp = new StackPanelComponent(window);
-	else if (elem.type == "clock")
+		break;
+	case EsThemeComponentKind::Clock:
 		comp = new ClockComponent(window);
-	else if (elem.type == "networkIcon")
+		break;
+	case EsThemeComponentKind::NetworkIcon:
 		comp = new NetworkIconComponent(window);
-	else if (elem.type == "batteryIcon")
+		break;
+	case EsThemeComponentKind::BatteryIcon:
 		comp = new BatteryIconComponent(window);
-	else if (elem.type == "batteryText")
+		break;
+	case EsThemeComponentKind::BatteryText:
 		comp = new BatteryTextComponent(window);
-	else if (elem.type == "webimage")
+		break;
+	case EsThemeComponentKind::WebImage:
 		comp = new WebImageComponent(window);
-	else if (elem.type == "rating")
+		break;
+	case EsThemeComponentKind::Rating:
 		comp = new RatingComponent(window);
-	else if (elem.type == "rectangle")
+		break;
+	case EsThemeComponentKind::Rectangle:
 		comp = new RectangleComponent(window);
+		break;
+	default:
+		break;
+	}
 
 	if (comp != nullptr)
 	{
@@ -146,9 +157,10 @@ GuiComponent* ThemeData::createExtraComponent(Window* window, const ThemeElement
 	return comp;
 }
 
-static bool hasStoryboard(const ThemeElement& element, const std::string& event)
+static bool hasStoryboard(const void* element, EsText event)
 {
-	return es_storyboards_have(element.storyboards.get(), Utils::RustText::view(event), {});
+	const ThemeElement& elem = *static_cast<const ThemeElement*>(element);
+	return es_storyboards_have(elem.storyboards.get(), event, {});
 }
 
 std::vector<GuiComponent*> ThemeData::makeExtras(const std::shared_ptr<ThemeData>& theme, const std::string& view, Window* window, bool forceLoad, ExtraImportType type)
@@ -162,35 +174,16 @@ std::vector<GuiComponent*> ThemeData::makeExtras(const std::shared_ptr<ThemeData
 	for (auto it = themeView->orderedKeys.cbegin(); it != themeView->orderedKeys.cend(); it++)
 	{
 		const ThemeElement& elem = themeView->elements.at(*it);
-		if (elem.extra)
+		if (!es_theme_extra_included(elem.extra, static_cast<uint32_t>(type), &elem, hasStoryboard))
+			continue;
+
+		GuiComponent* comp = createExtraComponent(window, elem, forceLoad);
+		if (comp != nullptr)
 		{
-			if (type != ExtraImportType::ALL_EXTRAS)
-			{
-				bool take = false;
-
-				const bool hasActivationStoryBoard = hasStoryboard(elem, "activate") || hasStoryboard(elem, "activateNext") || hasStoryboard(elem, "activatePrev");
-
-				if ((type & ExtraImportType::WITH_ACTIVATESTORYBOARD) == ExtraImportType::WITH_ACTIVATESTORYBOARD && hasActivationStoryBoard)
-					take = true;
-
-				if ((type & ExtraImportType::WITHOUT_ACTIVATESTORYBOARD) == ExtraImportType::WITHOUT_ACTIVATESTORYBOARD && !hasActivationStoryBoard)
-					take = true;
-
-				if ((type & ExtraImportType::PERGAMEEXTRAS) == ExtraImportType::PERGAMEEXTRAS && elem.extra == 3)
-					take = true;
-
-				if (!take)
-					continue;
-			}
-
-			GuiComponent* comp = createExtraComponent(window, elem, forceLoad);
-			if (comp != nullptr)
-			{
-				comp->setTag((*it).c_str());
-				comp->setDefaultZIndex(10);
-				comp->applyTheme(theme, view, *it, ThemeFlags::ALL);
-				comps.push_back(comp);
-			}
+			comp->setTag((*it).c_str());
+			comp->setDefaultZIndex(10);
+			comp->applyTheme(theme, view, *it, ThemeFlags::ALL);
+			comps.push_back(comp);
 		}
 	}
 
