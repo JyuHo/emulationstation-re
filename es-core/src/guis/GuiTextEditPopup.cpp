@@ -4,10 +4,12 @@
 #include "components/MenuComponent.h"
 #include "LocaleES.h"
 #include "components/TextEditComponent.h"
+#include "es_rust_text_popup.h"
+#include "renderers/Renderer.h"
 
-GuiTextEditPopup::GuiTextEditPopup(Window* window, const std::string& title, const std::string& initValue, 
-	const std::function<void(const std::string&)>& okCallback, bool multiLine, const char* acceptBtnText)
-	: GuiComponent(window), mBackground(window, ":/frame.png"), mGrid(window, Vector2i(1, 3))
+GuiTextEditPopup::GuiTextEditPopup(Window* window, const std::string& title, const std::string& initValue,
+    const std::function<void(const std::string&)>& okCallback, bool multiLine, const char* acceptBtnText)
+    : GuiComponent(window), mBackground(window, ":/frame.png"), mGrid(window, Vector2i(1, 3))
 {
 	setTag("popup");
 
@@ -32,7 +34,8 @@ GuiTextEditPopup::GuiTextEditPopup(Window* window, const std::string& title, con
 	std::vector< std::shared_ptr<ButtonComponent> > buttons;
 	buttons.push_back(std::make_shared<ButtonComponent>(mWindow, acceptBtnText, acceptBtnText, [this, okCallback] { okCallback(mText->getValue()); delete this; }));
 	buttons.push_back(std::make_shared<ButtonComponent>(mWindow, _("RESET"), _("RESET"), [this, okCallback] { okCallback(""); delete this; }));
-	buttons.push_back(std::make_shared<ButtonComponent>(mWindow, _("CANCEL"), _("DISCARD CHANGES"), [this] { delete this; })); 
+	buttons.push_back(std::make_shared<ButtonComponent>(mWindow, _("CANCEL"), _("DISCARD CHANGES"), [this]
+	    { delete this; }));
 
 	mButtonGrid = makeButtonGrid(mWindow, buttons);
 
@@ -40,13 +43,12 @@ GuiTextEditPopup::GuiTextEditPopup(Window* window, const std::string& title, con
 	mGrid.setEntry(mText, Vector2i(0, 1), true, false, Vector2i(1, 1), GridFlags::BORDER_TOP | GridFlags::BORDER_BOTTOM);
 	mGrid.setEntry(mButtonGrid, Vector2i(0, 2), true, false);
 
-	float textHeight = mText->getFont()->getHeight();
-	if(multiLine)
-		textHeight *= 6;
-	mText->setSize(0, textHeight);
+	const EsMenuScreen screen = { Renderer::getScreenWidth(), Renderer::getScreenHeight() };
+	const EsTextPopupLayout layout = es_text_popup_layout(screen, mTitle->getFont()->getHeight(), mText->getFont()->getHeight(), mButtonGrid->getSize().y(), multiLine);
+	mText->setSize(0, layout.textHeight);
 
-	setSize(Renderer::getScreenWidth() * 0.5f, mTitle->getFont()->getHeight() + textHeight + mButtonGrid->getSize().y() + 40);
-	setPosition((Renderer::getScreenWidth() - mSize.x()) / 2, (Renderer::getScreenHeight() - mSize.y()) / 2);
+	setSize(layout.size[0], layout.size[1]);
+	setPosition(layout.position[0], layout.position[1]);
 }
 
 void GuiTextEditPopup::onSizeChanged()
@@ -55,11 +57,12 @@ void GuiTextEditPopup::onSizeChanged()
 
 	mBackground.fitTo(mSize, Vector3f::Zero(), Vector2f(-32, -32));
 
-	mText->setSize(mSize.x() - 40, mText->getSize().y());
+	const EsTextPopupResize resize = es_text_popup_resize(mSize.x(), mSize.y(), mTitle->getFont()->getHeight(), mButtonGrid->getSize().y());
+	mText->setSize(resize.textWidth, mText->getSize().y());
 
 	// update grid
-	mGrid.setRowHeightPerc(0, mTitle->getFont()->getHeight() / mSize.y());
-	mGrid.setRowHeightPerc(2, mButtonGrid->getSize().y() / mSize.y());
+	mGrid.setRowHeightPerc(0, resize.titleRow);
+	mGrid.setRowHeightPerc(2, resize.buttonsRow);
 	mGrid.setSize(mSize);
 }
 
@@ -69,7 +72,7 @@ bool GuiTextEditPopup::input(InputConfig* config, Input input)
 		return true;
 
 	// pressing back when not text editing closes us
-	if(config->isMappedTo(BUTTON_BACK, input) && input.value)
+	if (es_text_popup_closes_on_back(config->isMappedTo(BUTTON_BACK, input), input.value))
 	{
 		delete this;
 		return true;
@@ -81,6 +84,7 @@ bool GuiTextEditPopup::input(InputConfig* config, Input input)
 std::vector<HelpPrompt> GuiTextEditPopup::getHelpPrompts()
 {
 	std::vector<HelpPrompt> prompts = mGrid.getHelpPrompts();
-	prompts.push_back(HelpPrompt(BUTTON_BACK, _("BACK")));
+	es_text_popup_help_prompts(false, false, &prompts, [](void* out, EsTextPopupPrompt)
+	    { static_cast<std::vector<HelpPrompt>*>(out)->push_back(HelpPrompt(BUTTON_BACK, _("BACK"))); });
 	return prompts;
 }

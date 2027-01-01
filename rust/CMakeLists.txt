@@ -1250,6 +1250,13 @@ if(ES_TESTS)
     target_compile_options(es-rust-text-field-parity-tests PRIVATE -ffp-contract=off)
     add_test(NAME es-rust-text-field-parity-tests COMMAND es-rust-text-field-parity-tests)
 
+    add_executable(es-rust-text-popup-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/text_popup_parity_tests.cpp)
+    target_include_directories(es-rust-text-popup-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_CURRENT_SOURCE_DIR}/../es-core/src)
+    target_link_libraries(es-rust-text-popup-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-text-popup-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-text-popup-parity-tests COMMAND es-rust-text-popup-parity-tests)
+
     add_executable(es-rust-menu-choices-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/menu_choices_parity_tests.cpp)
     target_include_directories(es-rust-menu-choices-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_CURRENT_SOURCE_DIR}/../es-core/src)
     target_link_libraries(es-rust-menu-choices-parity-tests PRIVATE es-rust)

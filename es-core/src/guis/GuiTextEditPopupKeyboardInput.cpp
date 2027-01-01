@@ -1,9 +1,48 @@
 #include "guis/GuiTextEditPopupKeyboard.h"
 #include "LocaleES.h"
+#include "es_rust_text_popup.h"
 #include "renderers/Renderer.h"
 
-#define OSK_PADDINGX (Renderer::getScreenWidth() * 0.02f)
-#define OSK_PADDINGY (Renderer::getScreenWidth() * 0.01f)
+namespace
+{
+	HelpPrompt helpPromptOf(EsTextPopupPrompt prompt)
+	{
+		switch (prompt)
+		{
+		case EsTextPopupPrompt::Back:
+			return HelpPrompt(BUTTON_BACK, _("BACK"));
+		case EsTextPopupPrompt::Reset:
+			return HelpPrompt("x", _("RESET"));
+		case EsTextPopupPrompt::Shift:
+			return HelpPrompt("y", _("SHIFT"));
+		case EsTextPopupPrompt::Ok:
+			return HelpPrompt("start", _("OK"));
+		case EsTextPopupPrompt::Space:
+			return HelpPrompt("r", _("SPACE"));
+		case EsTextPopupPrompt::Delete:
+			return HelpPrompt("l", _("DELETE"));
+		}
+		return {};
+	}
+
+	void appendHelpPrompts(std::vector<HelpPrompt>& prompts, bool isKeyboard, bool hasOk)
+	{
+		es_text_popup_help_prompts(isKeyboard, hasOk, &prompts, [](void* out, EsTextPopupPrompt prompt)
+		    { static_cast<std::vector<HelpPrompt>*>(out)->push_back(helpPromptOf(prompt)); });
+	}
+
+	void typeText(TextEditComponent* text, const char* typed)
+	{
+		const bool editing = text->isEditing();
+		if (!editing)
+			text->startEditing();
+
+		text->textInput(typed);
+
+		if (!editing)
+			text->stopEditing();
+	}
+}   // namespace
 
 void GuiTextEditPopupKeyboard::onSizeChanged()
 {
@@ -11,19 +50,18 @@ void GuiTextEditPopupKeyboard::onSizeChanged()
 
 	mBackground.fitTo(mSize, Vector3f::Zero(), Vector2f(-32, -32));
 
-	mText->setSize(mSize.x() - (2 * OSK_PADDINGX), mText->getSize().y());
+	const EsTextPopupOskLayout layout = es_text_popup_osk_layout(Renderer::getScreenWidth(), mSize.x(), mTitle->getFont()->getHeight(), mText->getSize().y());
+	mText->setSize(layout.textWidth, mText->getSize().y());
 
 	// update grid
-	mGrid.setRowHeight(0, mTitle->getFont()->getHeight() + OSK_PADDINGY);
-	mGrid.setRowHeight(1, mText->getSize().y() + 2 * OSK_PADDINGY);
+	mGrid.setRowHeight(0, layout.titleRow);
+	mGrid.setRowHeight(1, layout.textRow);
 	mGrid.setRowHeight(2, mKeyboardGrid->getSize().y());
 	mGrid.setSize(mSize);
 
-	auto pos = mKeyboardGrid->getPosition();
-	auto sz = mKeyboardGrid->getSize();
-
-	mKeyboardGrid->setSize(mSize.x() - OSK_PADDINGX - OSK_PADDINGX, sz.y() - OSK_PADDINGY);   // Small margin between buttons
-	mKeyboardGrid->setPosition(OSK_PADDINGX, pos.y());
+	const EsTextPopupOskKeyboard keyboard = es_text_popup_osk_keyboard(Renderer::getScreenWidth(), mSize.x(), mKeyboardGrid->getSize().y(), mKeyboardGrid->getPosition().y());
+	mKeyboardGrid->setSize(keyboard.width, keyboard.height);   // Small margin between buttons
+	mKeyboardGrid->setPosition(keyboard.x, keyboard.y);
 }
 
 bool GuiTextEditPopupKeyboard::input(InputConfig* config, Input input)
@@ -31,62 +69,36 @@ bool GuiTextEditPopupKeyboard::input(InputConfig* config, Input input)
 	if (RustComponent::input(config, input))
 		return true;
 
-	// pressing start
-	if (config->isMappedTo("start", input) && input.value)
-	{
-		if (mOkCallback)
-			mOkCallback(mText->getValue());
+	const EsTextPopupAction action = es_text_popup_keyboard_input({
+	    config->getDeviceId() == DEVICE_KEYBOARD,
+	    input.id == SDLK_ESCAPE,
+	    input.value,
+	    config->isMappedTo("start", input),
+	    config->isMappedTo(BUTTON_BACK, input),
+	    config->isMappedTo("pageup", input),
+	    config->isMappedTo("pagedown", input),
+	    config->isMappedTo("y", input),
+	    config->isMappedTo("x", input),
+	    mOkCallback != nullptr,
+	});
 
-		delete this;
-		return true;
-	}
+	if (action.accepts)
+		mOkCallback(mText->getValue());
 
-	if ((config->getDeviceId() == DEVICE_KEYBOARD && input.id == SDLK_ESCAPE))
-	{
-		delete this;
-		return true;
-	}
+	if (action.deletes)
+		typeText(mText.get(), "\b");
 
-	// pressing back when not text editing closes us
-	if (config->isMappedTo(BUTTON_BACK, input) && input.value)
-	{
-		delete this;
-		return true;
-	}
+	if (action.spaces)
+		typeText(mText.get(), " ");
 
-	// For deleting a chara (Left Top Button)
-	if (config->isMappedTo("pageup", input) && input.value)
-	{
-		bool editing = mText->isEditing();
-		if (!editing)
-			mText->startEditing();
-
-		mText->textInput("\b");
-
-		if (!editing)
-			mText->stopEditing();
-	}
-
-	// For Adding a space (Right Top Button)
-	if (config->isMappedTo("pagedown", input) && input.value)
-	{
-		bool editing = mText->isEditing();
-		if (!editing)
-			mText->startEditing();
-
-		mText->textInput(" ");
-
-		if (!editing)
-			mText->stopEditing();
-	}
-
-	// For Shifting (Y)
-	if (config->isMappedTo("y", input) && input.value)
+	if (action.shifts)
 		shiftKeys();
 
-	if (config->isMappedTo("x", input) && input.value && mOkCallback != nullptr)
-	{
+	if (action.resets)
 		mOkCallback("");
+
+	if (action.isUsed)
+	{
 		delete this;
 		return true;
 	}
@@ -97,14 +109,6 @@ bool GuiTextEditPopupKeyboard::input(InputConfig* config, Input input)
 std::vector<HelpPrompt> GuiTextEditPopupKeyboard::getHelpPrompts()
 {
 	std::vector<HelpPrompt> prompts = mGrid.getHelpPrompts();
-
-	if (mOkCallback != nullptr)
-		prompts.push_back(HelpPrompt("x", _("RESET")));
-
-	prompts.push_back(HelpPrompt("y", _("SHIFT")));
-	prompts.push_back(HelpPrompt("start", _("OK")));
-	prompts.push_back(HelpPrompt(BUTTON_BACK, _("BACK")));
-	prompts.push_back(HelpPrompt("r", _("SPACE")));
-	prompts.push_back(HelpPrompt("l", _("DELETE")));
+	appendHelpPrompts(prompts, true, mOkCallback != nullptr);
 	return prompts;
 }

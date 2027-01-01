@@ -60,6 +60,7 @@
 #include "es_rust_scripting.h"
 #include "es_rust_theme_page.h"
 #include "es_rust_typing.h"
+#include "es_rust_text_popup.h"
 #include "es_rust_tile.h"
 #include "es_rust_video.h"
 #include "es_rust_views.h"
