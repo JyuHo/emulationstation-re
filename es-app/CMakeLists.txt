@@ -327,6 +327,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataPathsHost.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataInternal.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataMedia.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataMediaHost.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataFlags.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataLaunch.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataLaunchCodes.cpp
@@ -338,6 +339,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataMisc.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataFolder.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataVersions.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataGameVersionHost.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataFolderWalk.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataFolderChildren.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataCollection.cpp
@@ -389,12 +391,15 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataIndex.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataFeatures.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataFeatureChecks.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataFeatureChecksHost.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataTheme.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataEmulator.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataCounts.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataGroupFolders.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataGroupMembers.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataGroups.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataSelectionHost.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataSelectionSettingsHost.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataSettings.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataProperty.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataPropertyHost.cpp
