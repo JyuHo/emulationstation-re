@@ -2090,6 +2090,13 @@ if(ES_TESTS)
     target_link_libraries(es-rust-core-socle-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-core-socle-parity-tests COMMAND es-rust-core-socle-parity-tests)
 
+    add_executable(es-rust-theme-menu-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/theme_menu_parity_tests.cpp)
+    target_include_directories(es-rust-theme-menu-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests)
+    target_link_libraries(es-rust-theme-menu-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-theme-menu-parity-tests COMMAND es-rust-theme-menu-parity-tests)
+
     add_executable(es-rust-theme-view-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/theme_view_parity_tests.cpp)
     target_include_directories(es-rust-theme-view-parity-tests PRIVATE
