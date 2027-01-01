@@ -2193,4 +2193,24 @@ if(ES_TESTS)
     target_compile_options(es-rust-app-updates-network-parity-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-rust-app-updates-network-parity-tests COMMAND es-rust-app-updates-network-parity-tests)
 
+    add_executable(es-rust-core-window-helpers-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/core_window_helpers_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector2f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector3f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector4f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonDocument.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonValue.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonValueEdit.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/Randomizer.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlDocument.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlNode.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/ZipFile.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-core-window-helpers-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-core-window-helpers-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-core-window-helpers-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-core-window-helpers-parity-tests COMMAND es-rust-core-window-helpers-parity-tests)
+
 endif()

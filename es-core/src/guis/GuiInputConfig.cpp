@@ -164,10 +164,8 @@ GuiInputConfig::GuiInputConfig(Window* window, InputConfig* target, bool reconfi
 	applyInitialChanges();
 	setupButtons(okCallback);
 
-	if (Renderer::ScreenSettings::fullScreenMenus())
-		setSize(Renderer::getScreenWidth(), Renderer::getScreenHeight());
-	else
-		setSize(Renderer::getScreenWidth() * 0.6f, Renderer::getScreenHeight() * 0.75f);
+	const EsInputConfigDialogSize dialog = es_input_config_dialog_size(Renderer::ScreenSettings::fullScreenMenus(), Renderer::getScreenWidth(), Renderer::getScreenHeight());
+	setSize(dialog.width, dialog.height);
 
 	setPosition((Renderer::getScreenWidth() - mSize.x()) / 2, (Renderer::getScreenHeight() - mSize.y()) / 2);
 }
@@ -186,20 +184,13 @@ void GuiInputConfig::onSizeChanged()
 	// update grid
 	mGrid.setSize(mSize);
 
-	float h = (mTitle->getFont()->getHeight() +   // *0.75f
-	              mSubtitle1->getFont()->getHeight() +
-	              mSubtitle2->getFont()->getHeight() +
-	              0.03f +
-	              mButtonGrid->getSize().y()) /
-	    mSize.y();
-
-	int cnt = (1.0 - h) / (mList->getRowHeight(0) / mSize.y());
-
-	mGrid.setRowHeight(1, mTitle->getFont()->getHeight());
-	mGrid.setRowHeight(2, mSubtitle1->getFont()->getHeight());
-	mGrid.setRowHeight(3, mSubtitle2->getFont()->getHeight());
-	mGrid.setRowHeight(5, (mList->getRowHeight(0) * cnt + 2));
-	mGrid.setRowHeight(6, mButtonGrid->getSize().y());
+	const EsInputConfigDialogRows rows = es_input_config_dialog_rows(mTitle->getFont()->getHeight(), mSubtitle1->getFont()->getHeight(),
+	    mSubtitle2->getFont()->getHeight(), mButtonGrid->getSize().y(), mSize.y(), mList->getRowHeight(0));
+	mGrid.setRowHeight(1, rows.title);
+	mGrid.setRowHeight(2, rows.subtitle1);
+	mGrid.setRowHeight(3, rows.subtitle2);
+	mGrid.setRowHeight(5, rows.list);
+	mGrid.setRowHeight(6, rows.buttons);
 
 	mBusyAnim.setSize(mSize);
 }

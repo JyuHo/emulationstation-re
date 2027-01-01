@@ -1,5 +1,6 @@
 #include "utils/StringUtil.h"
 
+#include "es_rust_core_helpers.h"
 #include "utils/RustText.h"
 
 #include <algorithm>
@@ -65,16 +66,12 @@ namespace Utils
 
 		std::string join(const std::vector<std::string>& items, const std::string& separator)
 		{
+			std::vector<EsText> views;
+			views.reserve(items.size());
+			for (const auto& item : items)
+				views.push_back(RustText::view(item));
 			std::string data;
-
-			for (const auto& line : items)
-			{
-				if (!data.empty())
-					data += separator;
-
-				data += line;
-			}
-
+			es_core_join_texts({ views.data(), views.size() }, RustText::view(separator), &data, RustText::append);
 			return data;
 		}
 	}   // namespace String

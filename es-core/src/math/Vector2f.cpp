@@ -1,39 +1,40 @@
 #include "math/Vector2f.h"
-#include "utils/StringUtil.h"
+
+#include "es_rust_core_helpers.h"
+#include "utils/RustText.h"
 
 Vector2f& Vector2f::round()
 {
-	mX = (float)(int)(mX + 0.5f);
-	mY = (float)(int)(mY + 0.5f);
-
+	const float vector[2] = { mX, mY };
+	float rounded[2];
+	es_core_vector2_round(vector, rounded);
+	mX = rounded[0];
+	mY = rounded[1];
 	return *this;
-
 } // round
 
 Vector2f& Vector2f::lerp(const Vector2f& _start, const Vector2f& _end, const float _fraction)
 {
-	mX = Math::lerp(_start.x(), _end.x(), _fraction);
-	mY = Math::lerp(_start.y(), _end.y(), _fraction);
-
+	const float start[2] = { _start.x(), _start.y() };
+	const float end[2] = { _end.x(), _end.y() };
+	float out[2];
+	es_core_vector2_lerp(start, end, _fraction, out);
+	mX = out[0];
+	mY = out[1];
 	return *this;
-
 } // lerp
 
 const Vector2f Vector2f::parseString(const std::string& _input)
 {
-	size_t divider = _input.find(' ');
-	if (divider != std::string::npos)
-	{
-		std::string first = _input.substr(0, divider);
-		std::string second = _input.substr(divider, std::string::npos);
-
-		return Vector2f(Utils::String::toFloat(first), Utils::String::toFloat(second));
-	}
-
-	return Vector2f(Utils::String::toFloat(_input), Utils::String::toFloat(_input));
+	float out[2];
+	es_core_vector2_parse(Utils::RustText::view(_input), out);
+	return Vector2f(out[0], out[1]);
 }
 
 const std::string Vector2f::toString()
 {
-	return std::to_string(mX) + " " + std::to_string(mY);
+	const float vector[2] = { mX, mY };
+	std::string text;
+	es_core_vector2_to_string(vector, &text, Utils::RustText::append);
+	return text;
 }

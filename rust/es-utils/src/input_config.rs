@@ -21,6 +21,58 @@ pub const TYPE_COUNT: i32 = 5;
 const DEVICE_KEYBOARD: i32 = -1;
 const DEVICE_CEC: i32 = -2;
 
+/// The size of the dialog: the whole screen, or 60 % by 75 % of it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[repr(C)]
+pub struct DialogSize {
+    pub width: f32,
+    pub height: f32,
+}
+
+pub fn dialog_size(full_screen: bool, screen_width: i32, screen_height: i32) -> DialogSize {
+    let (width, height) = (screen_width as f32, screen_height as f32);
+    if full_screen {
+        DialogSize { width, height }
+    } else {
+        DialogSize {
+            width: width * 0.6,
+            height: height * 0.75,
+        }
+    }
+}
+
+/// The heights of the rows of the dialog that depend on its size.
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[repr(C)]
+pub struct DialogRows {
+    pub title: f32,
+    pub subtitle1: f32,
+    pub subtitle2: f32,
+    pub list: f32,
+    pub buttons: f32,
+}
+
+/// The rows of the dialog. `height` is the one of the dialog, `row_height` the one of a row of the list.
+/// A height of 0 is undefined in C++ and is guarded by the casts of Rust.
+pub fn dialog_rows(
+    title: f32,
+    subtitle1: f32,
+    subtitle2: f32,
+    buttons: f32,
+    height: f32,
+    row_height: f32,
+) -> DialogRows {
+    let h = (title + subtitle1 + subtitle2 + 0.03 + buttons) / height;
+    let count = ((1.0 - f64::from(h)) / f64::from(row_height / height)) as i32;
+    DialogRows {
+        title,
+        subtitle1,
+        subtitle2,
+        list: row_height * count as f32 + 2.0,
+        buttons,
+    }
+}
+
 /// The device whose inputs are configured.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub struct Device {
@@ -1124,5 +1176,40 @@ mod tests {
             &Input::new(0, TYPE_AXIS, 1, 1, true),
             &Input::new(0, TYPE_AXIS, 1, -1, false)
         ));
+    }
+
+    #[test]
+    fn dialog_geometry() {
+        assert_eq!(
+            dialog_size(true, 1000, 600),
+            DialogSize {
+                width: 1000.0,
+                height: 600.0
+            }
+        );
+        assert_eq!(
+            dialog_size(false, 1000, 600),
+            DialogSize {
+                width: 600.0,
+                height: 450.0
+            }
+        );
+        let rows = dialog_rows(0.0, 0.0, 0.0, 0.0, 100.0, 50.0);
+        assert_eq!(
+            rows,
+            DialogRows {
+                title: 0.0,
+                subtitle1: 0.0,
+                subtitle2: 0.0,
+                list: 52.0,
+                buttons: 0.0,
+            }
+        );
+        let rows = dialog_rows(20.0, 15.0, 12.0, 40.0, 600.0, 30.0);
+        assert_eq!(
+            (rows.title, rows.subtitle1, rows.subtitle2, rows.buttons),
+            (20.0, 15.0, 12.0, 40.0)
+        );
+        assert_eq!(rows.list, 512.0);
     }
 }

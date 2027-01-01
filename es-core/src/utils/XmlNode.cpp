@@ -2,6 +2,7 @@
 // a Node is what makes it "no element", because 0 is the document itself.
 #include "utils/XmlNode.h"
 
+#include "es_rust_core_helpers.h"
 #include "utils/RustText.h"
 
 using Utils::RustText::view;
@@ -73,8 +74,8 @@ namespace Utils
 
 		bool Node::booleanAttribute(const std::string& name) const
 		{
-			const std::string value = attribute(name);
-			return !value.empty() && std::string("1tTyY").find(value.front()) != std::string::npos;
+			EsText value{};
+			return find(name, value) && es_core_xml_boolean(value);
 		}
 
 		std::vector<std::pair<std::string, std::string>> Node::attributes() const

@@ -93,6 +93,27 @@ pub extern "C" fn es_input_config_device_title(device_id: i32) -> DeviceTitleVie
     }
 }
 
+#[no_mangle]
+pub extern "C" fn es_input_config_dialog_size(
+    full_screen: bool,
+    screen_width: i32,
+    screen_height: i32,
+) -> dialog::DialogSize {
+    dialog::dialog_size(full_screen, screen_width, screen_height)
+}
+
+#[no_mangle]
+pub extern "C" fn es_input_config_dialog_rows(
+    title: f32,
+    subtitle1: f32,
+    subtitle2: f32,
+    buttons: f32,
+    height: f32,
+    row_height: f32,
+) -> dialog::DialogRows {
+    dialog::dialog_rows(title, subtitle1, subtitle2, buttons, height, row_height)
+}
+
 /// `EsInputConfigRow` of `es_rust_input_config.h`.
 #[repr(C)]
 pub struct Row {

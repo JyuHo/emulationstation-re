@@ -37,6 +37,14 @@ extern "C"
 	void es_web_image_set_wait_loaded(EsWebImage* image, bool waitLoaded);
 	bool es_web_image_request_ready(const EsWebImage* image, bool success, const EsWebImageFiles* files);
 	void es_web_image_cleanup(const EsWebImage* image, EsText cachePath, const EsWebImageFiles* files);
+	struct EsWebImageClipArea
+	{
+		float x;
+		float y;
+		float width;
+		float height;
+	};
+	EsWebImageClipArea es_web_image_clip_area(float x, float y, float width, float height);
 }
 
 #endif   // ES_RUST_WEB_IMAGE_H

@@ -366,6 +366,65 @@ pub fn clock_format(clock_mode_12: bool) -> &'static [u8] {
     }
 }
 
+/// The color of the clock until the theme chooses another one.
+pub const CLOCK_COLOR: u32 = 0x777777FF;
+
+/// The place and the size of the clock of the window.
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[repr(C)]
+pub struct ClockPlacement {
+    pub x: f32,
+    pub y: f32,
+    pub width: f32,
+    pub height: f32,
+}
+
+/// Where the clock is on the screen, from its size and the height of its font.
+pub fn clock_placement(screen_width: i32, screen_height: i32, font_height: f32) -> ClockPlacement {
+    ClockPlacement {
+        x: (f64::from(screen_width) * 0.94) as f32,
+        y: (f64::from(screen_height) * 0.9965 - f64::from(font_height)) as f32,
+        width: (f64::from(screen_width) * 0.05) as f32,
+        height: 0.0,
+    }
+}
+
+/// The parts of the system help that the clock takes when the screen view has no clock.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[repr(C)]
+pub struct ClockHelpFallback {
+    pub use_color: bool,
+    pub use_font: bool,
+}
+
+/// `Window::onThemeChanged`: without a clock in the screen view, the clock takes the color and the font of
+/// `<view name="system"><helpsystem name="help">` when they are set.
+pub fn clock_help_fallback(
+    has_clock_element: bool,
+    has_help_element: bool,
+    has_text_color: bool,
+    has_font_path: bool,
+    has_font_size: bool,
+) -> ClockHelpFallback {
+    let use_help = !has_clock_element && has_help_element;
+    ClockHelpFallback {
+        use_color: use_help && has_text_color,
+        use_font: use_help && (has_font_path || has_font_size),
+    }
+}
+
+/// The order of the extras of the screen: the smallest z-index first, equal ones in their order.
+/// A NaN z-index compares equal, where C++ leaves the comparison undefined.
+pub fn extras_order(z_indices: &[f32]) -> Vec<usize> {
+    let mut order: Vec<usize> = (0..z_indices.len()).collect();
+    order.sort_by(|&a, &b| {
+        z_indices[a]
+            .partial_cmp(&z_indices[b])
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
+    order
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -996,5 +1055,43 @@ mod tests {
         assert!(!clock_year_is_set(-1));
         assert_eq!(clock_format(false), b"%H:%M");
         assert_eq!(clock_format(true), b"%I:%M %p");
+    }
+
+    #[test]
+    fn clock_and_extras() {
+        assert_eq!(CLOCK_COLOR, 0x777777FF);
+        assert_eq!(
+            clock_placement(1000, 500, 20.0),
+            ClockPlacement {
+                x: 940.0,
+                y: 478.25,
+                width: 50.0,
+                height: 0.0,
+            }
+        );
+        for mask in 0..32u8 {
+            let has_clock = mask & 1 != 0;
+            let has_help = mask & 2 != 0;
+            let has_text_color = mask & 4 != 0;
+            let has_font_path = mask & 8 != 0;
+            let has_font_size = mask & 16 != 0;
+            let fallback = clock_help_fallback(
+                has_clock,
+                has_help,
+                has_text_color,
+                has_font_path,
+                has_font_size,
+            );
+            let wanted_help = !has_clock && has_help;
+            assert_eq!(fallback.use_color, wanted_help && has_text_color);
+            assert_eq!(
+                fallback.use_font,
+                wanted_help && (has_font_path || has_font_size)
+            );
+        }
+        assert_eq!(extras_order(&[]), Vec::<usize>::new());
+        assert_eq!(extras_order(&[2.0, 1.0, 2.0, 3.0]), vec![1, 0, 2, 3]);
+        assert_eq!(extras_order(&[-1.0, -1.0, -2.0, 0.0]), vec![2, 0, 1, 3]);
+        assert_eq!(extras_order(&[f32::NAN, 1.0]), vec![0, 1]);
     }
 }

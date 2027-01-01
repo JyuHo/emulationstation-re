@@ -8,6 +8,7 @@
 
 #include "LocaleES.h"
 #include "ThemeData.h"
+#include "es_rust_window_dispatch.h"
 #include "components/BatteryIndicatorComponent.h"
 #include "components/ControllerActivityComponent.h"
 #include "components/ImageComponent.h"
@@ -24,8 +25,9 @@ void Window::onThemeChanged(const std::shared_ptr<ThemeData>& theme)
 	mScreenExtras.clear();
 	mScreenExtras = ThemeData::makeExtras(theme, "screen", this);
 
-	std::stable_sort(mScreenExtras.begin(), mScreenExtras.end(), [](GuiComponent* a, GuiComponent* b)
-	    { return b->getZIndex() > a->getZIndex(); });
+	if (!mScreenExtras.empty())
+		es_window_sort_extras(reinterpret_cast<void**>(mScreenExtras.data()), mScreenExtras.size(), [](const void* extra)
+		    { return static_cast<const GuiComponent*>(extra)->getZIndex(); });
 
 	if (mBackgroundOverlay)
 	{
@@ -36,25 +38,23 @@ void Window::onThemeChanged(const std::shared_ptr<ThemeData>& theme)
 	if (mClock)
 	{
 		mClock->setFont(Font::get(FONT_SIZE_SMALL));
-		mClock->setColor(0x777777FF);
+		mClock->setColor(es_window_clock_color());
 		mClock->setOrigin(Vector2f::Zero());
 		mClock->setHorizontalAlignment(ALIGN_RIGHT);
 		mClock->setVerticalAlignment(ALIGN_TOP);
 
-		// if clock element does not exist in screen view -> <view name="screen"><text name="clock">
-		// skin it from system.helpsystem -> <view name="system"><helpsystem name="help"> )
-		if (!theme->getElement("screen", "clock", "text"))
-		{
-			auto elem = theme->getElement("system", "help", "helpsystem");
-			if (elem && elem->has("textColor"))
-				mClock->setColor(elem->get<unsigned int>("textColor"));
+		const bool hasClock = theme->getElement("screen", "clock", "text") != nullptr;
+		const ThemeData::ThemeElement* help = hasClock ? nullptr : theme->getElement("system", "help", "helpsystem");
+		const EsWindowClockFallback fallback = es_window_clock_fallback(hasClock, help != nullptr, help != nullptr && help->has("textColor"),
+		    help != nullptr && help->has("fontPath"), help != nullptr && help->has("fontSize"));
+		if (fallback.useColor)
+			mClock->setColor(help->get<unsigned int>("textColor"));
+		if (fallback.useFont)
+			mClock->setFont(Font::getFromTheme(help, ThemeFlags::ALL, Font::get(FONT_SIZE_MEDIUM)));
 
-			if (elem && (elem->has("fontPath") || elem->has("fontSize")))
-				mClock->setFont(Font::getFromTheme(elem, ThemeFlags::ALL, Font::get(FONT_SIZE_MEDIUM)));
-		}
-
-		mClock->setPosition(Renderer::getScreenWidth() * 0.94, Renderer::getScreenHeight() * 0.9965 - mClock->getFont()->getHeight());
-		mClock->setSize(Renderer::getScreenWidth() * 0.05, 0);
+		const EsWindowClockPlacement placement = es_window_clock_placement(Renderer::getScreenWidth(), Renderer::getScreenHeight(), mClock->getFont()->getHeight());
+		mClock->setPosition(placement.x, placement.y);
+		mClock->setSize(placement.width, placement.height);
 
 		mClock->applyTheme(theme, "screen", "clock", ThemeFlags::ALL ^ (ThemeFlags::TEXT));
 	}

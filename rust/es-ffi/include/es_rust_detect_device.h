@@ -71,6 +71,20 @@ extern "C"
 	};
 	// configExists: the file of the input configurations exists; configuredDevices: how many devices it has
 	EsDetectUpdate es_detect_device_update(EsDetectDevice* device, int32_t delta, bool configExists, int32_t configuredDevices);
+
+	struct EsDetectDialogSize
+	{
+		float width;
+		float height;
+	};
+	EsDetectDialogSize es_detect_device_dialog_size(bool fullScreen, int32_t screenWidth, int32_t screenHeight);
+	struct EsDetectDialogRows
+	{
+		float title;
+		float message1;
+		float message2;
+	};
+	EsDetectDialogRows es_detect_device_dialog_rows(float title, float message1, float message2);
 }
 
 #endif   // ES_RUST_DETECT_DEVICE_H
