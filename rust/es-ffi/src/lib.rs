@@ -293,6 +293,7 @@ mod zaparoo;
 mod zip;
 
 mod core_components_b;
+mod core_grid_image;
 
 /// # Safety
 /// `data` must point to `length` readable bytes that nobody changes during `'a`, unless `length` is 0.

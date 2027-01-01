@@ -1,8 +1,10 @@
 #include "components/ImageComponent.h"
 
 #include "es_rust_picture.h"
+#include "es_rust_core_grid_image.h"
 #include "resources/TextureResource.h"
 #include "LocaleES.h"
+#include "utils/RustText.h"
 
 ImageComponent::ImageComponent(Window* window, bool forceLoad, bool dynamic)
     : RustThemeComponent(window),
@@ -142,8 +144,12 @@ void ImageComponent::setCustomShader(const Renderer::ShaderInfo& customShader)
 		for (auto& [name, value] : mCustomShader.parameters)
 		{
 			const auto it = previous.parameters.find(name);
-			if (value.empty() && it != previous.parameters.cend())
-				value = it->second;
+			const bool hasPrevious = it != previous.parameters.cend();
+			const EsText previousValue = hasPrevious ? Utils::RustText::view(it->second) : Utils::RustText::view("");
+			std::string merged;
+			if (es_core_shader_merge_parameter(Utils::RustText::view(previous.path), Utils::RustText::view(mCustomShader.path), Utils::RustText::view(value), hasPrevious,
+			        previousValue, &merged, Utils::RustText::append))
+				value = merged;
 		}
 	}
 

@@ -3,6 +3,7 @@
 #include "resources/TextureResource.h"
 #include "ThemeData.h"
 #include "es_rust_tile.h"
+#include "es_rust_core_grid_image.h"
 
 #include <algorithm>
 
@@ -123,61 +124,30 @@ void GridTileComponent::onScreenSaverDeactivate()
 
 void GridTileComponent::forceMarquee(const std::string& path)
 {
-	if (mHasStandardMarquee)
-	{
-		setMarquee(path);
-		return;
-	}
-
-	if (path.empty())
+	const EsTileForceMarquee plan = es_tile_force_marquee(mHasStandardMarquee, path.empty(), mPictures[ES_TILE_MARQUEE] != nullptr);
+	if (plan.action == ES_TILE_MARQUEE_REMOVE)
 	{
 		removePicture(ES_TILE_MARQUEE);
 		mCurrentMarquee = "";
 		return;
 	}
 
-	if (mPictures[ES_TILE_MARQUEE] == nullptr)
+	if (plan.createPicture)
 	{
 		const auto marquee = createPicture(ES_TILE_MARQUEE);
-		marquee->setPosition(0.5, 0.5);
-		marquee->setSize(0.5, 0.5);
-		marquee->setIsLinear(true);
+		marquee->setPosition(plan.position[0], plan.position[1]);
+		marquee->setSize(plan.size[0], plan.size[1]);
+		marquee->setIsLinear(plan.isLinear);
 
 		for (const auto kind : { ES_TILE_DEFAULT, ES_TILE_SELECTED })
 		{
 			EsTilePictureLook& look = mOptions->looks[kind].pictures[ES_TILE_MARQUEE];
 			look.isThere = true;
-			look.size[0] = look.size[1] = kind == ES_TILE_SELECTED ? 0.65f : 0.55f;
+			look.size[0] = look.size[1] = kind == ES_TILE_SELECTED ? plan.selectedSize : plan.defaultSize;
 		}
 	}
 
 	setMarquee(path);
-}
-
-static void findGameMedia(GuiComponent* comp, GuiComponent*& media, float& area)
-{
-	if (!comp->isVisible())
-		return;
-
-	auto bindings = comp->getBindingExpressions();
-	auto path = bindings.find("path");
-	if (path != bindings.cend() && path->second.find("{game:") != std::string::npos)
-	{
-		auto image = dynamic_cast<ImageComponent*>(comp);
-		auto video = dynamic_cast<VideoComponent*>(comp);
-		if ((image != nullptr && image->hasImage()) || (video != nullptr && !video->getVideoPath().empty()))
-		{
-			auto size = VideoComponent::getShownMedia(comp)->getSize();
-			if (size.x() * size.y() > area)
-			{
-				media = comp;
-				area = size.x() * size.y();
-			}
-		}
-	}
-
-	for (unsigned int i = 0; i < comp->getChildCount(); i++)
-		findGameMedia(comp->getChild(i), media, area);
 }
 
 GuiComponent* GridTileComponent::getLaunchMedia()
@@ -188,10 +158,40 @@ GuiComponent* GridTileComponent::getLaunchMedia()
 		return image != nullptr && image->hasImage() ? image : nullptr;
 	}
 
-	GuiComponent* media = nullptr;
-	float area = 0;
-	for (unsigned int i = 0; i < getChildCount(); i++)
-		findGameMedia(getChild(i), media, area);
+	const EsGameMediaHost host = {
+		nullptr,
+		[](void*, void* node) -> size_t
+		{ return static_cast<GuiComponent*>(node)->getChildCount(); },
+		[](void*, void* node, size_t index) -> void*
+		{ return static_cast<GuiComponent*>(node)->getChild(index); },
+		[](void*, void* node) -> bool
+		{ return static_cast<GuiComponent*>(node)->isVisible(); },
+		[](void*, void* node, void* out, EsAppend append) -> bool
+		{
+		    const auto& bindings = static_cast<GuiComponent*>(node)->getBindingExpressions();
+		    const auto path = bindings.find("path");
+		    if (path == bindings.cend())
+			    return false;
 
-	return media;
+		    append(out, reinterpret_cast<const uint8_t*>(path->second.data()), path->second.size());
+		    return true;
+		},
+		[](void*, void* node) -> bool
+		{
+		    auto image = dynamic_cast<ImageComponent*>(static_cast<GuiComponent*>(node));
+		    return image != nullptr && image->hasImage();
+		},
+		[](void*, void* node) -> bool
+		{
+		    auto video = dynamic_cast<VideoComponent*>(static_cast<GuiComponent*>(node));
+		    return video != nullptr && !video->getVideoPath().empty();
+		},
+		[](void*, void* node, float out[2])
+		{
+		    const Vector2f size = VideoComponent::getShownMedia(static_cast<GuiComponent*>(node))->getSize();
+		    out[0] = size.x();
+		    out[1] = size.y();
+		}
+	};
+	return static_cast<GuiComponent*>(es_tile_find_game_media(this, &host));
 }

@@ -62,6 +62,65 @@ pub fn logo_is_linear(source: u8) -> bool {
     source == CAROUSEL_SOURCE_IMAGE
 }
 
+/// The XML that wraps the children of a template of an item into a theme of format version 7.
+const TEMPLATE_XML_START: &[u8] = b"\n\t\t\t<theme>\n\t\t\t\t<formatVersion>7</formatVersion>\n\t\t\t\t<view name=\"basic\">\n\t\t\t\t\t<container name=\"default\" extra=\"true\">\n\t\t\t";
+const TEMPLATE_XML_END: &[u8] = b"</container>\n\t\t\t\t</view>\n\t\t\t</theme>\n\t\t\t";
+
+/// Wraps the XML of the children of an item template into a theme of one view.
+pub fn template_xml(xml: &[u8]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(TEMPLATE_XML_START.len() + xml.len() + TEMPLATE_XML_END.len());
+    out.extend_from_slice(TEMPLATE_XML_START);
+    out.extend_from_slice(xml);
+    out.extend_from_slice(TEMPLATE_XML_END);
+    out
+}
+
+/// The values of the menu theme that a template of an item can use.
+pub struct TemplateMenu<'a> {
+    pub text_color: u32,
+    pub text_selected_color: u32,
+    pub text_font_path: &'a [u8],
+    pub text_font_size: i32,
+    pub text_small_color: u32,
+    pub text_small_selected_color: u32,
+    pub text_small_font_path: &'a [u8],
+    pub text_small_font_size: i32,
+    pub screen: [i32; 2],
+}
+
+/// The `menu.text.*` and `menu.textsmall.*` variables that a template receives, in the order the old
+/// code set them.
+pub fn template_menu_variables(menu: &TemplateMenu<'_>) -> Vec<(Vec<u8>, Vec<u8>)> {
+    let hex = |color: u32| format!("{color:08X}").into_bytes();
+    let size =
+        |font_size: i32| crate::expression::fixed_float(template_font_size(font_size, menu.screen));
+    vec![
+        (b"menu.text.color".to_vec(), hex(menu.text_color)),
+        (
+            b"menu.text.selectedcolor".to_vec(),
+            hex(menu.text_selected_color),
+        ),
+        (
+            b"menu.text.font.path".to_vec(),
+            menu.text_font_path.to_vec(),
+        ),
+        (b"menu.text.font.size".to_vec(), size(menu.text_font_size)),
+        (b"menu.textsmall.color".to_vec(), hex(menu.text_small_color)),
+        (
+            b"menu.textsmall.font.path".to_vec(),
+            menu.text_small_font_path.to_vec(),
+        ),
+        (
+            b"menu.textsmall.font.size".to_vec(),
+            size(menu.text_small_font_size),
+        ),
+        (
+            b"menu.textsmall.selectedcolor".to_vec(),
+            hex(menu.text_small_selected_color),
+        ),
+    ]
+}
+
 /// The names of the storyboards that can carry a property of a logo, in the order they are asked for.
 const LOGO_STORYBOARDS: [&[u8]; 4] = [b"deactivate", b"activate", b"scroll", b""];
 

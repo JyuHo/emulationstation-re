@@ -8,6 +8,8 @@
 #include "components/ImageComponent.h"
 
 #include "es_rust_picture.h"
+#include "es_rust_core_grid_image.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
 #include "ThemeData.h"
 
@@ -96,22 +98,19 @@ void ImageComponent::applyTheme(const std::shared_ptr<ThemeData>& theme, const s
 
 	if (properties & PATH)
 	{
-		if (elem->has("path"))
+		const bool hasPath = elem->has("path");
+		const std::string path = hasPath ? elem->get<std::string>("path") : "";
+		const EsImageThemePath plan = es_core_image_theme_path(hasPath, Utils::RustText::view(path), mPlaylist != nullptr, !mDefaultPath.empty());
+
+		if (plan.clearPath)
+			mPath = "";
+
+		if (plan.action == ES_IMAGE_THEME_SET)
 		{
-			auto path = elem->get<std::string>("path");
-
-			if (!path.empty() && path[0] != '{')
-			{
-				mPath = "";
-
-				if (mPlaylist == nullptr)
-				{
-					bool tile = (elem->has("tile") && elem->get<bool>("tile"));
-					setImage(path, tile);
-				}
-			}
+			const bool tile = (elem->has("tile") && elem->get<bool>("tile"));
+			setImage(path, tile);
 		}
-		else if (!mDefaultPath.empty() && mPlaylist == nullptr)
+		else if (plan.action == ES_IMAGE_THEME_DEFAULT)
 			setImage("");
 	}
 
@@ -125,8 +124,10 @@ void ImageComponent::applyTheme(const std::shared_ptr<ThemeData>& theme, const s
 
 		for (const auto& prop : child.second.properties)
 		{
-			if (prop.second.type == ThemeData::ThemeElement::Property::PropertyType::String && Utils::String::endsWith(prop.first, "_binding"))
-				mBindingExpressions["shader." + Utils::String::replace(prop.first, "_binding", "")] = prop.second.s;
+			const bool isString = prop.second.type == ThemeData::ThemeElement::Property::PropertyType::String;
+			std::string binding;
+			if (es_core_image_shader_binding(Utils::RustText::view(prop.first), isString, &binding, Utils::RustText::append))
+				mBindingExpressions[binding] = prop.second.s;
 		}
 	}
 }

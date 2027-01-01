@@ -8,6 +8,7 @@
 #include "Paths.h"
 #include <SDL3/SDL_timer.h>
 #include "LocaleES.h"
+#include "es_rust_core_grid_image.h"
 
 // Draws the current video frame or its snapshot. The video texture is clipped
 // to the component's rounded corner when requested, and the snapshot is used
@@ -54,22 +55,17 @@ void VideoComponent::renderSnapshot(const Transform4x4f& parentTrans)
 	// if we need to display a static image
 	if (es_video_snapshot_visible(mConfig.showSnapshotNoVideo, mVideoPath.empty(), mFilm->playback.isDelayed, mFilm->playback.fade, mConfig.showSnapshotDelay))
 	{
-		float t = es_video_snapshot_opacity(mFilm->playback.fade, getOpacity(), hasStoryBoard());
-		if (t == 0.0)
+		const float t = es_video_snapshot_opacity(mFilm->playback.fade, getOpacity(), hasStoryBoard());
+		if (!es_core_video_snapshot_draws(t))
 			return;
 
 		if (!mStaticImage.isStoryBoardRunning("snapshot"))
 		{
-			t = ((getOpacity() / 255.0) * (t / 255.0)) * 255.0;
-			mStaticImage.setOpacity((unsigned char)t);
-
-			if (!currentStoryBoardHasProperty("scale") && getScale() == 1.0f)
-			{
-				if (mFilm->playback.isPlaying && mConfig.scaleSnapshot)
-					mStaticImage.setScale(t / 255.0);
-				else
-					mStaticImage.setScale(getScale());
-			}
+			const EsVideoSnapshotPaint paint = es_core_video_snapshot_paint(t, getOpacity(), currentStoryBoardHasProperty("scale"), getScale(),
+			    mFilm->playback.isPlaying, mConfig.scaleSnapshot);
+			mStaticImage.setOpacity(paint.opacity);
+			if (paint.updatesScale)
+				mStaticImage.setScale(paint.scale);
 		}
 
 		mStaticImage.render(parentTrans);

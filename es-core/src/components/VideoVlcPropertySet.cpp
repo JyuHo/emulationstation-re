@@ -9,7 +9,9 @@
 #include "ThemeData.h"
 #include "renderers/Renderer.h"
 #include "resources/TextureResource.h"
-#include "utils/StringUtil.h"
+#include "utils/RustText.h"
+#include "es_rust_core_grid_image.h"
+#include "components/PropertyHelpers.h"
 
 #include <SDL3/SDL_mutex.h>
 #include <SDL3/SDL_timer.h>
@@ -20,25 +22,20 @@
 
 void VideoVlcComponent::setProperty(const std::string name, const ThemeData::ThemeElement::Property& value)
 {
-	Vector2f scale = getParent() ? getParent()->getSize() : Vector2f((float)Renderer::getScreenWidth(), (float)Renderer::getScreenHeight());   // relative sizes
+	const Vector2f scale = propertyScaleOf(this);
 
-	if (value.type == ThemeData::ThemeElement::Property::PropertyType::Pair && (name == "maxSize" || name == "minSize"))
+	const uint8_t action = es_core_video_vlc_property_set(Utils::RustText::view(name), static_cast<uint8_t>(value.type));
+	if (action == ES_VIDEO_VLC_SET_SIZE_PAIR)
 	{
-		mSourceBounds.zw() = value.v;                                               // source bounds
+		mSourceBounds.zw() = value.v;   // source bounds
 		mFilm->target[0] = value.v.x() * scale.x();
 		mFilm->target[1] = value.v.y() * scale.y();
 		resize();
 	}
-	else if (value.type == ThemeData::ThemeElement::Property::PropertyType::Float && name == "roundCorners")
+	else if (action == ES_VIDEO_VLC_SET_ROUND_CORNERS)
 		setRoundCorners(value.f);   // corner radius
-	else if (value.type == ThemeData::ThemeElement::Property::PropertyType::Float && Utils::String::startsWith(name, "shader."))
-	{
-		auto prop = name.substr(7);   // strip "shader."
-
-		auto it = mCustomShader.parameters.find(prop);
-		if (it != mCustomShader.parameters.cend())
-			mCustomShader.parameters[prop] = std::to_string(value.f);   // update parameter
-	}
+	else if (action == ES_VIDEO_VLC_SET_SHADER_PARAMETER)
+		setShaderPropertyValue(mCustomShader, name, value.f);   // update parameter
 	else
 		VideoComponent::setProperty(name, value);   // base properties
 }
