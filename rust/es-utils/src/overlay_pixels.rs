@@ -1,8 +1,30 @@
-//! The pixels of a transparent window of Windows, from those of a picture.
+//! The pixels of a transparent window of the standalone emulators, from those of a picture.
 
-/// Stretches a picture (red, green, blue, alpha, the bottom row first) to a window (blue, green, red, alpha, the top row
-/// first, with colors already multiplied by their alpha). `sizes` are those of the picture and of the window.
-pub fn fill(picture: &[u8], window: &mut [u8], sizes: [(usize, usize); 2]) {
+fn multiply(color: u8, alpha: u8) -> u8 {
+    (u16::from(color) * u16::from(alpha) / 255) as u8
+}
+
+/// One premultiplied pixel in the native 32-bit ARGB order of the screen (blue, green, red, alpha on a
+/// little-endian computer, red, green, blue, alpha on a big-endian one).
+pub fn premultiplied_pixel(red: u8, green: u8, blue: u8, alpha: u8) -> [u8; 4] {
+    let (red, green, blue) = (
+        multiply(red, alpha),
+        multiply(green, alpha),
+        multiply(blue, alpha),
+    );
+    #[cfg(target_endian = "big")]
+    let pixel = [red, green, blue, alpha];
+    #[cfg(target_endian = "little")]
+    let pixel = [blue, green, red, alpha];
+    pixel
+}
+
+fn fill_stretched(
+    picture: &[u8],
+    window: &mut [u8],
+    sizes: [(usize, usize); 2],
+    pack: impl Fn(u8, u8, u8, u8) -> [u8; 4],
+) {
     let [(from_width, from_height), (width, height)] = sizes;
     if [from_width, from_height, width, height].contains(&0) {
         return;
@@ -14,10 +36,28 @@ pub fn fill(picture: &[u8], window: &mut [u8], sizes: [(usize, usize); 2]) {
             let Some(&[red, green, blue, alpha]) = picture.get(place..place + 4) else {
                 return;
             };
-            let multiply = |color: u8| (u16::from(color) * u16::from(alpha) / 255) as u8;
-            pixel.copy_from_slice(&[multiply(blue), multiply(green), multiply(red), alpha]);
+            pixel.copy_from_slice(&pack(red, green, blue, alpha));
         }
     }
+}
+
+/// Stretches a picture (red, green, blue, alpha, the bottom row first) to a window (blue, green, red, alpha, the top row
+/// first, with colors already multiplied by their alpha). `sizes` are those of the picture and of the window.
+pub fn fill(picture: &[u8], window: &mut [u8], sizes: [(usize, usize); 2]) {
+    fill_stretched(picture, window, sizes, |red, green, blue, alpha| {
+        [
+            multiply(blue, alpha),
+            multiply(green, alpha),
+            multiply(red, alpha),
+            alpha,
+        ]
+    });
+}
+
+/// The same stretching and flipping as `fill`, for X11: the pixels are in the native 32-bit ARGB order.
+/// Unlike the Wayland overlay, X11 stretches the whole picture over the screen and does not read the `.info` cutout.
+pub fn fill_native(picture: &[u8], window: &mut [u8], sizes: [(usize, usize); 2]) {
+    fill_stretched(picture, window, sizes, premultiplied_pixel);
 }
 
 #[cfg(test)]
@@ -41,5 +81,29 @@ mod tests {
         fill(&[1, 2], &mut window, [(1, 1), (1, 1)]);
         fill(&[], &mut window, [(0, 0), (1, 1)]);
         assert_eq!(window, [9; 4]);
+    }
+
+    #[test]
+    fn the_native_order_follows_the_computer() {
+        assert_eq!(premultiplied_pixel(255, 128, 0, 255), {
+            #[cfg(target_endian = "big")]
+            {
+                [255, 128, 0, 255]
+            }
+            #[cfg(target_endian = "little")]
+            {
+                [0, 128, 255, 255]
+            }
+        });
+        assert_eq!(premultiplied_pixel(255, 128, 0, 128), {
+            #[cfg(target_endian = "big")]
+            {
+                [128, 64, 0, 128]
+            }
+            #[cfg(target_endian = "little")]
+            {
+                [0, 64, 128, 128]
+            }
+        });
     }
 }

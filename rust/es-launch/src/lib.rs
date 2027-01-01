@@ -5,6 +5,8 @@
 //! The launcher of games, in safe Rust. It has its own crate for its licence, the LGPL as es-launcher: several of
 //! its files are adapted from `batocera-launch`.
 
+pub mod bezel;
+pub mod command;
 pub mod gamepad;
 pub mod launch;
 

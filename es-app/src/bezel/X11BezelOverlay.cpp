@@ -5,6 +5,7 @@
 
 #include "ImageIO.h"
 #include "Log.h"
+#include "es_rust_overlay.h"
 #include "utils/FileSystemUtil.h"
 
 #include <cstdint>
@@ -34,25 +35,6 @@ namespace
 			LOG(LogWarning) << "BezelOverlay: X error " << static_cast<int>(event->error_code)
 			                << " (request " << static_cast<int>(event->request_code) << ")";
 		return 0;
-	}
-
-	std::uint32_t pixelAt(const unsigned char* rgba, int x, int y, int outputWidth, int outputHeight,
-	    int sourceWidth, int sourceHeight, int pitch)
-	{
-		const int sourceY = sourceHeight - 1 - y * sourceHeight / outputHeight;
-		const int sourceX = x * sourceWidth / outputWidth;
-		const unsigned char* p = rgba + static_cast<std::size_t>(sourceY) * pitch + static_cast<std::size_t>(sourceX) * 4;
-
-		const unsigned alpha = p[3];
-		const unsigned red = p[0] * alpha / 255;
-		const unsigned green = p[1] * alpha / 255;
-		const unsigned blue = p[2] * alpha / 255;
-
-#if __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
-		return (red << 24u) | (green << 16u) | (blue << 8u) | alpha;
-#else
-		return (alpha << 24u) | (red << 16u) | (green << 8u) | blue;
-#endif
 	}
 }   // namespace
 #endif
@@ -181,13 +163,9 @@ std::unique_ptr<BezelOverlay> BezelOverlay::create(const std::filesystem::path& 
 		return nullptr;
 	}
 
-	const int pitch = static_cast<int>(imageWidth * 4);
-	auto* pixels = reinterpret_cast<std::uint32_t*>(ximage->data);
-	const int stride = ximage->bytes_per_line / 4;
-	for (int y = 0; y < height; ++y)
-		for (int x = 0; x < width; ++x)
-			pixels[static_cast<std::size_t>(y) * stride + x] = pixelAt(rgba, x, y, width, height,
-			    static_cast<int>(imageWidth), static_cast<int>(imageHeight), pitch);
+	// X11 stretches the whole picture over the screen, without the .info cutout of the Wayland overlay.
+	es_overlay_pixels_native(rgba, imageWidth, imageHeight, reinterpret_cast<uint8_t*>(ximage->data),
+	    static_cast<std::size_t>(width), static_cast<std::size_t>(height));
 
 	GC gc = XCreateGC(display, window, 0, nullptr);
 	XPutImage(display, window, gc, ximage, 0, 0, 0, 0, width, height);

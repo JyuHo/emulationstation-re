@@ -23,7 +23,12 @@ pub struct Settings<'a> {
 impl<'a> Settings<'a> {
     /// "auto" and an empty value mean that nothing is chosen
     pub fn get(&self, key: &str) -> Option<&'a [u8]> {
-        let mut values = self.layers.iter().filter_map(|l| l.get(key.as_bytes()));
+        self.get_bytes(key.as_bytes())
+    }
+
+    /// The same as `get`, for a key that is not UTF-8.
+    pub fn get_bytes(&self, key: &[u8]) -> Option<&'a [u8]> {
+        let mut values = self.layers.iter().filter_map(|l| l.get(key));
         values
             .find(|value| !matches!(**value, b"" | b"auto"))
             .copied()
@@ -34,7 +39,11 @@ impl<'a> Settings<'a> {
     }
 
     pub fn is_on(&self, key: &str, fallback: bool) -> bool {
-        match self.get(key) {
+        self.is_on_bytes(key.as_bytes(), fallback)
+    }
+
+    pub fn is_on_bytes(&self, key: &[u8], fallback: bool) -> bool {
+        match self.get_bytes(key) {
             Some(b"1" | b"true" | b"on" | b"yes") => true,
             Some(b"0" | b"false" | b"off" | b"no") => false,
             _ => fallback,
@@ -43,10 +52,14 @@ impl<'a> Settings<'a> {
 
     /// The options whose name starts with this text, without it
     pub fn starting_with(&self, start: &str) -> BTreeMap<&'a [u8], &'a [u8]> {
+        self.starting_with_bytes(start.as_bytes())
+    }
+
+    pub fn starting_with_bytes(&self, start: &[u8]) -> BTreeMap<&'a [u8], &'a [u8]> {
         let is_set = |value: &[u8]| !matches!(value, b"" | b"auto");
         let options = self.layers.iter().rev().flatten();
         let options = options.filter_map(|(key, value)| {
-            let name = key.strip_prefix(start.as_bytes())?;
+            let name = key.strip_prefix(start)?;
             (!name.is_empty() && is_set(value)).then_some((name, *value))
         });
         options.collect() // the last ones win: those of the game
@@ -54,7 +67,13 @@ impl<'a> Settings<'a> {
 
     /// A whole number, without a "+" before it
     pub fn number(&self, key: &str, fallback: i32) -> i32 {
-        let text = self.get(key).filter(|text| !text.starts_with(b"+"));
+        self.number_bytes(key.as_bytes(), fallback)
+    }
+
+    /// The same as `number`, for a key that is not UTF-8. It reads a number like `std::from_chars` of C++:
+    /// an optional '-' and digits, nothing else, and only when the whole value fits in an `int`.
+    pub fn number_bytes(&self, key: &[u8], fallback: i32) -> i32 {
+        let text = self.get_bytes(key).filter(|text| !text.starts_with(b"+"));
         let text = text.and_then(|text| std::str::from_utf8(text).ok());
         text.and_then(|text| text.parse().ok()).unwrap_or(fallback)
     }
@@ -402,9 +421,21 @@ pub mod tests {
         for (text, number) in [
             ("-5", -5),
             ("07", 7),
+            ("-07", -7),
+            ("-0", 0),
             ("+5", 1),
+            ("+0", 1),
+            (" 5", 1),
             ("5 ", 1),
+            ("-", 1),
+            ("", 1),
+            ("5x", 1),
+            ("2147483647", 2147483647),
+            ("-2147483648", -2147483648),
+            ("2147483648", 1),
+            ("-2147483649", 1),
             ("99999999999", 1),
+            ("١", 1),
         ] {
             let layer = BTreeMap::from([(&b"key"[..], text.as_bytes())]);
             let settings = Settings {
@@ -412,5 +443,11 @@ pub mod tests {
             };
             assert_eq!(settings.number("key", 1), number, "{text}");
         }
+        let bytes = BTreeMap::from([(&b"\xFF"[..], &b"true"[..])]);
+        let settings = Settings {
+            layers: [bytes, BTreeMap::new(), BTreeMap::new()],
+        };
+        assert_eq!(settings.get_bytes(b"\xFF"), Some(&b"true"[..]));
+        assert!(settings.is_on_bytes(b"\xFF", false));
     }
 }
