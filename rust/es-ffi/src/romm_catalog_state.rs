@@ -1,196 +1,47 @@
-//! The state of the library of a `RomM` server, as ES keeps it in memory.
+//! The games of a `RomM` server in the lists of ES, and their medias.
 
-use crate::romm_catalog::{CatalogMedia, CatalogPart};
-use crate::text::{sink, Append, Text, Texts};
-use es_utils::romm_catalog_state::{self as state, RemoteGame};
-use es_utils::romm_medias;
+use crate::list::List;
+use crate::romm_server::RommHost;
+use crate::text::{append_to_vec, sink, Append, Text};
+use es_utils::romm_catalog_inject::{self as inject, Games};
+use es_utils::romm_catalog_state as state;
+use es_utils::romm_library_medias::cache_use;
+use es_utils::romm_media_worker::{self as worker, ApplyTarget};
+use es_utils::{romm_demand as demand, romm_page};
 use std::ffi::c_void;
 
+/// A system of `es_systems.cfg`
 #[repr(C)]
-pub struct RommRemoteGame {
-    rom_id: i32,
-    file_id: i32,
-    size: i64,
-    file_name: Text,
-    kind: Text,
-    folder_name: Text,
-    parts: *const CatalogPart,
-    parts_count: usize,
-    discs: Texts,
-    medias: *const CatalogMedia,
-    medias_count: usize,
-}
-
-fn remote_game(game: &RommRemoteGame) -> RemoteGame {
-    // SAFETY: guaranteed by the caller
-    let parts = if game.parts_count == 0 {
-        &[]
-    } else {
-        // SAFETY: guaranteed by the caller
-        unsafe { std::slice::from_raw_parts(game.parts, game.parts_count) }
-    };
-    // SAFETY: guaranteed by the caller
-    let medias = if game.medias_count == 0 {
-        &[]
-    } else {
-        // SAFETY: guaranteed by the caller
-        unsafe { std::slice::from_raw_parts(game.medias, game.medias_count) }
-    };
-    // SAFETY: guaranteed by the caller
-    let discs = unsafe { game.discs.get() };
-    let mut media_url = std::array::from_fn(|_| Vec::new());
-    let mut media_file = std::array::from_fn(|_| Vec::new());
-    for (index, media) in medias.iter().take(romm_medias::COUNT).enumerate() {
-        // SAFETY: guaranteed by the caller
-        media_url[index] = unsafe { media.url.get() }.to_vec();
-        // SAFETY: guaranteed by the caller
-        media_file[index] = unsafe { media.file.get() }.to_vec();
-    }
-    RemoteGame {
-        rom_id: game.rom_id,
-        file_id: game.file_id,
-        size: game.size,
-        // SAFETY: guaranteed by the caller
-        file_name: unsafe { game.file_name.get() }.to_vec(),
-        media_url,
-        media_file,
-        // SAFETY: guaranteed by the caller
-        kind: unsafe { game.kind.get() }.to_vec(),
-        // SAFETY: guaranteed by the caller
-        folder_name: unsafe { game.folder_name.get() }.to_vec(),
-        parts: parts
-            .iter()
-            .map(|part| es_utils::romm_catalog::Part {
-                id: part.id,
-                // SAFETY: guaranteed by the caller
-                path: unsafe { part.path.get() }.to_vec(),
-                size: part.size,
-                rom_id: part.rom_id,
-            })
-            .collect(),
-        discs: discs.iter().map(|disc| disc.to_vec()).collect(),
-    }
-}
-
-/// Gives a game to C++ for the time of the call.
-fn give_game(game: &RemoteGame, give: impl FnOnce(&RommRemoteGame)) {
-    let parts: Vec<CatalogPart> = game
-        .parts
-        .iter()
-        .map(|part| CatalogPart {
-            id: part.id,
-            path: part.path.as_slice().into(),
-            size: part.size,
-            rom_id: part.rom_id,
-        })
-        .collect();
-    let medias: Vec<CatalogMedia> = (0..romm_medias::COUNT)
-        .map(|index| CatalogMedia {
-            url: game.media_url[index].as_slice().into(),
-            file: game.media_file[index].as_slice().into(),
-            size: 0,
-        })
-        .collect();
-    let discs: Vec<Text> = game
-        .discs
-        .iter()
-        .map(|disc| disc.as_slice().into())
-        .collect();
-    give(&RommRemoteGame {
-        rom_id: game.rom_id,
-        file_id: game.file_id,
-        size: game.size,
-        file_name: game.file_name.as_slice().into(),
-        kind: game.kind.as_slice().into(),
-        folder_name: game.folder_name.as_slice().into(),
-        parts: parts.as_ptr(),
-        parts_count: parts.len(),
-        discs: discs.as_slice().into(),
-        medias: medias.as_ptr(),
-        medias_count: medias.len(),
-    });
-}
-
-/// Starts a new index of the systems of `es_systems`.
-#[no_mangle]
-pub extern "C" fn es_romm_catalog_begin() {
-    state::begin();
-}
-
-/// Adds a system of `es_systems`. The path is already normalized like `SystemData` does.
-///
-/// # Safety
-/// The texts are valid.
-#[no_mangle]
-pub unsafe extern "C" fn es_romm_catalog_add_system(
+pub struct CatalogSystem {
     name: Text,
     full_name: Text,
-    system_path: Text,
+    path: Text,
+    /// Separated by spaces
     extensions: Text,
-) {
-    // SAFETY: guaranteed by the caller
-    let (name, full_name, system_path, extensions) = unsafe {
-        (
-            name.get(),
-            full_name.get(),
-            system_path.get(),
-            extensions.get(),
-        )
-    };
-    state::add_system(name, full_name, system_path, extensions);
 }
 
-/// Reads the library and the cache of the medias. Returns whether the catalog is active.
+/// Before ES makes its systems: reads what is kept of the library of the server.
 ///
 /// # Safety
-/// The texts are valid; `media_dirs` has one entry per media.
+/// The list and its texts are valid.
 #[no_mangle]
-pub unsafe extern "C" fn es_romm_catalog_prepare_library(
-    usable: bool,
-    base_url: Text,
-    library_dir: Text,
-    collections_snapshot: Text,
-    media_dirs: Texts,
-    hidden_systems: Texts,
-    image: i32,
-    sync_favorites: bool,
-) -> bool {
+pub unsafe extern "C" fn es_romm_catalog_prepare(host: &RommHost, systems: List<CatalogSystem>) {
     // SAFETY: guaranteed by the caller
-    let (base_url, library_dir, snapshot) = unsafe {
-        (
-            base_url.get(),
-            library_dir.get(),
-            collections_snapshot.get(),
-        )
-    };
-    // SAFETY: guaranteed by the caller
-    let (media_dirs, hidden) = unsafe { (media_dirs.get(), hidden_systems.get()) };
-    state::prepare_library(&state::Library {
-        usable,
-        base_url,
-        library_dir,
-        collections_snapshot: snapshot,
-        media_dirs: &media_dirs,
-        hidden_systems: &hidden,
-        image,
-        sync_favorites,
-    })
+    let systems = unsafe { systems.get() }.iter().map(|system| unsafe {
+        state::System {
+            name: system.name.get(),
+            full_name: system.full_name.get(),
+            path: system.path.get(),
+            extensions: system.extensions.get(),
+        }
+    });
+    state::prepare(host, &systems.collect::<Vec<_>>());
 }
 
+/// Whether there are games of a server.
 #[no_mangle]
 pub extern "C" fn es_romm_catalog_active() -> bool {
     state::is_active()
-}
-
-#[no_mangle]
-pub extern "C" fn es_romm_catalog_system_count() -> usize {
-    state::systems_with_games().len()
-}
-
-/// The number of files cached for a media.
-#[no_mangle]
-pub extern "C" fn es_romm_catalog_cached_count(media: usize) -> usize {
-    state::cached_count(media)
 }
 
 /// # Safety
@@ -201,8 +52,10 @@ pub unsafe extern "C" fn es_romm_catalog_has_games(system: Text) -> bool {
     state::has_games_for(unsafe { system.get() })
 }
 
+/// The name that is shown, even if ES does not show the system.
+///
 /// # Safety
-/// The text is valid and `append` accepts `out`.
+/// The text is valid, and `append` accepts `out`.
 #[no_mangle]
 pub unsafe extern "C" fn es_romm_catalog_system_full_name(
     system: Text,
@@ -214,60 +67,8 @@ pub unsafe extern "C" fn es_romm_catalog_system_full_name(
     out(&state::system_full_name(system));
 }
 
-/// # Safety
-/// The text is valid and `append` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_romm_catalog_base_url(out: *mut c_void, append: Append) {
-    // SAFETY: guaranteed by the caller
-    unsafe { sink(out, append)(&state::base_url()) }
-}
-
-/// # Safety
-/// The text is valid and `set` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_romm_catalog_get_remote(
-    path: Text,
-    out: *mut c_void,
-    set: unsafe extern "C" fn(out: *mut c_void, game: &RommRemoteGame),
-) -> bool {
-    // SAFETY: guaranteed by the caller
-    let Some(game) = state::get_remote_game(unsafe { path.get() }) else {
-        return false;
-    };
-    give_game(&game, |given| {
-        // SAFETY: guaranteed by the caller; `set` copies the texts
-        unsafe { set(out, given) }
-    });
-    true
-}
-
-/// # Safety
-/// The text is valid and `set` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_romm_catalog_get_known(
-    path: Text,
-    out: *mut c_void,
-    set: unsafe extern "C" fn(out: *mut c_void, game: &RommRemoteGame),
-) -> bool {
-    // SAFETY: guaranteed by the caller
-    let Some(game) = state::get_known_game(unsafe { path.get() }) else {
-        return false;
-    };
-    give_game(&game, |given| {
-        // SAFETY: guaranteed by the caller; `set` copies the texts
-        unsafe { set(out, given) }
-    });
-    true
-}
-
-/// # Safety
-/// The path is valid and the game's texts and lists are valid.
-#[no_mangle]
-pub unsafe extern "C" fn es_romm_catalog_register_remote(path: Text, game: &RommRemoteGame) {
-    // SAFETY: guaranteed by the caller
-    state::register_remote(unsafe { path.get() }, remote_game(game));
-}
-
+/// The number of a game on the server, or 0.
+///
 /// # Safety
 /// The text is valid.
 #[no_mangle]
@@ -276,7 +77,40 @@ pub unsafe extern "C" fn es_romm_catalog_rom_id(path: Text) -> i32 {
     state::get_rom_id(unsafe { path.get() })
 }
 
-/// The games of ES, that the injection of a system changes through these callbacks.
+/// The bytes of a game that is not on this device, or 0.
+///
+/// # Safety
+/// The text is valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_romm_catalog_remote_size(path: Text) -> i64 {
+    // SAFETY: guaranteed by the caller
+    state::get_remote_game(unsafe { path.get() }).map_or(0, |game| game.size)
+}
+
+/// For the tests: all that ES knows of a game, or nothing. `is_remote`: only if it is not on this device.
+///
+/// # Safety
+/// The text is valid, and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_romm_catalog_describe(
+    path: Text,
+    is_remote: bool,
+    out: *mut c_void,
+    append: Append,
+) {
+    // SAFETY: guaranteed by the caller
+    let (path, mut out) = unsafe { (path.get(), sink(out, append)) };
+    let game = if is_remote {
+        state::get_remote_game(path)
+    } else {
+        state::get_known_game(path)
+    };
+    if let Some(game) = game {
+        out(&game.describe());
+    }
+}
+
+/// The games of a system of ES. It gives `context` to each function.
 #[repr(C)]
 pub struct InjectHost {
     context: *mut c_void,
@@ -309,7 +143,7 @@ impl InjectAdapter<'_> {
     }
 }
 
-impl es_utils::romm_catalog_inject::Host for InjectAdapter<'_> {
+impl Games for InjectAdapter<'_> {
     fn existing_kind(&self, path: &[u8]) -> u8 {
         // SAFETY: guaranteed by the caller; the callback copies or reads the path during the call
         unsafe { (self.host.existing_kind)(self.host.context, path.into()) }
@@ -349,7 +183,7 @@ impl es_utils::romm_catalog_inject::Host for InjectAdapter<'_> {
                 self.game(game),
                 field,
                 (&raw mut value).cast(),
-                crate::text::append_to_vec,
+                append_to_vec,
             )
         };
         value
@@ -371,45 +205,66 @@ impl es_utils::romm_catalog_inject::Host for InjectAdapter<'_> {
     }
 }
 
-#[repr(C)]
-pub struct InjectResult {
-    parsed: bool,
-    added: usize,
-}
-
-/// Injects the snapshot records of a system into its game list.
+/// Adds the games of the server to a system of ES. `after_gamelist`: its `gamelist.xml` was read, and it is the only
+/// source of its games.
 ///
 /// # Safety
-/// The texts are valid and the host callbacks accept their context.
+/// The texts are valid, and the functions of `games` accept its context.
 #[no_mangle]
 pub unsafe extern "C" fn es_romm_catalog_inject(
+    host: &RommHost,
     system: Text,
     start_path: Text,
-    snapshot_file: Text,
     after_gamelist: bool,
-    cache_root: Text,
-    host: &InjectHost,
-    out: &mut InjectResult,
+    games: &InjectHost,
 ) {
     // SAFETY: guaranteed by the caller
-    let (system, start_path, snapshot_file, cache_root) = unsafe {
-        (
-            system.get(),
-            start_path.get(),
-            snapshot_file.get(),
-            cache_root.get(),
-        )
-    };
-    let result = es_utils::romm_catalog_inject::inject(
-        system,
-        start_path,
-        snapshot_file,
-        after_gamelist,
-        cache_root,
-        &InjectAdapter { host },
-    );
-    *out = InjectResult {
-        parsed: result.parsed,
-        added: result.added,
-    };
+    let (system, start_path) = unsafe { (system.get(), start_path.get()) };
+    let games = InjectAdapter { host: games };
+    inject::inject(host, system, start_path, after_gamelist, &games);
+}
+
+/// A list stopped on a game: downloads its missing medias in another thread. `when` is in seconds since 1970.
+///
+/// # Safety
+/// The text is valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_romm_demand_show(
+    host: &'static RommHost,
+    path: Text,
+    is_remote: bool,
+    when: i64,
+) {
+    // SAFETY: guaranteed by the caller
+    demand::show(host, unsafe { path.get() }, is_remote, when);
+}
+
+/// Waits for the thread.
+#[no_mangle]
+pub extern "C" fn es_romm_demand_stop() {
+    demand::stop();
+}
+
+/// What a downloaded media fills in its game: nothing, its image, or the field of the media. `image` is the media that
+/// the lists show, or negative.
+#[no_mangle]
+pub extern "C" fn es_romm_media_apply_target(
+    kind: i32,
+    image: i32,
+    is_image_only: bool,
+    has_image: bool,
+) -> ApplyTarget {
+    worker::apply_target(kind, image, is_image_only, has_image)
+}
+
+/// The room that the medias take, and the most that they can take.
+///
+/// # Safety
+/// `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_romm_cache_text(host: &RommHost, out: *mut c_void, append: Append) {
+    let (used, limit) = cache_use(host);
+    let text = romm_page::cache_use(used, (limit != u64::MAX).then_some(limit));
+    // SAFETY: guaranteed by the caller
+    unsafe { sink(out, append)(text.as_bytes()) };
 }

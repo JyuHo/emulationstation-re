@@ -1129,14 +1129,9 @@ extern "C"
 	bool es_romm_is_paired(EsText token, EsText pairedUrl, EsText baseUrl);
 	void es_romm_server_cache_name(EsText url, void* out, EsAppend append);
 	void es_romm_join_list(EsTexts items, void* out, EsAppend append);
-	void es_romm_client_device_id(void* out, EsAppend append);
 	void es_romm_trimmed_list(EsText settings, void* out, EsAppend add);
 	void es_romm_config_media(const EsRommSettingsHost* host, void* out, void (*add)(void* out, bool withRom, EsText key));
 
-	bool es_romm_credentials_read(EsText text, void* out, void (*set)(void* out, const EsRommCredentials* credentials));
-	void es_romm_credentials_write(EsText server, EsText token, EsText tokenExpiresAt, EsText username, EsText deviceId, EsText clientDeviceId, EsText scopes, void* out, EsAppend append);
-
-	void es_romm_media_path(EsText url, void* out, EsAppend append);
 	// A game of the server as ES keeps it: Romm::CatalogRecord says more
 	struct EsRommPart
 	{
@@ -1907,16 +1902,6 @@ extern "C"
 	uint64_t es_romm_media_limit(EsText setting, const EsRommDisk* disk, uint64_t usage);
 	void es_romm_media_plan(EsRommMedias medias, EsRommCachedMedias files, int32_t image, EsText setting, const EsRommDisk* disk, void* out, void (*set)(void* out, const EsRommMediaPlan* plan));
 
-	// Viewing times of the games of the server (viewed.txt)
-	void es_romm_viewed_note(int32_t romId, int64_t when);
-	int64_t es_romm_viewed_last(int32_t romId);
-	void es_romm_viewed_load(EsText file);
-	void es_romm_viewed_save();
-	void es_romm_media_wanted_types(const uint8_t* wanted, int32_t image, void* out, void (*add)(void* out, int32_t kind));
-	void es_romm_media_missing_types(const int32_t* types, size_t count, EsTexts directories, EsTexts files, bool (*exists)(EsText path), void* out, void (*add)(void* out, int32_t kind));
-
-	// Games downloaded from the server (downloaded.txt)
-
 	// The play sessions that wait
 	struct EsRommSession
 	{
@@ -1933,19 +1918,6 @@ extern "C"
 
 	void es_romm_sessions_read(EsText text, void* out, void (*add)(void* out, const EsRommSession* session));
 	void es_romm_sessions_write(EsRommSessions sessions, bool asRequest, void* out, EsAppend append);
-	bool es_romm_session_valid(const EsRommSession* session);
-	void es_romm_sessions_queue_read(EsText file, void* out, void (*add)(void* out, const EsRommSession* session));
-	void es_romm_sessions_queue_append(EsText file, const EsRommSession* session);
-	void es_romm_sessions_queue_remove_handled(EsText file, EsRommSessions handled);
-	size_t es_romm_sessions_queue_pending(EsText file);
-	size_t es_romm_sessions_batch_end(size_t total, size_t first);
-	uint8_t es_romm_sessions_response_status(int32_t status);   // 1 no permission, 2 done, 3 retry later
-	struct EsRommSessionCounts
-	{
-		int64_t created;
-		int64_t skipped;
-	};
-	bool es_romm_sessions_response_counts(EsText body, EsRommSessionCounts* out);
 
 	// The synchronization of the saves
 	struct EsRommLocalSave
@@ -2036,93 +2008,7 @@ extern "C"
 		size_t count;
 	};
 
-	// Turns the selected collections into the custom collections of ES
-	struct EsRommCollectionsHost
-	{
-		void* context;
-		void (*lineOfGame)(void* context, EsText path, void* out, EsAppend append);
-		void (*getSetting)(void* context, EsText name, void* out, EsAppend append);
-		void (*setSetting)(void* context, EsText name, EsText value);
-		void (*saveSettings)(void* context);
-		void (*log)(void* context, EsText message);
-	};
-
-	struct EsRommCollectionSystemPath
-	{
-		EsText system;
-		EsText path;
-	};
-
-	void es_romm_apply_es_collections(bool active, EsText snapshotPath, EsText collectionsFolder, EsText ownedManifestPath, EsText configDirectory, EsTexts collections, EsTexts hiddenSystems, const EsRommCollectionSystemPath* paths, size_t pathCount, const EsRommCollectionsHost* host);
-
 	bool es_romm_collections_read(EsText file, void* out, void (*add)(void* out, const EsRommSnapshotCollection* collection));
-
-	// The parts and the medias of a game of the library
-	struct EsRommCatalogPart
-	{
-		int32_t id;
-		EsText path;
-		int64_t size;
-		int32_t romId;
-	};
-
-	struct EsRommCatalogMedia
-	{
-		EsText url;
-		EsText file;
-		int64_t size;
-	};
-
-	// The state of the library in memory: systems of es_systems, snapshots, games downloaded or not
-	struct EsRommRemoteGame
-	{
-		int32_t romId;
-		int32_t fileId;
-		int64_t size;
-		EsText fileName;
-		EsText kind;
-		EsText folderName;
-		const EsRommCatalogPart* parts;
-		size_t partsCount;
-		EsTexts discs;
-		const EsRommCatalogMedia* medias;   // one for each Romm::Media
-		size_t mediasCount;
-	};
-
-	void es_romm_catalog_begin();
-	void es_romm_catalog_add_system(EsText name, EsText fullName, EsText path, EsText extensions);
-	bool es_romm_catalog_prepare_library(bool usable, EsText baseUrl, EsText libraryDir, EsText collectionsSnapshot, EsTexts mediaDirs, EsTexts hiddenSystems, int32_t image, bool syncFavorites);
-	bool es_romm_catalog_active();
-	size_t es_romm_catalog_system_count();
-	size_t es_romm_catalog_cached_count(size_t media);
-	bool es_romm_catalog_has_games(EsText system);
-	void es_romm_catalog_system_full_name(EsText system, void* out, EsAppend append);
-	void es_romm_catalog_base_url(void* out, EsAppend append);
-	bool es_romm_catalog_get_remote(EsText path, void* out, void (*set)(void* out, const EsRommRemoteGame* game));
-	bool es_romm_catalog_get_known(EsText path, void* out, void (*set)(void* out, const EsRommRemoteGame* game));
-	void es_romm_catalog_register_remote(EsText path, const EsRommRemoteGame* game);
-	int32_t es_romm_catalog_rom_id(EsText path);
-	// The injection of the snapshot of a system into its games
-	struct EsRommInjectHost
-	{
-		void* context;
-		uint8_t (*existingKind)(void* context, EsText path);   // 0 none, 1 not a game, 2 a game
-		void* (*gameOf)(void* context, EsText path);
-		void* (*createGame)(void* context, EsText path);   // null when the system cannot load it
-		bool (*fileExists)(void* context, EsText path);
-		void (*setRemote)(void* context, void* game);
-		void (*setMetadata)(void* context, void* game, int32_t field, EsText value);   // field is a MetaDataId
-		void (*getMetadata)(void* context, void* game, int32_t field, void* out, EsAppend append);
-		bool (*wasChanged)(void* context, void* game);
-		void (*resetChanged)(void* context, void* game);
-		void (*convertGenre)(void* context, void* game);
-	};
-	struct EsRommInjectResult
-	{
-		bool parsed;
-		size_t added;
-	};
-	void es_romm_catalog_inject(EsText system, EsText startPath, EsText snapshotFile, bool afterGamelist, EsText cacheRoot, const EsRommInjectHost* host, EsRommInjectResult* out);
 
 	// The catalog of the emulators. The texts and the lists are only valid during the call that gives them, and the
 	// functions that receive them must not throw.

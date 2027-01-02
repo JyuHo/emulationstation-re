@@ -14,10 +14,10 @@
 #include "SystemData.h"
 #include "Window.h"
 #include "es_rust.h"
+#include "es_rust_romm_catalog.h"
 #include "romm/RommAuth.h"
 #include "romm/RommBios.h"
 #include "romm/RommCatalog.h"
-#include "romm/RommClient.h"
 #include "romm/RommCollections.h"
 #include "romm/RommConfig.h"
 #include "romm/RommDownloader.h"
@@ -93,6 +93,8 @@ namespace Romm
 	bool hasBiosReport();
 	BiosDownloadResult downloadMissingBios(const std::string& system, bool hasReport, const BiosProgress& progress);
 	BiosDownloadResult downloadAllFirmware(const BiosProgress& progress);
+	long long getRemoteSize(const std::string& path);
+	std::string mediaCacheText();
 
 	bool hasBiosReport()
 	{
@@ -107,6 +109,18 @@ namespace Romm
 	BiosDownloadResult downloadAllFirmware(const BiosProgress& progress)
 	{
 		return downloadAllFirmware(progress, nullptr);
+	}
+
+	long long getRemoteSize(const std::string& path)
+	{
+		RemoteGame game;
+		return RommCatalog::getRemoteGame(path, game) ? game.size : 0;
+	}
+
+	// Without the room that it takes: the page is not in the stories
+	std::string mediaCacheText()
+	{
+		return "";
 	}
 }   // namespace Romm
 #endif
@@ -683,7 +697,9 @@ namespace
 		say("config " + text);
 	}
 
-	void describe(const Romm::RemoteGame& game)
+	// All that ES knows of a game, or nothing. isRemote: only if it is not on this device
+#ifdef ROMM_V4
+	std::string textOf(const Romm::RemoteGame& game)
 	{
 		std::string text = std::to_string(game.romId) + "|" + std::to_string(game.fileId) + "|" + std::to_string(game.size) + "|" + game.fileName + "|" + game.kind + "|" + game.folderName;
 		for (const auto& part : game.parts)
@@ -693,8 +709,23 @@ namespace
 		for (size_t i = 0; i < static_cast<size_t>(Romm::Media::Count); ++i)
 			if (!game.mediaUrl[i].empty() || !game.mediaFile[i].empty())
 				text += "|" + std::to_string(i) + "=" + game.mediaUrl[i] + ">" + game.mediaFile[i];
-		say("  " + text);
+		return text;
 	}
+
+	std::string knownOf(const std::string& path, bool isRemote)
+	{
+		Romm::RemoteGame game;
+		const bool isKnown = isRemote ? Romm::RommCatalog::getRemoteGame(path, game) : Romm::RommCatalog::getKnownGame(path, game);
+		return isKnown ? textOf(game) : "";
+	}
+#else
+	std::string knownOf(const std::string& path, bool isRemote)
+	{
+		std::string text;
+		es_romm_catalog_describe(Utils::RustText::view(path), isRemote, &text, Utils::RustText::append);
+		return text;
+	}
+#endif
 
 	std::vector<FileData*> games()
 	{
@@ -725,12 +756,9 @@ namespace
 			if (!game->getMetadata().get(field.id).empty())
 				text += "|" + field.key + "=" + game->getMetadata().get(field.id);
 		say(text);
-		Romm::RemoteGame remote;
-		if (Romm::RommCatalog::getRemoteGame(path, remote))
-			describe(remote);
-		remote = {};
-		if (Romm::RommCatalog::getKnownGame(path, remote))
-			describe(remote);
+		for (const bool isRemote : { true, false })
+			if (const std::string known = knownOf(path, isRemote); !known.empty())
+				say("  " + known);
 	}
 
 	void load()
@@ -922,13 +950,13 @@ namespace
 				continue;
 			const std::string path = game->getPath();
 			std::string error;
-			bool isMeasured = false;   // when it is told depends on the time
+			bool isStrange = false;   // a small file can be complete before its progress is told
 			const bool isDone = Romm::downloadGame(
-			    path, [&isMeasured](int percent, long long bytes)
-			    { isMeasured = percent >= -1 && percent <= 100 && bytes >= 0; },
+			    path, [&isStrange](int percent, long long bytes)
+			    { isStrange = isStrange || percent < -2 || percent > 100 || bytes < 0; },
 			    nullptr, error);
-			if (isDone && !isMeasured)
-				say("no progress");
+			if (isStrange)
+				say("strange progress");
 			say("download " + path + (isDone ? " done " : " failed ") + error);
 			if (!isDone)
 				continue;

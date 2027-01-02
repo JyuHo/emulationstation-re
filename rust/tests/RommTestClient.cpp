@@ -1,6 +1,4 @@
-#include "romm/RommClient.h"
-
-// The requests are sent in Rust: rust/es-utils/src/romm_server.rs.
+#include "RommTestClient.h"
 
 #include "romm/RommConfig.h"
 #include "romm/RommUrl.h"

@@ -34,8 +34,6 @@ extern "C"
 	bool es_romm_version(EsText body, void* out, EsAppend append);   // whether the server can pair a device from its own page
 
 	void es_romm_pairing_request(EsText device, EsText name, EsText version, void* out, EsAppend append);
-	void es_romm_device_token_request(EsText deviceCode, void* out, EsAppend append);
-	void es_romm_code_exchange_request(EsText code, void* out, EsAppend append);
 	struct EsRommInvitation
 	{
 		EsText deviceCode;
@@ -56,7 +54,6 @@ extern "C"
 	bool es_romm_token(EsText body, bool isExchanged, void* out, void (*set)(void* out, const EsRommToken* token));   // false if there is none
 	EsRommAnswer es_romm_refusal(int32_t status, EsText detail);   // detail: what es_romm_error gives
 	void es_romm_user_name(EsText body, void* out, EsAppend append);
-	void es_romm_exchange_error(int32_t status, EsText detail, void* out, EsAppend append);
 }
 
 #endif   // ES_RUST_ROMM_CLIENT_H

@@ -116,36 +116,6 @@ pub unsafe extern "C" fn es_romm_pairing_request(
     }));
 }
 
-/// The request that asks the state of a device pairing.
-///
-/// # Safety
-/// The text is valid and `append` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_romm_device_token_request(
-    device_code: Text,
-    out: *mut c_void,
-    append: Append,
-) {
-    // SAFETY: guaranteed by the caller
-    let (device_code, mut out) = unsafe { (device_code.get(), sink(out, append)) };
-    out(&client::device_token_request(device_code));
-}
-
-/// The request that exchanges a pairing code.
-///
-/// # Safety
-/// The text is valid and `append` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_romm_code_exchange_request(
-    code: Text,
-    out: *mut c_void,
-    append: Append,
-) {
-    // SAFETY: guaranteed by the caller
-    let (code, mut out) = unsafe { (code.get(), sink(out, append)) };
-    out(&client::code_exchange_request(code));
-}
-
 #[repr(C)]
 pub struct Invitation {
     device_code: Text,
@@ -246,20 +216,4 @@ pub unsafe extern "C" fn es_romm_user_name(body: Text, out: *mut c_void, append:
     // SAFETY: guaranteed by the caller
     let (body, mut out) = unsafe { (body.get(), sink(out, append)) };
     out(&client::user_name(body));
-}
-
-/// What a failed exchange of a pairing code says.
-///
-/// # Safety
-/// The text is valid and `append` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_romm_exchange_error(
-    status: i32,
-    detail: Text,
-    out: *mut c_void,
-    append: Append,
-) {
-    // SAFETY: guaranteed by the caller
-    let (detail, mut out) = unsafe { (detail.get(), sink(out, append)) };
-    out(&client::exchange_error(status, detail));
 }

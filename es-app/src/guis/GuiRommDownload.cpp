@@ -49,9 +49,7 @@ GuiRommDownload::GuiRommDownload(Window* window, FileData* game, const std::func
 
 	setSize((float)Renderer::getScreenWidth(), (float)Renderer::getScreenHeight());
 
-	Romm::RemoteGame remote;
-	if (Romm::RommCatalog::getRemoteGame(mPath, remote))
-		mExpectedSize = remote.size;
+	mExpectedSize = Romm::getRemoteSize(mPath);
 
 	mText = progressText(mName, 0, 0, mExpectedSize);
 	mBusyAnim.setText(mText);

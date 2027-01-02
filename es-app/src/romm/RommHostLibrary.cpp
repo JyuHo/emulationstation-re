@@ -4,11 +4,11 @@
 #include "Window.h"
 #include "es_rust.h"
 #include "romm/RommConfig.h"
-#include "romm/RommMediaCache.h"
 #include "romm/RommSync.h"
 #include "utils/RustText.h"
 
 #include <ctime>
+#include <filesystem>
 
 using Utils::RustText::text;
 
@@ -39,12 +39,11 @@ void RommHostLibrary::cacheFolder(void* out, EsAppend append) noexcept
 // For the medias that are kept: they leave room for the games
 bool RommHostLibrary::space(EsText folder, EsRommDisk* disk) noexcept
 {
-	unsigned long long total = 0;
-	unsigned long long available = 0;
-	if (!Romm::diskSpace(text(folder), total, available))
-		return false;
-	*disk = { total, available };
-	return true;
+	std::error_code error;
+	const std::filesystem::space_info space = std::filesystem::space(text(folder), error);
+	if (!error)
+		*disk = { space.capacity, space.available };
+	return !error;
 }
 
 // For the last synchronization, and for the saves that are put aside

@@ -1,14 +1,13 @@
 // Injection of the RomM library into a system: the rules are in Rust
 // (rust/es-utils/src/romm_catalog_inject.rs); this file gives it the games and their metadata of ES.
 #include "romm/RommCatalog.h"
-#include "romm/RommConfig.h"
 
 #include "FileData.h"
 #include "Gamelist.h"
 #include "Genres.h"
-#include "Log.h"
 #include "SystemData.h"
-#include "es_rust.h"
+#include "es_rust_romm_catalog.h"
+#include "romm/RommHost.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/RustText.h"
 
@@ -93,25 +92,14 @@ namespace Romm
 
 	void RommCatalog::inject(SystemData* system, std::unordered_map<std::string, FileData*>& fileMap, bool afterGamelist)
 	{
-		if (!hasGamesFor(system->getName()))
+		const std::string name = system->getName();
+		if (!hasGamesFor(name))
 			return;
-
-		const std::string systemName = system->getName();
-		const std::string snapshotPath = getLibraryDir(getBaseUrl()) + "/" + systemName + ".xml";
 
 		InjectContext context{ system, fileMap };
-		const EsRommInjectHost host = { &context, existingKind, gameOf, createGame, fileExists, setRemote, setMetadata,
+		const EsRommInjectHost games = { &context, existingKind, gameOf, createGame, fileExists, setRemote, setMetadata,
 			getMetadata, wasChanged, resetChanged, convertGenre };
-		EsRommInjectResult result{};
-		es_romm_catalog_inject(view(systemName), view(system->getStartPath()), view(snapshotPath), afterGamelist,
-		    view(getCacheRoot()), &host, &result);
-
-		if (!result.parsed)
-		{
-			LOG(LogError) << "RomM: unable to parse " << snapshotPath;
-			return;
-		}
-
-		LOG(LogInfo) << "RomM: " << systemName << " : " << result.added << " remote games added";
+		const std::string folder = system->getStartPath();
+		es_romm_catalog_inject(host(), view(name), view(folder), afterGamelist, &games);
 	}
 }   // namespace Romm

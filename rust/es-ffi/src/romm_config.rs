@@ -1,6 +1,5 @@
 //! The rules of the RomM settings.
 
-use crate::romm_server::RommCredentials;
 use crate::text::{append_to_vec, sink, Append, Text, Texts};
 use es_utils::romm_config;
 use es_utils::romm_medias::{Media, MEDIAS};
@@ -98,67 +97,6 @@ pub unsafe extern "C" fn es_romm_trimmed_list(settings: Text, out: *mut c_void, 
     }
 }
 
-/// Reads `credentials.json` and gives its fields to `set`. False if it is not a JSON object.
-///
-/// # Safety
-/// The text is valid and `set` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_romm_credentials_read(
-    text: Text,
-    out: *mut c_void,
-    set: unsafe extern "C" fn(out: *mut c_void, credentials: &RommCredentials),
-) -> bool {
-    // SAFETY: guaranteed by the caller
-    let Some(credentials) = romm_config::credentials(unsafe { text.get() }) else {
-        return false;
-    };
-    // SAFETY: guaranteed by the caller; `set` copies the texts
-    unsafe { set(out, &RommCredentials::new(&credentials)) };
-    true
-}
-
-/// Writes the JSON of `credentials.json`.
-///
-/// # Safety
-/// The texts are valid and `append` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_romm_credentials_write(
-    server: Text,
-    token: Text,
-    token_expires_at: Text,
-    username: Text,
-    device_id: Text,
-    client_device_id: Text,
-    scopes: Text,
-    out: *mut c_void,
-    append: Append,
-) {
-    // SAFETY: guaranteed by the caller
-    let (server, token, token_expires_at, username, device_id, client_device_id, scopes) = unsafe {
-        (
-            server.get(),
-            token.get(),
-            token_expires_at.get(),
-            username.get(),
-            device_id.get(),
-            client_device_id.get(),
-            scopes.get(),
-        )
-    };
-    let credentials = romm_config::Credentials {
-        server: server.to_vec(),
-        token: token.to_vec(),
-        token_expires_at: token_expires_at.to_vec(),
-        username: username.to_vec(),
-        device_id: device_id.to_vec(),
-        client_device_id: client_device_id.to_vec(),
-        scopes: scopes.to_vec(),
-    };
-    // SAFETY: guaranteed by the caller
-    let mut out = unsafe { sink(out, append) };
-    out(&romm_config::credentials_json(&credentials));
-}
-
 #[repr(C)]
 pub struct SettingsHost {
     get: unsafe extern "C" fn(Text, *mut c_void, Append),
@@ -195,14 +133,4 @@ pub unsafe extern "C" fn es_romm_config_media(
         // SAFETY: guaranteed by the caller; `add` copies the text
         unsafe { add(out, true, key.as_bytes().into()) }
     }
-}
-
-/// Gives a new random identifier of the device, in lowercase hex.
-///
-/// # Safety
-/// `append` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_romm_client_device_id(out: *mut c_void, append: Append) {
-    // SAFETY: guaranteed by the caller
-    unsafe { sink(out, append)(&romm_config::client_device_id()) }
 }

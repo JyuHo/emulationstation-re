@@ -8,7 +8,7 @@ use crate::romm;
 use crate::romm_client as client;
 use crate::romm_client::{Invitation, Token};
 use crate::romm_config::{self as rules, Credentials};
-use crate::romm_medias::Media;
+use crate::romm_medias::{Media, MEDIAS};
 use crate::romm_page::Answer;
 use crate::romm_server::{Cancel, Client, Host, Level};
 use crate::text::trim;
@@ -76,6 +76,14 @@ impl Config {
     pub fn cache_folder(&self, host: &dyn Host) -> Vec<u8> {
         let name = rules::server_cache_name(&romm::server(&self.url));
         [&host.cache_folder()[..], b"/", &name].concat()
+    }
+
+    /// The medias that the lists show before their games are downloaded.
+    pub fn library_medias(&self) -> Vec<usize> {
+        let keys: Vec<&[u8]> = self.sync_media.iter().map(|key| key.as_bytes()).collect();
+        let medias = MEDIAS.iter().map(|info| info.media);
+        let wanted = medias.filter(|media| rules::fetches_from_library(&self.image, *media, &keys));
+        wanted.map(|media| media as usize).collect()
     }
 
     /// Whether a media is downloaded with the games.

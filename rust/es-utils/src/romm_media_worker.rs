@@ -1,5 +1,5 @@
-//! The pure decisions of the workers that fetch the medias of `RomM`: which metadata a fetched media fills, what
-//! the on-demand worker does with its request and types, and how a synchronization handles media downloads.
+//! The pure decisions of the workers that fetch the medias of `RomM`: which metadata a fetched media fills, and how
+//! a synchronization handles media downloads.
 
 use crate::romm_medias::Media;
 
@@ -25,43 +25,6 @@ pub fn apply_target(kind: i32, image_index: i32, image_only: bool, has_image: bo
     } else {
         ApplyTarget::Nothing
     }
-}
-
-/// What the on-demand worker does with one type of a request.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[repr(u8)]
-pub enum WorkerStep {
-    /// A shutdown was asked: the worker leaves.
-    Stop = 0,
-    /// The file is already in the cache.
-    Skip = 1,
-    Download = 2,
-}
-
-/// The stop flag is checked before the cached file.
-pub fn worker_step(stopped: bool, file_exists: bool) -> WorkerStep {
-    if stopped {
-        WorkerStep::Stop
-    } else if file_exists {
-        WorkerStep::Skip
-    } else {
-        WorkerStep::Download
-    }
-}
-
-/// Whether the on-demand worker still downloads a queued request: the server settings are usable and still point to
-/// the server that the request was queued for.
-pub fn worker_accepts_request(
-    usable: bool,
-    configured_base_url: &[u8],
-    request_base_url: &[u8],
-) -> bool {
-    usable && configured_base_url == request_base_url
-}
-
-/// Whether a download refreshes the game: a success, or a failure while another run put the file in place.
-pub fn worker_result(ok: bool, file_exists: bool) -> bool {
-    ok || file_exists
 }
 
 /// What a synchronization does with one media job before downloading it.
@@ -99,11 +62,6 @@ pub fn sync_media_failures_stop(failures: i32, fetched: i32) -> bool {
     failures >= FAILURE_LIMIT && fetched == 0
 }
 
-/// Whether a synchronization that fetched medias marks the changes and notifies the player.
-pub fn sync_media_notifies(fetched: i32) -> bool {
-    fetched > 0
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -138,20 +96,6 @@ mod tests {
     }
 
     #[test]
-    fn decides_worker_steps() {
-        assert_eq!(worker_step(true, false), WorkerStep::Stop);
-        assert_eq!(worker_step(true, true), WorkerStep::Stop);
-        assert_eq!(worker_step(false, true), WorkerStep::Skip);
-        assert_eq!(worker_step(false, false), WorkerStep::Download);
-        assert!(worker_accepts_request(true, b"https://a", b"https://a"));
-        assert!(!worker_accepts_request(true, b"https://a", b"https://b"));
-        assert!(!worker_accepts_request(false, b"https://a", b"https://a"));
-        assert!(worker_result(true, false));
-        assert!(worker_result(false, true));
-        assert!(!worker_result(false, false));
-    }
-
-    #[test]
     fn decides_sync_media_steps() {
         assert_eq!(sync_media_start(true, true, 0, 100), SyncStart::Stop);
         assert_eq!(sync_media_start(false, false, 0, 100), SyncStart::Skip);
@@ -167,7 +111,5 @@ mod tests {
         assert!(!sync_media_failures_stop(19, 0));
         assert!(sync_media_failures_stop(20, 0));
         assert!(!sync_media_failures_stop(20, 1));
-        assert!(!sync_media_notifies(0));
-        assert!(sync_media_notifies(1));
     }
 }

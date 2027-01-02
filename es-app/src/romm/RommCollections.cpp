@@ -1,27 +1,24 @@
 #include "romm/RommCollections.h"
 #include "romm/RommConfig.h"
+#include "romm/RommHostLibrary.h"
 
-#include "Log.h"
 #include "GamesFolder.h"
+#include "Log.h"
 #include "Paths.h"
 #include "Settings.h"
 #include "es_rust.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/RustText.h"
-#include "utils/StringUtil.h"
 
 #include <string>
 #include <vector>
 
-// The rules that turn the selected collections into ES collections are in Rust
-// (rust/es-utils/src/romm_collections.rs): this file reads and writes the snapshot and gives the
-// settings and the lines of the games to Rust.
-
 namespace Romm
 {
-	using Utils::RustText::append;
 	using Utils::RustText::text;
 	using Utils::RustText::view;
+
+	static const char* const SHOWN = "CollectionSystemsCustom";
 
 	std::string getCollectionsSnapshotPath(const std::string& baseUrl)
 	{
@@ -52,73 +49,24 @@ namespace Romm
 		return isRead;
 	}
 
-	namespace
+	void collectionsFolder(void* out, EsAppend append) noexcept
 	{
-		struct ApplyContext
-		{
-			std::vector<std::string> keys;
-			std::vector<std::string> hidden;
-			std::vector<std::string> systems;
-			std::vector<std::string> paths;
-			std::vector<EsRommCollectionSystemPath> nativePaths;
-			std::vector<EsText> keyViews;
-			std::vector<EsText> hiddenViews;
-		};
+		RommHostLibrary::give(Utils::FileSystem::getGenericPath(Paths::getDataPath() + "/collections"), out, append);
+	}
 
-		void lineOfGame(void* /*context*/, EsText path, void* out, EsAppend append) noexcept
-		{
-			const std::string line = GamesFolder::lineOfGame(text(path));
-			append(out, reinterpret_cast<const uint8_t*>(line.data()), line.size());
-		}
-
-		void getSetting(void* /*context*/, EsText name, void* out, EsAppend append) noexcept
-		{
-			const std::string value = Settings::getInstance()->getString(text(name));
-			append(out, reinterpret_cast<const uint8_t*>(value.data()), value.size());
-		}
-
-		void setSetting(void* /*context*/, EsText name, EsText value) noexcept
-		{
-			Settings::getInstance()->setString(text(name), text(value));
-		}
-
-		void saveSettings(void* /*context*/) noexcept
-		{
-			Settings::getInstance()->saveFile();
-		}
-
-		void logInfo(void* /*context*/, EsText message) noexcept
-		{
-			LOG(LogInfo) << text(message);
-		}
-	}   // namespace
-
-	void applyEsCollections(const RommConfig& config, bool active, const std::map<std::string, std::string>& systemPaths)
+	void shownCollections(void* out, EsAppend append) noexcept
 	{
-		ApplyContext context;
-		context.keys.assign(config.collections.cbegin(), config.collections.cend());
-		context.hidden.assign(config.hiddenSystems.cbegin(), config.hiddenSystems.cend());
-		for (const auto& item : systemPaths)
-		{
-			context.systems.push_back(item.first);
-			context.paths.push_back(item.second);
-		}
-		for (size_t i = 0; i < context.systems.size(); i++)
-			context.nativePaths.push_back({ view(context.systems[i]), view(context.paths[i]) });
-		for (const auto& key : context.keys)
-			context.keyViews.push_back(view(key));
-		for (const auto& system : context.hidden)
-			context.hiddenViews.push_back(view(system));
+		RommHostLibrary::give(Settings::getInstance()->getString(SHOWN), out, append);
+	}
 
-		const EsRommCollectionsHost host = { &context, lineOfGame, getSetting, setSetting, saveSettings, logInfo };
-		const std::string baseUrl = config.baseUrl();
-		const std::string collectionsFolder = Utils::FileSystem::getGenericPath(Paths::getDataPath() + "/collections");
-		const std::string ownedManifest = getConfigDirectory() + "/collections-owned.txt";
-		const std::string snapshot = getCollectionsSnapshotPath(baseUrl);
-		const std::string configDir = getConfigDirectory();
+	void showCollections(EsText names) noexcept
+	{
+		Settings::getInstance()->setString(SHOWN, text(names));
+		Settings::getInstance()->saveFile();
+	}
 
-		es_romm_apply_es_collections(active, view(snapshot), view(collectionsFolder), view(ownedManifest), view(configDir),
-		    { context.keyViews.data(), context.keyViews.size() }, { context.hiddenViews.data(), context.hiddenViews.size() },
-		    context.nativePaths.data(), context.nativePaths.size(), &host);
+	void gameLine(EsText path, void* out, EsAppend append) noexcept
+	{
+		RommHostLibrary::give(GamesFolder::lineOfGame(text(path)), out, append);
 	}
 }   // namespace Romm

@@ -72,22 +72,6 @@ pub unsafe extern "C" fn es_romm_count_games(library: Text) -> usize {
     page::count_games(unsafe { library.get() })
 }
 
-/// The size of the cache of the medias and its limit, that is the highest number if there is none.
-///
-/// # Safety
-/// `append` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_romm_cache_use(
-    used: u64,
-    limit: u64,
-    out: *mut c_void,
-    append: Append,
-) {
-    // SAFETY: guaranteed by the caller
-    let mut out = unsafe { sink(out, append) };
-    out(page::cache_use(used, (limit != u64::MAX).then_some(limit)).as_bytes());
-}
-
 /// # Safety
 /// The text is valid, and `append` accepts `out`.
 #[no_mangle]

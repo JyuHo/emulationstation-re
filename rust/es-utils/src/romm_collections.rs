@@ -5,6 +5,9 @@ use crate::json_view::View;
 use crate::os::OsStrExt;
 use crate::path;
 use crate::replace::{replace, Kind};
+use crate::romm_account::Config;
+use crate::romm_catalog_state::system_path;
+use crate::romm_server::{Host, Level};
 use crate::text::{self, trim};
 use crate::xml;
 use crate::xml_tree::{Tree, ROOT};
@@ -203,33 +206,6 @@ pub fn read_snapshot_file(path: &Path) -> Option<Vec<Stored>> {
     read_snapshot(&std::fs::read(path).ok()?)
 }
 
-/// What turns the selected collections into the collections of ES: the settings of ES, the lines of their games and
-/// their messages. The files of the collections are written by this module.
-pub trait Host {
-    /// The line of a game in a custom collection file (`GamesFolder::lineOfGame`)
-    fn line_of_game(&self, path: &[u8]) -> Vec<u8>;
-    fn setting(&self, name: &[u8]) -> Vec<u8>;
-    fn set_setting(&self, name: &[u8], value: &[u8]);
-    fn save_settings(&self);
-    fn log(&self, message: &[u8]);
-}
-
-/// What `apply` needs from the settings of RomM and of ES. The paths are those of the server being prepared.
-pub struct Config<'a> {
-    /// RomM is usable and its library snapshot is there
-    pub active: bool,
-    pub snapshot_path: &'a [u8],
-    pub collections_folder: &'a [u8],
-    pub owned_manifest_path: &'a [u8],
-    pub config_directory: &'a [u8],
-    /// Keys of the collections that the player chose (`c<id>`, `s<id>`)
-    pub collections: &'a [&'a [u8]],
-    /// Systems hidden in the RomM menu
-    pub hidden_systems: &'a [&'a [u8]],
-    /// ES system -> its folder, normalized like `SystemData`
-    pub system_paths: &'a [(&'a [u8], &'a [u8])],
-}
-
 fn path_of(bytes: &[u8]) -> &Path {
     Path::new(OsStr::from_bytes(bytes))
 }
@@ -257,52 +233,49 @@ fn write_atomic(file: &[u8], content: &[u8]) -> bool {
 }
 
 /// Turns the selected RomM collections into custom collections of ES (`custom-<name>.cfg` and
-/// `CollectionSystemsCustom`) and removes the ones that are no longer selected.
-pub fn apply(config: &Config, host: &impl Host) {
-    let owned = read_owned(config.owned_manifest_path);
+/// `CollectionSystemsCustom`) and removes the ones that are no longer selected. `has_library`: what is kept of the
+/// library can be used.
+pub fn apply(host: &dyn Host, config: &Config, has_library: bool) {
+    let folder = host.collections_folder();
+    let owned_path = [&host.folder()[..], b"/collections-owned.txt"].concat();
+    let owned = read_owned(&owned_path);
     let mut desired: BTreeMap<Vec<u8>, Vec<u8>> = BTreeMap::new();
 
-    if config.active && !config.collections.is_empty() {
-        let mut collections = read_snapshot_file(path_of(config.snapshot_path)).unwrap_or_default();
+    if has_library && !config.collections.is_empty() {
+        let snapshot = [&config.cache_folder(host)[..], b"/collections.xml"].concat();
+        let mut collections = read_snapshot_file(path_of(&snapshot)).unwrap_or_default();
         collections.sort_by(|a, b| a.key.cmp(&b.key));
 
         for collection in collections {
-            if !config.collections.contains(&collection.key.as_slice()) {
+            if !config.collections.contains(&collection.key) {
                 continue;
             }
 
             // Never take the name of a collection made by the user (or of another RomM collection)
             let wanted = file_name(&label(&collection.name, &collection.owner, collection.mine));
             let es_name = free_name(&wanted, |name| {
-                let file = collection_file(config.collections_folder, name);
+                let file = collection_file(&folder, name);
                 let used_by_user = !owned.contains(name) && path_of(&file).exists();
                 used_by_user || desired.contains_key(name)
             });
 
             let mut content = Vec::new();
             for (system, file) in &collection.games {
-                let Some(system_path) = config
-                    .system_paths
-                    .iter()
-                    .find(|(name, _)| *name == system.as_slice())
-                    .map(|(_, path)| *path)
-                else {
+                let system_path = system_path(system);
+                if system_path.is_empty() {
                     continue;
-                };
-
-                let joined = [system_path, b"/", path::file_name(file)].concat();
+                }
+                let joined = [&system_path[..], b"/", path::file_name(file)].concat();
                 let game_path = path::generic(&joined);
                 let game_path = game_path.as_ref();
 
                 // Games of hidden systems: only the downloaded ones are visible
-                if config.hidden_systems.contains(&system.as_slice())
-                    && !path_of(game_path).exists()
-                {
+                if config.hidden_systems.contains(system) && !path_of(game_path).exists() {
                     continue;
                 }
 
                 // Same format as ES writes it (CollectionSystemManager::saveCustomCollection)
-                content.extend_from_slice(&host.line_of_game(game_path));
+                content.extend_from_slice(&host.game_line(game_path));
                 content.push(b'\n');
             }
 
@@ -311,14 +284,9 @@ pub fn apply(config: &Config, host: &impl Host) {
     }
 
     let mut shown = Vec::new();
-    text::split(
-        &host.setting(b"CollectionSystemsCustom"),
-        b',',
-        true,
-        |name| {
-            shown.push(name.to_vec());
-        },
-    );
+    text::split(&host.shown_collections(), b',', true, |name| {
+        shown.push(name.to_vec());
+    });
     let mut setting_changed = false;
 
     // Remove RomM collections no longer wanted
@@ -327,22 +295,25 @@ pub fn apply(config: &Config, host: &impl Host) {
             continue;
         }
 
-        let _ = fs::remove_file(path_of(&collection_file(config.collections_folder, name)));
+        let _ = fs::remove_file(path_of(&collection_file(&folder, name)));
         if let Some(index) = shown.iter().position(|other| other == name) {
             shown.remove(index);
             setting_changed = true;
         }
 
-        host.log(&[&b"RomM: collection removed : "[..], name.as_slice()].concat());
+        host.log(
+            Level::Info,
+            &[&b"RomM: collection removed : "[..], name].concat(),
+        );
     }
 
     // Write the wanted ones (only when the content changed)
     if !desired.is_empty() {
-        let _ = fs::create_dir_all(path_of(config.collections_folder));
+        let _ = fs::create_dir_all(path_of(&folder));
     }
 
     for (name, content) in &desired {
-        let path = collection_file(config.collections_folder, name);
+        let path = collection_file(&folder, name);
         if !path_of(&path).exists() || read_text(path_of(&path)) != *content {
             write_atomic(&path, content);
         }
@@ -356,7 +327,7 @@ pub fn apply(config: &Config, host: &impl Host) {
 
     // Manifest of the collection files that belong to RomM
     if desired.is_empty() {
-        let _ = fs::remove_file(path_of(config.owned_manifest_path));
+        let _ = fs::remove_file(path_of(&owned_path));
     } else {
         let mut manifest = Vec::new();
         for name in desired.keys() {
@@ -364,19 +335,19 @@ pub fn apply(config: &Config, host: &impl Host) {
             manifest.push(b'\n');
         }
 
-        let _ = fs::create_dir_all(path_of(config.config_directory));
-        write_atomic(config.owned_manifest_path, &manifest);
+        let _ = fs::create_dir_all(path_of(&host.folder()));
+        write_atomic(&owned_path, &manifest);
     }
 
     if setting_changed {
         shown.sort(); // as `vectorToCommaString`
         let joined = shown.join(&b","[..]);
-        host.set_setting(b"CollectionSystemsCustom", &joined);
-        host.save_settings();
+        host.show_collections(&joined);
     }
 
     if !desired.is_empty() || !owned.is_empty() {
-        host.log(format!("RomM: {} collections", desired.len()).as_bytes());
+        let line = format!("RomM: {} collections", desired.len());
+        host.log(Level::Info, line.as_bytes());
     }
 }
 
@@ -384,6 +355,8 @@ pub fn apply(config: &Config, host: &impl Host) {
 mod tests {
     use super::*;
     use crate::json::Json;
+    use crate::romm_catalog_state::{add_system, begin};
+    use crate::romm_server::fake::FakeHost;
 
     const LIST: &str = r#"[
         {"id": 3, "name": "A", "is_favorite": true, "user_id": 7, "rom_ids": [5, "6", 99999999999, 8]},
@@ -498,75 +471,26 @@ mod tests {
         std::fs::remove_dir_all(&folder).unwrap();
     }
 
-    struct TestHost {
-        settings: std::cell::RefCell<BTreeMap<Vec<u8>, Vec<u8>>>,
-        saves: std::cell::Cell<usize>,
-        logs: std::cell::RefCell<Vec<String>>,
-    }
-
-    impl TestHost {
-        fn new(shown: &str) -> Self {
-            let mut settings = BTreeMap::new();
-            settings.insert(
-                b"CollectionSystemsCustom".to_vec(),
-                shown.as_bytes().to_vec(),
-            );
-            TestHost {
-                settings: std::cell::RefCell::new(settings),
-                saves: std::cell::Cell::new(0),
-                logs: std::cell::RefCell::new(Vec::new()),
-            }
-        }
-    }
-
-    impl Host for TestHost {
-        fn line_of_game(&self, path: &[u8]) -> Vec<u8> {
-            [b"game:", path].concat()
-        }
-        fn setting(&self, name: &[u8]) -> Vec<u8> {
-            self.settings
-                .borrow()
-                .get(name)
-                .cloned()
-                .unwrap_or_default()
-        }
-        fn set_setting(&self, name: &[u8], value: &[u8]) {
-            self.settings
-                .borrow_mut()
-                .insert(name.to_vec(), value.to_vec());
-        }
-        fn save_settings(&self) {
-            self.saves.set(self.saves.get() + 1);
-        }
-        fn log(&self, message: &[u8]) {
-            self.logs
-                .borrow_mut()
-                .push(String::from_utf8(message.to_vec()).unwrap());
-        }
-    }
-
     #[test]
     fn applies_selected_collections() {
-        let root =
-            std::env::temp_dir().join(format!("es-collections-apply-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&root);
-        fs::create_dir_all(root.join("collections")).unwrap();
-        fs::create_dir_all(root.join("config")).unwrap();
-        fs::create_dir_all(root.join("roms/snes")).unwrap();
-        fs::create_dir_all(root.join("roms/hidden")).unwrap();
-        fs::write(root.join("roms/hidden/seen.sfc"), b"").unwrap();
+        let _guard = crate::romm_catalog_state::test_lock();
+        let settings = [
+            ("romm.collections", "c1, s2"),
+            ("romm.hiddensystems", "hidden"),
+        ];
+        let host = FakeHost::paired("romm-collections", &settings);
+        host.write("roms/hidden/seen.sfc", "");
         // a collection made by the user, that keeps its name
-        fs::write(root.join("collections/custom-Best.cfg"), b"user").unwrap();
-        fs::write(root.join("config/collections-owned.txt"), b"old\nBest\n").unwrap();
-        fs::write(root.join("collections/custom-old.cfg"), b"old").unwrap();
-        let shown = "Best,other,old";
-        fs::write(root.join("collections/custom-other.cfg"), b"other").unwrap();
-
-        let snapshot = root.join("collections.xml");
-        let base = root.to_string_lossy().replace('\\', "/");
-        let path = |name: &str| format!("{base}/{name}").into_bytes();
+        host.write("collections/custom-other.cfg", "other");
+        host.write("collections/custom-Best (bob).cfg", "user");
+        host.write("collections/custom-old.cfg", "old");
+        host.write("collections-owned.txt", "old\nBest\n");
+        *host.shown.lock().unwrap() = b"Best,other,old".to_vec();
+        let mut config = Config::load(&host);
+        let snapshot = [&config.cache_folder(&host)[..], b"/collections.xml"].concat();
+        fs::create_dir_all(path_of(path::parent(&snapshot))).unwrap();
         fs::write(
-            &snapshot,
+            path_of(&snapshot),
             br#"<rommCollections version="1">
 <collection key="c1" smart="false" mine="true" name="Best"><game system="snes" file="sub/a & b.zip"/><game system="missing" file="x"/></collection>
 <collection key="s2" smart="true" mine="false" owner="bob" name="Best"><game system="hidden" file="seen.sfc"/><game system="hidden" file="gone.sfc"/></collection>
@@ -574,74 +498,56 @@ mod tests {
 </rommCollections>"#,
         )
         .unwrap();
+        begin();
+        add_system(b"snes", b"", &host.path("roms/snes"), b"");
+        add_system(b"hidden", b"", &host.path("roms/hidden"), b"");
 
-        let keys = [&b"c1"[..], b"s2"];
-        let hidden = [&b"hidden"[..]];
-        let snes = path("roms/snes");
-        let hidden_path = path("roms/hidden");
-        let paths = [
-            (&b"snes"[..], snes.as_slice()),
-            (&b"hidden"[..], hidden_path.as_slice()),
-        ];
-        let snapshot_path = path("collections.xml");
-        let folder = path("collections");
-        let manifest = path("config/collections-owned.txt");
-        let config_dir = path("config");
-        let config = Config {
-            active: true,
-            snapshot_path: &snapshot_path,
-            collections_folder: &folder,
-            owned_manifest_path: &manifest,
-            config_directory: &config_dir,
-            collections: &keys,
-            hidden_systems: &hidden,
-            system_paths: &paths,
-        };
-        let host = TestHost::new(shown);
-        apply(&config, &host);
-
+        apply(&host, &config, true);
+        let base = host.text_folder();
+        let user = "collections/custom-Best (bob).cfg: user".to_string();
+        let other = "collections/custom-other.cfg: other".to_string();
         assert_eq!(
-            fs::read(root.join("collections/custom-Best.cfg")).unwrap(),
-            format!("game:{base}/roms/snes/a & b.zip\n").into_bytes()
+            host.files("collections"),
+            [
+                // the hidden system only has the downloaded game
+                format!(
+                    "collections/custom-Best (bob) (RomM).cfg: game:{base}/roms/hidden/seen.sfc\n"
+                ),
+                user.clone(),
+                format!("collections/custom-Best.cfg: game:{base}/roms/snes/a & b.zip\n"),
+                other.clone(),
+            ]
         );
-        // the hidden system only keeps the downloaded game
-        let hidden_name = String::from_utf8(file_name(&label(b"Best", b"bob", false))).unwrap();
-        let hidden_content =
-            fs::read(root.join(format!("collections/custom-{hidden_name}.cfg"))).unwrap();
-        let content = String::from_utf8(hidden_content).unwrap();
-        assert!(content.contains(&format!("{base}/roms/hidden/seen.sfc")));
-        assert!(!content.contains("gone.sfc"));
-        assert!(!root.join("collections/custom-old.cfg").exists());
-        assert!(!root.join("collections/custom-Not selected.cfg").exists());
         assert_eq!(
-            host.setting(b"CollectionSystemsCustom"),
-            b"Best,Best (bob),other".to_vec()
+            host.shown_collections(),
+            b"Best,Best (bob) (RomM),other".to_vec()
         );
-        assert_eq!(hidden_name, "Best (bob)");
-        assert_eq!(host.saves.get(), 1);
+        let owned = || read_text(path_of(&host.path("collections-owned.txt")));
+        assert_eq!(owned(), b"Best\nBest (bob) (RomM)\n");
+        assert_eq!(FakeHost::taken(&host.notices), ["collections"]);
         assert_eq!(
-            fs::read(path_of(&manifest)).unwrap(),
-            b"Best\nBest (bob)\n".to_vec()
+            FakeHost::taken(&host.lines),
+            [
+                "Info RomM: collection removed : old",
+                "Info RomM: 2 collections"
+            ]
         );
-        assert!(host
-            .logs
-            .borrow()
-            .contains(&"RomM: collection removed : old".to_string()));
 
-        // without an active library, every owned collection is removed and the setting keeps only the user's ones
-        let host = TestHost::new(&format!("Best,other,{hidden_name}"));
-        let inactive = Config {
-            active: false,
-            ..config
-        };
-        apply(&inactive, &host);
-        assert!(!root
-            .join(format!("collections/custom-{hidden_name}.cfg"))
-            .exists());
-        assert_eq!(host.setting(b"CollectionSystemsCustom"), b"other");
-        assert!(!path_of(&manifest).exists());
-        assert_eq!(host.saves.get(), 1);
+        // Nothing changed: the settings are not written again
+        apply(&host, &config, true);
+        assert!(host.notices.lock().unwrap().is_empty());
 
-        fs::remove_dir_all(&root).unwrap();
+        // A collection that the player hid in ES stays hidden
+        host.show_collections(b"other");
+        config.collections.pop();
+        apply(&host, &config, true);
+        assert_eq!(host.shown_collections(), b"other");
+        assert_eq!(owned(), b"Best\n");
+
+        // Without a library, only the ones of the user stay
+        apply(&host, &config, false);
+        assert_eq!(host.files("collections"), [user, other]);
+        assert!(!path_of(&host.path("collections-owned.txt")).exists());
+        fs::remove_dir_all(&host.folder).unwrap();
     }
 }

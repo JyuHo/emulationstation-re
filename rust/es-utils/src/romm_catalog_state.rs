@@ -2,11 +2,16 @@
 //! snapshot of a server and the games that ES shows, downloaded or not.
 
 use crate::case;
+use crate::disk::to_path;
 use crate::os::OsStrExt;
 use crate::path;
+use crate::romm_account::Config;
 use crate::romm_catalog::{Part, Record};
 use crate::romm_collections;
-use crate::romm_medias::COUNT;
+use crate::romm_config::image_media;
+use crate::romm_demand;
+use crate::romm_medias::{Media, COUNT, MEDIAS};
+use crate::romm_server::{Host, Level};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::ffi::OsStr;
 use std::fs;
@@ -44,13 +49,30 @@ impl RemoteGame {
     }
 
     /// True when it is a multi-file game, in one of the kinds of `CatalogRecord`.
-    pub fn kind_is(&self, kind: &[u8]) -> bool {
-        self.kind == kind
+    /// For the tests that compare the games with the ones of v4.0.0
+    pub fn describe(&self) -> Vec<u8> {
+        let text = |text: &[u8]| String::from_utf8_lossy(text).into_owned();
+        let mut line = format!("{}|{}|{}", self.rom_id, self.file_id, self.size);
+        for name in [&self.file_name, &self.kind, &self.folder_name] {
+            line += &format!("|{}", text(name));
+        }
+        for part in &self.parts {
+            let path = text(&part.path);
+            line += &format!("|{}:{path}:{}:{}", part.id, part.size, part.rom_id);
+        }
+        for disc in &self.discs {
+            line += &format!("|disc {}", text(disc));
+        }
+        for (media, (url, file)) in self.media_url.iter().zip(&self.media_file).enumerate() {
+            if !url.is_empty() || !file.is_empty() {
+                line += &format!("|{media}={}>{}", text(url), text(file));
+            }
+        }
+        line.into()
     }
 
-    /// Every size of its files
-    pub fn parts_size(&self) -> i64 {
-        self.parts.iter().map(|part| part.size).sum()
+    pub fn kind_is(&self, kind: &[u8]) -> bool {
+        self.kind == kind
     }
 
     /// Whether it has a part of the given kind (`.m3u` in an `m3u` game) and gives its path.
@@ -68,8 +90,8 @@ impl RemoteGame {
 #[derive(Default)]
 struct Catalog {
     active: bool,
-    base_url: Vec<u8>,
-    media_dir: [Vec<u8>; COUNT],
+    /// What is kept of the server
+    folder: Vec<u8>,
     systems_with_games: BTreeSet<Vec<u8>>,
     cached_media: [BTreeSet<Vec<u8>>; COUNT],
     image_media: i32,
@@ -116,8 +138,8 @@ fn with_mut<R>(work: impl FnOnce(&mut Catalog) -> R) -> R {
     work(state().as_mut().expect("the catalog was just created"))
 }
 
-/// Starts a new index, before the systems of `es_systems` are added.
-pub fn begin() {
+/// Forgets everything.
+pub(crate) fn begin() {
     *state() = Some(Catalog {
         image_media: -1,
         ..Catalog::default()
@@ -143,8 +165,7 @@ fn split_extensions(text: &[u8]) -> Vec<Vec<u8>> {
     extensions
 }
 
-/// Adds a system of `es_systems` to the index. The path is already normalized like `SystemData` does.
-pub fn add_system(name: &[u8], full_name: &[u8], system_path: &[u8], extensions: &[u8]) {
+pub(crate) fn add_system(name: &[u8], full_name: &[u8], system_path: &[u8], extensions: &[u8]) {
     if name.is_empty() {
         return;
     }
@@ -191,100 +212,94 @@ fn is_directory(directory: &[u8]) -> bool {
     Path::new(OsStr::from_bytes(directory)).is_dir()
 }
 
-/// What `prepare_library` reads. `image` is the media shown or -1.
-pub struct Library<'a> {
-    pub usable: bool,
-    pub base_url: &'a [u8],
-    pub library_dir: &'a [u8],
-    pub collections_snapshot: &'a [u8],
-    pub media_dirs: &'a [&'a [u8]],
-    pub hidden_systems: &'a [&'a [u8]],
-    pub image: i32,
-    pub sync_favorites: bool,
+/// A system of `es_systems.cfg`
+pub struct System<'a> {
+    pub name: &'a [u8],
+    pub full_name: &'a [u8],
+    /// Of its games
+    pub path: &'a [u8],
+    /// Separated by spaces
+    pub extensions: &'a [u8],
 }
 
-/// Reads the library directory and the cache of the medias, and prepares the favorites. Returns whether
-/// the library folder is there; `is_active()` tells whether it has games.
-pub fn prepare_library(library: &Library) -> bool {
+/// Before ES makes its systems: reads what is kept of the library of the server.
+pub fn prepare(host: &dyn Host, systems: &[System]) {
+    begin();
+    for system in systems {
+        add_system(
+            system.name,
+            system.full_name,
+            system.path,
+            system.extensions,
+        );
+    }
+    let config = Config::load(host);
+    let has_library = config.is_usable() && read_library(host, &config);
+    romm_demand::configure(host, &config);
+    romm_collections::apply(host, &config, has_library);
+    if has_library {
+        let (systems, covers) = with(|catalog| {
+            let covers = &catalog.cached_media[Media::Cover as usize];
+            (catalog.systems_with_games.len(), covers.len())
+        });
+        let line = format!("RomM: library snapshot for {systems} systems, {covers} cached covers");
+        host.log(Level::Info, line.as_bytes());
+    }
+}
+
+/// Finds the systems with games, the medias that are there and the favorites. False if there is no library yet.
+fn read_library(host: &dyn Host, config: &Config) -> bool {
+    let folder = config.cache_folder(host);
+    let library = [&folder[..], b"/library"].concat();
+    if !is_directory(&library) {
+        return false;
+    }
     with_mut(|catalog| {
-        catalog.active = false;
-        catalog.base_url.clear();
-        catalog.systems_with_games.clear();
-        for index in 0..COUNT {
-            catalog.media_dir[index].clear();
-            catalog.cached_media[index].clear();
-        }
-        catalog.favorite_keys.clear();
-
-        if !library.usable {
-            return false;
-        }
-
-        catalog.base_url = library.base_url.to_vec();
-        if !is_directory(library.library_dir) {
-            return false;
-        }
-
-        for name in directory_names(library.library_dir) {
-            let extension = path::extension(&name, true);
-            if case::lower(extension) != b".xml" {
-                continue;
-            }
+        for name in directory_names(&library) {
             let system = path::stem(&name).to_vec();
-            if !library.hidden_systems.contains(&system.as_slice()) {
+            let is_library = case::lower(path::extension(&name, true)) == b".xml";
+            if is_library && !config.hidden_systems.contains(&system) {
                 catalog.systems_with_games.insert(system);
             }
         }
-
-        catalog.image_media = library.image;
-        for index in 0..COUNT {
-            let directory = library.media_dirs.get(index).copied().unwrap_or_default();
-            catalog.media_dir[index] = directory.to_vec();
-            if !is_directory(directory) {
-                continue;
-            }
-            for name in directory_names(directory) {
-                catalog.cached_media[index].insert(name);
+        catalog.image_media = image_media(&config.image).map_or(-1, |image| image as i32);
+        for (media, files) in catalog.cached_media.iter_mut().enumerate() {
+            files.extend(directory_names(&media_folder(&folder, media)));
+        }
+        if config.sync_favorites {
+            let snapshot = [&folder[..], b"/collections.xml"].concat();
+            let collections = romm_collections::read_snapshot_file(to_path(&snapshot));
+            let favorites = collections.unwrap_or_default().into_iter();
+            for (system, file) in favorites
+                .filter(|collection| collection.favorite)
+                .flat_map(|collection| collection.games)
+            {
+                catalog
+                    .favorite_keys
+                    .insert([&system[..], b"/", &file].concat());
             }
         }
-
-        if library.sync_favorites {
-            if let Some(collections) = romm_collections::read_snapshot_file(Path::new(
-                OsStr::from_bytes(library.collections_snapshot),
-            )) {
-                for collection in collections {
-                    if !collection.favorite {
-                        continue;
-                    }
-                    for (system, file) in collection.games {
-                        let mut key = system;
-                        key.push(b'/');
-                        key.extend_from_slice(&file);
-                        catalog.favorite_keys.insert(key);
-                    }
-                }
-            }
-        }
-
+        catalog.folder = folder;
         catalog.active = !catalog.systems_with_games.is_empty();
-        true
-    })
+    });
+    true
+}
+
+fn media_folder(server: &[u8], media: usize) -> Vec<u8> {
+    [server, b"/", MEDIAS[media].folder.as_bytes()].concat()
 }
 
 pub fn is_active() -> bool {
     with(|catalog| catalog.active)
 }
 
-pub fn base_url() -> Vec<u8> {
-    with(|catalog| catalog.base_url.clone())
+/// What is kept of the games of a system
+pub fn snapshot(system: &[u8]) -> Vec<u8> {
+    with(|catalog| [&catalog.folder[..], b"/library/", system, b".xml"].concat())
 }
 
 pub fn has_games_for(system: &[u8]) -> bool {
     with(|catalog| catalog.active && catalog.systems_with_games.contains(system))
-}
-
-pub fn systems_with_games() -> Vec<Vec<u8>> {
-    with(|catalog| catalog.systems_with_games.iter().cloned().collect())
 }
 
 pub fn defined_systems() -> Vec<Vec<u8>> {
@@ -321,16 +336,12 @@ pub fn system_extensions(system: &[u8]) -> Vec<Vec<u8>> {
     })
 }
 
-pub fn image_media() -> i32 {
+pub fn image_media_shown() -> i32 {
     with(|catalog| catalog.image_media)
 }
 
 pub fn media_dir(media: usize) -> Vec<u8> {
-    with(|catalog| catalog.media_dir.get(media).cloned().unwrap_or_default())
-}
-
-pub fn cached_count(media: usize) -> usize {
-    with(|catalog| catalog.cached_media.get(media).map_or(0, BTreeSet::len))
+    with(|catalog| media_folder(&catalog.folder, media))
 }
 
 pub fn is_cached(media: usize, file: &[u8]) -> bool {
@@ -352,10 +363,6 @@ pub fn is_favorite(system: &[u8], file: &[u8]) -> bool {
         key.extend_from_slice(file);
         catalog.favorite_keys.contains(&key)
     })
-}
-
-pub fn favorite_keys() -> Vec<Vec<u8>> {
-    with(|catalog| catalog.favorite_keys.iter().cloned().collect())
 }
 
 pub fn get_remote_game(game_path: &[u8]) -> Option<RemoteGame> {
@@ -388,15 +395,7 @@ pub fn get_rom_id(game_path: &[u8]) -> i32 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::romm_medias::Media;
-
-    fn test_folder(name: &str) -> std::path::PathBuf {
-        let folder =
-            std::env::temp_dir().join(format!("es-catalog-state-{name}-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&folder);
-        fs::create_dir_all(&folder).unwrap();
-        folder
-    }
+    use crate::romm_server::fake::FakeHost;
 
     #[test]
     fn systems_and_extensions() {
@@ -424,75 +423,82 @@ mod tests {
     #[test]
     fn prepares_the_library_and_medias() {
         let _guard = test_lock();
-        let root = test_folder("library");
-        let library = root.join("library");
-        let covers = root.join("covers");
-        fs::create_dir_all(&library).unwrap();
-        fs::create_dir_all(&covers).unwrap();
-        fs::write(library.join("snes.xml"), b"<rommLibrary/>").unwrap();
-        fs::write(library.join("nes.XML"), b"<rommLibrary/>").unwrap();
-        fs::write(library.join("readme.txt"), b"").unwrap();
-        fs::write(library.join("hide.xml"), b"").unwrap();
-        fs::write(library.join(".hidden.xml"), b"").unwrap();
-        fs::write(covers.join("1.png"), b"").unwrap();
-        fs::write(covers.join(".hidden.png"), b"").unwrap();
-        let snapshot = root.join("collections.xml");
-        fs::write(
-            &snapshot,
-            br#"<rommCollections version="1"><collection key="c1" smart="false" favorite="true" name="F"><game system="snes" file="a.sfc"/></collection><collection key="c2" smart="false" name="G"><game system="nes" file="b.nes"/></collection></rommCollections>"#,
-        )
-        .unwrap();
-
-        let base = root.to_string_lossy().into_owned().into_bytes();
-        let mut dirs = vec![Vec::new(); COUNT];
-        dirs[Media::Cover as usize] = covers.to_string_lossy().into_owned().into_bytes();
-        let dir_views: Vec<&[u8]> = dirs.iter().map(Vec::as_slice).collect();
-        let hidden = vec![&b"hide"[..]];
-        begin();
-        add_system(b"snes", b"Super NES", b"/roms/snes", b".sfc");
-        let library_dir = library.to_string_lossy().into_owned();
-        let snapshot_path = snapshot.to_string_lossy().into_owned();
-        let library_input = |usable, image, sync_favorites| Library {
-            usable,
-            base_url: &base,
-            library_dir: library_dir.as_bytes(),
-            collections_snapshot: snapshot_path.as_bytes(),
-            media_dirs: &dir_views,
-            hidden_systems: &hidden,
-            image,
-            sync_favorites,
+        let settings = [
+            ("romm.hiddensystems", "hide"),
+            ("romm.image", "cover"),
+            ("romm.favorites", "1"),
+        ];
+        let host = FakeHost::paired("romm-catalog", &settings);
+        let config = Config::load(&host);
+        let folder = config.cache_folder(&host);
+        let folder = String::from_utf8(folder).unwrap();
+        let folder = folder.replace(&format!("{}/", host.text_folder()), "");
+        let snes = System {
+            name: b"snes",
+            full_name: b"Super NES",
+            path: b"/roms/snes",
+            extensions: b".sfc",
         };
-        assert!(!prepare_library(&library_input(
-            false,
-            Media::Cover as i32,
-            true
-        )));
+        prepare(&host, std::slice::from_ref(&snes));
         assert!(!is_active());
+        assert!(host.lines.lock().unwrap().is_empty());
 
-        assert!(prepare_library(&library_input(
-            true,
-            Media::Cover as i32,
-            true
-        )));
+        for name in [
+            "snes.xml",
+            "nes.XML",
+            "readme.txt",
+            "hide.xml",
+            ".hidden.xml",
+        ] {
+            host.write(&format!("{folder}/library/{name}"), "<rommLibrary/>");
+        }
+        let covers = format!("{folder}/{}", MEDIAS[0].folder);
+        host.write(&format!("{covers}/1.png"), "");
+        host.write(&format!("{covers}/.hidden.png"), "");
+        host.write(
+            &format!("{folder}/collections.xml"),
+            r#"<rommCollections version="1"><collection key="c1" smart="false" favorite="true" name="F"><game system="snes" file="a.sfc"/></collection><collection key="c2" smart="false" name="G"><game system="nes" file="b.nes"/></collection></rommCollections>"#,
+        );
+        prepare(&host, std::slice::from_ref(&snes));
         assert!(is_active() && has_games_for(b"snes") && has_games_for(b"nes"));
         assert!(!has_games_for(b"hide"));
         assert!(!has_games_for(b".hidden"));
-        assert!(is_cached(Media::Cover as usize, b"1.png"));
-        assert!(!is_cached(Media::Cover as usize, b".hidden.png"));
-        assert!(!is_cached(Media::Cover as usize, b"2.png"));
+        let cover = Media::Cover as usize;
+        assert!(is_cached(cover, b"1.png"));
+        assert!(!is_cached(cover, b".hidden.png"));
+        assert!(!is_cached(cover, b"2.png"));
         assert!(is_favorite(b"snes", b"a.sfc"));
         assert!(!is_favorite(b"nes", b"b.nes"));
-        assert_eq!(image_media(), Media::Cover as i32);
+        assert_eq!(image_media_shown(), cover as i32);
+        assert_eq!(media_dir(cover), host.path(&covers));
         assert_eq!(
-            media_dir(Media::Cover as usize),
-            covers.to_string_lossy().into_owned().into_bytes()
+            snapshot(b"nes"),
+            host.path(&format!("{folder}/library/nes.xml"))
+        );
+        assert_eq!(
+            FakeHost::taken(&host.lines),
+            ["Info RomM: library snapshot for 2 systems, 1 cached covers"]
         );
 
-        // Without favorites synced, only the library is indexed
-        assert!(prepare_library(&library_input(true, -1, false)));
-        assert!(favorite_keys().is_empty());
-        assert_eq!(image_media(), -1);
-        fs::remove_dir_all(&root).unwrap();
+        // The favorites and the image are choices of the player
+        let host = FakeHost {
+            settings: [("romm.enabled", "1"), ("romm.url", "http://romm/")].into(),
+            folder: host.folder.clone(),
+            ..FakeHost::default()
+        };
+        prepare(&host, &[]);
+        assert!(has_games_for(b"hide"));
+        assert!(!is_favorite(b"snes", b"a.sfc"));
+        assert_eq!(image_media_shown(), -1);
+
+        // RomM is off
+        let host = FakeHost {
+            folder: host.folder.clone(),
+            ..FakeHost::default()
+        };
+        prepare(&host, &[]);
+        assert!(!is_active());
+        fs::remove_dir_all(&host.folder).unwrap();
     }
 
     #[test]
@@ -539,7 +545,6 @@ mod tests {
             ],
             ..RemoteGame::default()
         };
-        assert_eq!(game.parts_size(), 15);
         assert_eq!(game.playlist_part(), Some(&b"Game.m3u"[..]));
         game.kind = b"loose".to_vec();
         assert_eq!(game.playlist_part(), None);

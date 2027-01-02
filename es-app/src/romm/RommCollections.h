@@ -2,25 +2,23 @@
 #ifndef ES_APP_ROMM_ROMM_COLLECTIONS_H
 #define ES_APP_ROMM_ROMM_COLLECTIONS_H
 
+#include "es_rust_text.h"
 #include "romm/RommCollectionsData.h"
 
-#include <map>
 #include <string>
 #include <vector>
 
 namespace Romm
 {
-	struct RommConfig;
-
-	// <server cache>/collections.xml, written by the sync
+	// The collections of the server, which the synchronization keeps
 	std::string getCollectionsSnapshotPath(const std::string& baseUrl);
 	bool readCollectionsSnapshot(const std::string& path, std::vector<RommCollection>& collections);
 
-	// Turns the selected RomM collections into ES custom collections (custom-<name>.cfg + CollectionSystemsCustom),
-	// and removes the ones that are no longer selected. Must run before ES loads its collections.
-	// active = false removes every RomM collection (RomM disabled, not paired, no library yet).
-	// systemPaths : ES system name -> rom folder, normalized like SystemData does.
-	void applyEsCollections(const RommConfig& config, bool active, const std::map<std::string, std::string>& systemPaths);
+	// For Romm::host(): the collections of ES that the player made, where the ones of the server are added
+	void collectionsFolder(void* out, EsAppend append) noexcept;
+	void shownCollections(void* out, EsAppend append) noexcept;
+	void showCollections(EsText names) noexcept;
+	void gameLine(EsText path, void* out, EsAppend append) noexcept;   // as their files tell a game
 }   // namespace Romm
 
 #endif

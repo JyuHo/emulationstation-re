@@ -1,0 +1,78 @@
+// Size of the media cache: the free space of the partition, and what the cache already uses. The limit and
+// the ranking of the medias are in Rust (rust/es-utils/src/romm_media_cache.rs).
+#include "romm/RommMediaCache.h"
+#include "es_rust.h"
+#include "romm/RommMediaCacheInternal.h"
+
+#include "romm/RommConfig.h"
+#include "romm/RommMedia.h"
+#include "utils/FileSystemUtil.h"
+#include "utils/RustText.h"
+
+#include <filesystem>
+#include <optional>
+#include <string>
+
+using Utils::RustText::view;
+
+namespace Romm
+{
+	// ---------------------------------------------------------------------------------------------
+	// Size
+	// ---------------------------------------------------------------------------------------------
+
+	bool diskSpace(const std::string& path, unsigned long long& total, unsigned long long& available)
+	{
+		std::error_code error;
+		const std::filesystem::space_info space = std::filesystem::space(path, error);
+		if (error)
+			return false;
+
+		total = space.capacity;
+		available = space.available;
+		return true;
+	}
+
+unsigned long long mediaCacheUsage(const std::string& baseUrl)
+{
+	unsigned long long usage = 0;
+	for (auto& m : allMedia())
+	{
+		std::string dir = getMediaCacheDir(baseUrl, m.type);
+		if (Utils::FileSystem::isDirectory(dir))
+			for (const auto& file : Utils::FileSystem::getDirContent(dir, false, false))
+				usage += Utils::FileSystem::getFileSize(file);
+	}
+
+	return usage;
+}
+
+// The disk that holds the cache, or nothing if it is not known
+std::optional<EsRommDisk> cacheDisk()
+{
+	unsigned long long total = 0, available = 0;
+	std::string where = getCacheRoot();
+	Utils::FileSystem::createDirectory(where);
+	if (!diskSpace(where, total, available))
+		return std::nullopt;
+
+	return EsRommDisk{ total, available };
+}
+
+unsigned long long mediaCacheLimit(const RommConfig& config, unsigned long long usageNow)
+{
+	const std::optional<EsRommDisk> disk = cacheDisk();
+	return es_romm_media_limit(view(config.cacheSize), disk ? &*disk : nullptr, usageNow);
+}
+
+int shownImage(const RommConfig& config)
+{
+	Media image;
+	return config.imageMedia(image) ? (int)mediaIndex(image) : -1;
+}
+
+int mediaTier(Media type, const RommConfig& config)
+{
+	return es_romm_media_tier((int)type, shownImage(config));
+}
+}   // namespace Romm

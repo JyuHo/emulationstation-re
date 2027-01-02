@@ -1,6 +1,7 @@
 // Compares the client of RomM and the pairing with the C++ code that they replaced (reference/): both talk to the same
 // server, on this computer, that gives made-up answers. Built with -DES_TESTS=ON, run with ctest.
 
+#include "RommTestClient.h"
 #include "Log.h"
 #include "Paths.h"
 #include "Settings.h"
@@ -8,7 +9,6 @@
 #include "es_rust.h"
 #include "reference/OldRommClient.h"
 #include "romm/RommAuth.h"
-#include "romm/RommClient.h"
 #include "romm/RommHost.h"
 #include "services/httplib.h"
 #include "utils/FileSystemUtil.h"

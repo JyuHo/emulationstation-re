@@ -1,6 +1,6 @@
 #pragma once
-#ifndef ES_APP_ROMM_ROMM_CLIENT_H
-#define ES_APP_ROMM_ROMM_CLIENT_H
+#ifndef ES_RUST_TESTS_ROMM_TEST_CLIENT_H
+#define ES_RUST_TESTS_ROMM_TEST_CLIENT_H
 
 #include <atomic>
 #include <functional>
@@ -22,7 +22,7 @@ namespace Romm
 		bool unauthorized() const { return status == 401 || status == 403; }
 	};
 
-	// Waits for the answer: for worker threads.
+	// The client of rust/es-utils/src/romm_server.rs for the tests in C++. ES only uses it in Rust
 	class RommClient
 	{
 	public:

@@ -7,7 +7,9 @@
 #include "Settings.h"
 #include "SystemConf.h"
 #include "es_rust.h"
+#include "romm/RommCollections.h"
 #include "romm/RommConfig.h"
+#include "romm/RommMediaCache.h"
 #include "romm/RommSaveGames.h"
 #include "romm/RommSaves.h"
 #include "romm/RommWork.h"
@@ -16,7 +18,8 @@
 using Utils::RustText::text;
 using namespace RommHostLibrary;
 
-// Any thread can call them, and Rust copies the texts that they give
+// Any thread can call them, and Rust copies the texts that they give. The other functions of the table are with what
+// they give: the library, the collections, the medias and the saves
 namespace
 {
 	void log(uint8_t level, EsText line) noexcept
@@ -70,6 +73,7 @@ const EsRommHost* Romm::host()
 {
 	static const EsRommHost host{ log, setting, isOn, folder, deviceName, version, usesFileCache,
 		translate, notify, Romm::RommSaves::syncAllAsync, Romm::lowerThreadPriority, cacheFolder, space, localTime, biosFolder,
-		Romm::savesFolder, Romm::gamesWithSaves, Romm::refreshSaveStates, HAS_PACKAGES };
+		Romm::savesFolder, Romm::gamesWithSaves, Romm::refreshSaveStates,
+		Romm::collectionsFolder, Romm::shownCollections, Romm::showCollections, Romm::gameLine, Romm::showMedia, HAS_PACKAGES };
 	return &host;
 }

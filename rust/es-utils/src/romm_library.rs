@@ -163,6 +163,15 @@ fn synchronize(host: &dyn Host, state: &State) {
     *lock(&state.status) = result.unwrap_or_else(|stop| stop);
 }
 
+/// The files of a folder of the cache
+pub(crate) fn files(folder: &[u8]) -> Vec<Vec<u8>> {
+    let files = disk::list(folder, None).into_iter();
+    files
+        .map(|file| file.path)
+        .filter(|path| !disk::is_hidden(path))
+        .collect()
+}
+
 impl Run<'_> {
     pub fn is_cancelled(&self) -> bool {
         self.state.is_cancelled.load(SeqCst)
@@ -184,15 +193,6 @@ impl Run<'_> {
 
     pub fn path(&self, name: &str) -> Vec<u8> {
         [&self.folder[..], b"/", name.as_bytes()].concat()
-    }
-
-    /// The files of a folder of the cache
-    pub fn files(&self, folder: &[u8]) -> Vec<Vec<u8>> {
-        let files = disk::list(folder, None).into_iter();
-        files
-            .map(|file| file.path)
-            .filter(|path| !disk::is_hidden(path))
-            .collect()
     }
 
     /// Asks again when the server cannot be reached: the network can still be starting.
@@ -329,7 +329,7 @@ impl Run<'_> {
 
     /// What the last synchronization kept, only to know what changed
     fn previous(&self) -> Games {
-        let files = self.files(&self.path("library")).into_iter();
+        let files = files(&self.path("library")).into_iter();
         files
             .filter(|file| is_snapshot(file))
             .filter_map(|file| romm_catalog::read_snapshot_file(to_path(&file)))
@@ -364,7 +364,7 @@ impl Run<'_> {
                 return Err(self.stop(NOT_WRITTEN));
             }
         }
-        for file in self.files(&folder) {
+        for file in files(&folder) {
             if is_stale_snapshot(&file, &systems) {
                 let _ = self.host.disk().remove(&file);
             }

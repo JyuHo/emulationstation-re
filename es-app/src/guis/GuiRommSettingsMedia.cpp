@@ -40,15 +40,6 @@ namespace
 			if (es_romm_media_should_follow(isLibrary, states != before))
 				followRommChange(EsRowAfter::RommMedias); });
 	}
-
-	std::string cacheText()
-	{
-		const RommConfig config = RommConfig::load();
-		const unsigned long long used = mediaCacheUsage(config.baseUrl());
-		std::string text = _("USED") + ": ";
-		es_romm_cache_use(used, mediaCacheLimit(config, used), &text, Utils::RustText::append);
-		return text;
-	}
 }   // namespace
 
 void GuiRommSettings::openMedia()
@@ -59,7 +50,7 @@ void GuiRommSettings::openMedia()
 	SettingsPartLinks links;
 	links.open = [window](EsRowAction action)
 	{ openMediaSwitches(window, action == EsRowAction::RommLibraryMedias); };
-	links.about[CONF_CACHE_SIZE] = cacheText();
+	links.about[CONF_CACHE_SIZE] = _("USED") + ": " + mediaCacheText();
 	page->addPart(EsSettingsPart::RommMedia, links);
 
 	page->addSaveFunc([window, page]
