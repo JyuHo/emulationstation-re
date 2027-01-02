@@ -2,7 +2,9 @@
 // GuiRommSaves.cpp, GuiRommPairing.cpp, GuiRommSettings{Connection,Pairing,Server,Switches,Library,Media,Rows}.cpp.
 // Built with -DES_TESTS=ON, run with ctest.
 
+#include "es_rust_romm_page.h"
 #include "es_rust_romm_pages.h"
+#include "es_rust_ui_finish.h"
 #include "utils/RustText.h"
 #include "utils/RustTexts.h"
 
@@ -243,6 +245,100 @@ namespace
 		    { static_cast<std::set<std::string>*>(out)->insert(text(key)); });
 		check(foundSet == expectedSet, "switches with state");
 	}
+	// What the settings say of the play time and of the saves, GuiRommSettingsSetupLibrary.cpp before #492
+	void compareRights()
+	{
+		std::set<std::string> granted;
+		std::string scopes;
+		for (const char* scope : { "roms.user.write", "assets.write", "devices.read", "devices.write", "roms.user", "devices" })
+			if (below(3) != 0)
+			{
+				granted.insert(scope);
+				scopes += (scopes.empty() ? "" : ",") + std::string(scope);
+			}
+		const auto has = [&granted](const char* scope)
+		{ return granted.count(scope) > 0; };
+		const bool isRefused = below(2) != 0;
+
+		std::string play = "Send the play time of RomM games to RomM.";
+		if (!scopes.empty() && !has("roms.user.write"))
+			play = "Pair this device again to allow it.";
+		else if (isRefused)
+			play = "Refused by RomM: pair this device again.";
+		check(text(es_romm_about_play_time(view(scopes), isRefused).text) == play, "play time with " + scopes);
+
+		std::string saves = "Save files and save states follow you between devices.";
+		if (!scopes.empty() && (!has("assets.write") || !has("devices.read") || !has("devices.write")))
+			saves = "Pair this device again to allow it.";
+		check(text(es_romm_about_saves(view(scopes)).text) == saves, "saves with " + scopes);
+	}
+
+	// The answers while the player approves the pairing, GuiRommPairing.cpp before #492
+	void comparePairing()
+	{
+		int interval = 1 + below(10);
+		int transientErrors = 0;
+		EsRommPace pace = { interval, 0 };
+		for (int i = 0; i < 12; ++i)
+		{
+			const auto answer = static_cast<EsRommAnswer>(below(20) == 0 ? below(6) : (below(2) != 0 ? 0 : (below(2) != 0 ? 1 : 5)));
+			EsRommPairing expected = EsRommPairing::Waits;
+			switch (answer)
+			{
+			case EsRommAnswer::Pending:
+				transientErrors = 0;
+				break;
+			case EsRommAnswer::SlowDown:
+				transientErrors = 0;   // since #492: it is an answer, so the connection works
+				interval += 5;
+				break;
+			case EsRommAnswer::Approved:
+				expected = EsRommPairing::Paired;
+				break;
+			case EsRommAnswer::Denied:
+				expected = EsRommPairing::Denied;
+				break;
+			case EsRommAnswer::Expired:
+				expected = EsRommPairing::Expired;
+				break;
+			case EsRommAnswer::Failed:
+				if (++transientErrors >= 3)
+					expected = EsRommPairing::Failed;
+				break;
+			}
+			const EsRommPairing now = es_romm_pairing_follow(&pace, answer);
+			check(now == expected && pace.interval == interval, "answer " + std::to_string(static_cast<int>(answer)) + " of the pairing");
+			if (expected != EsRommPairing::Waits)
+				return;
+		}
+	}
+
+	// The places of the pairing window and the choices of the dialogs, in v4.0.0
+	void compareWindows()
+	{
+		const float width = static_cast<float>(320 + below(4000)), height = static_cast<float>(240 + below(2000));
+		const bool isSmall = below(2) != 0;
+		const float expectedWidth = width * (isSmall ? 0.95f : 0.6f), expectedHeight = height * (isSmall ? 0.95f : 0.85f);
+		const EsRommPairingPlacement place = es_romm_pairing_placement(width, height, isSmall);
+		check(place.width == expectedWidth && place.height == expectedHeight && place.x == (width - expectedWidth) / 2.0f && place.y == (height - expectedHeight) / 2.0f, "placement of the pairing");
+
+		const float title = static_cast<float>(below(90)), message = static_cast<float>(below(60)), buttons = static_cast<float>(below(200));
+		const EsRommPairingRows rows = es_romm_pairing_rows(expectedHeight, title, message, buttons);
+		const float titleHeight = title * 1.5f, messageHeight = message * 4.4f;
+		check(rows.row0 == titleHeight / expectedHeight && rows.row2 == messageHeight / expectedHeight && rows.row3 == buttons / expectedHeight, "rows of the pairing");
+
+		const bool first = below(2) != 0, second = below(2) != 0;
+		check(es_romm_download_result(first, second) == (first ? EsRommDownloadResult::Ok : (second ? EsRommDownloadResult::Cancelled : EsRommDownloadResult::Error)), "end of a download");
+		check(es_romm_bios_should_check(first, second) == (first && second), "BIOS to check");
+		check(es_romm_saves_should_check(first, second) == (first && second), "saves to check");
+		check(es_romm_pairing_plan(first, second) == (!first ? EsRommPairingPlan::Unreachable : (!second ? EsRommPairingPlan::Code : EsRommPairingPlan::Pairing)), "way to pair");
+		// Romm::SaveCheck: Ready, Conflict, Failed
+		const int saves = below(3);
+		check(es_romm_save_action(static_cast<uint8_t>(saves)) == (saves == 0 ? EsRommSaveAction::Resume : (saves == 1 ? EsRommSaveAction::AskConflict : EsRommSaveAction::Error)), "what follows the check of the saves");
+
+		const std::string token = below(2) != 0 ? "token" : "", paired = below(2) != 0 ? "http://a" : "", base = below(2) != 0 ? "http://a" : "http://b";
+		check(es_romm_should_clear_token(view(token), view(paired), view(base)) == (!token.empty() && paired != base), "token of another server");
+	}
 }   // namespace
 
 int main()
@@ -255,6 +351,9 @@ int main()
 		compareSaves();
 		compareConnectionAndPairing();
 		compareSwitches();
+		compareRights();
+		comparePairing();
+		compareWindows();
 	}
 	printf(failures == 0 ? "OK\n" : "%d FAILURES\n", failures);
 	return failures == 0 ? 0 : 1;
