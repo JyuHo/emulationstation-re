@@ -15,6 +15,10 @@ pub const IO_ERROR: i32 = 3;
 pub const FILE_ERROR: i32 = 4;
 pub const SUCCESS: i32 = 200;
 
+/// The name that ES gives to the sites. As `HTTP_REQ_USERAGENT` in C++.
+pub const AGENT: &[u8] =
+    b"Mozilla/5.0 (Windows NT x.y; Win64; x64; rv:10.0) Gecko/20100101 Firefox/10.0";
+
 /// `text` with only letters, digits and `-_.~`: the other bytes are written as `%20`.
 pub fn encode(text: &[u8], mut out: impl FnMut(&[u8])) {
     for byte in text {

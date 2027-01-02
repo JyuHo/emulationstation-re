@@ -2,6 +2,7 @@
 // rewrites some of its blocks with mixed tabs and spaces.
 // clang-format off
 #include "romm/RommConfig.h"
+#include "romm/RommHost.h"
 #include "romm/RommUrl.h"
 
 #include "es_rust.h"
@@ -13,7 +14,6 @@
 #include "utils/RustTexts.h"
 
 #include <cstdio>
-#include <sys/stat.h>
 #include <unistd.h>
 
 #ifdef _WIN32
@@ -37,26 +37,12 @@ namespace Romm
 			SystemConf::getInstance()->set(name, value);
 		}
 
-		void getSetting(EsText name, void* out, EsAppend cb) noexcept
+		std::set<std::string> texts(EsTexts list)
 		{
-			const std::string value = SystemConf::getInstance()->get(text(name));
-			cb(out, reinterpret_cast<const uint8_t*>(value.data()), value.size());
-		}
-
-		bool getSettingBool(EsText name) noexcept
-		{
-			return SystemConf::getInstance()->getBool(text(name), false);
-		}
-
-		void addMedia(void* out, bool withRom, EsText key) noexcept
-		{
-			auto& config = *static_cast<RommConfig*>(out);
-			(withRom ? config.withRomMedia : config.syncMedia).insert(text(key));
-		}
-
-		void addName(void* out, const uint8_t* data, size_t length) noexcept
-		{
-			static_cast<std::set<std::string>*>(out)->emplace(reinterpret_cast<const char*>(data), length);
+			std::set<std::string> items;
+			for (size_t i = 0; i < list.count; ++i)
+				items.insert(text(list.items[i]));
+			return items;
 		}
 	}   // namespace
 
@@ -90,13 +76,6 @@ namespace Romm
 		std::string hash;
 		es_romm_server_cache_name(view(baseUrl), &hash, append);
 		return getCacheRoot() + "/" + hash;
-	}
-
-	std::string newClientDeviceId()
-	{
-		std::string id;
-		es_romm_client_device_id(&id, Utils::RustText::append);
-		return id;
 	}
 
 	std::string getDeviceName()
@@ -178,96 +157,53 @@ namespace Romm
 		return es_romm_is_paired(view(token), view(pairedUrl), view(base));
 	}
 
+	EsRommCredentials RommConfig::credentials() const
+	{
+		return { view(pairedUrl), view(token), view(tokenExpiresAt), view(username), view(deviceId), view(clientDeviceId), view(scopes) };
+	}
+
+	void RommConfig::setCredentials(const EsRommCredentials& credentials)
+	{
+		pairedUrl = text(credentials.server);
+		token = text(credentials.token);
+		tokenExpiresAt = text(credentials.tokenExpiresAt);
+		username = text(credentials.username);
+		deviceId = text(credentials.deviceId);
+		clientDeviceId = text(credentials.clientDeviceId);
+		scopes = text(credentials.scopes);
+	}
+
 	RommConfig RommConfig::load()
 	{
-		RommConfig cfg;
-
-		auto conf = SystemConf::getInstance();
-		cfg.enabled = conf->getBool(CONF_ENABLED, false);
-		cfg.url = conf->get(CONF_URL);
-		cfg.allowSelfSigned = conf->getBool(CONF_INSECURE, false);
-		cfg.cacheSize = conf->get(CONF_CACHE_SIZE);
-		if (cfg.cacheSize.empty())
-			cfg.cacheSize = "auto";
-
-		cfg.image = conf->get(CONF_IMAGE);
-		if (cfg.image.empty())
-			cfg.image = IMAGE_AUTOMATIC;
-
-		const EsRommSettingsHost host = { getSetting, getSettingBool };
-		es_romm_config_media(&host, &cfg, addMedia);
-		cfg.syncFavorites = conf->getBool(CONF_FAVORITES, false);
-		cfg.syncPlaySessions = conf->getBool(CONF_PLAYSESSIONS, false);
-		cfg.syncSaves = conf->getBool(CONF_SYNCSAVES, false);
-
-		const std::string hiddenSystems = conf->get(CONF_HIDDEN_SYSTEMS);
-		es_romm_trimmed_list(view(hiddenSystems), &cfg.hiddenSystems, addName);
-
-		const std::string collections = conf->get(CONF_COLLECTIONS);
-		es_romm_trimmed_list(view(collections), &cfg.collections, addName);
-
-		std::string path = getCredentialsPath();
-		if (!Utils::FileSystem::exists(path, false))
-			return cfg;
-
-		const std::string credentials = Utils::FileSystem::readAllText(path);
-		const bool isRead = es_romm_credentials_read(view(credentials), &cfg, [](void* out, const EsRommCredentials* read)
+		RommConfig config;
+		es_romm_settings_load(host(), &config, [](void* out, const EsRommSettings* settings) noexcept
 		    {
-			    auto& config = *static_cast<RommConfig*>(out);
-			    config.pairedUrl = text(read->server);
-			    config.token = text(read->token);
-			    config.tokenExpiresAt = text(read->tokenExpiresAt);
-			    config.username = text(read->username);
-			    config.deviceId = text(read->deviceId);
-			    config.clientDeviceId = text(read->clientDeviceId);
-			    config.scopes = text(read->scopes); });
-		if (!isRead)
-			LOG(LogError) << "RomM: unable to parse " << path;
-
-		return cfg;
+			auto& config = *static_cast<RommConfig*>(out);
+			config.enabled = settings->isEnabled;
+			config.url = text(settings->url);
+			config.allowSelfSigned = settings->allowSelfSigned;
+			config.image = text(settings->image);
+			config.cacheSize = text(settings->cacheSize);
+			config.syncMedia = texts(settings->syncMedia);
+			config.withRomMedia = texts(settings->withRomMedia);
+			config.syncFavorites = settings->syncFavorites;
+			config.syncPlaySessions = settings->syncPlaySessions;
+			config.syncSaves = settings->syncSaves;
+			config.hiddenSystems = texts(settings->hiddenSystems);
+			config.collections = texts(settings->collections);
+			config.setCredentials(settings->credentials); });
+		return config;
 	}
 
 	bool RommConfig::saveCredentials() const
 	{
-		Utils::FileSystem::createDirectory(getConfigDirectory());
-
-		std::string json;
-		es_romm_credentials_write(view(pairedUrl), view(token), view(tokenExpiresAt), view(username), view(deviceId), view(clientDeviceId), view(scopes), &json, append);
-
-		std::string path = getCredentialsPath();
-
-#ifndef WIN32
-		// Create the temporary file with restricted rights before writing the secret into it
-		std::string tmp = path + ".tmp";
-		FILE* f = fopen(tmp.c_str(), "wb");
-		if (f != nullptr)
-		{
-			fclose(f);
-			chmod(tmp.c_str(), S_IRUSR | S_IWUSR);
-		}
-#endif
-
-		bool ok = writeFileAtomic(path, json);
-
-#ifndef WIN32
-		if (ok)
-			chmod(path.c_str(), S_IRUSR | S_IWUSR);
-#endif
-		return ok;
+		const EsRommCredentials saved = credentials();
+		return es_romm_credentials_save(host(), &saved);
 	}
 
 	void RommConfig::clearCredentials(bool keepClientDeviceId)
 	{
-		RommConfig current = load();
-
-		RommConfig empty;
-		if (keepClientDeviceId)
-			empty.clientDeviceId = current.clientDeviceId;
-
-		if (empty.clientDeviceId.empty())
-			Utils::FileSystem::removeFile(getCredentialsPath());
-		else
-			empty.saveCredentials();
+		es_romm_credentials_clear(host(), keepClientDeviceId);
 	}
 }
 

@@ -1,5 +1,6 @@
 //! The rules of the RomM settings.
 
+use crate::romm_server::RommCredentials;
 use crate::text::{append_to_vec, sink, Append, Text, Texts};
 use es_utils::romm_config;
 use es_utils::romm_medias::{Media, MEDIAS};
@@ -97,17 +98,6 @@ pub unsafe extern "C" fn es_romm_trimmed_list(settings: Text, out: *mut c_void, 
     }
 }
 
-#[repr(C)]
-pub struct CredentialsData {
-    server: Text,
-    token: Text,
-    token_expires_at: Text,
-    username: Text,
-    device_id: Text,
-    client_device_id: Text,
-    scopes: Text,
-}
-
 /// Reads `credentials.json` and gives its fields to `set`. False if it is not a JSON object.
 ///
 /// # Safety
@@ -116,23 +106,14 @@ pub struct CredentialsData {
 pub unsafe extern "C" fn es_romm_credentials_read(
     text: Text,
     out: *mut c_void,
-    set: unsafe extern "C" fn(out: *mut c_void, credentials: &CredentialsData),
+    set: unsafe extern "C" fn(out: *mut c_void, credentials: &RommCredentials),
 ) -> bool {
     // SAFETY: guaranteed by the caller
     let Some(credentials) = romm_config::credentials(unsafe { text.get() }) else {
         return false;
     };
-    let data = CredentialsData {
-        server: credentials.server.as_slice().into(),
-        token: credentials.token.as_slice().into(),
-        token_expires_at: credentials.token_expires_at.as_slice().into(),
-        username: credentials.username.as_slice().into(),
-        device_id: credentials.device_id.as_slice().into(),
-        client_device_id: credentials.client_device_id.as_slice().into(),
-        scopes: credentials.scopes.as_slice().into(),
-    };
     // SAFETY: guaranteed by the caller; `set` copies the texts
-    unsafe { set(out, &data) };
+    unsafe { set(out, &RommCredentials::new(&credentials)) };
     true
 }
 

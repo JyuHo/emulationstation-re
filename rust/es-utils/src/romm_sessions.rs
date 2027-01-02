@@ -6,10 +6,16 @@ use crate::json_view::View;
 use crate::os::OsStrExt;
 use crate::replace::{replace, Kind};
 use crate::romm::utc;
+use crate::romm_account::Config;
+use crate::romm_catalog_state::get_rom_id;
+use crate::romm_server::{Host, Level};
 use std::ffi::OsStr;
 use std::fmt::Write;
 use std::fs;
 use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
+use std::sync::{LazyLock, Mutex, MutexGuard, PoisonError};
+use std::thread::JoinHandle;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(C)]
@@ -161,6 +167,137 @@ pub fn response_counts(body: &[u8]) -> Option<(i64, i64)> {
     Some((count("created_count"), count("skipped_count")))
 }
 
+/// The sessions that are kept in a file until the server has them: nothing is lost when it cannot be reached. Only the
+/// games of `RomM` have some.
+#[derive(Default)]
+struct Sender {
+    /// To use the file
+    file: Mutex<()>,
+    thread: Mutex<Option<JoinHandle<()>>>,
+    is_sending: AtomicBool,
+    is_refused: AtomicBool,
+    is_stopped: AtomicBool,
+}
+
+static SENDER: LazyLock<Sender> = LazyLock::new(Sender::default);
+
+fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+fn queue_file(host: &dyn Host) -> Vec<u8> {
+    [&host.folder()[..], b"/play-sessions.txt"].concat()
+}
+
+/// The settings, if the sessions are sent.
+fn config(host: &dyn Host) -> Option<Config> {
+    let config = Config::load(host);
+    (config.sync_play_sessions && config.is_usable()).then_some(config)
+}
+
+/// Keeps a session of a game, then sends what is kept.
+pub fn record(host: &'static dyn Host, game_path: &[u8], start: i64, end: i64) {
+    if config(host).is_none() {
+        return;
+    }
+    let session = Session {
+        game: get_rom_id(game_path),
+        start,
+        end,
+    };
+    if !valid(&session) {
+        return; // not a game of RomM
+    }
+    {
+        let _file = lock(&SENDER.file);
+        append_queue_file(&queue_file(host), session);
+    }
+    let line = format!(
+        "RomM: play session queued, rom {}, {}s",
+        session.game,
+        end.saturating_sub(start)
+    );
+    host.log(Level::Info, line.as_bytes());
+    flush_in_background(host);
+}
+
+/// Sends what is kept, and waits for the server.
+pub fn flush(host: &dyn Host) {
+    let Some(config) = config(host) else {
+        return;
+    };
+    let queue = {
+        let _file = lock(&SENDER.file);
+        read_queue_file(&queue_file(host))
+    };
+    let client = config.client(host);
+    let mut handled = Vec::new(); // the server has them, or will never take them
+    for batch in queue.chunks(MAX_BATCH) {
+        let content = request(batch);
+        let reply = client.post(
+            b"/api/play-sessions",
+            content.as_bytes(),
+            false,
+            Some(&SENDER.is_stopped),
+        );
+        if reply.status == 403 {
+            // paired before ES asked for this right
+            SENDER.is_refused.store(true, SeqCst);
+            let line = b"RomM: this device is not allowed to send play sessions, pair it again";
+            host.log(Level::Warning, line);
+        }
+        if !reply.is_ok() {
+            break; // later
+        }
+        SENDER.is_refused.store(false, SeqCst);
+        handled.extend_from_slice(batch);
+        if let Some((created, skipped)) = response_counts(&reply.body) {
+            let line = format!("RomM: play sessions sent, {created} created, {skipped} skipped");
+            host.log(Level::Info, line.as_bytes());
+        }
+    }
+    if !handled.is_empty() {
+        // some can have been added meanwhile
+        let _file = lock(&SENDER.file);
+        remove_handled_from_file(&queue_file(host), &handled);
+    }
+}
+
+pub fn flush_in_background(host: &'static dyn Host) {
+    let mut thread = lock(&SENDER.thread);
+    if SENDER.is_sending.load(SeqCst) {
+        return; // the next one sends what is kept now
+    }
+    if let Some(ended) = thread.take() {
+        let _ = ended.join();
+    }
+    SENDER.is_sending.store(true, SeqCst);
+    *thread = Some(std::thread::spawn(move || {
+        flush(host);
+        SENDER.is_sending.store(false, SeqCst);
+    }));
+}
+
+/// Waits for what is being sent, and stops it.
+pub fn stop() {
+    SENDER.is_stopped.store(true, SeqCst);
+    let thread = lock(&SENDER.thread).take();
+    if let Some(thread) = thread {
+        let _ = thread.join();
+    }
+    SENDER.is_stopped.store(false, SeqCst); // ES can send some more after a reload
+}
+
+pub fn pending(host: &dyn Host) -> usize {
+    let _file = lock(&SENDER.file);
+    pending_in_file(&queue_file(host))
+}
+
+/// The device must be paired again to send its sessions.
+pub fn is_refused() -> bool {
+    SENDER.is_refused.load(SeqCst)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -268,5 +405,67 @@ mod tests {
         assert_eq!(response_counts(b"[]"), None);
         assert_eq!(response_counts(b"not json"), None);
         fs::remove_dir_all(&folder).unwrap();
+    }
+
+    #[test]
+    fn sessions_are_sent() {
+        use crate::romm_account::save_credentials;
+        use crate::romm_config::Credentials;
+        use crate::romm_server::fake::FakeHost;
+
+        let host: &'static FakeHost = Box::leak(Box::new(FakeHost::new(
+            "romm-sessions",
+            &[
+                ("romm.enabled", "1"),
+                ("romm.url", "http://romm"),
+                ("romm.playsessions", "1"),
+            ],
+        )));
+        let credentials = Credentials {
+            server: b"http://romm".to_vec(),
+            token: b"secret".to_vec(),
+            ..Credentials::default()
+        };
+        assert!(save_credentials(host, &credentials));
+        let queue = |count: i64| {
+            for start in 0..count {
+                let session = Session {
+                    game: 7,
+                    start,
+                    end: start + 1,
+                };
+                append_queue_file(&queue_file(host), session);
+            }
+        };
+
+        record(host, b"/not/a/game", 10, 20);
+        assert_eq!(pending(host), 0);
+
+        // the first request has a hundred of them, and the second is for later
+        queue(130);
+        host.answer(200, r#"{"created_count":99,"skipped_count":1}"#);
+        host.answer(500, "");
+        flush(host);
+        assert_eq!(pending(host), 30);
+        assert!(!is_refused());
+        let lines = FakeHost::taken(&host.lines);
+        assert_eq!(
+            lines[0],
+            "Info RomM: play sessions sent, 99 created, 1 skipped"
+        );
+
+        host.answer(403, "");
+        flush(host);
+        assert!(is_refused());
+        assert_eq!(pending(host), 30);
+
+        host.answer(200, "{}");
+        flush_in_background(host);
+        while pending(host) > 0 {
+            std::thread::sleep(std::time::Duration::from_millis(1));
+        }
+        stop();
+        assert!(!is_refused());
+        let _ = fs::remove_dir_all(&host.folder);
     }
 }

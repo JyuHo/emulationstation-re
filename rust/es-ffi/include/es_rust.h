@@ -53,6 +53,7 @@
 #include "es_rust_romm_client.h"
 #include "es_rust_romm_page.h"
 #include "es_rust_romm_pages.h"
+#include "es_rust_romm_server.h"
 #include "es_rust_small_lists.h"
 #include "es_rust_scraper.h"
 #include "es_rust_scraper_key_format.h"
@@ -1147,17 +1148,6 @@ extern "C"
 	void es_romm_client_device_id(void* out, EsAppend append);
 	void es_romm_trimmed_list(EsText settings, void* out, EsAppend add);
 	void es_romm_config_media(const EsRommSettingsHost* host, void* out, void (*add)(void* out, bool withRom, EsText key));
-
-	struct EsRommCredentials
-	{
-		EsText server;
-		EsText token;
-		EsText tokenExpiresAt;
-		EsText username;
-		EsText deviceId;
-		EsText clientDeviceId;
-		EsText scopes;
-	};
 
 	bool es_romm_credentials_read(EsText text, void* out, void (*set)(void* out, const EsRommCredentials* credentials));
 	void es_romm_credentials_write(EsText server, EsText token, EsText tokenExpiresAt, EsText username, EsText deviceId, EsText clientDeviceId, EsText scopes, void* out, EsAppend append);

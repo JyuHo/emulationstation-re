@@ -7,6 +7,8 @@
 #include <set>
 #include <string>
 
+struct EsRommCredentials;
+
 namespace Romm
 {
 	// ES-RE settings keys (SystemConf, stored in es_settings.cfg)
@@ -69,6 +71,8 @@ namespace Romm
 
 		static RommConfig load();
 
+		EsRommCredentials credentials() const;   // valid as long as this does not change
+		void setCredentials(const EsRommCredentials& credentials);
 		bool saveCredentials() const;
 		static void clearCredentials(bool keepClientDeviceId = true);
 
@@ -90,7 +94,6 @@ namespace Romm
 	std::string getCacheRoot();           // $XDG_CACHE_HOME/emulationstation/romm
 	std::string getServerCacheDir(const std::string& baseUrl); // cache root + hash of the server URL
 
-	std::string newClientDeviceId();
 	std::string getDeviceName();
 
 	// Writes a file through a temporary file and a rename

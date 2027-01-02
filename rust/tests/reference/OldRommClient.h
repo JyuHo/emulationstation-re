@@ -12,12 +12,12 @@
 
 namespace OldRomm
 {
-	using Romm::getDeviceName;
-	using Romm::newClientDeviceId;
 	using Romm::normalizeUrl;
 	using Romm::RommConfig;
 	namespace Json = Romm::Json;
 
+	std::string newClientDeviceId();
+	std::string getDeviceName();
 
 	struct HttpResult
 	{
