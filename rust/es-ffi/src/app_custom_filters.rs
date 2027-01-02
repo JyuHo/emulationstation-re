@@ -7,10 +7,11 @@ use es_utils::custom_features;
 use es_utils::disc_files;
 use es_utils::emulator_choice::{self, ExtensionCore, ExtensionEmulator};
 use es_utils::emulator_features::{Choice, Feature};
+use es_utils::game_fields::Fields;
 use es_utils::game_filters::{self, Filters};
 use es_utils::game_launcher::{self, SaveStateInput};
 use es_utils::language;
-use es_utils::metadata::{self, Id, Metadata};
+use es_utils::metadata::{self, Id};
 use es_utils::network_thread;
 use es_utils::platforms;
 use es_utils::random_playlist::{self, Kind};
@@ -262,16 +263,15 @@ pub unsafe extern "C" fn es_metadata_skipped_scraped_medias(settings: &ScraperSe
 /// The fields pointer and the text are valid, and `append` accepts `out`.
 #[no_mangle]
 pub unsafe extern "C" fn es_metadata_genre_with_fallback(
-    fields: Option<&Metadata>,
+    fields: Option<&Fields>,
     resolved: Text,
     out: *mut c_void,
     append: Append,
 ) {
-    let empty = Metadata::default();
-    let metadata = fields.unwrap_or(&empty);
+    let metadata = fields.map(Fields::now).unwrap_or_default();
     // SAFETY: guaranteed by the caller
     let resolved = unsafe { resolved.get() };
-    let result = metadata::genre_with_fallback(metadata, resolved);
+    let result = metadata::genre_with_fallback(&metadata, resolved);
     // SAFETY: `append` copies the result during the call.
     unsafe { sink(out, append)(&result) };
 }
@@ -282,13 +282,13 @@ type SortNameAdd = unsafe extern "C" fn(*mut c_void, *mut c_void, Append);
 /// The fields pointer is null or valid, `name` accepts `context`, and `append` accepts `out`.
 #[no_mangle]
 pub unsafe extern "C" fn es_metadata_sort_name(
-    fields: Option<&Metadata>,
+    fields: Option<&Fields>,
     context: *mut c_void,
     name: SortNameAdd,
     out: *mut c_void,
     append: Append,
 ) {
-    let stored = fields.map_or_else(Vec::new, |metadata| metadata.get(Id::SortName).to_vec());
+    let stored = fields.map_or_else(Vec::new, |fields| fields.now().get(Id::SortName).to_vec());
     if stored.is_empty() {
         // SAFETY: the callback appends the name to `out` before returning.
         unsafe { name(context, out, append) };
@@ -395,13 +395,12 @@ pub unsafe extern "C" fn es_language_prepare_name(
 #[no_mangle]
 pub unsafe extern "C" fn es_language_should_detect(
     overwrite: bool,
-    fields: Option<&Metadata>,
+    fields: Option<&Fields>,
     is_collection: bool,
     is_folder: bool,
 ) -> bool {
-    let empty = Metadata::default();
-    let metadata = fields.unwrap_or(&empty);
-    language::should_detect_language(overwrite, metadata, is_collection, is_folder)
+    let metadata = fields.map(Fields::now).unwrap_or_default();
+    language::should_detect_language(overwrite, &metadata, is_collection, is_folder)
 }
 
 /// # Safety

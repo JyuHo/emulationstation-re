@@ -1,12 +1,11 @@
-// The fields of a game. Rust keeps them, with their paths relative to the folder of the system: C++ gives it, and
-// tells GameVersions when a game changes of parent.
+// The fields of a game. Rust keeps them, with their paths relative to the folder of the system. GameVersions has to know
+// when a game changes of parent.
 #include "MetaData.h"
 #include "GameVersions.h"
 #include "MetaDataInternal.h"
 
 #include "Paths.h"
 #include "es_rust.h"
-#include "utils/FileSystemUtil.h"
 #include "utils/RustText.h"
 #include "utils/StringUtil.h"
 #include "utils/TimeUtil.h"
@@ -15,12 +14,6 @@
 #include <string>
 
 using Utils::RustText::view;
-
-MetaDataDetail::Folder::Folder(const std::string* folder)
-{
-	if (folder != nullptr)
-		mText = view(*folder);
-}
 
 MetaDataList::MetaDataList(MetaDataListType type)
     : mFields(es_metadata_new(), es_metadata_close), mType(type)
@@ -38,7 +31,6 @@ MetaDataList& MetaDataList::operator=(const MetaDataList& other)
 	if (this != &other)
 	{
 		es_metadata_copy(mFields.get(), other.mFields.get());
-		mSystemFolder = other.mSystemFolder;
 		mType = other.mType;
 	}
 	return *this;
@@ -46,18 +38,16 @@ MetaDataList& MetaDataList::operator=(const MetaDataList& other)
 
 void MetaDataList::set(MetaDataId id, const std::string& value)
 {
-	const MetaDataDetail::Folder folder(mSystemFolder);
-	const bool changed = es_metadata_set(mFields.get(), id, view(value), folder.get(), view(Paths::getHomePath()));
+	const bool changed = es_metadata_set(mFields.get(), id, view(value), view(Paths::getHomePath()));
 	if (changed && id == MetaDataId::ParentGame)
 		GameVersions::invalidate();
 }
 
 std::string MetaDataList::get(MetaDataId id, bool resolveRelativePaths) const
 {
-	const std::string value = Utils::RustText::text(es_metadata_get(mFields.get(), id));
-	if (resolveRelativePaths && mSystemFolder != nullptr && getType(id) == MD_PATH && !value.empty())
-		return Utils::FileSystem::resolveRelativePath(value, *mSystemFolder, true);
-
+	std::string value;
+	const EsMetadataHost host = MetaDataDetail::host();
+	es_metadata_get(mFields.get(), id, resolveRelativePaths ? &host : nullptr, &value, Utils::RustText::append);
 	return value;
 }
 
@@ -104,7 +94,9 @@ void MetaDataList::setDirty()
 
 std::string MetaDataList::getRelativeRootPath() const
 {
-	return mSystemFolder != nullptr ? *mSystemFolder : "";
+	std::string folder;
+	es_metadata_folder(mFields.get(), &folder, Utils::RustText::append);
+	return folder;
 }
 
 void MetaDataList::setScrapeDate(const std::string& scraper)

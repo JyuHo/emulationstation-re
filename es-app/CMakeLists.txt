@@ -291,7 +291,6 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuNetwork.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuWifi.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/FileData.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataPathsHost.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataInternal.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataMedia.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataMediaHost.cpp
@@ -313,7 +312,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataFolderSettingsHost.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataFolderItemsHost.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataVersions.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataGameVersionHost.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/LibraryHost.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataFolderWalk.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataFolderChildren.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataCollection.cpp
@@ -364,6 +363,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataLoadConfig.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataLoadSystem.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataIndex.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataLibrary.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataFeatures.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataFeatureChecks.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataFeatureChecksHost.cpp

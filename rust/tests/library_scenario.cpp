@@ -11,6 +11,7 @@
 #include "FileFilterIndex.h"
 #include "FileSorts.h"
 #include "Gamelist.h"
+#include "GameVersions.h"
 #include "Genres.h"
 #include "Log.h"
 #include "MetaData.h"
@@ -291,8 +292,9 @@ namespace
 	void chooseSettings()
 	{
 		Settings& settings = *Settings::getInstance();
-		for (const char* name : { "ShowHiddenFiles", "ParseGamelistOnly", "PreloadMedias", "LoadEmptySystems", "HiddenSystemsShowGames", "RemoveMultiDiskContent", "FavoritesFirst", "ShowFoldersFirst", "SaveGamelistsOnExit", "UseFileCache", "ShowFilenames", "CollectionShowSystemInfo", "SortAllSystems", "GroupCloneGames" })
+		for (const char* name : { "ShowHiddenFiles", "ParseGamelistOnly", "PreloadMedias", "LoadEmptySystems", "HiddenSystemsShowGames", "RemoveMultiDiskContent", "FavoritesFirst", "ShowFoldersFirst", "SaveGamelistsOnExit", "UseFileCache", "ShowFilenames", "CollectionShowSystemInfo", "SortAllSystems", "GroupCloneGames", "ShowVersionSelectorOnLaunch" })
 			settings.setBool(name, oneIn(2));
+		Utils::FileSystem::FileSystemCache::reset();   // v4.0.0 did not tell the cache of what changed while it was not used
 		const std::string folders = pick({ "always", "never", "having multiple games" });
 		settings.setString("FolderViewMode", folders);
 		const std::string collections = pick({ "", "all,favorites", "favorites,recent,never played", "all,arcade,2players,4players,lightguns,vertical,wheel,trackball,spinner,retroachievements" });
@@ -776,6 +778,33 @@ namespace
 			say("other " + other->getPath() + properties(*other, GAME_PROPERTIES));
 	}
 
+	// What the menu of the versions of a game shows
+	void showVersions()
+	{
+		SystemData* system = realSystem();
+		if (system == nullptr)
+			return;
+		const auto all = games(system);
+		say("versions of " + system->getName());
+		for (FileData* game : all)
+		{
+			const auto versions = GameVersions::versionsOf(game);
+			std::string line = "  " + game->getPath() + ":" + flag("asks", game->askVersionAtLaunch());
+			for (FileData* version : versions)
+				line += " " + version->getPath() + "|" + GameVersions::label(version) + "|" + GameVersions::badges(version);
+			say(line);
+			const auto extensions = GameVersions::parentExtensions(game);
+			say("    " + joined({ extensions.cbegin(), extensions.cend() }) + "|" + pathOf(game->getMediaParentGame()));
+			for (FileData* other : all)
+				if (other != game && GameVersions::isEntryOf(game, other))
+					say("    stands for " + other->getPath());
+		}
+		say("  hidden " + joined(pathsOf([&]
+		                      {
+			                       const auto hidden = GameVersions::hiddenVersions(all, oneIn(2));
+			                       return std::vector<FileData*>(hidden.cbegin(), hidden.cend()); }())));
+	}
+
 	// ES starts again, with other settings or not
 	void restart()
 	{
@@ -820,7 +849,7 @@ int main(int argc, char* argv[])
 	say(std::string("load ") + (SystemData::loadConfig(nullptr) ? "done" : "failed"));
 	describeAll();
 
-	const std::vector<std::function<void()>> actions = { changeGame, changeGame, changeGame, toggle, toggle, changeCollections, filter, filter, sort, sort, removeGame, addGame, addGame, writeLists, writeLists, receiveList, writeGameInfo, look, look, look, restart };
+	const std::vector<std::function<void()>> actions = { changeGame, changeGame, changeGame, toggle, toggle, changeCollections, filter, filter, sort, sort, removeGame, addGame, addGame, writeLists, writeLists, receiveList, writeGameInfo, look, look, look, showVersions, showVersions, restart };
 	for (int step = 0; step < 40; ++step)
 		actions[below(actions.size())]();
 	restart();

@@ -25,10 +25,8 @@ namespace
 void MetaDataList::importScrappedMetadata(const MetaDataList& source)
 {
 	Settings* settings = Settings::getInstance();
-	const MetaDataDetail::Folder folder(mSystemFolder);
-	const MetaDataDetail::Folder sourceFolder(source.mSystemFolder);
 	const EsMetadataHost host = MetaDataDetail::host();
 	const uint64_t skipped = es_metadata_skipped_scraped_medias(&kSettingsHost);
 	es_metadata_import(mFields.get(), source.mFields.get(), settings->getBool("ScrapeNames"), settings->getBool("ScrapeDescription"),
-	    skipped, folder.get(), sourceFolder.get(), &host);
+	    skipped, &host);
 }

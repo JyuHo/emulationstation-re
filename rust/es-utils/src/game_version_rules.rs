@@ -1,167 +1,28 @@
-//! The default version of a parent/clone group, its versions and their names, and the parent of their media.
-//! The objects, metadata and files stay in C++: the rules ask them through [`Host`].
+//! The versions of the games (regions, revisions, clones of arcade games): which game is the parent of which, and the one
+//! that the lists show for all of them.
 
 use crate::game_flags;
 use crate::game_name;
+use crate::game_tree::{Id, GAME};
 use crate::game_versions::{self, Listed};
 use crate::language;
-use crate::metadata::Id;
+use crate::library::{Games, Services, SystemId};
+use crate::metadata::Id as Field;
 use crate::path;
 use std::collections::HashMap;
+use std::sync::PoisonError;
 
-pub const TYPE_GAME: u8 = 1;
-
-pub trait Host {
-    type Node: Copy + Eq + std::hash::Hash;
-    type Environment: Copy;
-
-    fn grouping_enabled(&self) -> bool;
-    fn source_file(&self, file: Self::Node) -> Option<Self::Node>;
-    fn system(&self, file: Self::Node) -> Option<Self::Node>;
-    fn root_folder(&self, system: Self::Node) -> Option<Self::Node>;
-    fn find_parent_game(&self, root: Self::Node, game: Self::Node) -> Option<Self::Node>;
-    fn find_child_games(&self, root: Self::Node, game: Self::Node) -> Vec<Self::Node>;
-    fn file_type(&self, file: Self::Node) -> u8;
-    fn file_path(&self, file: Self::Node) -> Vec<u8>;
-    fn display_name(&self, file: Self::Node) -> Vec<u8>;
-    fn metadata(&self, file: Self::Node, id: Id) -> Vec<u8>;
-    fn set_metadata(&self, file: Self::Node, id: Id, value: &[u8]);
-    fn has_platform_arcade(&self, system: Self::Node) -> bool;
-    fn has_platform_neogeo(&self, system: Self::Node) -> bool;
-    fn mame_clone_of(&self, stem: &[u8]) -> Vec<u8>;
-    fn environment(&self, file: Self::Node) -> Option<Self::Environment>;
-    fn system_environment(&self, system: Self::Node) -> Option<Self::Environment>;
-    fn env_start_path(&self, env: Self::Environment) -> Vec<u8>;
-    fn env_extension_count(&self, env: Self::Environment) -> usize;
-    fn env_extension_at(&self, env: Self::Environment, index: usize) -> Vec<u8>;
-    fn bool_setting(&self, system: Self::Node, name: &[u8]) -> bool;
-    fn detect_language_and_region(&self, file: Self::Node, overwrite: bool);
-    fn locale(&self) -> Vec<u8>;
-    fn save_state_enabled(&self, file: Self::Node) -> bool;
-    fn save_state_exists(&self, file: Self::Node, system: Self::Node) -> bool;
-    fn system_cheevos_supported(&self, system: Self::Node) -> bool;
-    fn node_number(&self, node: Self::Node) -> usize;
+/// The parents that were found in a system
+pub(crate) struct Versions {
+    /// How many changes the library had
+    changes: u32,
+    parents: HashMap<Id, Id>,
+    children: HashMap<Id, Vec<Id>>,
 }
 
-/// The parent of a game in its system, as the index of the folder of the system finds it. `None` when the
-/// grouping is disabled or the game has no parent.
-pub fn parent_game<H: Host>(host: &H, game: H::Node) -> Option<H::Node> {
-    if !host.grouping_enabled() {
-        return None;
-    }
-    let system = host.system(game)?;
-    let root = host.root_folder(system)?;
-    host.find_parent_game(root, game)
-}
-
-/// The versions of a game that have it as their parent, in the order of the index.
-pub fn child_games<H: Host>(host: &H, game: H::Node) -> Vec<H::Node> {
-    if !host.grouping_enabled() {
-        return Vec::new();
-    }
-    let Some(system) = host.system(game) else {
-        return Vec::new();
-    };
-    let Some(root) = host.root_folder(system) else {
-        return Vec::new();
-    };
-    host.find_child_games(root, game)
-}
-
-/// The parent version of the media of a game: the parent of its source, or `None` for a folder/placeholder.
-pub fn media_parent<H: Host>(host: &H, file: H::Node) -> Option<H::Node> {
-    if host.file_type(file) != TYPE_GAME {
-        return None;
-    }
-    let source = host.source_file(file)?;
-    parent_game(host, source)
-}
-
-/// The parent of the group of a game, or its source when it has no parent.
-pub fn version_group_parent<H: Host>(host: &H, file: H::Node) -> H::Node {
-    // A null source is not expected; guard it instead of dereferencing null as the old code did.
-    let source = host.source_file(file).unwrap_or(file);
-    parent_game(host, source).unwrap_or(source)
-}
-
-fn find_group_default_version<H: Host>(host: &H, parent: H::Node) -> Option<H::Node> {
-    let children = child_games(host, parent);
-    if children.is_empty() {
-        return None;
-    }
-
-    let default_path = host.metadata(parent, Id::DefaultVersion);
-    for child in children {
-        if !default_path.is_empty() && host.file_path(child) == default_path {
-            return Some(child);
-        }
-    }
-    Some(parent)
-}
-
-/// Whether the game is the entry that shows its group: the parent or its default version.
-pub fn has_versions<H: Host>(host: &H, file: H::Node) -> bool {
-    if host.file_type(file) != TYPE_GAME {
-        return false;
-    }
-
-    let source = host.source_file(file);
-    let parent = version_group_parent(host, file);
-    let default_version = find_group_default_version(host, parent);
-    match default_version {
-        Some(default) => source == Some(parent) || source == Some(default),
-        None => false,
-    }
-}
-
-/// The version that represents the group of a game, or the game itself when it has no other versions.
-pub fn default_version<H: Host>(host: &H, file: H::Node) -> H::Node {
-    let found = if has_versions(host, file) {
-        find_group_default_version(host, version_group_parent(host, file))
-    } else {
-        None
-    };
-
-    match found {
-        None => file,
-        Some(default) => {
-            if host.source_file(file) == Some(default) {
-                file
-            } else {
-                default
-            }
-        }
-    }
-}
-
-/// Makes a version the default one of its group. `None` selects the parent.
-pub fn set_default_version<H: Host>(host: &H, file: H::Node, version: Option<H::Node>) {
-    let parent = version_group_parent(host, file);
-    let source = version.and_then(|version| host.source_file(version));
-
-    let value: Vec<u8> = match source {
-        None => Vec::new(),
-        Some(source) if source == parent => Vec::new(),
-        Some(source) => host.file_path(source),
-    };
-
-    if host.metadata(parent, Id::DefaultVersion) != value {
-        host.set_metadata(parent, Id::DefaultVersion, &value);
-    }
-}
-
-/// Whether the version selector is shown at launch for the system of the game.
-pub fn ask_version_at_launch<H: Host>(host: &H, file: H::Node) -> bool {
-    let system = host
-        .source_file(file)
-        .and_then(|source| host.system(source));
-    match system {
-        Some(system) => host.bool_setting(system, b"ShowVersionSelectorOnLaunch"),
-        None => false,
-    }
-}
-
-struct VersionData {
+/// What tells the parent of a game
+#[derive(Default)]
+struct Clues {
     path: Vec<u8>,
     parent: Vec<u8>,
     clone_of: Vec<u8>,
@@ -169,574 +30,417 @@ struct VersionData {
     extensions: Vec<Vec<u8>>,
 }
 
-fn version_data<H: Host>(host: &H, game: H::Node) -> VersionData {
-    let path = host.file_path(game);
-    let parent = host.metadata(game, Id::ParentGame);
-    let system = host.system(game);
-
-    let mut clone_of = Vec::new();
-    let mut folder = Vec::new();
-    let mut extensions = Vec::new();
-
-    let needs_clone_of = if !parent.is_empty() {
-        false
-    } else {
-        match system {
-            None => false,
-            Some(system) => host.has_platform_arcade(system) || host.has_platform_neogeo(system),
-        }
-    };
-
-    if needs_clone_of {
-        // Arcade systems: the parent of a MAME clone is the cloneof set of arcaderoms.xml.
-        clone_of = host.mame_clone_of(path::stem(&path));
-        if !clone_of.is_empty() {
-            match host.environment(game) {
-                None => clone_of.clear(),
-                Some(env) => {
-                    folder = host.env_start_path(env);
-                    let count = host.env_extension_count(env);
-                    extensions.reserve(count);
-                    for index in 0..count {
-                        extensions.push(host.env_extension_at(env, index));
-                    }
-                }
-            }
-        }
-    }
-
-    VersionData {
-        path,
-        parent,
-        clone_of,
-        folder,
-        extensions,
-    }
-}
-
-/// The place of the parent of each game, or `None`. The `VersionTexts` preparation of the old C++ is done here:
-/// explicit `<parent>` paths, arcade clone names and the folder/extensions of the system.
-pub fn versions_parents<H: Host>(host: &H, games: &[H::Node]) -> Vec<Option<usize>> {
-    let data: Vec<VersionData> = games.iter().map(|game| version_data(host, *game)).collect();
-    let views: Vec<game_versions::Game<'_>> = data
-        .iter()
-        .map(|version| game_versions::Game {
-            path: &version.path,
-            parent: &version.parent,
-            clone_of: &version.clone_of,
-            folder: &version.folder,
-            extensions: version.extensions.iter().map(Vec::as_slice).collect(),
-        })
-        .collect();
-    game_versions::parents(&views)
-}
-
-/// Whether the cursor entry stands for this game: the same game, or the entry of its group.
-pub fn is_entry_of<H: Host>(host: &H, cursor: H::Node, game: H::Node) -> bool {
-    if host.source_file(cursor) == host.source_file(game) {
-        return true;
-    }
-
-    has_versions(host, cursor)
-        && version_group_parent(host, cursor) == version_group_parent(host, game)
-}
-
-/// The parent and its versions, the default version first so that a single press picks it.
-pub fn versions_of<H: Host>(host: &H, game: H::Node) -> Vec<H::Node> {
-    let parent = version_group_parent(host, game);
-    let mut versions = vec![parent];
-    versions.extend(child_games(host, parent));
-
-    let default = default_version(host, parent);
-    if let Some(default_source) = host.source_file(default) {
-        if let Some(index) = versions
-            .iter()
-            .position(|version| *version == default_source)
-        {
-            if index > 0 {
-                let chosen = versions.remove(index);
-                versions.insert(0, chosen);
-            }
-        }
-    }
-
-    versions
-}
-
-/// The extensions of the games a `<parent>` can point to: those of the system of the source.
-pub fn parent_extensions<H: Host>(host: &H, game: Option<H::Node>) -> Vec<Vec<u8>> {
-    let Some(game) = game else {
-        return Vec::new();
-    };
-    let Some(source) = host.source_file(game) else {
-        return Vec::new();
-    };
-    let Some(system) = host.system(source) else {
-        return Vec::new();
-    };
-    let Some(env) = host.system_environment(system) else {
-        return Vec::new();
-    };
-    let count = host.env_extension_count(env);
-    (0..count)
-        .map(|index| host.env_extension_at(env, index))
-        .collect()
-}
-
-/// The name of a version: its metadata name, or its display name when it has none.
-pub fn label<H: Host>(host: &H, version: H::Node) -> Vec<u8> {
-    let name = host.metadata(version, Id::Name);
-    if name.is_empty() {
-        host.display_name(version)
-    } else {
-        name
-    }
-}
-
-/// The badges of a version: favorite, region flag, save states and achievements, joined by two spaces.
-pub fn badges<H: Host>(host: &H, version: H::Node) -> Vec<u8> {
-    let mut badges: Vec<Vec<u8>> = Vec::new();
-
-    if game_flags::is_favorite(&host.metadata(version, Id::Favorite)) {
-        badges.push("\u{F006}".as_bytes().to_vec());
-    }
-
-    host.detect_language_and_region(version, false);
-    let language = host.metadata(version, Id::Language);
-    let region = host.metadata(version, Id::Region);
-    let locale = host.locale();
-    let flag_language = language::flag(&language, &region, &locale);
-    let flag = game_name::flag(&flag_language);
-    if !flag.is_empty() {
-        badges.push(flag.into_bytes());
-    }
-
-    let system = host
-        .source_file(version)
-        .and_then(|source| host.system(source));
-    if host.save_state_enabled(version)
-        && system.is_some_and(|system| host.save_state_exists(version, system))
-    {
-        badges.push("\u{F0C7}".as_bytes().to_vec());
-    }
-
-    let cheevos_id = host.metadata(version, Id::CheevosId);
-    if game_flags::has_cheevos(&cheevos_id) {
-        let has_cheevos = host
-            .source_file(version)
-            .and_then(|source| host.system(source))
-            .is_some_and(|system| host.system_cheevos_supported(system));
-        if has_cheevos {
-            badges.push("\u{F091}".as_bytes().to_vec());
-        }
-    }
-
-    let mut text = Vec::new();
-    for badge in badges {
-        if !text.is_empty() {
-            text.extend_from_slice(b"  ");
-        }
-        text.extend_from_slice(&badge);
-    }
-    text
-}
-
-/// The versions of a listing that its group entry hides. Empty when the grouping is disabled.
-pub fn hidden_versions<H: Host>(host: &H, items: &[H::Node], is_collection: bool) -> Vec<H::Node> {
-    if !host.grouping_enabled() {
-        return Vec::new();
-    }
-
-    let mut versions = Vec::new();
-    let mut listed = Vec::new();
-    let mut defaults: HashMap<H::Node, H::Node> = HashMap::new();
-
-    for item in items {
-        let source = if host.file_type(*item) == TYPE_GAME {
-            host.source_file(*item)
-        } else {
-            None
+impl<S: Services> Games<'_, S> {
+    fn clues(&self, game: Id) -> Clues {
+        let path = self.path(game);
+        let parent = self.field(game, Field::ParentGame);
+        let mut clues = Clues {
+            path,
+            parent,
+            ..Clues::default()
         };
-        let Some(source) = source else {
-            continue;
-        };
-        let parent = version_group_parent(host, source);
-        if parent == source && child_games(host, source).is_empty() {
-            continue;
+        let system = self.library.system_of(game);
+        let is_arcade = self.library.system(system, |it| it.is_arcade);
+        if !clues.parent.is_empty() || is_arcade != Some(true) {
+            return clues;
         }
+        clues.clone_of = self.services.clone_of(path::stem(&clues.path));
+        if !clues.clone_of.is_empty() {
+            let source = self.library.system_of(self.library.source(game));
+            let found = self
+                .library
+                .system(source, |it| (it.start_path.clone(), it.extensions.clone()));
+            (clues.folder, clues.extensions) = found.unwrap_or_default();
+        }
+        clues
+    }
 
-        let default = match defaults.get(&parent) {
-            Some(default) => *default,
-            None => {
-                let version = default_version(host, parent);
-                let default = host.source_file(version).unwrap_or(parent);
-                defaults.insert(parent, default);
-                default
-            }
-        };
-
-        versions.push(source);
-        listed.push(Listed {
-            version: host.node_number(source),
-            parent: host.node_number(parent),
-            default: host.node_number(default),
+    fn find_versions(&self, root: Id, changes: u32) -> Versions {
+        let games = self.library.read().tree.walk(root, GAME, true).all();
+        let clues: Vec<Clues> = games.iter().map(|game| self.clues(*game)).collect();
+        let clues = clues.iter().map(|clues| game_versions::Game {
+            path: &clues.path,
+            parent: &clues.parent,
+            clone_of: &clues.clone_of,
+            folder: &clues.folder,
+            extensions: clues.extensions.iter().map(Vec::as_slice).collect(),
         });
+        let places = game_versions::parents(&clues.collect::<Vec<_>>());
+
+        let mut versions = Versions {
+            changes,
+            parents: HashMap::new(),
+            children: HashMap::new(),
+        };
+        for (game, place) in games.iter().zip(places) {
+            if let Some(parent) = place.map(|place| games[place]) {
+                versions.parents.insert(*game, parent);
+                versions.children.entry(parent).or_default().push(*game);
+            }
+        }
+        versions
     }
 
-    let are_hidden = game_versions::hidden(&listed, is_collection);
-    versions
-        .into_iter()
-        .zip(are_hidden)
-        .filter_map(|(version, hidden)| hidden.then_some(version))
-        .collect()
+    /// Reads the versions of the games of the system that shows this one, if they are grouped.
+    fn versions<R>(&self, game: Id, read: impl FnOnce(&Versions) -> Option<R>) -> Option<R> {
+        if !self.services.groups_versions() {
+            return None;
+        }
+        let system: SystemId = self.library.system_of(game)?;
+        let root = self.library.system(Some(system), |it| it.root)??;
+        // the library can change during the search: what it finds is then searched again the next time
+        let changes = self.library.changes();
+        let mut known = self
+            .library
+            .versions
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        let is_right = known.get(&system).is_some_and(|it| it.changes == changes);
+        if !is_right {
+            known.insert(system, self.find_versions(root, changes));
+        }
+        read(known.get(&system)?)
+    }
+
+    pub fn parent_game(&self, game: Id) -> Option<Id> {
+        self.versions(game, |it| it.parents.get(&game).copied())
+    }
+
+    /// The versions that have this game as their parent, in the order of the folders
+    pub fn child_games(&self, game: Id) -> Vec<Id> {
+        let children = self.versions(game, |it| it.children.get(&game).cloned());
+        children.unwrap_or_default()
+    }
+
+    /// The game whose medias can stand for the missing ones
+    pub fn media_parent(&self, game: Id) -> Option<Id> {
+        let is_game = self.library.kind(game) == GAME;
+        is_game
+            .then(|| self.parent_game(self.library.source(game)))
+            .flatten()
+    }
+
+    /// The parent of the group of a game, that can be the game itself
+    pub fn group_parent(&self, game: Id) -> Id {
+        let source = self.library.source(game);
+        self.parent_game(source).unwrap_or(source)
+    }
+
+    /// The version that the player chose, or the parent. Nothing for a game without versions.
+    fn chosen(&self, parent: Id) -> Option<Id> {
+        let children = self.child_games(parent);
+        if children.is_empty() {
+            return None;
+        }
+        let path = self.field(parent, Field::DefaultVersion);
+        let mut children = children.into_iter();
+        let chosen = children.find(|child| !path.is_empty() && self.path(*child) == path);
+        Some(chosen.unwrap_or(parent))
+    }
+
+    /// Whether a list shows this game for its group: it is the parent, or the version that the player chose.
+    pub fn has_versions(&self, game: Id) -> bool {
+        if self.library.kind(game) != GAME {
+            return false;
+        }
+        let source = self.library.source(game);
+        let parent = self.group_parent(game);
+        let chosen = self.chosen(parent);
+        chosen.is_some_and(|chosen| source == parent || source == chosen)
+    }
+
+    /// The version that starts, for the game that a list shows
+    pub fn default_version(&self, game: Id) -> Id {
+        if !self.has_versions(game) {
+            return game;
+        }
+        let chosen = self.chosen(self.group_parent(game));
+        let is_other = |chosen: &Id| *chosen != self.library.source(game);
+        chosen.filter(is_other).unwrap_or(game)
+    }
+
+    /// Nothing chooses the parent.
+    pub fn set_default_version(&self, game: Id, version: Option<Id>) {
+        let parent = self.group_parent(game);
+        let source = version.map(|version| self.library.source(version));
+        let source = source.filter(|source| *source != parent);
+        let path = source.map_or(Vec::new(), |source| self.path(source));
+        if self.field(parent, Field::DefaultVersion) != path {
+            if let Some(fields) = self.library.fields(parent) {
+                fields.set(Field::DefaultVersion, &path, self.services.home());
+            }
+        }
+    }
+
+    /// Whether ES asks for a version each time that a game starts
+    pub fn asks_version(&self, game: Id) -> bool {
+        let system = self.library.system_of(self.library.source(game));
+        let name = self.library.system(system, |it| it.name.clone());
+        name.is_some_and(|name| self.services.asks_version(&name))
+    }
+
+    /// Whether what the cursor is on stands for this game
+    pub fn is_entry_of(&self, cursor: Id, game: Id) -> bool {
+        self.library.source(cursor) == self.library.source(game)
+            || self.has_versions(cursor) && self.group_parent(cursor) == self.group_parent(game)
+    }
+
+    /// The parent and its versions. The one that the player chose comes first, so that a single press takes it.
+    pub fn versions_of(&self, game: Id) -> Vec<Id> {
+        let parent = self.group_parent(game);
+        let mut versions = vec![parent];
+        versions.extend(self.child_games(parent));
+        let chosen = self.library.source(self.default_version(parent));
+        if let Some(place) = versions.iter().position(|version| *version == chosen) {
+            versions[..=place].rotate_right(1);
+        }
+        versions
+    }
+
+    /// The extensions of the games that can be the parent of this one
+    pub fn parent_extensions(&self, game: Id) -> Vec<Vec<u8>> {
+        let system = self.library.system_of(self.library.source(game));
+        let extensions = self.library.system(system, |it| it.extensions.clone());
+        extensions.unwrap_or_default()
+    }
+
+    /// The name of a version in its menu
+    pub fn label(&self, version: Id) -> Vec<u8> {
+        let name = self.field(version, Field::Name);
+        if name.is_empty() {
+            self.display_name(version)
+        } else {
+            name
+        }
+    }
+
+    /// What the menu of the versions shows of one: favorite, flag, states and achievements
+    pub fn badges(&self, version: Id) -> Vec<u8> {
+        let field = |id| self.field(version, id);
+        let mut badges = Vec::new();
+        if game_flags::is_favorite(&field(Field::Favorite)) {
+            badges.push("\u{F006}".to_owned());
+        }
+
+        self.services.detect_language(version);
+        let language = self.services.language();
+        let (spoken, region) = (field(Field::Language), field(Field::Region));
+        badges.push(game_name::flag(&language::flag(
+            &spoken, &region, &language,
+        )));
+
+        if self.services.has_states(version) {
+            badges.push("\u{F0C7}".to_owned());
+        }
+        let system = self.library.system_of(self.library.source(version));
+        if game_flags::has_cheevos(&field(Field::CheevosId))
+            && system.is_some_and(|system| self.services.has_achievements(system))
+        {
+            badges.push("\u{F091}".to_owned());
+        }
+        badges.retain(|badge| !badge.is_empty());
+        badges.join("  ").into_bytes()
+    }
+
+    /// The games of a list that another version stands for
+    pub fn hidden_versions(&self, items: &[Id], is_collection: bool) -> Vec<Id> {
+        if !self.services.groups_versions() {
+            return Vec::new();
+        }
+        let mut versions = Vec::new();
+        let mut listed = Vec::new();
+        let mut defaults: HashMap<Id, Id> = HashMap::new();
+        for item in items {
+            if self.library.kind(*item) != GAME {
+                continue;
+            }
+            let source = self.library.source(*item);
+            let parent = self.group_parent(source);
+            if parent == source && self.child_games(source).is_empty() {
+                continue;
+            }
+            let default = defaults
+                .entry(parent)
+                .or_insert_with(|| self.library.source(self.default_version(parent)));
+            versions.push(source);
+            listed.push(Listed {
+                version: source.number(),
+                parent: parent.number(),
+                default: default.number(),
+            });
+        }
+        let are_hidden = game_versions::hidden(&listed, is_collection);
+        let versions = versions.into_iter().zip(are_hidden);
+        let hidden = versions.filter_map(|(version, is_hidden)| is_hidden.then_some(version));
+        hidden.collect()
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::cell::RefCell;
-    use std::collections::HashSet;
+    use crate::game_tree::FOLDER;
+    use crate::library::tests::Shown;
+    use crate::library::System;
 
-    #[derive(Clone, Default)]
-    struct Environment {
-        start_path: Vec<u8>,
-        extensions: Vec<Vec<u8>>,
-    }
-
-    #[derive(Clone, Default)]
-    struct File {
-        kind: u8,
-        path: Vec<u8>,
-        display_name: Vec<u8>,
-        metadata: HashMap<u8, Vec<u8>>,
-        source: Option<usize>,
-        system: Option<usize>,
-        parent: Option<usize>,
-        children: Vec<usize>,
-        arcade: bool,
-        neogeo: bool,
-        clone_of: Vec<u8>,
-        env: Option<Environment>,
-        detect: bool,
-    }
-
-    struct Model {
-        grouping: bool,
-        files: RefCell<Vec<File>>,
-        settings: HashMap<Vec<u8>, bool>,
-        save_enabled: HashSet<usize>,
-        save_exists: HashSet<usize>,
-        cheevos: HashSet<usize>,
-        calls: RefCell<Vec<String>>,
-    }
-
-    impl Host for Model {
-        type Node = usize;
-        type Environment = usize;
-
-        fn grouping_enabled(&self) -> bool {
-            self.grouping
-        }
-        fn source_file(&self, file: usize) -> Option<usize> {
-            Some(self.files.borrow()[file].source.unwrap_or(file))
-        }
-        fn system(&self, file: usize) -> Option<usize> {
-            self.files.borrow()[file].system
-        }
-        fn root_folder(&self, system: usize) -> Option<usize> {
-            Some(system + 1000)
-        }
-        fn find_parent_game(&self, _root: usize, game: usize) -> Option<usize> {
-            self.files.borrow()[game].parent
-        }
-        fn find_child_games(&self, _root: usize, game: usize) -> Vec<usize> {
-            self.files.borrow()[game].children.clone()
-        }
-        fn file_type(&self, file: usize) -> u8 {
-            self.files.borrow()[file].kind
-        }
-        fn file_path(&self, file: usize) -> Vec<u8> {
-            self.files.borrow()[file].path.clone()
-        }
-        fn display_name(&self, file: usize) -> Vec<u8> {
-            self.files.borrow()[file].display_name.clone()
-        }
-        fn metadata(&self, file: usize, id: Id) -> Vec<u8> {
-            self.files.borrow()[file]
-                .metadata
-                .get(&(id as u8))
-                .cloned()
-                .unwrap_or_default()
-        }
-        fn set_metadata(&self, file: usize, id: Id, value: &[u8]) {
-            self.calls.borrow_mut().push(format!("set:{id:?}"));
-            self.files.borrow_mut()[file]
-                .metadata
-                .insert(id as u8, value.to_vec());
-        }
-        fn has_platform_arcade(&self, system: usize) -> bool {
-            self.files.borrow()[system].arcade
-        }
-        fn has_platform_neogeo(&self, system: usize) -> bool {
-            self.files.borrow()[system].neogeo
-        }
-        fn mame_clone_of(&self, stem: &[u8]) -> Vec<u8> {
-            let files = self.files.borrow();
-            files
-                .iter()
-                .find(|file| path::stem(&file.path) == stem)
-                .map_or_else(Vec::new, |file| file.clone_of.clone())
-        }
-        fn environment(&self, file: usize) -> Option<usize> {
-            if self.files.borrow()[file].env.is_some() {
-                Some(file)
-            } else {
-                None
-            }
-        }
-        fn system_environment(&self, system: usize) -> Option<usize> {
-            if self.files.borrow()[system].env.is_some() {
-                Some(system)
-            } else {
-                None
-            }
-        }
-        fn env_start_path(&self, env: usize) -> Vec<u8> {
-            self.files.borrow()[env]
-                .env
-                .as_ref()
-                .map_or_else(Vec::new, |env| env.start_path.clone())
-        }
-        fn env_extension_count(&self, env: usize) -> usize {
-            self.files.borrow()[env]
-                .env
-                .as_ref()
-                .map_or(0, |env| env.extensions.len())
-        }
-        fn env_extension_at(&self, env: usize, index: usize) -> Vec<u8> {
-            self.files.borrow()[env]
-                .env
-                .as_ref()
-                .and_then(|env| env.extensions.get(index).cloned())
-                .unwrap_or_default()
-        }
-        fn bool_setting(&self, system: usize, name: &[u8]) -> bool {
-            let files = self.files.borrow();
-            let mut key = files[system].path.clone();
-            key.push(b'.');
-            key.extend_from_slice(name);
-            self.settings.get(&key).copied().unwrap_or(false)
-        }
-        fn detect_language_and_region(&self, file: usize, overwrite: bool) {
-            let mut files = self.files.borrow_mut();
-            let entry = &mut files[file];
-            let language = entry.metadata.get(&(Id::Language as u8)).cloned();
-            let region = entry.metadata.get(&(Id::Region as u8)).cloned();
-            if !overwrite
-                && (language.is_some_and(|v| !v.is_empty())
-                    || region.is_some_and(|v| !v.is_empty()))
-            {
-                return;
-            }
-            if entry.detect {
-                entry.metadata.insert(Id::Language as u8, b"fr".to_vec());
-                entry.metadata.insert(Id::Region as u8, b"eu".to_vec());
-            }
-        }
-        fn locale(&self) -> Vec<u8> {
-            b"fr_FR".to_vec()
-        }
-        fn save_state_enabled(&self, file: usize) -> bool {
-            self.save_enabled.contains(&file)
-        }
-        fn save_state_exists(&self, file: usize, system: usize) -> bool {
-            system == self.files.borrow()[file].system.unwrap_or(usize::MAX)
-                && self.save_exists.contains(&file)
-        }
-        fn system_cheevos_supported(&self, _system: usize) -> bool {
-            self.cheevos.contains(&_system)
-        }
-        fn node_number(&self, node: usize) -> usize {
-            node
-        }
-    }
-
-    fn model(grouping: bool, files: Vec<File>) -> Model {
-        Model {
-            grouping,
-            files: RefCell::new(files),
-            settings: HashMap::new(),
-            save_enabled: HashSet::new(),
-            save_exists: HashSet::new(),
-            cheevos: HashSet::new(),
-            calls: RefCell::new(Vec::new()),
-        }
+    /// A system with a game, its two versions and a game that has none
+    fn kart() -> (Shown, (SystemId, Id), [Id; 4]) {
+        let shown = Shown::default();
+        let snes = shown.system("snes");
+        let games = ["usa.zip", "eur.zip", "jap.zip", "zelda.zip"].map(|it| shown.game(snes, it));
+        shown.set(games[1], Field::ParentGame, "/r/snes/usa.zip");
+        shown.set(games[2], Field::ParentGame, "/r/snes/usa.zip");
+        (shown, snes, games)
     }
 
     #[test]
-    fn default_version_and_versions_of() {
-        let mut files = vec![
-            File {
-                kind: TYPE_GAME,
-                path: b"/r/parent.zip".to_vec(),
-                system: Some(0),
-                children: vec![1, 2],
-                env: Some(Environment {
-                    start_path: b"/r".to_vec(),
-                    extensions: vec![b".zip".to_vec(), b".7z".to_vec()],
-                }),
-                ..File::default()
-            },
-            File {
-                kind: TYPE_GAME,
-                path: b"/r/child.zip".to_vec(),
-                system: Some(0),
-                parent: Some(0),
-                ..File::default()
-            },
-            File {
-                kind: TYPE_GAME,
-                path: b"/r/other.zip".to_vec(),
-                system: Some(0),
-                parent: Some(0),
-                ..File::default()
-            },
-        ];
-        files[1].metadata.insert(1, b"Child".to_vec());
-        let host = model(true, files);
-        assert!(has_versions(&host, 0));
-        assert!(!has_versions(&host, 1));
-        assert_eq!(default_version(&host, 1), 1);
-        assert_eq!(versions_of(&host, 1), vec![0, 1, 2]);
-
-        host.files.borrow_mut()[0]
-            .metadata
-            .insert(Id::DefaultVersion as u8, b"/r/other.zip".to_vec());
-        assert_eq!(default_version(&host, 0), 2);
-        assert_eq!(versions_of(&host, 1), vec![2, 0, 1]);
-        assert!(!has_versions(&host, 1));
-        assert!(has_versions(&host, 2));
-
-        set_default_version(&host, 1, Some(1));
+    fn a_group_is_shown_by_the_version_that_the_player_chose() {
+        let (shown, _, [usa, eur, jap, zelda]) = kart();
+        let games = shown.games();
+        assert_eq!(games.parent_game(eur), Some(usa));
+        assert_eq!(games.parent_game(usa), None);
+        assert_eq!(games.child_games(usa), [eur, jap]);
         assert_eq!(
-            host.metadata(0, Id::DefaultVersion).as_slice(),
-            b"/r/child.zip"
+            (games.group_parent(jap), games.group_parent(zelda)),
+            (usa, zelda)
         );
-        set_default_version(&host, 1, Some(0));
-        assert!(host.metadata(0, Id::DefaultVersion).is_empty());
-        set_default_version(&host, 1, None);
-        assert!(host.metadata(0, Id::DefaultVersion).is_empty());
+        assert!(games.has_versions(usa) && !games.has_versions(eur) && !games.has_versions(zelda));
+        assert_eq!(games.default_version(usa), usa);
+        assert_eq!(games.versions_of(eur), [usa, eur, jap]);
 
-        assert!(is_entry_of(&host, 0, 1));
-        assert!(is_entry_of(&host, 1, 1));
-        assert!(!is_entry_of(&host, 2, 1));
+        games.set_default_version(eur, Some(jap));
+        assert_eq!(games.field(usa, Field::DefaultVersion), b"/r/snes/jap.zip");
+        assert!(games.has_versions(usa) && games.has_versions(jap) && !games.has_versions(eur));
+        assert_eq!(games.default_version(usa), jap);
+        assert_eq!(games.default_version(jap), jap);
+        assert_eq!(games.default_version(eur), eur);
+        assert_eq!(games.versions_of(usa), [jap, usa, eur]);
+        assert!(games.is_entry_of(jap, eur) && games.is_entry_of(eur, eur));
+        assert!(!games.is_entry_of(eur, jap) && !games.is_entry_of(jap, zelda));
+
+        games.set_default_version(jap, Some(usa));
+        assert_eq!(games.field(usa, Field::DefaultVersion), b"");
+        games.set_default_version(jap, Some(eur));
+        games.set_default_version(jap, None);
+        assert_eq!(games.field(usa, Field::DefaultVersion), b"");
     }
 
     #[test]
-    fn labels_badges_and_extensions() {
-        let files = vec![
-            File {
-                kind: TYPE_GAME,
-                path: b"/r/game.zip".to_vec(),
-                display_name: b"Game".to_vec(),
-                system: Some(0),
-                env: Some(Environment {
-                    start_path: b"/r".to_vec(),
-                    extensions: vec![b".zip".to_vec(), b".7z".to_vec()],
-                }),
-                ..File::default()
-            },
-            File {
-                kind: TYPE_GAME,
-                path: b"/r/child.zip".to_vec(),
-                display_name: b"Child".to_vec(),
-                metadata: {
-                    let mut map = HashMap::new();
-                    map.insert(Id::Name as u8, b"Child name".to_vec());
-                    map.insert(Id::Favorite as u8, b"true".to_vec());
-                    map.insert(Id::Language as u8, b"fr".to_vec());
-                    map.insert(Id::Region as u8, b"eu".to_vec());
-                    map.insert(Id::CheevosId as u8, b"42".to_vec());
-                    map
-                },
-                system: Some(0),
-                ..File::default()
-            },
-        ];
-        let mut host = model(true, files);
-        host.save_enabled.insert(1);
-        host.save_exists.insert(1);
-        host.cheevos.insert(0);
+    fn the_parents_are_searched_again_after_a_change() {
+        let (mut shown, snes, [usa, eur, jap, zelda]) = kart();
+        assert_eq!(shown.games().parent_game(eur), Some(usa));
+        shown.set(eur, Field::ParentGame, "");
+        assert_eq!(shown.games().parent_game(eur), None);
+        assert_eq!(shown.games().child_games(usa), [jap]);
 
-        assert_eq!(label(&host, 0).as_slice(), b"Game");
-        assert_eq!(label(&host, 1).as_slice(), b"Child name");
-        let badges = String::from_utf8(badges(&host, 1)).unwrap();
-        assert_eq!(badges, "\u{F006}  \u{F307}  \u{F0C7}  \u{F091}");
+        shown.library.write().tree.remove(usa);
+        assert_eq!(shown.games().parent_game(jap), Some(usa));
+        shown.library.forget_versions();
+        assert_eq!(shown.games().parent_game(jap), None);
+
+        shown.set(jap, Field::ParentGame, "/r/snes/zelda.zip");
+        assert_eq!(shown.games().parent_game(jap), Some(zelda));
+        shown.is_alone = true;
+        assert_eq!(shown.games().parent_game(jap), None);
+        assert!(shown.games().child_games(zelda).is_empty());
+        shown.is_alone = false;
+        shown.library.remove_system(snes.0);
+        assert_eq!(shown.games().parent_game(jap), None);
+    }
+
+    #[test]
+    fn a_collection_has_the_versions_of_the_system() {
+        let (shown, _, [usa, eur, jap, zelda]) = kart();
+        let all = shown.system("all");
+        let copies = [jap, eur, zelda, usa].map(|game| shown.copy(all, game));
+        let games = shown.games();
+        assert_eq!(games.media_parent(copies[0]), Some(usa));
+        assert_eq!(games.media_parent(all.1), None);
+        assert_eq!(games.group_parent(copies[1]), usa);
+        assert!(games.has_versions(copies[3]) && !games.has_versions(copies[1]));
+        games.set_default_version(copies[3], Some(copies[0]));
+        assert_eq!(games.default_version(copies[3]), jap);
+        assert_eq!(games.default_version(copies[0]), copies[0]);
+        assert!(games.is_entry_of(copies[0], usa));
+
+        assert_eq!(games.hidden_versions(&copies, true), [eur, usa]);
+        assert_eq!(games.hidden_versions(&copies[1..3], true), []);
+        assert_eq!(games.hidden_versions(&copies[1..3], false), [eur]);
+        assert_eq!(games.hidden_versions(&[all.1, zelda], false), []);
+
+        shown.set(jap, Field::ParentGame, "");
+        games.set_default_version(usa, Some(eur));
+        assert_eq!(games.hidden_versions(&[usa, eur], false), [usa]);
+    }
+
+    #[test]
+    fn the_clones_of_arcade_games() {
+        let mut shown = Shown::default();
+        let mame = shown.add(System {
+            name: b"mame".to_vec(),
+            start_path: b"/r/mame".to_vec(),
+            extensions: vec![b".zip".to_vec(), b".7z".to_vec()],
+            is_arcade: true,
+            ..System::default()
+        });
+        let snes = shown.system("snes");
+        let [sf2, sf2ce, given] =
+            ["sf2.7z", "sf2ce.zip", "given.zip"].map(|it| shown.game(mame, it));
+        let other = shown.game(snes, "sf2ce.zip");
+        shown.game(snes, "sf2.zip");
+        shown.clones = ["sf2ce", "given"]
+            .map(|it| (it.into(), b"sf2".to_vec()))
+            .into();
+        shown.set(given, Field::ParentGame, "/r/mame/gone.zip");
+        let games = shown.games();
+        assert_eq!(games.parent_game(sf2ce), Some(sf2));
+        assert_eq!(games.parent_game(given), None);
+        assert_eq!(games.parent_game(other), None);
         assert_eq!(
-            parent_extensions(&host, Some(0)),
-            vec![b".zip".to_vec(), b".7z".to_vec()]
+            games.parent_extensions(shown.copy(snes, sf2)),
+            [&b".zip"[..], b".7z"]
         );
-        assert!(parent_extensions(&host, None).is_empty());
     }
 
     #[test]
-    fn clone_version_data_and_hidden_versions() {
-        let files = vec![
-            File {
-                kind: TYPE_GAME,
-                path: b"/r/sf2.7z".to_vec(),
-                system: Some(0),
-                arcade: true,
-                env: Some(Environment {
-                    start_path: b"/r".to_vec(),
-                    extensions: vec![b".zip".to_vec(), b".7z".to_vec()],
-                }),
-                ..File::default()
-            },
-            File {
-                kind: TYPE_GAME,
-                path: b"/r/sf2ce.zip".to_vec(),
-                system: Some(0),
-                arcade: true,
-                clone_of: b"sf2".to_vec(),
-                env: Some(Environment {
-                    start_path: b"/r".to_vec(),
-                    extensions: vec![b".zip".to_vec(), b".7z".to_vec()],
-                }),
-                ..File::default()
-            },
-            File {
-                kind: TYPE_GAME,
-                path: b"/r/other.zip".to_vec(),
-                system: Some(0),
-                ..File::default()
-            },
-        ];
-        let host = model(true, files);
-        let places = versions_parents(&host, &[0, 1, 2]);
-        assert_eq!(places, vec![None, Some(0), None]);
+    fn what_the_menu_shows_of_a_version() {
+        let (mut shown, snes, [usa, eur, ..]) = kart();
+        shown.set(usa, Field::Name, "");
+        assert_eq!(shown.games().label(usa), b"usa");
+        assert_eq!(shown.games().label(eur), b"eur.zip");
 
-        let host = model(
-            true,
-            vec![
-                File {
-                    kind: TYPE_GAME,
-                    path: b"/r/p.zip".to_vec(),
-                    system: Some(0),
-                    children: vec![1],
-                    ..File::default()
-                },
-                File {
-                    kind: TYPE_GAME,
-                    path: b"/r/c.zip".to_vec(),
-                    system: Some(0),
-                    parent: Some(0),
-                    ..File::default()
-                },
-            ],
+        for (id, value) in [
+            (Field::Favorite, "true"),
+            (Field::Language, "fr"),
+            (Field::Region, "eu"),
+            (Field::CheevosId, "42"),
+        ] {
+            shown.set(eur, id, value);
+        }
+        let badges = |shown: &Shown, game| String::from_utf8(shown.games().badges(game)).unwrap();
+        assert_eq!(badges(&shown, eur), "\u{F006}  \u{F307}");
+        assert_eq!(*shown.detected.borrow(), [eur]);
+        shown.with_states = vec![eur];
+        shown.with_achievements = vec![snes.0];
+        assert_eq!(
+            badges(&shown, eur),
+            "\u{F006}  \u{F307}  \u{F0C7}  \u{F091}"
         );
-        assert_eq!(hidden_versions(&host, &[0, 1], false), vec![1]);
-        assert_eq!(hidden_versions(&host, &[0, 1], true), vec![1]);
-        assert!(hidden_versions(&host, &[0], false).is_empty());
+        assert!(!badges(&shown, usa).contains(['\u{F006}', '\u{F0C7}', '\u{F091}']));
+
+        shown.asking = b"snes".to_vec();
+        assert!(shown.games().asks_version(eur));
+        shown.asking = b"gb".to_vec();
+        assert!(!shown.games().asks_version(eur));
+    }
+
+    #[test]
+    fn a_folder_has_no_versions() {
+        let (shown, snes, [usa, ..]) = kart();
+        let folder = shown.entry(snes.0, Some(snes.1), FOLDER, b"/r/snes/f");
+        shown.set(folder, Field::ParentGame, "/r/snes/usa.zip");
+        assert!(!shown.games().has_versions(folder));
+        assert_eq!(shown.games().media_parent(folder), None);
+        assert_eq!(shown.games().child_games(usa).len(), 2);
     }
 }

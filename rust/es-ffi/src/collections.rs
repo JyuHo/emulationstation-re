@@ -7,9 +7,9 @@ use es_utils::collections::{
     has, is_enabled, is_favorites, kept_games, name_of_file, new_name, toggled_favorite, Kind,
     Summary, LAST_PLAYED_MAX, SUMMARY_COUNT,
 };
+use es_utils::game_fields::Fields;
 use es_utils::game_filters::Trait;
 use es_utils::genre::Genres;
-use es_utils::metadata::Metadata;
 use std::ffi::c_void;
 
 /// Whether an automatic collection, whose number is a `CollectionSystemType`, has a game.
@@ -20,7 +20,7 @@ use std::ffi::c_void;
 pub unsafe extern "C" fn es_collection_has(
     kind: i32,
     arcade_system: Text,
-    fields: &Metadata,
+    fields: &Fields,
     is_arcade: bool,
     genres: Option<&Genres>,
     game: *const c_void,
@@ -29,10 +29,17 @@ pub unsafe extern "C" fn es_collection_has(
     // SAFETY: guaranteed by the caller
     let arcade_system = unsafe { arcade_system.get() };
     let kind = Kind::from_number(kind);
-    has(kind, arcade_system, fields, is_arcade, genres, |what| {
-        // SAFETY: guaranteed by the caller
-        unsafe { has_trait(game, what) }
-    })
+    has(
+        kind,
+        arcade_system,
+        &fields.now(),
+        is_arcade,
+        genres,
+        |what| {
+            // SAFETY: guaranteed by the caller
+            unsafe { has_trait(game, what) }
+        },
+    )
 }
 
 /// # Safety
@@ -99,7 +106,7 @@ pub struct SummaryData {
 /// The games and the texts are valid, and `set` accepts `out` and copies the texts.
 #[no_mangle]
 pub unsafe extern "C" fn es_collection_summary(
-    games: List<*const Metadata>,
+    games: List<*const Fields>,
     none: Text,
     various: Text,
     out: *mut c_void,
@@ -109,9 +116,10 @@ pub unsafe extern "C" fn es_collection_summary(
     let (games, none, various) = unsafe { (games.get(), none.get(), various.get()) };
     let games = games.iter().take(SUMMARY_COUNT).map(|game| {
         // SAFETY: guaranteed by the caller
-        unsafe { &**game }
+        unsafe { &**game }.now()
     });
-    let summary = Summary::new(games, none, various);
+    let games: Vec<_> = games.collect();
+    let summary = Summary::new(games.iter().map(|game| &***game), none, various);
     let data = SummaryData {
         rating: summary.rating[..].into(),
         players: summary.players[..].into(),

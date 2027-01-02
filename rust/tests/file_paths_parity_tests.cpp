@@ -1,13 +1,16 @@
 // Asks the Rust code and the C++ code that it replaced the paths and names of the same made-up
 // files, folders and systems, then compares. Built with -DES_TESTS=ON, run with ctest.
 
-#include "es_rust_file_paths.h"
+#include "es_rust_library.h"
 #include "utils/RustText.h"
 
 #include <algorithm>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <map>
 #include <memory>
 #include <random>
 #include <string>
@@ -31,7 +34,7 @@ namespace old_file_paths
 			ARCADE,
 			NEOGEO
 		};
-	}
+	}   // namespace PlatformIds
 
 	// What MameNames::getInstance()->getRealName does in the test
 	struct MameNames
@@ -44,8 +47,11 @@ namespace old_file_paths
 
 		std::string getRealName(const std::string& _mameName) const
 		{
-			return "MAME:" + _mameName;
+			const auto name = names.find(_mameName);
+			return name != names.cend() ? name->second : _mameName;
 		}
+
+		const std::map<std::string, std::string> names = { { "sf2", "Street Fighter II" }, { "mslug", "Metal Slug" }, { "a", "The first" } };
 	};
 
 	// Utils::FileSystem::getFileName of the C++ code before it moved to Rust
@@ -218,6 +224,7 @@ namespace
 		FakeSystem* parentGroup = nullptr;
 		FakeFile* root = nullptr;
 		FakeEnvironment env;
+		uint32_t id = 0;
 
 		const std::string& getName() const
 		{
@@ -263,6 +270,7 @@ namespace
 		std::string metadataName;
 		std::string cachedDisplayName;
 		bool hasDisplayName = false;
+		EsTreeId node{};
 
 		old_file_paths::FileType getType() const
 		{
@@ -283,7 +291,7 @@ namespace
 		FakeEnvironment* getSystemEnvData() const;
 		std::string getOwnPath() const
 		{
-			return ownPath;
+			return collectionProxy && source != nullptr ? source->ownPath : ownPath;
 		}
 		std::string getPath() const;
 		std::string getMetadataName() const
@@ -455,128 +463,87 @@ namespace
 		append(out, reinterpret_cast<const uint8_t*>(value.data()), value.size());
 	}
 
-	void* hostParentOf(void*, void* file)
+	// A model in the library, as ES puts its systems and its games there
+	class Shown
 	{
-		return static_cast<FakeFile*>(file)->getParent();
-	}
+	  public:
+		explicit Shown(FakeModel& model)
+		{
+			sBundleName = &model.collectionBundleName;
+			for (const auto& system : model.systems)
+			{
+				const EsNewSystem added{ asValue(system.get()), Utils::RustText::view(system->name), Utils::RustText::view(system->env.mStartPath), {}, system->arcade || system->neogeo, system->collection };
+				system->id = es_library_add_system(&added);
+			}
+			for (const auto& file : model.files)
+				add(*file);
+			for (const auto& file : model.files)
+				if (file->parent != nullptr)
+					es_tree_add_child(file->parent->node, file->node, true);
+			for (const auto& system : model.systems)
+				if (system->root != nullptr)
+					es_library_set_root(system->id, system->root->node);
+			mModel = &model;
+		}
 
-	void* hostSystemOf(void*, void* file)
-	{
-		return static_cast<FakeFile*>(file)->getSystem();
-	}
+		~Shown()
+		{
+			for (const auto& file : mModel->files)
+				es_tree_remove(file->node);
+			for (const auto& system : mModel->systems)
+				es_library_remove_system(system->id);
+		}
+		Shown(const Shown&) = delete;
+		Shown& operator=(const Shown&) = delete;
 
-	void* hostSourceSystem(void*, void* file)
-	{
-		return static_cast<FakeFile*>(file)->getSourceFileData()->getSystem();
-	}
+		static EsLibraryHost host()
+		{
+			const EsMetadataHost fields{ Utils::RustText::view(""), nullptr, nullptr, nullptr, nullptr };   // no name is a path
+			return { fields, group, isInGroup, showsFileNames, collectionsName, nullptr, nullptr, nullptr, nullptr };
+		}
 
-	void* hostRootFolder(void*, void* system)
-	{
-		return static_cast<FakeSystem*>(system)->getRootFolder();
-	}
+	  private:
+		static SystemData* asValue(FakeSystem* system)
+		{
+			return reinterpret_cast<SystemData*>(system);
+		}
+		static const FakeSystem* systemOf(SystemData* value)
+		{
+			return reinterpret_cast<const FakeSystem*>(value);
+		}
 
-	void* hostParentGroup(void*, void* system)
-	{
-		return static_cast<FakeSystem*>(system)->getParentGroupSystem();
-	}
+		static uint32_t group(SystemData* system)
+		{
+			const FakeSystem* parent = systemOf(system)->parentGroup;
+			return parent != nullptr ? parent->id : 0;
+		}
+		static bool isInGroup(SystemData* system)
+		{
+			return systemOf(system)->groupChild;
+		}
+		static bool showsFileNames(SystemData* system)
+		{
+			return systemOf(system)->showFilenames;
+		}
+		static void collectionsName(void* out, EsAppend append)
+		{
+			give(*sBundleName, out, append);
+		}
 
-	void hostName(void*, void* file, void* out, EsAppend append)
-	{
-		give(static_cast<FakeFile*>(file)->getName(), out, append);
-	}
+		// The source of an entry is always before it
+		static void add(FakeFile& file)
+		{
+			const bool isProxy = file.collectionProxy && file.source != nullptr;
+			EsMetadata* fields = es_metadata_new();
+			es_metadata_set(fields, 0, Utils::RustText::view(file.metadataName), {});
+			const EsTreeEntry entry{ reinterpret_cast<FileData*>(&file), Utils::RustText::view(file.ownPath), isProxy ? &file.source->node : nullptr, isProxy ? nullptr : fields, file.system->id, static_cast<uint8_t>(file.type), false, false };
+			file.node = es_tree_add(&entry);
+			es_metadata_close(fields);
+		}
 
-	void hostPath(void*, void* file, void* out, EsAppend append)
-	{
-		give(static_cast<FakeFile*>(file)->getPath(), out, append);
-	}
-
-	void hostOwnPath(void*, void* file, void* out, EsAppend append)
-	{
-		give(static_cast<FakeFile*>(file)->getOwnPath(), out, append);
-	}
-
-	void hostStartPath(void*, void* file, void* out, EsAppend append)
-	{
-		give(static_cast<FakeFile*>(file)->getSystemEnvData()->mStartPath, out, append);
-	}
-
-	void hostSystemName(void*, void* system, void* out, EsAppend append)
-	{
-		give(static_cast<FakeSystem*>(system)->getName(), out, append);
-	}
-
-	void hostCollectionBundleName(void* context, void* out, EsAppend append)
-	{
-		give(static_cast<FakeModel*>(context)->collectionBundleName, out, append);
-	}
-
-	void hostMetadataName(void*, void* file, void* out, EsAppend append)
-	{
-		give(static_cast<FakeFile*>(file)->getMetadataName(), out, append);
-	}
-
-	void hostDisplayName(void*, void* file, void* out, EsAppend append)
-	{
-		give(static_cast<FakeFile*>(file)->getDisplayName(), out, append);
-	}
-
-	void hostMameRealName(void*, EsText stem, void* out, EsAppend append)
-	{
-		const std::string name = Utils::RustText::text(stem);
-		give(old_file_paths::MameNames::getInstance()->getRealName(name), out, append);
-	}
-
-	bool hostIsGame(void*, void* file)
-	{
-		return static_cast<FakeFile*>(file)->getType() == old_file_paths::GAME;
-	}
-
-	bool hostIsCollection(void*, void* system)
-	{
-		return static_cast<FakeSystem*>(system)->isCollection();
-	}
-
-	bool hostIsGroupChild(void*, void* system)
-	{
-		return static_cast<FakeSystem*>(system)->isGroupChildSystem();
-	}
-
-	bool hostIsArcadeOrNeoGeo(void*, void* system)
-	{
-		FakeSystem* data = static_cast<FakeSystem*>(system);
-		return data->hasPlatformId(old_file_paths::PlatformIds::ARCADE) || data->hasPlatformId(old_file_paths::PlatformIds::NEOGEO);
-	}
-
-	bool hostShowFilenames(void*, void* system)
-	{
-		return static_cast<FakeSystem*>(system)->getShowFilenames();
-	}
-
-	EsFilePathsHost makeHost(FakeModel& model)
-	{
-		return {
-			&model,
-			hostParentOf,
-			hostSystemOf,
-			hostSourceSystem,
-			hostRootFolder,
-			hostParentGroup,
-			hostName,
-			hostPath,
-			hostOwnPath,
-			hostStartPath,
-			hostSystemName,
-			hostCollectionBundleName,
-			hostMetadataName,
-			hostDisplayName,
-			hostMameRealName,
-			hostIsGame,
-			hostIsCollection,
-			hostIsGroupChild,
-			hostIsArcadeOrNeoGeo,
-			hostShowFilenames,
-		};
-	}
+		static inline const std::string* sBundleName = nullptr;
+		FakeModel* mModel = nullptr;
+	};
 
 	void generateModel(FakeModel& model)
 	{
@@ -705,35 +672,28 @@ namespace
 			fail(what, fileId, rust, old);
 	}
 
-	void compareFile(const EsFilePathsHost& host, FakeModel& model, FakeFile* file, size_t fileId)
+	std::string textOf(const FakeFile* file, EsGameText what)
 	{
-		std::string out;
+		std::string text;
+		const EsLibraryHost host = Shown::host();
+		es_game_text(&host, file->node, what, &text, Utils::RustText::append);
+		return text;
+	}
 
-		es_file_breadcrumb_path(&host, file, &out, Utils::RustText::append);
-		compareText("breadcrumb", fileId, out, old_file_paths::getBreadCrumbPath(file, model.collectionBundleName));
-
-		out.clear();
-		es_file_configuration_name(&host, file, &out, Utils::RustText::append);
-		compareText("configurationName", fileId, out, old_file_paths::getConfigurationName(file));
-
-		out.clear();
-		es_file_path(&host, file, &out, Utils::RustText::append);
-		compareText("path", fileId, out, old_file_paths::getPath(file));
-
-		out.clear();
-		es_file_display_name(&host, file, &out, Utils::RustText::append);
-		compareText("displayName", fileId, out, old_file_paths::getDisplayName(file));
-
-		out.clear();
-		es_file_name(&host, file, &out, Utils::RustText::append);
-		compareText("name", fileId, out, old_file_paths::getName(file));
+	void compareFile(FakeModel& model, FakeFile* file, size_t fileId)
+	{
+		compareText("breadcrumb", fileId, textOf(file, ES_GAME_BREADCRUMB), old_file_paths::getBreadCrumbPath(file, model.collectionBundleName));
+		compareText("configurationName", fileId, textOf(file, ES_GAME_CONFIGURATION), old_file_paths::getConfigurationName(file));
+		compareText("path", fileId, textOf(file, ES_GAME_PATH), old_file_paths::getPath(file));
+		compareText("displayName", fileId, textOf(file, ES_GAME_DISPLAY_NAME), file->getDisplayName());
+		compareText("name", fileId, textOf(file, ES_GAME_NAME), file->getName());
 	}
 
 	void runModel(FakeModel& model, size_t& fileCount)
 	{
-		const EsFilePathsHost host = makeHost(model);
+		const Shown shown(model);
 		for (size_t i = 0; i < model.files.size(); i++)
-			compareFile(host, model, model.files[i].get(), i);
+			compareFile(model, model.files[i].get(), i);
 		fileCount += model.files.size();
 	}
 
@@ -880,6 +840,19 @@ namespace
 
 int main()
 {
+	const auto names = std::filesystem::temp_directory_path() / ("es-file-paths-" + std::to_string(std::random_device()()) + ".xml");
+	std::ofstream file(names);
+	file << "<roms>";
+	for (const auto& [id, name] : old_file_paths::MameNames::getInstance()->names)
+		file << "<rom id=\"" << id << "\" name=\"" << name << "\"/>";
+	file << "</roms>";
+	file.close();
+	const std::string namesPath = names.string();
+	EsArcade* arcade = es_arcade_open(Utils::RustText::view(namesPath), {}, nullptr, [](void*, EsText, EsText)
+	    { ++failures; });
+	es_arcade_share(arcade);
+	std::filesystem::remove(names);
+
 	constexpr size_t ROUNDS = 400;
 	size_t fileCount = 0;
 	for (size_t round = 0; round < ROUNDS; round++)
@@ -890,6 +863,9 @@ int main()
 	}
 	runEdgeCases(fileCount);
 	runDeepChain(fileCount);
+
+	es_arcade_share(nullptr);
+	es_arcade_close(arcade);
 
 	std::printf("%zu made-up files, %zu values compared, %zu different\n", fileCount, comparisons, failures);
 	return failures == 0 ? EXIT_SUCCESS : EXIT_FAILURE;

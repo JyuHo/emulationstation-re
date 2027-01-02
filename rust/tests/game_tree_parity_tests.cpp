@@ -167,7 +167,7 @@ namespace
 			file->path = source != nullptr ? "" : "/" + std::to_string(below(40));
 			file->ownsChildren = type != old_tree::FOLDER || mNumber <= 2 || below(4) != 0;
 			file->isWhole = !file->ownsChildren && below(3) == 0;
-			const EsTreeEntry entry{ valueOf(file.get()), view(file->path), source != nullptr ? &mIds[source] : nullptr, static_cast<uint8_t>(type), !file->ownsChildren, file->isWhole };
+			const EsTreeEntry entry{ valueOf(file.get()), view(file->path), source != nullptr ? &mIds[source] : nullptr, nullptr, 0, static_cast<uint8_t>(type), !file->ownsChildren, file->isWhole };
 			mIds[file.get()] = es_tree_add(&entry);
 			mFiles.push_back(std::move(file));
 			return mFiles.back().get();
@@ -297,12 +297,12 @@ namespace
 		for (size_t i = 0; i < counts.size(); ++i)
 			threads.emplace_back([&counts, i]
 			    {
-				const EsTreeEntry folder{ nullptr, view("/f"), nullptr, old_tree::FOLDER, false, false };
+				const EsTreeEntry folder{ nullptr, view("/f"), nullptr, nullptr, 0, old_tree::FOLDER, false, false };
 				const EsTreeId root = es_tree_add(&folder);
 				std::vector<EsTreeId> games;
 				for (int game = 0; game < 5000; ++game)
 				{
-					const EsTreeEntry entry{ reinterpret_cast<FileData*>(&counts), view("/g"), nullptr, old_tree::GAME, false, false };
+					const EsTreeEntry entry{ reinterpret_cast<FileData*>(&counts), view("/g"), nullptr, nullptr, 0, old_tree::GAME, false, false };
 					games.push_back(es_tree_add(&entry));
 					es_tree_add_child(root, games.back(), true);
 				}

@@ -167,6 +167,7 @@ extern "C"
 	struct EsArcade;
 	EsArcade* es_arcade_open(EsText roms, EsText games, void* out, void (*error)(void* out, EsText file, EsText error));
 	void es_arcade_close(EsArcade* arcade);
+	void es_arcade_share(const EsArcade* arcade);                                          // with the library. Null takes them back
 	void es_arcade_name(const EsArcade* arcade, EsText rom, void* out, EsAppend append);   // the rom itself if it has no name
 	void es_arcade_clone_of(const EsArcade* arcade, EsText rom, void* out, EsAppend append);
 	bool es_arcade_has(const EsArcade* arcade, EsText rom, uint8_t flags);   // one of the flags
@@ -206,7 +207,7 @@ extern "C"
 	};
 
 	// The fields of a game, as gamelist.xml has them (MetaDataList). The numbers are MetaDataId and MetaDataType.
-	// The folder is the one of its system: null while the game has none
+	// C++ and the library (es_rust_library.h) share them, from any thread
 	struct EsMetadata;
 	struct EsMetadataField
 	{
@@ -234,13 +235,14 @@ extern "C"
 	// null does nothing
 	void es_metadata_close(EsMetadata* game);
 	void es_metadata_copy(EsMetadata* game, const EsMetadata* other);
-	EsText es_metadata_get(const EsMetadata* game, size_t id);   // valid until the game is changed. A path can be relative
-	bool es_metadata_set(EsMetadata* game, size_t id, EsText value, const EsText* folder, EsText home);   // false if it is the same
+	void es_metadata_get(const EsMetadata* game, size_t id, const EsMetadataHost* whole, void* out, EsAppend append);   // whole: null gives a path as it is stored
+	bool es_metadata_set(EsMetadata* game, size_t id, EsText value, EsText home);                                       // false if it is the same
+	void es_metadata_folder(const EsMetadata* game, void* out, EsAppend append);                                        // the one of its system, once it was read from a list
 	bool es_metadata_was_changed(const EsMetadata* game);
 	void es_metadata_set_changed(EsMetadata* game, bool wasChanged);
 	bool es_metadata_load(EsMetadata* game, const EsXml* document, uint32_t node, EsText folder, bool checksMedias, const EsMetadataHost* host);   // whether its parent changed
-	void es_metadata_save(const EsMetadata* game, EsXml* document, uint32_t node, bool keepsDefaults, EsText folder, const EsText* wholeFrom, const EsMetadataHost* host);
-	void es_metadata_import(EsMetadata* game, const EsMetadata* source, bool names, bool descriptions, uint64_t skipped, const EsText* folder, const EsText* sourceFolder, const EsMetadataHost* host);
+	void es_metadata_save(const EsMetadata* game, EsXml* document, uint32_t node, bool keepsDefaults, EsText folder, bool isWhole, const EsMetadataHost* host);
+	void es_metadata_import(EsMetadata* game, const EsMetadata* source, bool names, bool descriptions, uint64_t skipped, const EsMetadataHost* host);
 	void es_metadata_set_scraped(EsMetadata* game, EsText scraper, int64_t time);
 	int64_t es_metadata_scraped(const EsMetadata* game, EsText scraper);   // 0 if it is not known
 

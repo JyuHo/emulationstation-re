@@ -5,6 +5,35 @@ use es_utils::arcade::Arcade;
 use es_utils::os::OsStrExt;
 use std::ffi::{c_void, OsStr};
 use std::path::Path;
+use std::sync::{Arc, PoisonError, RwLock};
+
+/// The one that the library reads
+static CURRENT: RwLock<Option<Arc<Arcade>>> = RwLock::new(None);
+
+/// Nothing if ES has not read the names yet
+pub(crate) fn read<R>(read: impl FnOnce(&Arcade) -> R) -> Option<R> {
+    let arcade = CURRENT
+        .read()
+        .unwrap_or_else(PoisonError::into_inner)
+        .clone();
+    arcade.map(|arcade| read(&arcade))
+}
+
+/// Gives the names to the library, or takes them back.
+///
+/// # Safety
+/// `arcade` comes from `es_arcade_open`, or is null.
+#[no_mangle]
+pub unsafe extern "C" fn es_arcade_share(arcade: *const Arcade) {
+    let arcade = (!arcade.is_null()).then(|| {
+        // SAFETY: guaranteed by the caller, that keeps its own count
+        unsafe {
+            Arc::increment_strong_count(arcade);
+            Arc::from_raw(arcade)
+        }
+    });
+    *CURRENT.write().unwrap_or_else(PoisonError::into_inner) = arcade;
+}
 
 /// Reads both files. An empty path is not read. `error` receives the path of a file that is not right, then
 /// what is wrong with it.
@@ -17,7 +46,7 @@ pub unsafe extern "C" fn es_arcade_open(
     games: Text,
     out: *mut c_void,
     error: unsafe extern "C" fn(out: *mut c_void, file: Text, error: Text),
-) -> *mut Arcade {
+) -> *const Arcade {
     let mut arcade = Arcade::default();
     let mut read = |file: Text, read: fn(&mut Arcade, &Path) -> Result<(), String>| {
         // SAFETY: guaranteed by the caller
@@ -32,16 +61,16 @@ pub unsafe extern "C" fn es_arcade_open(
     };
     read(roms, Arcade::read_roms);
     read(games, Arcade::read_games);
-    Box::into_raw(Box::new(arcade))
+    Arc::into_raw(Arc::new(arcade))
 }
 
 /// # Safety
 /// `arcade` comes from `es_arcade_open` and is not used afterwards, or is null.
 #[no_mangle]
-pub unsafe extern "C" fn es_arcade_close(arcade: *mut Arcade) {
+pub unsafe extern "C" fn es_arcade_close(arcade: *const Arcade) {
     if !arcade.is_null() {
         // SAFETY: guaranteed by the caller
-        drop(unsafe { Box::from_raw(arcade) });
+        drop(unsafe { Arc::from_raw(arcade) });
     }
 }
 

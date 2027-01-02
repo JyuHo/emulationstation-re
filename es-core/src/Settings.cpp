@@ -80,6 +80,7 @@ void Settings::updateCachedSetting(const std::string& name)
 Settings::Settings()
     : mValues(es_settings_new(Utils::Platform::getTotalSystemMemory()))
 {
+	es_settings_share(mValues);
 	loadFile();
 	mLoaded = true;
 }

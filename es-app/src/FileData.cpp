@@ -5,6 +5,7 @@
 // resolution, launch, flags, hashing and folder traversal are split into the
 // companion FileData*.cpp files.
 #include "FileData.h"
+#include "LibraryHost.h"
 #include "ControlCenter.h"
 #include "GameLauncher.h"
 #include "HotkeyExitWatcher.h"
@@ -19,7 +20,6 @@
 #include "utils/FileSystemUtil.h"
 #include "utils/RustText.h"
 #include "utils/StringUtil.h"
-#include "es_rust_file_paths.h"
 #include "utils/TimeUtil.h"
 #include "AudioManager.h"
 #include "CollectionSystemManager.h"
@@ -60,10 +60,24 @@
 
 using namespace Utils::Platform;
 
-namespace FileDataPaths
+namespace
 {
-	const EsFilePathsHost& filePathsHost();
-}
+	std::string textOf(const FileData* file, EsGameText what)
+	{
+		std::string text;
+		const EsLibraryHost host = libraryHost();
+		es_game_text(&host, file->getNode(), what, &text, Utils::RustText::append);
+		return text;
+	}
+
+	// The entry of a collection has no fields of its own
+	EsTreeId addToTree(EsTreeEntry entry, const MetaDataList& metadata, const SystemData* system)
+	{
+		entry.fields = entry.source == nullptr ? metadata.fields() : nullptr;
+		entry.system = system != nullptr ? system->getLibraryId() : 0;
+		return es_tree_add(&entry);
+	}
+}   // namespace
 
 FileData* FileData::mRunningGame = nullptr;
 
@@ -87,12 +101,12 @@ void FileData::requestRestartAtState(SaveState* state)
 }
 
 FileData::FileData(FileType type, const std::string& path, SystemData* system)
-    : FileData({ this, Utils::RustText::view(path), nullptr, static_cast<uint8_t>(type), false, false }, system)
+    : FileData({ this, Utils::RustText::view(path), nullptr, nullptr, 0, static_cast<uint8_t>(type), false, false }, system)
 {
 }
 
 FileData::FileData(const EsTreeEntry& entry, SystemData* system)
-    : mMetadata(entry.kind == GAME ? GAME_METADATA : FOLDER_METADATA), mNode(es_tree_add(&entry)), mType(static_cast<FileType>(entry.kind)), mSystem(system), mDisplayName(nullptr)   // metadata is REALLY set in the constructor!
+    : mMetadata(entry.kind == GAME ? GAME_METADATA : FOLDER_METADATA), mNode(addToTree(entry, mMetadata, system)), mType(static_cast<FileType>(entry.kind)), mSystem(system)   // metadata is REALLY set in the constructor!
 {
 	// metadata needs at least a name field (since that's what getName() will return). An entry of a collection has none of its own
 	if (entry.source == nullptr && entry.path.length != 0)
@@ -107,7 +121,7 @@ FolderData* FileData::getParent() const
 	return static_cast<FolderData*>(es_tree_parent(mNode));
 }
 
-// Path of the file in the tree, empty for a collection entry without its own path.
+// Path of the file in the tree, or nothing
 std::string FileData::getOwnPath() const
 {
 	std::string path;
@@ -115,32 +129,24 @@ std::string FileData::getOwnPath() const
 	return path;
 }
 
-// Absolute path of the file on disk (or of the virtual collection entry).
-// A file without its own path takes the start path of its system environment.
-// The rules of the paths, breadcrumbs, configuration names, display names and names are in Rust
-// (rust/es-utils/src/file_paths.rs).
+// The paths and the names are made in Rust (rust/es-utils/src/file_paths.rs).
+
+// Absolute path of the file on disk, or the folder of its system if it has none
 std::string FileData::getPath() const
 {
-	std::string path;
-	es_file_path(&FileDataPaths::filePathsHost(), const_cast<FileData*>(this), &path, Utils::RustText::append);
-	return path;
+	return textOf(this, ES_GAME_PATH);
 }
 
-// Path relative to the system root, used by the breadcrumb and search views.
-// It walks the parents up to the stopping system and joins their names with " > ".
+// The names of the folders that lead to the file, joined with " > "
 const std::string FileData::getBreadCrumbPath()
 {
-	std::string path;
-	es_file_breadcrumb_path(&FileDataPaths::filePathsHost(), this, &path, Utils::RustText::append);
-	return path;
+	return textOf(this, ES_GAME_BREADCRUMB);
 }
 
 // Name of the file in the configuration files, as <system>["<file name>"], without '=' nor '#'.
 const std::string FileData::getConfigurationName()
 {
-	std::string name;
-	es_file_configuration_name(&FileDataPaths::filePathsHost(), this, &name, Utils::RustText::append);
-	return name;
+	return textOf(this, ES_GAME_CONFIGURATION);
 }
 
 inline SystemEnvironmentData* FileData::getSystemEnvData() const
@@ -156,27 +162,16 @@ std::string FileData::getSystemName() const
 
 FileData::~FileData()
 {
-	if (mDisplayName)
-		delete mDisplayName;
-
 	es_tree_remove(mNode);
-	FolderData::invalidateParentChildIndex();
 
 	if (mType == GAME)
 		mSystem->removeFromIndex(this);
 }
 
-// User-visible name: the stem of the file, translated for arcade and Neo Geo games, cached here.
-std::string& FileData::getDisplayName()
+// The stem of the file, translated for arcade and Neo Geo games
+std::string FileData::getDisplayName() const
 {
-	if (mDisplayName == nullptr)
-	{
-		std::string stem;
-		es_file_display_name(&FileDataPaths::filePathsHost(), this, &stem, Utils::RustText::append);
-		mDisplayName = new std::string(stem);
-	}
-
-	return *mDisplayName;
+	return textOf(this, ES_GAME_DISPLAY_NAME);
 }
 
 std::string FileData::getCleanName()
@@ -188,13 +183,10 @@ void FileData::resetSettings()
 {
 }
 
-// User-visible name: metadata name, then the file name as a fallback when it has none.
-// The display name is used when the system shows file names.
-std::string FileData::getName()
+// User-visible name: the one of the metadata, or the display name when the system shows file names
+std::string FileData::getName() const
 {
-	std::string name;
-	es_file_name(&FileDataPaths::filePathsHost(), this, &name, Utils::RustText::append);
-	return name;
+	return textOf(this, ES_GAME_NAME);
 }
 
 std::string FileData::getKey()

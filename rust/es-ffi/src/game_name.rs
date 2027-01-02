@@ -1,17 +1,17 @@
 //! The names of the games in the lists, and the jumps by letter.
 
 use crate::text::{append_to_vec, sink, Append, Text, Texts};
+use es_utils::game_fields::Fields;
 use es_utils::game_name::{self, Game, Side};
 use es_utils::letters;
-use es_utils::metadata::Metadata;
 use std::ffi::c_void;
 
 /// `EsShownGame` of `es_rust.h`.
 #[repr(C)]
 pub struct ShownGame {
     name: Text,
-    fields: *const Metadata,
-    source: *const Metadata,
+    fields: *const Fields,
+    source: *const Fields,
     system: Text,
     flag: Text,
     tags: Texts,
@@ -42,11 +42,13 @@ pub unsafe extern "C" fn es_game_shown_name(
     // SAFETY: guaranteed by the caller
     let (tags, unknown, mut out) = unsafe { (game.tags.get(), unknown.get(), sink(out, append)) };
     // SAFETY: guaranteed by the caller
+    let (fields, source) = unsafe { ((*game.fields).now(), (*game.source).now()) };
+    // SAFETY: guaranteed by the caller
     let game = unsafe {
         Game {
             name: game.name.get(),
-            fields: &*game.fields,
-            source: &*game.source,
+            fields: &fields,
+            source: &source,
             system: game.has_system.then(|| game.system.get()),
             flag: game.flag.get(),
             flag_side: match game.flag_side {

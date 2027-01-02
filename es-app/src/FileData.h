@@ -18,7 +18,6 @@
 
 class Window;
 struct SystemEnvironmentData;
-struct ParentChildIndex;
 
 enum FileType
 {
@@ -50,7 +49,7 @@ public:
 	// center uses it before requesting the emulator to quit.
 	void requestRestartAtState(SaveState* state);
 
-	virtual std::string getName();
+	std::string getName() const;
 
 	inline FileType getType() const { return mType; }
 
@@ -129,7 +128,7 @@ public:
 	virtual std::string getSystemName() const;
 
 	// Returns our best guess at the "real" name for this file (will attempt to perform MAME name translation)
-	virtual std::string& getDisplayName();
+	std::string getDisplayName() const;
 
 	// As above, but also remove parenthesis
 	std::string getCleanName();
@@ -202,14 +201,12 @@ private:
 	const EsTreeId mNode;
 	const FileType mType;
 	SystemData* mSystem;
-	std::string* mDisplayName;
 };
 
 class CollectionFileData : public FileData
 {
 public:
   CollectionFileData(FileData* file, SystemData* system);
-  std::string getName() override;
   FileData* getSourceFileData() override;
   std::string getKey() override;
   std::string getSystemName() const override;
@@ -219,8 +216,10 @@ public:
   {
 	  return mSourceFileData->getMetadata();
   }
-	MetaDataList& getMetadata() override { return mSourceFileData->getMetadata(); }
-	std::string& getDisplayName() override { return mSourceFileData->getDisplayName(); }
+  MetaDataList& getMetadata() override
+  {
+	  return mSourceFileData->getMetadata();
+  }
 
 private:
 	// needs to be updated when metadata changes
@@ -265,11 +264,6 @@ public:
 
 	FileData* findUniqueGameForFolder();
 
-	// Parent / clone index of the whole tree, built on first use and after invalidateParentChildIndex()
-	FileData* findParentGame(const FileData* game);
-	std::vector<FileData*> findChildGames(const FileData* game);
-	static void invalidateParentChildIndex();
-
 	void clear();
 	void removeVirtualFolders();
 	void removeFromVirtualFolders(FileData* game);
@@ -277,9 +271,6 @@ public:
 private:
   const bool mOwnsChildrens;
   bool mIsDisplayableAsVirtualFolder = false;
-
-  ParentChildIndex* getParentChildIndex();
-  std::shared_ptr<ParentChildIndex> mParentChildIndex;
 };
 
 #endif // ES_APP_FILE_DATA_H
