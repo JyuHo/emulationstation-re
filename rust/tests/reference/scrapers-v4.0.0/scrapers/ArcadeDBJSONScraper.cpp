@@ -102,10 +102,13 @@ namespace
 		// Process medias
 		auto settings = Settings::getInstance();
 		const std::string imageSource = settings->getString("ScrapperImageSrc");
+		// two texts of their own: v4.0.0 read them after their end, and its result changed with the compiler
+		const std::string thumbSource = settings->getString("ScrapperThumbSrc");
+		const std::string logoSource = settings->getString("ScrapperLogoSrc");
 		const EsArcadeDbMediaSettings choices = {
 			view(imageSource),
-			view(settings->getString("ScrapperThumbSrc")),
-			view(settings->getString("ScrapperLogoSrc")),
+			view(thumbSource),
+			view(logoSource),
 			settings->getBool("ScrapeTitleShot"),
 			settings->getBool("ScrapeVideos"),
 		};
