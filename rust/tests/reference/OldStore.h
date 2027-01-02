@@ -1159,6 +1159,7 @@ void TextureLoader::threadProc()
 				mProcessingTextureDataQ.erase(textureData);
 			}
 
+			textureData.reset();   // for the tests: an empty queue means that no thread keeps a picture
 			lock.unlock();
 		}
 	}

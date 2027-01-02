@@ -1145,39 +1145,9 @@ extern "C"
 	void es_romm_credentials_write(EsText server, EsText token, EsText tokenExpiresAt, EsText username, EsText deviceId, EsText clientDeviceId, EsText scopes, void* out, EsAppend append);
 
 	// The requests and files of the downloads
-	void es_romm_content_request(int32_t rom, EsText file, int32_t fileId, void* out, EsAppend append);
-	void es_romm_firmware_request(int32_t id, EsText file, void* out, EsAppend append);
 	void es_romm_save_content_request(int64_t save, EsText device, int64_t session, void* out, EsAppend append);
 	void es_romm_save_upload_request(int32_t rom, EsText emulator, EsText slot, EsText hash, EsText device, int64_t session, bool overwrite, void* out, EsAppend append);
-	void es_romm_switch_update_dir(EsText path, void* out, EsAppend append);
 	void es_romm_media_path(EsText url, void* out, EsAppend append);
-	// Each entry is given to add, which copies it
-	void es_romm_playlist_entries(EsText text, EsText folder, EsText ownPlaylist, void* out, void (*add)(void* out, EsText entry));
-	void es_romm_playlist_text(EsTexts entries, void* out, EsAppend append);
-	// The choices and paths of the downloads of games and their medias
-	uint8_t es_romm_download_kind(EsText kind, bool hasPackages);
-	uint8_t es_romm_download_error(bool cancelled, bool unauthorized);   // 0 cancelled, 1 refused, 2 failed
-	int32_t es_romm_download_progress(int64_t done, int64_t total);
-	struct EsRommFetchMedia
-	{
-		int32_t media;
-		EsText directory;
-		EsText file;
-		EsText path;
-		bool removeFirst;
-	};
-	void es_romm_download_fetch_plan(EsTexts directories, EsTexts files, EsTexts urls, const uint8_t* wanted, bool fresh, bool (*exists)(EsText path), void* out, void (*add)(void* out, const EsRommFetchMedia* media));
-	void es_romm_parts_target(EsText systemDir, EsText folderName, void* out, EsAppend append);
-	void es_romm_parts_staging(EsText target, void* out, EsAppend append);
-	uint8_t es_romm_parts_conflict(EsText target, EsText kind, EsText systemDir, EsTexts parts, bool (*exists)(EsText path), void* out, EsAppend append);   // the path of the conflict in out
-	bool es_romm_parts_own_playlist(EsText kind, EsTexts parts, void* out, EsAppend append);
-	void es_romm_playlist_fallback(EsText folderName, EsTexts discs, void* out, void (*add)(void* out, EsText entry));
-	void es_romm_loose_destination(EsText systemDir, EsText partPath, void* out, EsAppend append);
-	void es_romm_sheet_tracks(EsText systemDir, EsText sheetName, EsTexts parts, void* out, void (*add)(void* out, EsText path));
-	bool es_romm_playlist_folder(EsText gamePath, EsText folderName, void* out, EsAppend append);
-	void es_romm_loose_playlist_files(EsText gamePath, EsTexts parts, void* out, void (*add)(void* out, EsText path));
-	void es_romm_download_placement_plan(EsTexts directories, EsTexts files, int32_t image, bool (*exists)(EsText path), void* saveContext, void (*saveAsPath)(void* context, int32_t media, EsText extension, void* out, EsAppend append), void* out, void (*add)(void* out, uint8_t kind, int32_t media, EsText cached, EsText target, bool setsMetadata, bool isImage));
-
 	// A game of the server as ES keeps it: Romm::CatalogRecord says more
 	struct EsRommPart
 	{
@@ -1771,37 +1741,8 @@ extern "C"
 		size_t count;
 	};
 
-	// A BIOS file of the snapshot kept in the cache of a server (firmware.xml)
-	struct EsRommFirmwareRecord
-	{
-		int32_t id;
-		int32_t platformId;
-		EsText system;
-		EsText fileName;
-		EsText md5;
-		int64_t size;
-	};
-
-	void es_romm_bios_report_for_system(EsTexts lines, EsText system, void* out, void (*add)(void* out, const EsRommMissing* missing));
-	struct EsRommFirmwareSource
-	{
-		int32_t id;
-		EsText system;
-		EsText name;
-		EsText md5;
-	};
-	struct EsRommBiosPlanCounts
-	{
-		size_t unavailable;
-	};
-	void es_romm_bios_download_plan(bool usable, const EsRommFirmwareSource* firmware, size_t firmwareCount, bool onlyMissing, const EsRommMissing* missing, size_t missingCount, EsText biosFolder, bool (*exists)(EsText path), void* out, void (*add)(void* out, uint8_t kind, size_t source, EsText destination, EsText display), EsRommBiosPlanCounts* counts);
-	void es_romm_bios_missing_from_snapshot(EsText file, EsText system, EsText biosFolder, bool (*exists)(EsText path), void* out, void (*add)(void* out, const EsRommMissing* missing));
-	void es_romm_bios_mark_launch_checked(EsText path);
-	bool es_romm_bios_consume_launch_checked(EsText path);
 	void es_romm_bios_report(EsTexts lines, void* out, void (*add)(void* out, const EsRommMissing* missing));
 	size_t es_romm_bios_find(const EsRommMissing* missing, EsRommFirmwares firmware);   // the count if there is none
-	bool es_romm_firmware_read(EsText file, void* out, void (*add)(void* out, const EsRommFirmwareRecord* firmware));
-	void es_romm_bios_destination(EsText path, EsText biosFolder, void* out, EsAppend append);
 
 	// The saves of the games. The texts are only valid during the call
 	struct EsRommSaveRule
@@ -1989,8 +1930,6 @@ extern "C"
 	void es_romm_media_missing_types(const int32_t* types, size_t count, EsTexts directories, EsTexts files, bool (*exists)(EsText path), void* out, void (*add)(void* out, int32_t kind));
 
 	// Games downloaded from the server (downloaded.txt)
-	bool es_romm_downloaded_record(EsText file, EsText path, bool downloaded);
-	bool es_romm_downloaded_has(EsText file, EsText path);
 
 	// The play sessions that wait
 	struct EsRommSession

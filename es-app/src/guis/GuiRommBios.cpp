@@ -2,7 +2,6 @@
 
 #include "romm/RommBios.h"
 
-#include "ApiSystem.h"
 #include "FileData.h"
 #include "LocaleES.h"
 #include "Log.h"
@@ -48,11 +47,8 @@ void GuiRommBios::checkThenRun(Window* window, FileData* game, const std::functi
 	window->pushGui(new GuiLoading<Romm::BiosDownloadResult>(window, _("CHECKING BIOS FILES..."), [game](IGuiLoadingHandler* gui)
 	    {
 			std::string system = game->getSourceFileData()->getSystem()->getName();
-			auto missing = ApiSystem::getInstance()->isScriptingSupported(ApiSystem::ScriptId::BIOSINFORMATION)
-				? Romm::findMissingBios(system)
-				: Romm::missingFirmwareForSystem(system);
-			return Romm::downloadMissingBios(missing, [gui](const std::string& file)
-				{ gui->setText(progressText(file, false)); }); }, [window, game, onReady](Romm::BiosDownloadResult result)
+		    return Romm::downloadMissingBios(system, Romm::hasBiosReport(), [gui](const std::string& file)
+		        { gui->setText(progressText(file, false)); }); }, [window, game, onReady](Romm::BiosDownloadResult result)
 	    {
 			Romm::markBiosChecked(game);
 
@@ -87,10 +83,7 @@ void GuiRommBios::downloadAll(Window* window)
 void GuiRommBios::downloadMissing(Window* window)
 {
 	window->pushGui(new GuiLoading<Romm::BiosDownloadResult>(window, _("CHECKING BIOS FILES..."), [](IGuiLoadingHandler* gui)
-	    { auto missing = ApiSystem::getInstance()->isScriptingSupported(ApiSystem::ScriptId::BIOSINFORMATION)
-		      ? Romm::findMissingBios()
-		      : Romm::missingFirmwareForSystem();
-	      return Romm::downloadMissingBios(missing, [gui](const std::string& file)
+	    { return Romm::downloadMissingBios("", Romm::hasBiosReport(), [gui](const std::string& file)
 		      { gui->setText(progressText(file, false)); }); }, [window](Romm::BiosDownloadResult result)
 	    { window->pushGui(new GuiMsgBox(window, resultText(result))); }));
 }

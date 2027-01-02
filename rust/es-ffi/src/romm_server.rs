@@ -33,6 +33,7 @@ pub struct RommHost {
     cache_folder: unsafe extern "C" fn(out: *mut c_void, Append),
     space: unsafe extern "C" fn(folder: Text, disk: &mut Disk) -> bool,
     local_time: unsafe extern "C" fn(out: *mut c_void, Append),
+    bios_folder: unsafe extern "C" fn(out: *mut c_void, Append),
     has_packages: bool,
 }
 
@@ -138,6 +139,10 @@ impl Host for RommHost {
 
     fn cache_folder(&self) -> Vec<u8> {
         read(self.cache_folder)
+    }
+
+    fn bios_folder(&self) -> Vec<u8> {
+        read(self.bios_folder)
     }
 
     fn has_packages(&self) -> bool {

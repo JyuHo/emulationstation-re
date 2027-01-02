@@ -3,6 +3,7 @@
 
 #include "EmulationStation.h"
 #include "Log.h"
+#include "Paths.h"
 #include "Settings.h"
 #include "SystemConf.h"
 #include "es_rust.h"
@@ -47,6 +48,11 @@ namespace
 		give(PROGRAM_VERSION_STRING, out, append);
 	}
 
+	void biosFolder(void* out, EsAppend append) noexcept
+	{
+		give(Paths::getBiosPath(), out, append);
+	}
+
 	bool usesFileCache() noexcept
 	{
 		return Settings::UseFileCache();
@@ -62,6 +68,6 @@ namespace
 const EsRommHost* Romm::host()
 {
 	static const EsRommHost host{ log, setting, isOn, folder, deviceName, version, usesFileCache,
-		translate, notify, Romm::RommSaves::syncAllAsync, Romm::lowerThreadPriority, cacheFolder, space, localTime, HAS_PACKAGES };
+		translate, notify, Romm::RommSaves::syncAllAsync, Romm::lowerThreadPriority, cacheFolder, space, localTime, biosFolder, HAS_PACKAGES };
 	return &host;
 }

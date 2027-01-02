@@ -70,12 +70,19 @@ pub trait Host: Sync {
     fn lower_priority(&self);
     /// Where the library of each server is
     fn cache_folder(&self) -> Vec<u8>;
+    /// Where the emulators find their BIOS files
+    fn bios_folder(&self) -> Vec<u8>;
     /// Whether ES can install the packages of the games, as on Batocera
     fn has_packages(&self) -> bool;
     /// The disk of a folder, if it is known
     fn space(&self, folder: &[u8]) -> Option<Disk>;
     /// As `2026-12-31 10:00`
     fn local_time(&self) -> Vec<u8>;
+
+    /// Puts the packages and the add-ons of the PS3 games in the emulator, on Batocera.
+    fn ps3_installer(&self) -> &str {
+        "/usr/bin/batocera-romm-ps3-install"
+    }
 
     /// To change the files that the rest of ES can look for.
     fn disk(&self) -> Changer<'_> {
@@ -301,6 +308,8 @@ impl<'a> Client<'a> {
 pub(crate) mod fake {
     use super::*;
     use crate::os::OsStrExt;
+    use crate::romm_account::save_credentials;
+    use crate::romm_config::Credentials;
     use std::collections::{HashMap, VecDeque};
     use std::path::PathBuf;
     use std::sync::atomic::AtomicI64;
@@ -323,6 +332,8 @@ pub(crate) mod fake {
         pub folder: PathBuf,
         pub clock: AtomicI64,
         pub notices: Mutex<Vec<String>>,
+        /// Batocera has one
+        pub installer: Option<String>,
     }
 
     struct FakeSent(Answer, Mutex<usize>);
@@ -360,6 +371,52 @@ pub(crate) mod fake {
                 folder,
                 ..FakeHost::default()
             }
+        }
+
+        /// Paired with `http://romm`
+        pub fn paired(name: &str, settings: &[(&'static str, &'static str)]) -> Self {
+            let server = [("romm.enabled", "1"), ("romm.url", "http://romm/")];
+            let host = Self::new(name, &[&server[..], settings].concat());
+            let credentials = Credentials {
+                server: b"http://romm".to_vec(),
+                token: b"secret".to_vec(),
+                ..Credentials::default()
+            };
+            assert!(save_credentials(&host, &credentials));
+            host
+        }
+
+        pub fn path(&self, name: &str) -> Vec<u8> {
+            [&self.folder()[..], b"/", name.as_bytes()].concat()
+        }
+
+        pub fn write(&self, name: &str, text: &str) {
+            let path = self.folder.join(name);
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(path, text).unwrap();
+        }
+
+        /// The files of a folder and of the ones in it, with what they have
+        pub fn files(&self, folder: &str) -> Vec<String> {
+            let mut files = Vec::new();
+            for entry in fs::read_dir(self.folder.join(folder)).into_iter().flatten() {
+                let name = entry.unwrap().file_name().into_string().unwrap();
+                let name = format!("{folder}/{name}");
+                let path = self.folder.join(&name);
+                if path.is_dir() {
+                    files.extend(self.files(&name));
+                } else {
+                    files.push(format!("{name}: {}", fs::read_to_string(path).unwrap()));
+                }
+            }
+            files.sort();
+            files
+        }
+
+        /// The paths that were asked to the server
+        pub fn asked(&self) -> Vec<String> {
+            let path = |line: &String| line.split(' ').next().unwrap().replace("http://romm", "");
+            Self::taken(&self.requests).iter().map(path).collect()
         }
 
         pub fn answer(&self, status: i32, body: &str) {
@@ -431,8 +488,14 @@ pub(crate) mod fake {
         fn cache_folder(&self) -> Vec<u8> {
             [&self.folder()[..], b"/cache"].concat()
         }
+        fn bios_folder(&self) -> Vec<u8> {
+            [&self.folder()[..], b"/bios"].concat()
+        }
         fn has_packages(&self) -> bool {
-            false
+            self.installer.is_some()
+        }
+        fn ps3_installer(&self) -> &str {
+            self.installer.as_deref().unwrap_or_default()
         }
         fn space(&self, _: &[u8]) -> Option<Disk> {
             None

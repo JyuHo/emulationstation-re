@@ -2,28 +2,15 @@
 #ifndef ES_APP_ROMM_ROMM_BIOS_H
 #define ES_APP_ROMM_ROMM_BIOS_H
 
-#include "romm/RommBiosData.h"
-
-#include <atomic>
+#include <cstddef>
 #include <functional>
 #include <string>
-#include <vector>
 
 class FileData;
 
+// The BIOS files of the server. They go in the BIOS folder of ES-RE: rust/es-utils/src/romm_bios_files.rs
 namespace Romm
 {
-	// <server cache>/firmware.xml, written by the sync
-	std::string getFirmwareSnapshotPath(const std::string& baseUrl);
-	bool readFirmwareSnapshot(const std::string& path, std::vector<FirmwareRecord>& firmware);
-
-	// Runs batocera-systems (all systems, or --filter system and then keeps that exact system)
-	std::vector<MissingBios> findMissingBios(const std::string& system = "");
-
-	// Fallback when batocera-systems is unavailable: the RomM firmware of a system that is not in
-	// the ES-RE BIOS folder (all systems when system is empty).
-	std::vector<MissingBios> missingFirmwareForSystem(const std::string& system = "");
-
 	struct BiosDownloadResult
 	{
 		int downloaded = 0;
@@ -31,19 +18,22 @@ namespace Romm
 		int failed = 0;
 	};
 
-	// Worker thread: downloads the RomM copies of the missing files into the ES-RE BIOS folder.
-	BiosDownloadResult downloadMissingBios(const std::vector<MissingBios>& missing,
-	    const std::function<void(const std::string& file)>& progress = nullptr, const std::atomic<bool>* cancel = nullptr);
+	using BiosProgress = std::function<void(const std::string& file)>;
 
-	// Worker thread: downloads every firmware file RomM offers into the ES-RE BIOS folder.
-	BiosDownloadResult downloadAllFirmware(
-	    const std::function<void(const std::string& file)>& progress = nullptr, const std::atomic<bool>* cancel = nullptr);
+	// batocera-systems is there, to tell the missing files. Without it, they are the ones of the server that are not here
+	bool hasBiosReport();
+
+	// Worker thread: downloads the missing files of a system, or of all of them when it is empty.
+	BiosDownloadResult downloadMissingBios(const std::string& system, bool hasReport, const BiosProgress& progress);
+
+	// Worker thread: downloads every firmware file RomM offers.
+	BiosDownloadResult downloadAllFirmware(const BiosProgress& progress);
 
 	// Number of firmware files in the last synchronization.
 	size_t firmwareCount();
 
-	// Launch-time check: RomM usable, CHECK BIOS FILES BEFORE RUNNING A GAME on, batocera-systems present,
-	// and RomM has firmware. False right after the check was done for this game (see markBiosChecked).
+	// Launch-time check: RomM usable, CHECK BIOS FILES BEFORE RUNNING A GAME on, and RomM has firmware. False right after
+	// the check was done for this game (see markBiosChecked).
 	bool shouldCheckBiosAtLaunch(FileData* game);
 	void markBiosChecked(FileData* game);
 }   // namespace Romm

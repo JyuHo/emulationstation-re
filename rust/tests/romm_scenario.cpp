@@ -28,6 +28,7 @@
 #include "services/httplib.h"
 
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <csignal>
 #include <cstdio>
@@ -61,9 +62,52 @@ extern "C" int get_nprocs() noexcept
 	return 1;
 }
 
+// Each look at the clock is in another second: the saves that are put aside have a folder by second, and a story is fast
+// enough to put several of them in one, sometimes
+extern "C" time_t time(time_t* out) noexcept
+{
+	static std::atomic<time_t> last{ 0 };
+	const time_t now = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
+	time_t before = last;
+	time_t next = 0;
+	do
+		next = std::max(now, before + 1);
+	while (!last.compare_exchange_weak(before, next));
+	if (out != nullptr)
+		*out = next;
+	return next;
+}
+
 // They were only in the headers in v4.0.0: this puts them in the program for the rest of ES
 extern bool (*const inHeaders[])();
 bool (*const inHeaders[])() = { Romm::RommCatalog::isActive, Romm::RommSync::isRunning };
+
+#ifdef ROMM_V4
+// The pages of ES call them, with the missing files chosen in Rust
+namespace Romm
+{
+	using BiosProgress = std::function<void(const std::string& file)>;
+
+	bool hasBiosReport();
+	BiosDownloadResult downloadMissingBios(const std::string& system, bool hasReport, const BiosProgress& progress);
+	BiosDownloadResult downloadAllFirmware(const BiosProgress& progress);
+
+	bool hasBiosReport()
+	{
+		return false;
+	}
+
+	BiosDownloadResult downloadMissingBios(const std::string& system, bool hasReport, const BiosProgress& progress)
+	{
+		return downloadMissingBios(hasReport ? findMissingBios(system) : missingFirmwareForSystem(system), progress, nullptr);
+	}
+
+	BiosDownloadResult downloadAllFirmware(const BiosProgress& progress)
+	{
+		return downloadAllFirmware(progress, nullptr);
+	}
+}   // namespace Romm
+#endif
 
 namespace
 {
@@ -363,7 +407,7 @@ namespace
 		{
 			std::vector<std::string> list;
 			for (size_t i = below(7); i > 0; --i)
-				list.push_back(Object().number("id", static_cast<long long>(i) * (oneIn(10) ? 0 : 1), true).number("platform_id", static_cast<long long>(1 + below(8)), true).text("file_name", pick({ "scph1001.bin", "SCPH1001.BIN", "bios7.bin", "a b.rom", "sub/other.bin", "..", "neogeo.zip" }), true).text("md5_hash", hex(32)).number("file_size_bytes", static_cast<long long>(below(5000))).done());
+				list.push_back(Object().number("id", static_cast<long long>(i) * (oneIn(10) ? 0 : 1), true).number("platform_id", static_cast<long long>(1 + below(8)), true).text("file_name", pick({ "scph1001.bin", "SCPH1001.BIN", "bios7.bin", "a b.rom", "sub/other.bin", "..", "neogeo.zip" }), true).text("md5_hash", oneIn(4) ? "0123456789ABCDEF0123456789abcdef" : hex(32)).number("file_size_bytes", static_cast<long long>(below(5000))).done());
 			return array(list);
 		}
 
@@ -637,10 +681,19 @@ namespace
 		return list;
 	}
 
+	bool isDownloaded(const std::string& path)
+	{
+		std::ifstream list(Romm::getConfigDirectory() + "/downloaded.txt");
+		for (std::string line; std::getline(list, line);)
+			if (line == path)
+				return true;
+		return false;
+	}
+
 	void describe(FileData* game)
 	{
 		const std::string path = game->getPath();
-		std::string text = "game " + path + "|" + std::to_string(Romm::RommCatalog::getRomId(path)) + (game->isRemote() ? "|remote" : "") + (game->getMetadata().wasChanged() ? "|changed" : "") + (Romm::isDownloadedFromRomm(path) ? "|downloaded" : "");
+		std::string text = "game " + path + "|" + std::to_string(Romm::RommCatalog::getRomId(path)) + (game->isRemote() ? "|remote" : "") + (game->getMetadata().wasChanged() ? "|changed" : "") + (isDownloaded(path) ? "|downloaded" : "");
 		for (const auto& field : MetaDataList::getMDD())
 			if (!game->getMetadata().get(field.id).empty())
 				text += "|" + field.key + "=" + game->getMetadata().get(field.id);
@@ -854,12 +907,6 @@ namespace
 				continue;
 			Romm::onGameDownloaded(game, false);
 			describe(game);
-			if (oneIn(4))
-			{
-				say(std::string("medias ") + (Romm::downloadGameMedia(path, nullptr, error) ? "done " : "failed ") + error);
-				Romm::onGameMediaDownloaded(game);
-				describe(game);
-			}
 			if (oneIn(3))
 			{
 				Romm::onGameDeleting(game);
@@ -880,30 +927,18 @@ namespace
 
 	void getBios()
 	{
-		const auto show = [](const std::vector<Romm::MissingBios>& missing)
-		{
-			for (const auto& file : missing)
-			{
-				std::string text = "missing " + file.system + "|" + file.path;
-				for (const std::string& sum : file.md5s)
-					text += "|" + sum;
-				say(text);
-			}
-		};
 		const auto progress = [](const std::string& file)
 		{ say("bios file " + file); };
 
 		say("firmware " + std::to_string(Romm::firmwareCount()));
-		for (const char* system : { "", "psx", "none" })
-		{
-			say(std::string("of \"") + system + "\"");
-			show(Romm::missingFirmwareForSystem(system));
-			show(Romm::findMissingBios(system));
-		}
-		if (oneIn(2))
-			describe(Romm::downloadMissingBios(Romm::findMissingBios(), progress));
-		if (oneIn(2))
-			describe(Romm::downloadMissingBios(Romm::missingFirmwareForSystem(), progress));
+		for (const char* system : { "psx", "none", "snes", "", "psx" })
+			for (const bool hasReport : { false, true })
+			{
+				if (oneIn(2))
+					fs::remove_all(Paths::getBiosPath());
+				say(std::string("of \"") + system + (hasReport ? "\", reported" : "\""));
+				describe(Romm::downloadMissingBios(system, hasReport, progress));
+			}
 		for (FileData* game : games())
 		{
 			if (oneIn(8))
@@ -911,8 +946,9 @@ namespace
 			if (Romm::shouldCheckBiosAtLaunch(game))
 				say("bios to check for " + game->getPath());
 		}
-		describe(Romm::downloadAllFirmware(progress));
-		describe(Romm::downloadAllFirmware(progress));
+		Romm::BiosDownloadResult (*const getAll)(const Romm::BiosProgress&) = Romm::downloadAllFirmware;
+		describe(getAll(progress));
+		describe(getAll(progress));
 		romm.describe("bios");
 	}
 
