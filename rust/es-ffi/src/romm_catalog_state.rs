@@ -202,19 +202,6 @@ pub unsafe extern "C" fn es_romm_catalog_has_games(system: Text) -> bool {
 }
 
 /// # Safety
-/// `add` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_romm_catalog_defined_systems(
-    out: *mut c_void,
-    add: unsafe extern "C" fn(out: *mut c_void, system: Text),
-) {
-    for system in state::defined_systems() {
-        // SAFETY: guaranteed by the caller; `add` copies the text
-        unsafe { add(out, system.as_slice().into()) }
-    }
-}
-
-/// # Safety
 /// The text is valid and `append` accepts `out`.
 #[no_mangle]
 pub unsafe extern "C" fn es_romm_catalog_system_full_name(
@@ -225,35 +212,6 @@ pub unsafe extern "C" fn es_romm_catalog_system_full_name(
     // SAFETY: guaranteed by the caller
     let (system, mut out) = unsafe { (system.get(), sink(out, append)) };
     out(&state::system_full_name(system));
-}
-
-/// # Safety
-/// The text is valid and `append` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_romm_catalog_system_path(
-    system: Text,
-    out: *mut c_void,
-    append: Append,
-) {
-    // SAFETY: guaranteed by the caller
-    let (system, mut out) = unsafe { (system.get(), sink(out, append)) };
-    out(&state::system_path(system));
-}
-
-/// # Safety
-/// The text is valid and `add` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_romm_catalog_system_extensions(
-    system: Text,
-    out: *mut c_void,
-    add: unsafe extern "C" fn(out: *mut c_void, extension: Text),
-) {
-    // SAFETY: guaranteed by the caller
-    let system = unsafe { system.get() };
-    for extension in state::system_extensions(system) {
-        // SAFETY: guaranteed by the caller; `add` copies the text
-        unsafe { add(out, extension.as_slice().into()) }
-    }
 }
 
 /// # Safety

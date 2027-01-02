@@ -1,11 +1,15 @@
 //! The requests to a `RomM` server, the settings of the player, the pairing of this device and the play sessions.
 
+use crate::disk::changer;
 use crate::http::{Options, Request as WebRequest};
 use crate::romm_client::Invitation;
+use crate::romm_media_cache::Disk;
 use crate::text::{append_to_vec, sink, Append, Text, Texts};
+use es_utils::change::Changer;
 use es_utils::http::AGENT;
 use es_utils::romm_account::{self as account, Account, Config};
 use es_utils::romm_config::Credentials;
+use es_utils::romm_media_cache as cache;
 use es_utils::romm_page::Answer;
 use es_utils::romm_server::{Client, Follow, Host, Level, Query, Request, Sent};
 use es_utils::romm_sessions as sessions;
@@ -22,6 +26,14 @@ pub struct RommHost {
     device_name: unsafe extern "C" fn(out: *mut c_void, Append),
     version: unsafe extern "C" fn(out: *mut c_void, Append),
     uses_file_cache: unsafe extern "C" fn() -> bool,
+    translate: unsafe extern "C" fn(text: Text, out: *mut c_void, Append),
+    notify: unsafe extern "C" fn(text: Text),
+    sync_saves: unsafe extern "C" fn(),
+    lower_priority: unsafe extern "C" fn(),
+    cache_folder: unsafe extern "C" fn(out: *mut c_void, Append),
+    space: unsafe extern "C" fn(folder: Text, disk: &mut Disk) -> bool,
+    local_time: unsafe extern "C" fn(out: *mut c_void, Append),
+    has_packages: bool,
 }
 
 fn read(give: unsafe extern "C" fn(*mut c_void, Append)) -> Vec<u8> {
@@ -31,10 +43,22 @@ fn read(give: unsafe extern "C" fn(*mut c_void, Append)) -> Vec<u8> {
     text
 }
 
+fn read_with(give: unsafe extern "C" fn(Text, *mut c_void, Append), name: &[u8]) -> Vec<u8> {
+    let mut text = Vec::new();
+    // SAFETY: the name is valid for the call, and `append_to_vec` accepts a vector
+    unsafe { give(name.into(), (&raw mut text).cast(), append_to_vec) };
+    text
+}
+
 /// A request, with the log for what goes wrong.
 struct Running<'a>(WebRequest, &'a RommHost);
 
 impl RommHost {
+    fn uses_file_cache(&self) -> bool {
+        // SAFETY: it has no argument
+        unsafe { (self.uses_file_cache)() }
+    }
+
     fn tell(&self, is_quiet: bool, status: i32, error: &[u8]) {
         let level = if is_quiet { Level::Debug } else { Level::Error };
         let start = format!("HttpReq::onError ({status}) : ");
@@ -73,10 +97,7 @@ impl Host for RommHost {
     }
 
     fn setting(&self, name: &[u8]) -> Vec<u8> {
-        let mut value = Vec::new();
-        // SAFETY: see above; `append_to_vec` accepts a vector
-        unsafe { (self.setting)(name.into(), (&raw mut value).cast(), append_to_vec) };
-        value
+        read_with(self.setting, name)
     }
 
     fn is_on(&self, name: &[u8]) -> bool {
@@ -96,6 +117,47 @@ impl Host for RommHost {
         read(self.version)
     }
 
+    fn translate(&self, text: &str) -> Vec<u8> {
+        read_with(self.translate, text.as_bytes())
+    }
+
+    fn notify(&self, text: &[u8]) {
+        // SAFETY: see above
+        unsafe { (self.notify)(text.into()) }
+    }
+
+    fn sync_saves(&self) {
+        // SAFETY: it has no argument
+        unsafe { (self.sync_saves)() }
+    }
+
+    fn lower_priority(&self) {
+        // SAFETY: it has no argument
+        unsafe { (self.lower_priority)() }
+    }
+
+    fn cache_folder(&self) -> Vec<u8> {
+        read(self.cache_folder)
+    }
+
+    fn has_packages(&self) -> bool {
+        self.has_packages
+    }
+
+    fn space(&self, folder: &[u8]) -> Option<cache::Disk> {
+        let mut disk = Disk::default();
+        // SAFETY: see above
+        unsafe { (self.space)(folder.into(), &mut disk) }.then_some((&disk).into())
+    }
+
+    fn local_time(&self) -> Vec<u8> {
+        read(self.local_time)
+    }
+
+    fn disk(&self) -> Changer<'_> {
+        changer(self.uses_file_cache())
+    }
+
     fn send<'a>(&'a self, request: &Request) -> Box<dyn Sent + 'a> {
         let options = Options {
             file: request.file,
@@ -107,8 +169,7 @@ impl Host for RommHost {
             is_verified: request.is_verified,
             is_compressed: request.is_compressed,
             is_quiet: request.is_quiet,
-            // SAFETY: it has no argument
-            use_cache: unsafe { (self.uses_file_cache)() },
+            use_cache: self.uses_file_cache(),
         };
         let tell = |is_quiet, status, error: &[u8]| self.tell(is_quiet, status, error);
         Box::new(Running(

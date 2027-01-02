@@ -39,6 +39,7 @@
 #include <mutex>
 #include <random>
 #include <regex>
+#include <sched.h>
 #include <set>
 #include <string>
 #include <thread>
@@ -53,16 +54,16 @@ bool gRenderDemo = false;
 std::string gRenderDemoCapture;
 bool enable_startup_game = true;
 
-// What std::thread::hardware_concurrency() reads. With one processor, one thread downloads: with several, the order of the
+// What std::thread::hardware_concurrency() reads. With one processor, one thread works: with several, the order of the
 // games would change at each run
 extern "C" int get_nprocs() noexcept
 {
 	return 1;
 }
 
-// It was only in the header in v4.0.0: this puts it in the program for the rest of ES
-extern bool (*const isRommActive)();
-bool (*const isRommActive)() = Romm::RommCatalog::isActive;
+// They were only in the headers in v4.0.0: this puts them in the program for the rest of ES
+extern bool (*const inHeaders[])();
+bool (*const inHeaders[])() = { Romm::RommCatalog::isActive, Romm::RommSync::isRunning };
 
 namespace
 {
@@ -656,14 +657,8 @@ namespace
 	{
 		Utils::FileSystem::FileSystemCache::reset();
 		say(std::string("load ") + (SystemData::loadConfig(nullptr) ? "done" : "failed") + (Romm::RommCatalog::isActive() ? ", active" : ""));
-		for (const std::string& name : Romm::RommCatalog::getDefinedSystems())
-		{
-			std::string text = "system " + name + "|" + Romm::RommCatalog::getSystemFullName(name) + "|" + Romm::RommCatalog::getSystemPath(name) + (Romm::RommCatalog::hasGamesFor(name) ? "|has games" : "");
-			for (const std::string& extension : Romm::RommCatalog::getSystemExtensions(name))
-				text += "|" + extension;
-			say(text);
-		}
-		say("system none|" + Romm::RommCatalog::getSystemFullName("none") + "|" + Romm::RommCatalog::getSystemPath("none"));
+		for (const char* name : { "snes", "psx", "switch", "nds", "mame", "megadrive", "none" })
+			say(std::string("system ") + name + "|" + Romm::RommCatalog::getSystemFullName(name) + (Romm::RommCatalog::hasGamesFor(name) ? "|has games" : ""));
 		for (SystemData* system : SystemData::sSystemVector)
 			say("shown " + system->getName() + (system->isCollection() ? " (collection) " : " ") + std::to_string(system->getRootFolder()->getFilesRecursive(GAME).size()));
 		for (FileData* game : games())
@@ -677,15 +672,36 @@ namespace
 			std::this_thread::sleep_for(std::chrono::milliseconds(5));
 	}
 
+	// Rust asks the system how many processors a thread can use: the threads that it starts have the same ones
+	struct OneProcessor
+	{
+		cpu_set_t before;
+		OneProcessor()
+		{
+			sched_getaffinity(0, sizeof(before), &before);
+			cpu_set_t one;
+			CPU_ZERO(&one);
+			CPU_SET(std::max(sched_getcpu(), 0), &one);
+			sched_setaffinity(0, sizeof(one), &one);
+		}
+		~OneProcessor()
+		{
+			sched_setaffinity(0, sizeof(before), &before);
+		}
+	};
+
 	void synchronize(const std::string& step, bool isFirst = false)
 	{
 		// The saves would be synchronized at the same time as what follows: synchronizeSaves() does it
 		const bool hasSaves = SystemConf::getInstance()->getBool("romm.syncsaves");
 		SystemConf::getInstance()->setBool("romm.syncsaves", false);
-		if (isFirst)
-			Romm::RommSync::start(window);
-		else
-			say(step + (Romm::RommSync::requestSync(oneIn(2)) ? "" : " refused"));
+		{
+			const OneProcessor one;
+			if (isFirst)
+				Romm::RommSync::start(window);
+			else
+				say(step + (Romm::RommSync::requestSync(oneIn(2)) ? "" : " refused"));
+		}
 		waitFor([]
 		    { return !Romm::RommSync::isRunning(); });
 		say(step + " status " + Romm::RommSync::getStatus());
@@ -989,48 +1005,39 @@ namespace
 	// Snapshots that no synchronization gives, such as the playlists beside their discs
 	void writeStrangeSnapshot()
 	{
-		std::vector<Romm::CatalogRecord> records;
-		const auto cover = Romm::mediaIndex(Romm::Media::Cover);
+		const auto attribute = [](const char* name, const std::string& value)
+		{
+			std::string text = std::string(" ") + name + "=\"";
+			for (const char letter : value)
+				text += letter == '&' ? "&amp;" : letter == '<' ? "&lt;" : letter == '"' ? "&quot;" : std::string(1, letter);
+			return text + "\"";
+		};
+		std::string text = "<?xml version=\"1.0\"?>\n<rommLibrary version=\"1\" system=\"psx\">\n";
 		for (int i = 1; i < 12; ++i)
 		{
-			Romm::CatalogRecord record;
-			record.romId = oneIn(12) ? 0 : 5000 + i;
-			record.platformId = 2;
-			record.fileId = i;
-			record.size = static_cast<long long>(below(1000));
-			record.system = "psx";
-			record.fileName = pick({ "Loose", "Loose", "sub/Loose", "..", "Other" }) + std::to_string(i) + pick({ ".m3u", ".m3u", ".cue", ".chd", "" });
-			record.kind = pick({ "loose", "loose", "sheet", "m3u", "folder", "", "ps3addons" });
-			record.folderName = record.kind == "m3u" && oneIn(4) ? "" : pick({ "Folder", "Folder 2", "a & b" });
-			record.updatedAt = "2026-01-01T00:00:00Z";
+			const std::string kind = pick({ "loose", "loose", "sheet", "m3u", "folder", "", "ps3addons" });
+			text += "<rom" + attribute("id", oneIn(12) ? pick({ "0", "x", "" }) : std::to_string(5000 + i)) + attribute("platform", "2") + attribute("fileId", std::to_string(i));
+			if (!oneIn(12))
+				text += attribute("file", pick({ "Loose", "Loose", "sub/Loose", "..", "Other" }) + std::to_string(i) + pick({ ".m3u", ".m3u", ".cue", ".chd", "" }));
+			text += attribute("size", std::to_string(below(1000))) + attribute("updated", "2026-01-01T00:00:00Z");
+			if (oneIn(5))
+				text += attribute("inPlaylist", "5001");
+			if (!kind.empty())
+				text += attribute("kind", kind) + attribute("folder", kind == "m3u" && oneIn(4) ? "" : pick({ "Folder", "Folder 2", "a & b" }));
+			text += attribute("cover", pick({ "", "/assets/a.png", "/api/roms/1/a.png" })) + attribute("coverFile", pick({ "", "5001.png", "5002.png" })) + attribute("coverSize", pick({ "0", "100" }));
+			text += attribute("cheevosId", std::to_string(below(3))) + attribute("cheevosHash", pick({ "", "ABC" })) + ">\n";
 			for (size_t part = below(4); part > 0; --part)
-				record.parts.push_back({ static_cast<int>(i * 10 + part), pick({ "Disc 1.cue", "Disc 2.cue", "sub/Disc 3.cue", "List.m3u" }), static_cast<long long>(below(300)), oneIn(2) ? 0 : 7000 });
+				text += "<part" + attribute("id", std::to_string(i * 10 + part)) + attribute("path", pick({ "Disc 1.cue", "Disc 2.cue", "sub/Disc 3.cue", "List.m3u" })) + attribute("size", std::to_string(below(300))) + attribute("rom", pick({ "0", "7000" })) + "/>\n";
 			for (size_t disc = below(3); disc > 0; --disc)
-				record.discs.push_back(pick({ "Disc 1.cue", "a|b.cue", "x;y" }));
-			record.inPlaylist = oneIn(5) ? 5001 : 0;
-			record.cheevosId = static_cast<int>(below(3));
-			record.cheevosHash = pick({ "", "ABC" });
-			record.name = pick({ "", "A name", "<&>\"'" });
-			record.desc = pick({ "", "  spaces  ", "two\nlines", "tab\there" });
-			record.genre = pick({ "", "Action", "Unknown genre" });
-			record.rating = pick({ "", "0.5" });
-			record.mediaUrl[cover] = pick({ "", "/assets/a.png", "/api/roms/1/a.png" });
-			record.mediaFile[cover] = pick({ "", "5001.png", "5002.png" });
-			record.mediaSize[cover] = static_cast<long long>(below(2)) * 100;
-			records.push_back(record);
+				text += "<disc" + attribute("path", pick({ "Disc 1.cue", "a|b.cue", "x;y" })) + "/>\n";
+			text += pick({ "", "<name>A name</name>", "<name>&lt;&amp;&gt;\"'</name>" }) + pick({ "", "<desc>  spaces  </desc>", "<desc>two\nlines</desc>", "<desc>tab\there</desc>" });
+			text += pick({ "", "<genre>Action</genre>", "<genre>Unknown genre</genre>" }) + pick({ "", "<rating>0.5</rating>" }) + "</rom>\n";
 		}
-		const std::string library = Romm::getLibraryDir(Romm::RommConfig::load().baseUrl());
+		const fs::path library = Romm::getLibraryDir(Romm::RommConfig::load().baseUrl());
 		fs::create_directories(library);
-		say(std::string("written ") + (Romm::writeSnapshotFile(library + "/psx.xml", "psx", records) ? "yes" : "no") + (Romm::writeSnapshotFile((home / "no folder/x.xml").string(), "psx", records) ? "yes" : "no"));
-		for (const char* text : { "<rommLibrary><rom id=\"1\" file=\"Game.nsp\"/><rom id=\"x\" file=\"B.nsp\"/><rom id=\"3\"/><other/></rommLibrary>", "<other><rom id=\"1\" file=\"Game.nsp\"/></other>", "<rommLibrary><rom", "" })
-		{
-			writeFile(home / "damaged.xml", text);
-			std::vector<Romm::CatalogRecord> read;
-			const bool isRead = Romm::readSnapshotFile((home / "damaged.xml").string(), read);
-			say(std::string("damaged ") + (isRead ? "read " : "not read ") + std::to_string(read.size()));
-		}
-		std::vector<Romm::CatalogRecord> read;
-		say(Romm::readSnapshotFile((home / "nothing.xml").string(), read) ? "read nothing" : "nothing to read");
+		writeFile(library / "psx.xml", text + "</rommLibrary>\n");
+		if (oneIn(3))
+			writeFile(library / "snes.xml", pick({ "<rommLibrary><rom id=\"1\" file=\"Game.nsp\"/><rom id=\"x\" file=\"B.nsp\"/><rom id=\"3\"/><other/></rommLibrary>", "<other><rom id=\"1\" file=\"Game.nsp\"/></other>", "<rommLibrary><rom", "" }));
 	}
 
 	void damageFiles()

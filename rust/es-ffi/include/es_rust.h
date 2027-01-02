@@ -1123,14 +1123,6 @@ extern "C"
 	void es_romm_json_join(const EsJson* json, size_t node, EsText key, EsText separator, void* out, EsAppend append);
 	void es_romm_json_first(const EsJson* json, size_t node, EsText key, void* out, EsAppend append);
 	int64_t es_romm_seconds(EsText date);   // since 1970, or -1
-	struct EsRommServerPlatform
-	{
-		int32_t id;
-		int64_t romCount;
-		EsText slug;
-		EsText system;   // empty when no system of ES matches
-	};
-	void es_romm_server_platforms(const EsJson* platforms, size_t platformsNode, const EsJson* config, size_t configNode, EsTexts systems, void* out, void (*add)(void* out, const EsRommServerPlatform* platform));
 
 	// Settings of RomM
 	struct EsRommSettingsHost
@@ -1157,8 +1149,6 @@ extern "C"
 	void es_romm_firmware_request(int32_t id, EsText file, void* out, EsAppend append);
 	void es_romm_save_content_request(int64_t save, EsText device, int64_t session, void* out, EsAppend append);
 	void es_romm_save_upload_request(int32_t rom, EsText emulator, EsText slot, EsText hash, EsText device, int64_t session, bool overwrite, void* out, EsAppend append);
-	void es_romm_stored_media_request(const int32_t* ids, size_t count, void* out, EsAppend append);
-	void es_romm_library_page_request(int32_t platform, int32_t limit, int32_t offset, void* out, EsAppend append);
 	void es_romm_switch_update_dir(EsText path, void* out, EsAppend append);
 	void es_romm_media_path(EsText url, void* out, EsAppend append);
 	// Each entry is given to add, which copies it
@@ -1810,7 +1800,6 @@ extern "C"
 	bool es_romm_bios_consume_launch_checked(EsText path);
 	void es_romm_bios_report(EsTexts lines, void* out, void (*add)(void* out, const EsRommMissing* missing));
 	size_t es_romm_bios_find(const EsRommMissing* missing, EsRommFirmwares firmware);   // the count if there is none
-	bool es_romm_firmware_write(EsText file, const EsRommFirmwareRecord* firmware, size_t count);
 	bool es_romm_firmware_read(EsText file, void* out, void (*add)(void* out, const EsRommFirmwareRecord* firmware));
 	void es_romm_bios_destination(EsText path, EsText biosFolder, void* out, EsAppend append);
 
@@ -2095,36 +2084,6 @@ extern "C"
 	// policy: as RommSaves::ConflictPolicy. isHere: this device has a save in the slot. hasPlace: the emulator can have one
 	EsRommStep es_romm_sync_step(EsText action, EsText slot, uint8_t policy, bool isHere, bool hasPlace);
 
-	// What a synchronization compares and chooses
-	struct EsRommSyncSnapshotRecord
-	{
-		int32_t romId;
-		EsText system;
-		EsText fileName;
-		int32_t inPlaylist;
-		EsTexts mediaUrl;   // one for each Romm::Media
-		EsTexts mediaFiles;
-	};
-	struct EsRommSyncChanges
-	{
-		int32_t added;
-		int32_t removed;
-		bool mediaChanged;
-		bool changed;
-		uint8_t notify;   // 0 none, 1 library, 2 collections
-	};
-	bool es_romm_sync_media_changed(EsTexts urlsA, EsTexts filesA, EsTexts urlsB, EsTexts filesB);
-	void es_romm_sync_changes(const EsRommSyncSnapshotRecord* previous, size_t previousCount, const EsRommSyncSnapshotRecord* records, size_t recordsCount, bool collectionsChanged, EsRommSyncChanges* out);
-	void es_romm_sync_stale_media(const EsRommSyncSnapshotRecord* previous, size_t previousCount, const EsRommSyncSnapshotRecord* records, size_t recordsCount, EsTexts directories, bool (*isDirectory)(EsText path), void* out, void (*add)(void* out, EsText path));
-	void es_romm_sync_candidates(const EsRommSyncSnapshotRecord* records, size_t recordsCount, EsTexts hiddenSystems, EsTexts collectionsKeys, EsText snapshot, void* systemContext, void (*systemPath)(void* context, EsText system, void* out, EsAppend append), bool (*exists)(EsText path), void* out, void (*add)(void* out, int32_t romId, bool pinned));
-	void es_romm_sync_stale_snapshots(EsTexts files, EsTexts written, void* out, void (*add)(void* out, EsText path));
-	bool es_romm_sync_can_retry(bool ok, bool cancelled, bool unauthorized);
-	bool es_romm_sync_page_finished(int32_t count, int64_t total, int32_t offset, int32_t pageSize);
-	uint8_t es_romm_stored_media_failure(int32_t status, bool cancelled);
-
-	// The state of the last library synchronization (state.json)
-	void es_romm_sync_state_json(EsText server, EsText mapping, int64_t watermark, int32_t games, EsText lastSync, int32_t format, void* out, EsAppend append);
-
 	// The collections of the server. The texts and the list are only valid during the call
 	struct EsRommCollection
 	{
@@ -2191,13 +2150,9 @@ extern "C"
 
 	void es_romm_apply_es_collections(bool active, EsText snapshotPath, EsText collectionsFolder, EsText ownedManifestPath, EsText configDirectory, EsTexts collections, EsTexts hiddenSystems, const EsRommCollectionSystemPath* paths, size_t pathCount, const EsRommCollectionsHost* host);
 
-	bool es_romm_collections_write(EsText file, const EsRommSnapshotCollection* collections, size_t count);
 	bool es_romm_collections_read(EsText file, void* out, void (*add)(void* out, const EsRommSnapshotCollection* collection));
-	// The media that the server stores for a page of games (GET /api/roms/media)
-	void es_romm_stored_media_read(const EsJson* json, size_t node, void* out, void (*add)(void* out, int32_t rom, EsText path, int64_t size));
 
-	// The library snapshot kept in the cache of a server (one XML file per system). The texts are only valid during
-	// the call that gives them, and the functions that receive them must not throw.
+	// The parts and the medias of a game of the library
 	struct EsRommCatalogPart
 	{
 		int32_t id;
@@ -2212,38 +2167,6 @@ extern "C"
 		EsText file;
 		int64_t size;
 	};
-
-	struct EsRommCatalogRecord
-	{
-		int32_t romId;
-		int32_t platformId;
-		int32_t fileId;
-		int64_t size;
-		EsText system;
-		EsText fileName;
-		EsText updatedAt;
-		int32_t inPlaylist;
-		EsText kind;
-		EsText folderName;
-		const EsRommCatalogPart* parts;
-		size_t partsCount;
-		EsTexts discs;
-		const EsRommCatalogMedia* medias;   // one for each Romm::Media
-		size_t mediasCount;
-		int32_t cheevosId;
-		EsText cheevosHash;
-		EsText name;
-		EsText description;
-		EsText releaseDate;
-		EsText developer;
-		EsText publisher;
-		EsText genre;
-		EsText players;
-		EsText rating;
-	};
-
-	bool es_romm_catalog_write(EsText file, EsText system, const EsRommCatalogRecord* records, size_t count);
-	bool es_romm_catalog_read(EsText file, void* out, void (*add)(void* out, const EsRommCatalogRecord* record));
 
 	// The state of the library in memory: systems of es_systems, snapshots, games downloaded or not
 	struct EsRommRemoteGame
@@ -2268,10 +2191,7 @@ extern "C"
 	size_t es_romm_catalog_system_count();
 	size_t es_romm_catalog_cached_count(size_t media);
 	bool es_romm_catalog_has_games(EsText system);
-	void es_romm_catalog_defined_systems(void* out, void (*add)(void* out, EsText system));
 	void es_romm_catalog_system_full_name(EsText system, void* out, EsAppend append);
-	void es_romm_catalog_system_path(EsText system, void* out, EsAppend append);
-	void es_romm_catalog_system_extensions(EsText system, void* out, void (*add)(void* out, EsText extension));
 	void es_romm_catalog_base_url(void* out, EsAppend append);
 	bool es_romm_catalog_get_remote(EsText path, void* out, void (*set)(void* out, const EsRommRemoteGame* game));
 	bool es_romm_catalog_get_known(EsText path, void* out, void (*set)(void* out, const EsRommRemoteGame* game));

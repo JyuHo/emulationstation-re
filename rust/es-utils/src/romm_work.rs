@@ -1,5 +1,10 @@
 //! How many background workers `RomM` uses, and the decisions of its work queue.
 
+use crate::romm_server::Host;
+use std::fs;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::SeqCst};
+use std::thread;
+
 /// Number of parallel workers to use now: CPU cores - 1, between 1 and 4, reduced when the load average is high.
 /// `cores` less than 1 is treated as one core, and a negative `load` means unknown.
 pub fn background_workers(cores: i32, load: f64) -> i32 {
@@ -22,24 +27,74 @@ pub fn run_workers(count: usize, workers: i32) -> i32 {
     workers.min(count as i32).max(1)
 }
 
-/// Whether a background thread keeps waiting: a game runs or the work is paused, unless stopped or aborted.
-pub fn waits_for_game(game_running: bool, paused: bool, stop: bool, aborted: bool) -> bool {
-    (game_running || paused) && !stop && !aborted
+static IS_GAME_RUNNING: AtomicBool = AtomicBool::new(false);
+
+/// The work waits for the end of the game.
+pub fn set_game_running(is_running: bool) {
+    IS_GAME_RUNNING.store(is_running, SeqCst);
 }
 
-/// Whether background work may continue: neither stopped nor aborted.
-pub fn work_continues(stop: bool, aborted: bool) -> bool {
-    !stop && !aborted
+/// Returns when no game runs, or when the work is stopped.
+pub fn wait_for_game(host: &dyn Host, is_stopped: &dyn Fn() -> bool) {
+    while IS_GAME_RUNNING.load(SeqCst) && !is_stopped() {
+        host.sleep(200);
+    }
 }
 
-/// Whether the index taken from the shared counter is an item of the queue.
-pub fn is_work_item(index: usize, count: usize) -> bool {
-    index < count
+/// How busy the device is, or -1 when it is not known
+fn load_average() -> f64 {
+    let text = fs::read_to_string("/proc/loadavg").unwrap_or_default();
+    let first = text.split_whitespace().next();
+    first.and_then(|load| load.parse().ok()).unwrap_or(-1.0)
+}
+
+/// How many threads can work now.
+pub fn workers() -> i32 {
+    let cores = thread::available_parallelism().map_or(1, usize::from);
+    background_workers(cores.try_into().unwrap_or(i32::MAX), load_average())
+}
+
+/// Does `work` for each number below `count`, with several threads that leave the device to the rest. They take nothing
+/// new when the work is stopped, and wait while a game runs.
+pub fn run(
+    host: &dyn Host,
+    count: usize,
+    workers: i32,
+    is_stopped: &(dyn Fn() -> bool + Sync),
+    work: &(dyn Fn(usize) + Sync),
+) {
+    let threads = run_workers(count, workers);
+    if threads == 0 {
+        return;
+    }
+    let next = AtomicUsize::new(0);
+    let take_all = || {
+        host.lower_priority();
+        loop {
+            wait_for_game(host, is_stopped);
+            if is_stopped() {
+                break;
+            }
+            let item = next.fetch_add(1, SeqCst);
+            if item >= count {
+                break;
+            }
+            work(item);
+        }
+    };
+    thread::scope(|scope| {
+        for _ in 1..threads {
+            scope.spawn(take_all);
+        }
+        take_all(); // this thread works too
+    });
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::romm_server::fake::FakeHost;
+    use std::sync::Mutex;
 
     #[test]
     fn chooses_background_workers() {
@@ -70,20 +125,25 @@ mod tests {
         assert_eq!(run_workers(10, 4), 4);
         assert_eq!(run_workers(10, 0), 1);
         assert_eq!(run_workers(10, -2), 1);
+    }
 
-        assert!(waits_for_game(true, false, false, false));
-        assert!(waits_for_game(false, true, false, false));
-        assert!(!waits_for_game(true, true, true, false));
-        assert!(!waits_for_game(true, true, false, true));
-        assert!(!waits_for_game(false, false, false, false));
+    #[test]
+    fn does_all_the_work() {
+        let host = FakeHost::default();
+        let done = Mutex::new(Vec::new());
+        let never = || false;
+        run(&host, 50, 4, &never, &|item| {
+            done.lock().unwrap().push(item)
+        });
+        let mut items = std::mem::take(&mut *done.lock().unwrap());
+        items.sort_unstable();
+        assert!(items.into_iter().eq(0..50));
 
-        assert!(work_continues(false, false));
-        assert!(!work_continues(true, false));
-        assert!(!work_continues(false, true));
-
-        assert!(!is_work_item(0, 0));
-        assert!(is_work_item(0, 1));
-        assert!(is_work_item(9, 10));
-        assert!(!is_work_item(10, 10));
+        run(&host, 0, 4, &never, &|_| unreachable!());
+        let is_stopped = || done.lock().unwrap().len() == 3;
+        run(&host, 50, 1, &is_stopped, &|item| {
+            done.lock().unwrap().push(item);
+        });
+        assert_eq!(*done.lock().unwrap(), [0, 1, 2]);
     }
 }

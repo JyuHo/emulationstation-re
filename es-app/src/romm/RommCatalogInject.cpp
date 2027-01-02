@@ -107,7 +107,10 @@ namespace Romm
 		    view(getCacheRoot()), &host, &result);
 
 		if (!result.parsed)
+		{
 			LOG(LogError) << "RomM: unable to parse " << snapshotPath;
+			return;
+		}
 
 		LOG(LogInfo) << "RomM: " << systemName << " : " << result.added << " remote games added";
 	}

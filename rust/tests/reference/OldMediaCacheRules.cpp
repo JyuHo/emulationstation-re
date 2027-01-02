@@ -101,21 +101,6 @@ namespace OldMediaCacheRules
 		return std::max(1, std::min(workers, (int)count));
 	}
 
-	bool waitsForGame(bool gameRunning, bool paused, bool stop, bool aborted)
-	{
-		return (gameRunning || paused) && !stop && !aborted;
-	}
-
-	bool workContinues(bool stop, bool aborted)
-	{
-		return !stop && !aborted;
-	}
-
-	bool isWorkItem(size_t index, size_t count)
-	{
-		return index < count;
-	}
-
 	// RommSyncData.cpp (coverPath), before it moved to Rust, and the /api/ test of the media workers.
 	static bool startsWith(const std::string& text, const std::string& start)
 	{

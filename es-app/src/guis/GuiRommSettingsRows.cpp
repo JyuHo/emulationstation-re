@@ -93,7 +93,6 @@ void GuiRommSettings::applyLibrary()
 {
 	replaceWith([window = mWindow]
 	    {
-		RommSync::clearPendingChanges();
 		ViewController::reloadAllGames(window, false); });
 }
 

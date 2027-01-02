@@ -15,7 +15,6 @@ namespace Romm
 	// <server cache>/collections.xml, written by the sync
 	std::string getCollectionsSnapshotPath(const std::string& baseUrl);
 	bool readCollectionsSnapshot(const std::string& path, std::vector<RommCollection>& collections);
-	bool writeCollectionsSnapshot(const std::string& path, const std::vector<RommCollection>& collections);
 
 	// Turns the selected RomM collections into ES custom collections (custom-<name>.cfg + CollectionSystemsCustom),
 	// and removes the ones that are no longer selected. Must run before ES loads its collections.

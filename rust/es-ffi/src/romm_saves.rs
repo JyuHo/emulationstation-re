@@ -72,45 +72,6 @@ pub struct FirmwareRecordData {
     size: i64,
 }
 
-/// Writes `firmware.xml`.
-///
-/// # Safety
-/// The path is valid, `firmware` has `count` records, and their texts are valid.
-#[no_mangle]
-pub unsafe extern "C" fn es_romm_firmware_write(
-    file: Text,
-    firmware: *const FirmwareRecordData,
-    count: usize,
-) -> bool {
-    // SAFETY: guaranteed by the caller
-    let path = unsafe { file.get() };
-    let firmware = if count == 0 {
-        &[]
-    } else {
-        // SAFETY: guaranteed by the caller
-        unsafe { std::slice::from_raw_parts(firmware, count) }
-    };
-    let records: Vec<romm_bios::Record> = firmware
-        .iter()
-        .map(|record| romm_bios::Record {
-            id: record.id,
-            platform_id: record.platform_id,
-            // SAFETY: guaranteed by the caller
-            system: unsafe { record.system.get() }.to_vec(),
-            // SAFETY: guaranteed by the caller
-            file_name: unsafe { record.file_name.get() }.to_vec(),
-            // SAFETY: guaranteed by the caller
-            md5: unsafe { record.md5.get() }.to_vec(),
-            size: record.size,
-        })
-        .collect();
-    let is_saved = romm_bios::write_snapshot(Path::new(OsStr::from_bytes(path)), &records);
-    if is_saved {
-        crate::disk::forget(path);
-    }
-    is_saved
-}
-
 /// Reads `firmware.xml` and gives each record to `add`.
 ///
 /// # Safety

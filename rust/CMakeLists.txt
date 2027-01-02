@@ -534,16 +534,17 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/RommRecord.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/RommText.cpp
         ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommJson.cpp
-        ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommPlatforms.cpp
-        ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommSyncData.cpp
-        ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommSyncRecord.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/romm-v4.0.0/romm/RommPlatforms.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/romm-v4.0.0/romm/RommSyncData.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/romm-v4.0.0/romm/RommSyncRecord.cpp
         ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommUrl.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemPath.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonDocument.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonValue.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonValueEdit.cpp
         ${ES_STRINGUTIL})
-    target_include_directories(es-rust-romm-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+    target_include_directories(es-rust-romm-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/romm-v4.0.0 ${CMAKE_CURRENT_SOURCE_DIR}/tests
         ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src ${RAPIDJSON_INCLUDE_DIRS})
     target_compile_definitions(es-rust-romm-parity-tests PRIVATE BATOCERA)
     target_link_libraries(es-rust-romm-parity-tests PRIVATE es-rust)
@@ -551,15 +552,16 @@ if(ES_TESTS)
 
     add_executable(es-rust-romm-lists-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/romm_lists_parity_tests.cpp
-        ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommCollectionsData.cpp
-        ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommFirmwareList.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/romm-v4.0.0/romm/RommCollectionsData.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/romm-v4.0.0/romm/RommFirmwareList.cpp
         ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommJson.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemPath.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonDocument.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonValue.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonValueEdit.cpp
         ${ES_STRINGUTIL})
-    target_include_directories(es-rust-romm-lists-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+    target_include_directories(es-rust-romm-lists-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/romm-v4.0.0 ${CMAKE_CURRENT_SOURCE_DIR}/tests
         ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src)
     target_link_libraries(es-rust-romm-lists-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-romm-lists-parity-tests COMMAND es-rust-romm-lists-parity-tests)
