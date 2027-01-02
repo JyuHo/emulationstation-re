@@ -594,9 +594,11 @@ mod tests {
     #[test]
     fn a_save_that_is_a_folder() {
         let host = FakeHost::paired("save-folder", &[]);
-        for name in ["Game", "Game...", "..Game"] {
+        // Windows refuses the names that end with a dot
+        let end = if cfg!(windows) { "x" } else { "..." };
+        for name in ["Game", &format!("Game{end}"), "..Game"] {
             let game = place(&host, "mame", name, Vec::new());
-            let file = format!("saves/mame/nvram/{name}/sub../nv...");
+            let file = format!("saves/mame/nvram/{name}/sub..{end}/nv{end}");
             host.write(&file, "nvram");
             host.write(&format!("saves/mame/nvram/{name}/empty"), "");
             host.write(&format!("saves/mame/nvram/{name}/x.tmp"), "left");

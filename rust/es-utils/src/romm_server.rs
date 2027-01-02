@@ -374,6 +374,8 @@ pub(crate) mod fake {
     impl FakeHost {
         pub fn new(name: &str, settings: &[(&'static str, &'static str)]) -> Self {
             let folder = std::env::temp_dir().join(format!("es-{name}-{}", std::process::id()));
+            // with "/" on Windows too, as the folders of ES
+            let folder = PathBuf::from(folder.to_str().unwrap().replace('\\', "/"));
             let _ = fs::remove_dir_all(&folder);
             FakeHost {
                 settings: settings.iter().copied().collect(),
