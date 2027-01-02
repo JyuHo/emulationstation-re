@@ -10,7 +10,7 @@ namespace
 		return static_cast<const VersusProgress*>(context)->isCancelled();
 	}
 
-	void tell(void* context, EsText text) noexcept
+	void tellPage(void* context, EsText text) noexcept
 	{
 		static_cast<const VersusProgress*>(context)->tell(Utils::RustText::text(text));
 	}
@@ -18,5 +18,5 @@ namespace
 
 EsVersusProgress VersusProgress::forRust() const
 {
-	return { const_cast<VersusProgress*>(this), ::isCancelled, ::tell };   // it is only read
+	return { const_cast<VersusProgress*>(this), ::isCancelled, ::tellPage };   // it is only read
 }
