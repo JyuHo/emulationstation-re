@@ -1562,6 +1562,35 @@ if(ES_TESTS)
     target_link_libraries(es-app-romm-client-tests PRIVATE es-rust SDL3::SDL3)
     add_test(NAME es-app-romm-client-tests COMMAND es-app-romm-client-tests)
 
+    # The same story played with the RomM code of v4.0.0, before its port to Rust, and with the one of ES. Both programs
+    # have all of ES but its main(). Without "1 4" the test plays twelve stories instead of four
+    if(NOT WIN32)
+        set(ROMM_TESTS ${CMAKE_SOURCE_DIR}/rust/tests)
+        set(ROMM_REFERENCE ${ROMM_TESTS}/reference/romm-v4.0.0)
+        set(ES_OBJECTS $<FILTER:$<TARGET_OBJECTS:emulationstation>,EXCLUDE,/src/main[.]cpp>)
+        # The files that the port did not change are not in the reference, and those that it added are not in v4.0.0
+        file(GLOB ROMM_V4_SOURCES CONFIGURE_DEPENDS ${ROMM_REFERENCE}/romm/*.cpp)
+        foreach(name RommBiosData RommClient RommCollectionsData RommFirmwareList RommMedia RommMediaCache
+            RommMediaCachePlan RommPlatforms RommSaveLayoutPlace RommSaveLayoutZip RommSync RommSyncRecord RommUrl)
+            list(APPEND ROMM_V4_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/romm/${name}.cpp)
+        endforeach()
+
+        add_executable(es-app-romm-scenario-v4 ${ROMM_TESTS}/romm_scenario.cpp ${ROMM_V4_SOURCES}
+            $<FILTER:${ES_OBJECTS},EXCLUDE,/src/romm/>)
+        target_include_directories(es-app-romm-scenario-v4 BEFORE PRIVATE ${ROMM_REFERENCE})
+        add_executable(es-app-romm-scenario ${ROMM_TESTS}/romm_scenario.cpp ${ES_OBJECTS})
+        foreach(scenario es-app-romm-scenario-v4 es-app-romm-scenario)
+            target_compile_definitions(${scenario} PRIVATE $<TARGET_PROPERTY:emulationstation,COMPILE_DEFINITIONS>)
+            target_include_directories(${scenario} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+                $<TARGET_PROPERTY:emulationstation,INCLUDE_DIRECTORIES>)
+            target_link_libraries(${scenario} PRIVATE ${COMMON_LIBRARIES} es-core es-launcher ${ES_X11_LIBRARIES})
+        endforeach()
+
+        add_executable(es-app-romm-scenario-parity-tests ${ROMM_TESTS}/romm_scenario_parity_tests.cpp)
+        add_test(NAME es-app-romm-scenario-parity-tests COMMAND es-app-romm-scenario-parity-tests
+            $<TARGET_FILE:es-app-romm-scenario-v4> $<TARGET_FILE:es-app-romm-scenario> 1 4)
+    endif()
+
     add_executable(es-core-full-disk-tests
         ${CMAKE_SOURCE_DIR}/es-core/tests/full_disk_tests.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemArchive.cpp

@@ -73,7 +73,8 @@ namespace Romm
 		// RomM collections become ES collections on every path out of here (removed when RomM is not usable).
 		applyEsCollections(config, libraryPresent, systemPaths);
 
-		LOG(LogInfo) << "RomM: library snapshot for " << es_romm_catalog_system_count() << " systems, "
-		             << es_romm_catalog_cached_count(mediaIndex(Media::Cover)) << " cached covers";
+		if (libraryPresent)
+			LOG(LogInfo) << "RomM: library snapshot for " << es_romm_catalog_system_count() << " systems, "
+			             << es_romm_catalog_cached_count(mediaIndex(Media::Cover)) << " cached covers";
 	}
 }   // namespace Romm
