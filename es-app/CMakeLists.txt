@@ -186,6 +186,7 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommConfig.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommUrl.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommClient.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommHost.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommJson.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommAuth.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommMedia.h
@@ -811,6 +812,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommConfig.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommUrl.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommClient.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommHost.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommJson.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommAuth.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommMedia.cpp
@@ -1541,25 +1543,10 @@ if(ES_TESTS)
     add_executable(es-app-romm-client-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/romm_client_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommClient.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommUrl.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/HttpReq.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/Paths.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/PathsHost.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/PathsSystem.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/PathsConfig.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/PathsLookup.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemArchive.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemCache.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemDirectory.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemPath.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemRelative.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemStat.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/utils/ZipFile.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5.cpp
-        ${ES_STRINGUTIL_SOURCES})
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommUrl.cpp)
     target_include_directories(es-app-romm-client-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
-    target_link_libraries(es-app-romm-client-tests PRIVATE es-rust SDL3::SDL3)
+    target_link_libraries(es-app-romm-client-tests PRIVATE es-rust)
     add_test(NAME es-app-romm-client-tests COMMAND es-app-romm-client-tests)
 
     # The same story played with the RomM code of v4.0.0, before its port to Rust, and with the one of ES. Both programs
@@ -1570,7 +1557,7 @@ if(ES_TESTS)
         set(ES_OBJECTS $<FILTER:$<TARGET_OBJECTS:emulationstation>,EXCLUDE,/src/main[.]cpp>)
         # The files that the port did not change are not in the reference, and those that it added are not in v4.0.0
         file(GLOB ROMM_V4_SOURCES CONFIGURE_DEPENDS ${ROMM_REFERENCE}/romm/*.cpp)
-        foreach(name RommBiosData RommClient RommCollectionsData RommFirmwareList RommMedia RommMediaCache
+        foreach(name RommBiosData RommCollectionsData RommFirmwareList RommMedia RommMediaCache
             RommMediaCachePlan RommPlatforms RommSaveLayoutPlace RommSaveLayoutZip RommSync RommSyncRecord RommUrl)
             list(APPEND ROMM_V4_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/romm/${name}.cpp)
         endforeach()

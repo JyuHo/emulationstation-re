@@ -28,8 +28,6 @@ namespace Romm
 
 		static size_t pendingCount();
 		static bool missingPermission();   // the token cannot write play sessions: pair again
-
-		static std::string getQueuePath();
 	};
 }   // namespace Romm
 

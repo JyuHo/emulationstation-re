@@ -1,13 +1,11 @@
 // The client of RomM with a real server on this computer. Built with -DES_TESTS=ON, run with ctest.
 
-#include "Log.h"
-#include "Settings.h"
+#include "es_rust.h"
 #include "romm/RommClient.h"
 #include "romm/RommConfig.h"
+#include "romm/RommHost.h"
 #include "services/httplib.h"
-#include "utils/FileSystemUtil.h"
 
-#include <SDL3/SDL_timer.h>
 #include <atomic>
 #include <cstdio>
 #include <cstdlib>
@@ -20,29 +18,18 @@
 namespace fs = std::filesystem;
 
 // What the tested code needs from the rest of ES
-bool Settings::_UseFileCache = true;
-LogLevel Log::mReportingLevel = LogError;
-bool Log::mEnabled = false;
-
 std::string Romm::RommConfig::baseUrl() const
 {
 	return url;
 }
 
-// Only written in the log
-unsigned long long Utils::FileSystem::getFileSize(const std::string&)
+const EsRommHost* Romm::host()
 {
-	return 0;
-}
-
-Log::Log(LogLevel) {}
-Log::~Log() = default;
-void Log::flush() {}
-
-std::ostringstream& Log::stream()
-{
-	static thread_local std::ostringstream stream;
-	return stream;
+	static const EsRommHost host{ [](uint8_t, EsText) {}, [](EsText, void*, EsAppend) {}, [](EsText)
+		{ return false; },
+		[](void*, EsAppend) {}, [](void*, EsAppend) {}, [](void*, EsAppend) {}, []
+		{ return true; } };
+	return &host;
 }
 
 namespace
@@ -153,8 +140,6 @@ int main()
 	while (!server.is_running())
 		std::this_thread::sleep_for(std::chrono::milliseconds(5));
 
-	SDL_GetTicks();   // starts the clock, that is 0 on the first call
-	SDL_Delay(5);
 	Romm::RommClient client(site + "/", "a token", false);
 	testRequests(server, client);
 	testForm(server, client);

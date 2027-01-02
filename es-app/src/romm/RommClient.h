@@ -6,6 +6,8 @@
 #include <functional>
 #include <string>
 
+struct EsRommRequest;
+
 namespace Romm
 {
 	struct RommConfig;
@@ -20,7 +22,7 @@ namespace Romm
 		bool unauthorized() const { return status == 401 || status == 403; }
 	};
 
-	// Thin synchronous client over HttpReq. Meant to be used from worker threads.
+	// Waits for the answer: for worker threads.
 	class RommClient
 	{
 	public:
@@ -34,21 +36,20 @@ namespace Romm
 
 		HttpResult postMultipart(const std::string& path, const std::string& body, const std::string& boundary, const std::atomic<bool>* cancel = nullptr);
 
-		// Streams to destFile (HttpReq writes destFile.tmp then renames it on success).
+		// Writes destFile.tmp, then renames it on success.
 		HttpResult download(const std::string& pathAndQuery, const std::string& destFile,
 			const std::function<void(int percent, long long bytes)>& progress, const std::atomic<bool>* cancel);
 
-		std::string url(const std::string& pathAndQuery) const;
 		const std::string& baseUrl() const { return mBaseUrl; }
 
 	private:
-		HttpResult perform(const std::string& pathAndQuery, const std::string* postData, const std::string& outputFile,
-			const std::function<void(int, long long)>& progress, const std::atomic<bool>* cancel, int timeoutSeconds, bool stallTimeout, bool quietErrors = false,
-			const std::string& contentType = "application/json");
+	  HttpResult post(const std::string& path, const std::string& content, const std::string& contentType, const std::atomic<bool>* cancel, bool quietErrors);
+	  HttpResult send(EsRommRequest request, const std::string& path, const std::atomic<bool>* cancel,
+		  const std::function<void(int, long long)>& progress = nullptr);
 
-		std::string mBaseUrl;
-		std::string mToken;
-		bool mAllowSelfSigned;
+	  std::string mBaseUrl;
+	  std::string mToken;
+	  bool mAllowSelfSigned;
 	};
 
 	// multipart/form-data, binary safe

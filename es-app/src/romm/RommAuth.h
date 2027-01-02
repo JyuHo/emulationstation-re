@@ -42,9 +42,6 @@ namespace Romm
 
 	// POST /api/client-tokens/exchange (pairing code created in the RomM web UI). Saves config on success.
 	bool exchangePairingCode(RommConfig& config, const std::string& code, std::string& error, const std::atomic<bool>* cancel = nullptr);
-
-	// GET /api/users/me, fills config.username (best effort)
-	void refreshUsername(RommConfig& config, const std::atomic<bool>* cancel = nullptr);
 }   // namespace Romm
 
 #endif

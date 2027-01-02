@@ -156,6 +156,20 @@ pub struct Invitation {
     expires_in: i32,
 }
 
+impl Invitation {
+    /// The result is valid as long as `found`.
+    pub(crate) fn new(found: &client::Invitation) -> Self {
+        Invitation {
+            device_code: found.device_code[..].into(),
+            user_code: found.user_code[..].into(),
+            page: found.page[..].into(),
+            address: found.address[..].into(),
+            interval: found.interval,
+            expires_in: found.expires_in,
+        }
+    }
+}
+
 /// Reads the answer to `es_romm_pairing_request`. False if it cannot be read; a code that is missing is empty.
 ///
 /// # Safety
@@ -170,16 +184,8 @@ pub unsafe extern "C" fn es_romm_invitation(
     // SAFETY: guaranteed by the caller
     let found = unsafe { client::invitation(server.get(), body.get()) };
     if let Some(found) = &found {
-        let invitation = Invitation {
-            device_code: found.device_code[..].into(),
-            user_code: found.user_code[..].into(),
-            page: found.page[..].into(),
-            address: found.address[..].into(),
-            interval: found.interval,
-            expires_in: found.expires_in,
-        };
         // SAFETY: guaranteed by the caller
-        unsafe { set(out, &invitation) };
+        unsafe { set(out, &Invitation::new(found)) };
     }
     found.is_some()
 }

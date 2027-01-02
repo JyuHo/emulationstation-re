@@ -27,6 +27,42 @@ pub struct HttpOptions {
     use_cache: bool,
 }
 
+impl HttpOptions {
+    /// # Safety
+    /// The texts are valid during `'a`.
+    unsafe fn get<'a>(&self) -> Options<'a> {
+        // SAFETY: guaranteed by the caller
+        unsafe {
+            Options {
+                file: self.file.get(),
+                headers: self.headers.get(),
+                content: self.content.get(),
+                agent: self.agent.get(),
+                cookies: self.cookies.get(),
+                connect_timeout: self.connect_timeout,
+                is_verified: self.is_verified,
+                is_compressed: self.is_compressed,
+                is_quiet: self.is_quiet,
+                use_cache: self.use_cache,
+            }
+        }
+    }
+}
+
+/// As `HttpOptions`, for Rust.
+pub(crate) struct Options<'a> {
+    pub file: &'a [u8],
+    pub headers: Vec<&'a [u8]>,
+    pub content: &'a [u8],
+    pub agent: &'a [u8],
+    pub cookies: &'a [u8],
+    pub connect_timeout: i64,
+    pub is_verified: bool,
+    pub is_compressed: bool,
+    pub is_quiet: bool,
+    pub use_cache: bool,
+}
+
 /// Tells an error to the log of ES.
 type Tell = unsafe extern "C" fn(is_quiet: bool, status: i32, error: Text);
 
@@ -67,10 +103,19 @@ struct Told {
     error: Vec<u8>,
 }
 
-fn tell_all(errors: &[Told], tell: Tell) {
-    for told in errors {
+/// What `Told` says, for Rust.
+type TellFn<'a> = &'a dyn Fn(bool, i32, &[u8]);
+
+fn with_text(tell: Tell) -> impl Fn(bool, i32, &[u8]) {
+    move |is_quiet, status, error| {
         // SAFETY: `tell` copies the text
-        unsafe { tell(told.is_quiet, told.status, told.error.as_slice().into()) };
+        unsafe { tell(is_quiet, status, error.into()) }
+    }
+}
+
+fn tell_all(errors: &[Told], tell: TellFn) {
+    for told in errors {
+        tell(told.is_quiet, told.status, &told.error);
     }
 }
 
@@ -154,29 +199,21 @@ unsafe extern "C" fn receive_header(
 }
 
 /// # Safety
-/// The texts of the options are valid, and `request` stays where it is until `easy` is dropped.
+/// `request` stays where it is until `easy` is dropped.
 unsafe fn prepare(
     easy: &mut Easy,
     url: &[u8],
-    options: &HttpOptions,
+    options: &Options,
     request: *const HttpRequest,
 ) -> Result<(), &'static [u8]> {
-    // SAFETY: guaranteed by the caller
-    let (headers, content, agent, cookies) = unsafe {
-        (
-            options.headers.get(),
-            options.content.get(),
-            options.agent.get(),
-            options.cookies.get(),
-        )
-    };
+    let (content, agent, cookies) = (options.content, options.agent, options.cookies);
     easy.set_words(Words::Url, url)?;
     easy.set(Number::BufferSize, 102_400)?;
     if !content.is_empty() {
         easy.post(content)?;
     }
-    if !headers.is_empty() {
-        easy.set_headers(headers.into_iter())?;
+    if !options.headers.is_empty() {
+        easy.set_headers(options.headers.iter().copied())?;
     }
     easy.set(Number::VerifyPeer, options.is_verified.into())?;
     if options.is_verified {
@@ -211,9 +248,14 @@ pub unsafe extern "C" fn es_http_open(
     tell: Tell,
 ) -> *mut HttpRequest {
     // SAFETY: guaranteed by the caller
-    let (url, file) = unsafe { (url.get(), options.file.get()) };
+    let (url, options) = unsafe { (url.get(), options.get()) };
+    open(url, &options, &with_text(tell))
+}
+
+/// The result is valid, and must be given to `es_http_close`.
+fn open(url: &[u8], options: &Options, tell: TellFn) -> *mut HttpRequest {
     let request = Box::into_raw(Box::new(HttpRequest {
-        transfer: UnsafeCell::new(Transfer::new(file, changer(options.use_cache))),
+        transfer: UnsafeCell::new(Transfer::new(options.file, changer(options.use_cache))),
         easy: Easy::new(),
         is_quiet: options.is_quiet,
         status: AtomicI32::new(IN_PROGRESS),
@@ -222,7 +264,7 @@ pub unsafe extern "C" fn es_http_open(
     }));
     // SAFETY: it was just created, and nobody else knows it
     let ready = match unsafe { &mut (*request).easy } {
-        // SAFETY: guaranteed by the caller; the box does not move
+        // SAFETY: the box does not move
         Some(easy) => unsafe { prepare(easy, url, options, request) },
         None => Err(&b"curl_easy_init failed"[..]),
     };
@@ -286,6 +328,10 @@ pub unsafe extern "C" fn es_http_close(request: *mut HttpRequest) {
 /// Moves all the requests, and gives the status of this one.
 #[no_mangle]
 pub extern "C" fn es_http_status(request: &HttpRequest, tell: Tell) -> i32 {
+    status(request, &with_text(tell))
+}
+
+fn status(request: &HttpRequest, tell: TellFn) -> i32 {
     let status = request.status.load(Ordering::Acquire);
     if status != IN_PROGRESS {
         return status;
@@ -310,6 +356,52 @@ pub extern "C" fn es_http_status(request: &HttpRequest, tell: Tell) -> i32 {
     }
     tell_all(&errors, tell);
     request.status.load(Ordering::Acquire)
+}
+
+/// A request of Rust. It stops when it is dropped.
+pub(crate) struct Request(*mut HttpRequest);
+
+impl Request {
+    pub fn open(url: &[u8], options: &Options, tell: TellFn) -> Self {
+        Request(open(url, options, tell))
+    }
+
+    fn get(&self) -> &HttpRequest {
+        // SAFETY: `open` gives a valid request, that only `drop` frees
+        unsafe { &*self.0 }
+    }
+
+    /// As `es_http_status`.
+    pub fn status(&self, tell: TellFn) -> i32 {
+        status(self.get(), tell)
+    }
+
+    pub fn percent(&self) -> i32 {
+        es_http_percent(self.get())
+    }
+
+    pub fn position(&self) -> i64 {
+        es_http_position(self.get())
+    }
+
+    pub fn content(&self) -> Vec<u8> {
+        let _all = all();
+        // SAFETY: the lock is taken
+        unsafe { self.get().change(|transfer| transfer.content()) }
+    }
+
+    pub fn error(&self) -> Vec<u8> {
+        let _all = all();
+        // SAFETY: the lock is taken
+        unsafe { self.get().change(|transfer| transfer.error.clone()) }
+    }
+}
+
+impl Drop for Request {
+    fn drop(&mut self) {
+        // SAFETY: it comes from `open`, and is not used any more
+        unsafe { es_http_close(self.0) }
+    }
 }
 
 /// From 0 to 100, or -1 when it is not known.

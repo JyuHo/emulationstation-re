@@ -730,8 +730,10 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldRommClient.cpp
         ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommAuth.cpp
         ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommClient.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommConfig.cpp
         ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommJson.cpp
         ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommUrl.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/HttpReq.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/Paths.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/PathsHost.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/PathsSystem.cpp
@@ -751,6 +753,7 @@ if(ES_TESTS)
         ${ES_STRINGUTIL})
     # ApiKeys.h, that is generated
     target_include_directories(es-rust-romm-client-parity-tests PRIVATE ${CMAKE_BINARY_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-app/tests
         ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src)
     target_link_libraries(es-rust-romm-client-parity-tests PRIVATE es-rust SDL3::SDL3)
     add_test(NAME es-rust-romm-client-parity-tests COMMAND es-rust-romm-client-parity-tests)
