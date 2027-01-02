@@ -117,34 +117,45 @@ extern "C"
 
 	// The folder and the path of a media, in the folder of its system. "root" has no final slash
 	void es_scraper_save_path(EsText root, EsText gamePath, size_t id, EsText extension, void* folderOut, EsAppend folderAppend, void* pathOut, EsAppend pathAppend);
-	// Gives the new name of a downloaded media when its type is known and differs from its extension. False: it keeps its name
-	bool es_scraper_finished_path(EsText current, EsText contentType, void* out, EsAppend append);
-	// The largest sizes of a media after the settings. 0 means that the side is free
-	void es_scraper_resize_size(size_t id, int32_t width, int32_t height, int32_t* outWidth, int32_t* outHeight);
 
-	enum class EsScraperResolveKind : uint8_t
+	// What the scrapers need from the rest of ES. Any thread can call the functions
+	struct EsScraperHost
 	{
-		SetName,   // the name kept for a scraper that only gives medias
-		Set,       // the media is already there: the field takes this path and the address is cleared
-		Download,  // the media is not there: it has to be downloaded to this path
+		void (*log)(uint8_t level, EsText line);   // a LogLevel
+		bool (*isOn)(EsText setting);
+		int32_t (*number)(EsText setting);
+		int64_t (*now)();   // in milliseconds
+		void (*cookies)(void* out, EsAppend append);   // their file
+		bool (*usesFileCache)();
+		void (*resize)(EsText file, int32_t width, int32_t height);   // the largest sizes of a picture, or 0
 	};
-	struct EsScraperResolveEntry
+
+	// The downloads of the medias of a game (es-utils, scraper_medias.rs)
+	struct EsScraperMedias;
+	struct EsScraperMedia
 	{
 		uint8_t id;   // a MetaDataId
 		EsText url;
-		EsText format;
+		EsText format;    // the extension, or nothing to have the one of the address
+		EsText current;   // the file that the game already has
 	};
-	struct EsScraperResolveAction
+	struct EsMediaFiles
 	{
-		EsScraperResolveKind kind;
-		uint8_t id;   // a MetaDataId
-		EsText path;   // the name for SetName, the path for Set and Download
-		EsText url;   // for Download
+		void* out;
+		void (*give)(void* out, uint8_t id, EsText file);   // or nothing if the site had none
 	};
-	// What to do with the medias of a result, in the order of its fields. "savePath" is where a media goes, creating its folder if needed
-	void es_scraper_resolve_plan(EsText keptName, const EsScraperResolveEntry* entries, size_t count, bool overwriteSetting, bool overwriteSearch, void* host,
-		bool (*exists)(void* host, EsText path), void (*current)(void* host, uint8_t id, void* out, EsAppend append),
-		void (*savePath)(void* host, uint8_t id, EsText extension, void* out, EsAppend append), void* out, void (*add)(void* out, const EsScraperResolveAction* action));
+	enum class EsMediasStatus : uint8_t   // as AsyncHandleStatus
+	{
+		Goes,
+		Failed,
+		Ended,
+	};
+	// "root": the folder of the system. "replaces": the files that are there can be replaced, if the player wants it too
+	EsScraperMedias* es_scraper_medias_new(const EsScraperHost* host, EsText root, EsText game, const EsScraperMedia* medias, size_t count, bool replaces, const EsMediaFiles* files);
+	void es_scraper_medias_free(EsScraperMedias* medias);
+	EsMediasStatus es_scraper_medias_update(EsScraperMedias* medias, const EsMediaFiles* files);
+	int32_t es_scraper_medias_error(const EsScraperMedias* medias, void* out, EsAppend append);   // the status of the site and what it said
+	EsText es_scraper_medias_label(const EsScraperMedias* medias);                                // what is downloaded
 
 	// The flow of a scrape (es-utils, scraper_flow.rs)
 	struct EsScraperProgress

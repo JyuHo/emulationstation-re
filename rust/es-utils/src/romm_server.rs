@@ -2,6 +2,7 @@
 
 use crate::change::Changer;
 use crate::disk::to_path;
+pub use crate::host::{Level, Request, Sent};
 use crate::http::IN_PROGRESS;
 use crate::romm;
 use crate::romm_client::{address, error, Look, Watch};
@@ -17,38 +18,6 @@ use std::time::{Duration, Instant};
 const LONGEST_REQUEST: i32 = 120;
 /// For a file, without a new byte
 const LONGEST_SILENCE: i32 = 60;
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[repr(u8)]
-pub enum Level {
-    Error,
-    Warning,
-    Info,
-    Debug,
-}
-
-/// A request, as the web code sends it.
-pub struct Request<'a> {
-    pub address: &'a [u8],
-    /// Where to write the answer, or nothing to keep it in memory
-    pub file: &'a [u8],
-    pub headers: Vec<Vec<u8>>,
-    /// Sent with POST, unless it is empty
-    pub content: &'a [u8],
-    pub is_verified: bool,
-    pub is_compressed: bool,
-    pub is_quiet: bool,
-}
-
-/// A request that was sent. It is stopped when it is dropped.
-pub trait Sent {
-    /// Moves the request. `http::IN_PROGRESS` until it ends.
-    fn status(&self) -> i32;
-    fn percent(&self) -> i32;
-    fn position(&self) -> i64;
-    fn content(&self) -> Vec<u8>;
-    fn error(&self) -> Vec<u8>;
-}
 
 /// The rest of ES.
 pub trait Host: Sync {
@@ -380,6 +349,9 @@ pub(crate) mod fake {
         }
         fn error(&self) -> Vec<u8> {
             self.0.body.clone()
+        }
+        fn header(&self, _name: &[u8]) -> Vec<u8> {
+            Vec::new()
         }
     }
 

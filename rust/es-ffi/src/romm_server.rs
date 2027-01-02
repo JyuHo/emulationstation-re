@@ -1,7 +1,7 @@
 //! The requests to a `RomM` server, the settings of the player, the pairing of this device and the play sessions.
 
 use crate::disk::changer;
-use crate::http::{Options, Request as WebRequest};
+use crate::http::{Log, Logged, Options};
 use crate::romm_client::Invitation;
 use crate::romm_media_cache::Disk;
 use crate::romm_save_sync::SaveGame;
@@ -21,7 +21,7 @@ use std::sync::atomic::AtomicBool;
 /// The rest of ES, for `RomM`. The functions can be called by any thread.
 #[repr(C)]
 pub struct RommHost {
-    log: unsafe extern "C" fn(Level, Text),
+    log: Log,
     setting: unsafe extern "C" fn(name: Text, out: *mut c_void, Append),
     is_on: unsafe extern "C" fn(name: Text) -> bool,
     folder: unsafe extern "C" fn(out: *mut c_void, Append),
@@ -62,42 +62,10 @@ fn read_with(give: unsafe extern "C" fn(Text, *mut c_void, Append), name: &[u8])
     text
 }
 
-/// A request, with the log for what goes wrong.
-struct Running<'a>(WebRequest, &'a RommHost);
-
 impl RommHost {
     fn uses_file_cache(&self) -> bool {
         // SAFETY: it has no argument
         unsafe { (self.uses_file_cache)() }
-    }
-
-    fn tell(&self, is_quiet: bool, status: i32, error: &[u8]) {
-        let level = if is_quiet { Level::Debug } else { Level::Error };
-        let start = format!("HttpReq::onError ({status}) : ");
-        Host::log(self, level, &[start.as_bytes(), error].concat());
-    }
-}
-
-impl Sent for Running<'_> {
-    fn status(&self) -> i32 {
-        let Running(request, host) = self;
-        request.status(&|is_quiet, status, error| host.tell(is_quiet, status, error))
-    }
-
-    fn percent(&self) -> i32 {
-        self.0.percent()
-    }
-
-    fn position(&self) -> i64 {
-        self.0.position()
-    }
-
-    fn content(&self) -> Vec<u8> {
-        self.0.content()
-    }
-
-    fn error(&self) -> Vec<u8> {
-        self.0.error()
     }
 }
 
@@ -231,11 +199,7 @@ impl Host for RommHost {
             is_quiet: request.is_quiet,
             use_cache: self.uses_file_cache(),
         };
-        let tell = |is_quiet, status, error: &[u8]| self.tell(is_quiet, status, error);
-        Box::new(Running(
-            WebRequest::open(request.address, &options, &tell),
-            self,
-        ))
+        Box::new(Logged::open(request.address, &options, self.log))
     }
 }
 

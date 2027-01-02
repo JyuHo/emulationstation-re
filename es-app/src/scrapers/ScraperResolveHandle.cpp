@@ -1,51 +1,43 @@
 #include "scrapers/Scraper.h"
 
-#include "Log.h"
-#include "Settings.h"
-#include "utils/FileSystemUtil.h"
+#include "SystemData.h"
+#include "scrapers/ScraperHost.h"
 #include "utils/RustText.h"
-#include "scrapers/ScraperResolvePlan.h"
 
+using Utils::RustText::append;
 using Utils::RustText::text;
+using Utils::RustText::view;
 
-// The medias of a game are downloaded one after the other
 MDResolveHandle::MDResolveHandle(const ScraperSearchResult& result, const ScraperSearchParams& search)
-    : mResult(result), mPercent(-1)
+    : mResult(result)
 {
-	std::vector<ScraperResolvePlan::Download> downloads;
-	ScraperResolvePlan::plan(result, search.game, search.overWriteMedias, mResult, downloads);
-	for (const auto& download : downloads)
-		mDownloads.push({ download.id, download.url, download.path });
+	if (!result.keptName.empty())
+		mResult.mdl.set(MetaDataId::Name, result.keptName);
 
-	start();
-}
-
-void MDResolveHandle::setMedia(MetaDataId id, const std::string& path)
-{
-	if (!path.empty())
-		mResult.mdl.set(id, path);
-	mResult.urls[id].url = "";
-}
-
-// Starts the first download that is left
-void MDResolveHandle::start()
-{
-	if (mDownloads.empty())
+	std::vector<std::string> current;
+	current.reserve(result.urls.size());   // the texts do not move
+	std::vector<EsScraperMedia> medias;
+	for (const auto& [id, item] : result.urls)
 	{
-		setStatus(ASYNC_DONE);
-		return;
+		current.push_back(search.game->getMetadata(id));
+		medias.push_back({ static_cast<uint8_t>(id), view(item.url), view(item.format), view(current.back()) });
 	}
 
-	const Download& download = mDownloads.front();
-	auto settings = Settings::getInstance();
-	int width = 0;
-	int height = 0;
-	es_scraper_resize_size(download.id, settings->getInt("ScraperResizeWidth"), settings->getInt("ScraperResizeHeight"), &width, &height);
-	const EsMediaPlace place = es_scraper_media_place(download.id);
+	const std::string root = search.game->getSourceFileData()->getSystem()->getRootFolder()->getPath();
+	const EsMediaFiles out = files();
+	mMedias.reset(es_scraper_medias_new(ScraperHost::get(), view(root), view(search.game->getPath()), medias.data(), medias.size(), search.overWriteMedias, &out));
+}
 
-	LOG(LogDebug) << "MDResolveHandle : " << download.url << " -> " << download.path;
-	mCurrentItem = text(place.label);
-	mHandle = std::make_unique<ImageDownloadHandle>(download.url, download.path, width, height);
+EsMediaFiles MDResolveHandle::files()
+{
+	return { &mResult, [](void* out, uint8_t id, EsText file)
+		{
+		    auto& result = *static_cast<ScraperSearchResult*>(out);
+		    const auto field = static_cast<MetaDataId>(id);
+		    if (file.length > 0)
+			    result.mdl.set(field, text(file));
+		    result.urls[field].url = "";
+		} };
 }
 
 void MDResolveHandle::update()
@@ -53,19 +45,19 @@ void MDResolveHandle::update()
 	if (mStatus != ASYNC_IN_PROGRESS)
 		return;
 
-	switch (mHandle->status())
+	const EsMediaFiles out = files();
+	const EsMediasStatus status = es_scraper_medias_update(mMedias.get(), &out);
+	if (status == EsMediasStatus::Failed)
 	{
-	case ASYNC_IN_PROGRESS:
-		mPercent = mHandle->getPercent();
-		break;
-	case ASYNC_ERROR:
-		setError(mHandle->getErrorCode(), mHandle->getStatusString());
-		break;
-	case ASYNC_DONE:
-		const std::string file = mHandle->getImageFileName();
-		setMedia(mDownloads.front().id, Utils::FileSystem::getFileSize(file) > 0 ? file : "");
-		mDownloads.pop();
-		start();
-		break;
+		std::string error;
+		const int32_t code = es_scraper_medias_error(mMedias.get(), &error, append);
+		setError(code, error);
 	}
+	else
+		setStatus(static_cast<AsyncHandleStatus>(status));
+}
+
+std::string MDResolveHandle::getCurrentItem()
+{
+	return text(es_scraper_medias_label(mMedias.get()));
 }

@@ -98,6 +98,7 @@ public:
 
 	bool wait();
 
+	static std::string cookies();   // their file, in a folder that is created if needed
 	static void resetCookies();
 
 private:

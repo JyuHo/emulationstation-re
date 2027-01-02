@@ -82,12 +82,8 @@ private:
 	std::string savePlace(MetaDataId id);
 	// The whole path of a media, from Scraper::getSaveAsPath
 	std::string saveAsPath(const std::string& root, const std::string& gamePath, MetaDataId id, const std::string& extension);
-	// The new name of a downloaded media, or empty when it keeps its name
-	std::string finishedPath(const std::string& path, const std::string& contentType);
 	// What the player reads and if the media is resized, from MDResolveHandle
 	std::string download(MetaDataId id);
-	// The largest sizes of a media, from MDResolveHandle::start (ScraperResolveHandle.cpp)
-	std::pair<int, int> resizeSize(MetaDataId id, int width, int height);
 	// The size of a picture from resizeImage, or false if it does not change
 	bool smaller(int w, int h, int& maxWidth, int& maxHeight);
 }   // namespace OldScraper

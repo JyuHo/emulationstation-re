@@ -33,6 +33,13 @@ fn must_leave(from: &[u8], to: &[u8]) -> bool {
 }
 
 impl Changer<'_> {
+    /// Whether there is something at this path, as the rest of ES sees it.
+    pub fn has(self, path: &[u8]) -> bool {
+        self.cache
+            .map_or_else(|| state(path), |cache| cache.state(path))
+            .exists
+    }
+
     pub(crate) fn forget(self, path: &[u8]) {
         if let Some(cache) = self.cache {
             cache.forget(path);
