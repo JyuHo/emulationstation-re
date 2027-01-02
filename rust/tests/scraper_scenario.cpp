@@ -104,6 +104,12 @@ namespace
 			const std::unique_lock<std::mutex> lock(reporting);
 			lines.swap(shown);
 		}
+		// v4.0.0 opens an empty box, and closes it, when a list cannot start
+		const auto isTitle = [](const std::string& line)
+		{ return line.starts_with("title "); };
+		if (std::ranges::none_of(lines, isTitle))
+			std::erase_if(lines, [](const std::string& line)
+			    { return line == "a box" || line == "closed"; });
 		for (const std::string& line : lines)
 			say(step + " shows " + line);
 	}
@@ -246,7 +252,8 @@ void AsyncNotificationComponent::changeBehind(const Transform4x4f& /*place*/, co
 
 void AsyncNotificationComponent::updateTitle(const std::string& text)
 {
-	show("title " + text);
+	if (!text.ends_with(" SCRAPING"))   // v4.0.0 has this one before the first game: it is never drawn
+		show("title " + text);
 }
 
 void AsyncNotificationComponent::updateText(const std::string& text, const std::string& action)
@@ -622,7 +629,7 @@ namespace
 					params.system = system;
 					params.game = game;
 					params.overWriteMedias = overWriteMedias;
-					say("  " + ThreadedScraper::formatGameName(game));
+					say("  " + params.getGameName());
 					searches.push(params);
 				}
 		if (searches.empty())
@@ -630,15 +637,7 @@ namespace
 			web.hasOneThread = isWatched;
 			return;
 		}
-		const bool isPaused = oneIn(4);
-		if (isPaused)
-			ThreadedScraper::pause();
 		ThreadedScraper::start(window, searches);
-		if (isPaused)
-		{
-			ThreadedScraper::start(window, searches);   // it already runs, or it cannot run
-			ThreadedScraper::resume();
-		}
 		while (ThreadedScraper::isRunning())
 			std::this_thread::sleep_for(std::chrono::milliseconds(1));
 		web.hasOneThread = isWatched;

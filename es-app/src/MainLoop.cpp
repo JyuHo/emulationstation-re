@@ -188,7 +188,7 @@ void shutdownEmulationStation(Window& window, char* argv[])
 	VersusNews::stop();
 	WatchersManager::stop();
 	ThreadedHasher::stop();
-	ThreadedScraper::stop();
+	ThreadedScraper::stopAndWait();
 
 	ApiSystem::getInstance()->deinit();
 

@@ -86,7 +86,7 @@ pub enum Next {
 }
 
 /// What a site makes of its answers.
-pub trait Site<'a> {
+pub trait Site<'a>: Send {
     fn is_not_found(&self, status: i32) -> bool {
         status == 404
     }
@@ -243,6 +243,10 @@ impl<'a> Search<'a> {
 
     pub fn found(&self) -> &[Found] {
         &self.found
+    }
+
+    pub fn take_first(&mut self) -> Option<Found> {
+        (!self.found.is_empty()).then(|| self.found.swap_remove(0))
     }
 
     pub fn progress(&self) -> &Progress {

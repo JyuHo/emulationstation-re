@@ -1,250 +1,71 @@
-#include "ThreadedScraper.h"
-#include "Window.h"
+#include "scrapers/ThreadedScraper.h"
+
 #include "FileData.h"
-#include "components/AsyncNotificationComponent.h"
-#include "LocaleES.h"
-#include "guis/GuiMsgBox.h"
 #include "Gamelist.h"
 #include "Log.h"
+#include "SystemData.h"
+#include "Window.h"
+#include "components/AsyncNotificationComponent.h"
+#include "guis/GuiMsgBox.h"
+#include "scrapers/ScraperHost.h"
+#include "scrapers/ScraperQuery.h"
 #include "utils/RustText.h"
 
-#define GUIICON _U("\uF03E ")
+using Utils::RustText::append;
+using Utils::RustText::text;
+using Utils::RustText::view;
 
-ThreadedScraper* ThreadedScraper::mInstance = nullptr;
-bool ThreadedScraper::mPaused = false;
-
-ThreadedScraper::ThreadedScraper(Window* window, const std::queue<ScraperSearchParams>& searches, int threadCount)
-	: mWindow(window), mSearchQueue(searches)
+namespace
 {
-	mExitCode = ASYNC_IN_PROGRESS;
-	mTotal = (int) mSearchQueue.size();
-	mThreadCount = threadCount;
-}
-
-void ThreadedScraper::Process()
-{
-	mWndNotification = mWindow->createAsyncNotificationComponent();
-	mWndNotification->updateTitle(GUIICON + _("SCRAPING"));
-
-	for (int i = 0; i < mThreadCount; i++)
+	struct List
 	{
-		if (mSearchQueue.size() == 0)
-			break;
+		Window* window;
+		std::string site;
+		std::vector<ScraperSearchParams> searches;
+		AsyncNotificationComponent* notification;
+	};
 
-		ScraperThread* thread = new ScraperThread(i);
-		mScraperThreads.push_back(thread);
-		ProcessNextGame(thread);
-	}
-
-	mHandle = new std::thread(&ThreadedScraper::run, this);
-}
-
-void ThreadedScraper::ProcessNextGame(ScraperThread* thread)
-{
-	auto item = mSearchQueue.front();
-	mSearchQueue.pop();
-	mCurrentGame = item.getGameName();
-
-	LOG(LogInfo) << "[Thread " << thread->mThreadId << "] ProcessNextGame : " << mCurrentGame;
-
-	thread->run(item);
-
-	updateUI();
-}
-
-ThreadedScraper::~ThreadedScraper()
-{
-	mWndNotification->close();
-	mWndNotification = nullptr;
-
-	for (auto scraperThread : mScraperThreads)
-		delete scraperThread;
-
-	mScraperThreads.clear();
-
-	ThreadedScraper::mInstance = nullptr;
-}
-
-std::string ThreadedScraper::formatGameName(FileData* game)
-{
-	std::string name;
-	es_scraper_game_name(Utils::RustText::view(game->getSystemName()), Utils::RustText::view(game->getName()), &name, Utils::RustText::append);
-	return name;
-}
-
-ScraperThread::ScraperThread(int threadId)
-{
-	mThreadId = threadId;
-	mErrorStatus = 0;
-	mStatus = ASYNC_IN_PROGRESS;
-}
-
-void ScraperThread::run(const ScraperSearchParams& params)
-{
-	mResult = ScraperSearchResult();
-	mErrorStatus = 0;
-	mStatusString = "";
-	mStatus = ASYNC_IN_PROGRESS;
-	mSearch = params;
-	mMDResolveHandle.reset();
-
-	mSearchHandle = Scraper::getScraper()->search(params);
-}
-
-int ScraperThread::updateState()
-{
-	if (mSearchHandle && mSearchHandle->status() != ASYNC_IN_PROGRESS)
+	List& listOf(void* list)
 	{
-		auto status = mSearchHandle->status();
-		auto results = mSearchHandle->getResults();
-		auto statusString = mSearchHandle->getStatusString();
-		auto httpCode = mSearchHandle->getErrorCode();
-
-		LOG(LogInfo) << "[Thread " << mThreadId << "] ThreadedScraper::SearchResponse : " << httpCode << " " << statusString;
-
-		mSearchHandle.reset();
-
-		if (status == ASYNC_DONE)
-		{
-			const bool hasMedia = !results.empty() && results[0].hasMedia();
-			switch (es_scraper_search_result_step(results.size(), hasMedia))
-			{
-			case EsScraperSearchResultStep::Resolve:
-				mMDResolveHandle = results[0].resolveMetaDataAssets(mSearch);
-				break;
-			case EsScraperSearchResultStep::Accept:
-				acceptResult(results[0]);
-				break;
-			case EsScraperSearchResultStep::Done:
-				mStatus = ASYNC_DONE;
-				mErrorStatus = 0;
-				break;
-			}
-		}
-		else if (status == ASYNC_ERROR)
-			processError(httpCode, statusString);
+		return *static_cast<List*>(list);
 	}
 
-	if (mMDResolveHandle && mMDResolveHandle->status() != ASYNC_IN_PROGRESS)
+	FileData* gameOf(void* list, size_t game)
 	{
-		auto status = mMDResolveHandle->status();
-		auto result = mMDResolveHandle->getResult();
-		auto statusString = mMDResolveHandle->getStatusString();
-		auto httpCode = mMDResolveHandle->getErrorCode();
-
-		LOG(LogInfo) << "[Thread " << mThreadId << "] ResolveResponse : " << statusString;
-
-		mMDResolveHandle.reset();
-
-		if (status == ASYNC_DONE)
-			acceptResult(result);
-		else if (status == ASYNC_ERROR)
-			processError(httpCode, statusString);
+		return listOf(list).searches[game].game;
 	}
 
-	return mStatus;
-}
-
-void ThreadedScraper::processError(int status, const std::string& statusString)
-{
-	if (es_scraper_fatal_error(status))
+	void give(const std::string& value, void* out, EsAppend append)
 	{
-		mExitCode = ASYNC_ERROR;
-		Window* w = mWindow;
-		mWindow->postToUiThread([statusString, w]() { w->pushGui(new GuiMsgBox(w, _("SCRAPE FAILED") + " : " + statusString)); });
+		append(out, view(value).data, value.size());
 	}
-	else
-		mErrors.push_back(statusString);
-}
 
-void ThreadedScraper::run()
-{
-	while (mExitCode == ASYNC_IN_PROGRESS)
+	void name(void* list, size_t game, void* out, EsAppend append) noexcept
 	{
-		if (mPaused)
-		{
-			while (mExitCode == ASYNC_IN_PROGRESS && mPaused)
-			{
-				std::this_thread::yield();
-				std::this_thread::sleep_for(std::chrono::milliseconds(500));
-			}
-		}
-		
-		for (auto iter = mScraperThreads.cbegin(); iter != mScraperThreads.cend(); ++iter)
-		{
-			if (mExitCode != ASYNC_IN_PROGRESS)
-				break;
-
-			auto mScraperThread = *iter;
-
-			int state = mScraperThread->updateState();
-			switch (state)
-			{
-			case ASYNC_DONE:
-				acceptResult(*mScraperThread);
-				break;
-
-			case ASYNC_ERROR:
-				processError(mScraperThread->getError(), mScraperThread->getErrorString());
-				break;
-
-			default:
-				//std::this_thread::yield();
-				// std::this_thread::sleep_for(std::chrono::milliseconds(10));
-				break;
-			}
-
-			if (mExitCode == ASYNC_IN_PROGRESS && state != ASYNC_IN_PROGRESS)
-			{
-				if (!mSearchQueue.empty())
-					ProcessNextGame(mScraperThread);
-				else
-				{					
-					mScraperThreads.erase(iter);
-					if (mScraperThreads.size() == 0)
-					{
-						mExitCode = ASYNC_DONE;
-						LOG(LogDebug) << "ThreadedScraper::finished";
-					}
-					break;
-				}
-			}
-		}
-	}
-	
-	if (mExitCode == ASYNC_DONE)
-		mWindow->displayNotificationMessage(GUIICON + _("SCRAPING FINISHED") + std::string(". ") + _("UPDATE GAMELISTS TO APPLY CHANGES."));
-
-	delete this;
-	ThreadedScraper::mInstance = nullptr;
-}
-
-void ThreadedScraper::updateUI()
-{
-	const EsScraperProgress progress = es_scraper_progress(mTotal, mSearchQueue.size(), mScraperThreads.size());
-	std::string idx = std::to_string(progress.current) + "/" + std::to_string(mTotal);
-
-	mWndNotification->updateTitle(GUIICON + _("SCRAPING") + " " + idx);
-	mWndNotification->updateText(mCurrentGame);
-	mWndNotification->updatePercent(progress.percent);
-}
-
-void ThreadedScraper::acceptResult(ScraperThread& thread)
-{
-	LOG(LogDebug) << "ThreadedScraper::acceptResult >>";
-
-	ScraperSearchResult& result = thread.getResult();
-	if (result.mdl.getName().empty())
-	{		
-		auto scraperName = Scraper::getScraperName(Scraper::getScraper());
-		thread.getSearchParams().game->getMetadata().setScrapeDate(scraperName);
-		return;
+		give(listOf(list).searches[game].getGameName(), out, append);
 	}
 
-	ScraperSearchParams& search = thread.getSearchParams();
-	auto game = search.game;
+	void query(void* list, size_t game, void* out, void (*ask)(void*, const EsSiteQuery*)) noexcept
+	{
+		ask(out, ScraperQuery(listOf(list).searches[game]).get());
+	}
 
-	mWindow->postToUiThread([game, result]()
+	void root(void* list, size_t game, void* out, EsAppend append) noexcept
+	{
+		give(gameOf(list, game)->getSourceFileData()->getSystem()->getRootFolder()->getPath(), out, append);
+	}
+
+	void field(void* list, size_t game, uint8_t id, void* out, EsAppend append) noexcept
+	{
+		give(gameOf(list, game)->getMetadata(static_cast<MetaDataId>(id)), out, append);
+	}
+
+	bool replaces(void* list, size_t game) noexcept
+	{
+		return listOf(list).searches[game].overWriteMedias;
+	}
+
+	void store(FileData* game, const ScraperSearchResult& result)
 	{
 		LOG(LogDebug) << "ThreadedScraper::importScrappedMetadata";
 		game->importP2k(result.p2k);
@@ -254,50 +75,79 @@ void ThreadedScraper::acceptResult(ScraperThread& thread)
 
 		LOG(LogDebug) << "ThreadedScraper::saveToGamelistRecovery";
 		saveToGamelistRecovery(game);
-	});
+	}
 
-	LOG(LogDebug) << "ThreadedScraper::acceptResult <<";
-}
+	void keep(void* list, size_t place, const EsSiteResult* found) noexcept
+	{
+		FileData* game = gameOf(list, place);
+		listOf(list).window->postToUiThread([game, result = ScraperSearchHandle::resultOf(*found, game)]
+		    { store(game, result); });
+	}
+
+	void keepNothing(void* list, size_t place) noexcept
+	{
+		FileData* game = gameOf(list, place);
+		listOf(list).window->postToUiThread([game, site = listOf(list).site]
+		    { game->getMetadata().setScrapeDate(site); });
+	}
+
+	void show(void* list, EsText title, EsText game, int32_t percent) noexcept
+	{
+		List& shown = listOf(list);
+		if (shown.notification == nullptr)   // for the first game, in the thread of the window
+			shown.notification = shown.window->createAsyncNotificationComponent();
+
+		shown.notification->updateTitle(text(title));
+		shown.notification->updateText(text(game));
+		shown.notification->updatePercent(percent);
+	}
+
+	void fail(void* list, EsText message) noexcept
+	{
+		Window* window = listOf(list).window;
+		window->postToUiThread([window, message = text(message)]
+		    { window->pushGui(new GuiMsgBox(window, message)); });
+	}
+
+	void end(void* list, EsText message) noexcept
+	{
+		listOf(list).window->displayNotificationMessage(text(message));
+	}
+
+	void freeList(void* list) noexcept
+	{
+		const std::unique_ptr<List> freed(&listOf(list));
+		if (freed->notification != nullptr)
+			freed->notification->close();
+	}
+}   // namespace
 
 void ThreadedScraper::start(Window* window, const std::queue<ScraperSearchParams>& searches)
 {
-	if (ThreadedScraper::mInstance != nullptr)
-		return;
+	Scraper* site = Scraper::getScraper();
+	auto list = std::make_unique<List>(window, Scraper::getScraperName(site));
+	for (std::queue<ScraperSearchParams> left = searches; !left.empty(); left.pop())
+		list->searches.push_back(std::move(left.front()));
 
+	const size_t count = list->searches.size();
+	const EsScrapeGames games{ list.release(), count, name, query, root, field, replaces, keep, keepNothing, show, fail, end, freeList };
 	std::string error;
-	int threadCount = Scraper::getScraper()->getThreadCount(error);
-	if (threadCount < 0)
-	{
-		window->pushGui(new GuiMsgBox(window, _("AN ERROR OCCURRED") + std::string(" :\r\n") + error));
-		return;
-	}
+	es_scrape_start(ScraperHost::get(), site->getScraperKind(), games, &error, append);
+	if (!error.empty())
+		window->pushGui(new GuiMsgBox(window, error));
+}
 
-	threadCount = es_scraper_thread_count(threadCount);
-
-	ThreadedScraper::mInstance = new ThreadedScraper(window, searches, threadCount);
-
-	try
-	{
-		ThreadedScraper::mInstance->Process();
-	}
-	catch (const std::exception& e)
-	{
-		window->pushGui(new GuiMsgBox(window, _("AN ERROR OCCURRED") + std::string(" :\r\n") + e.what()));
-		delete ThreadedScraper::mInstance;
-		ThreadedScraper::mInstance = nullptr;
-	}
+bool ThreadedScraper::isRunning()
+{
+	return es_scrape_is_running();
 }
 
 void ThreadedScraper::stop()
 {
-	auto thread = ThreadedScraper::mInstance;
-	if (thread == nullptr)
-		return;
-
-	try
-	{
-		thread->mExitCode = ASYNC_DONE;
-	}
-	catch (...) {}
+	es_scrape_stop();
 }
 
+void ThreadedScraper::stopAndWait()
+{
+	es_scrape_stop_and_wait();
+}

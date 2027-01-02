@@ -71,6 +71,28 @@ pub struct SiteQuery {
     file: SiteFile,
 }
 
+impl SiteQuery {
+    /// # Safety
+    /// The texts, the platforms and the functions are valid as long as the query is used.
+    pub unsafe fn get(&self) -> Query<'_> {
+        // SAFETY: guaranteed by the caller
+        unsafe {
+            Query {
+                is_manual: self.is_manual,
+                typed: self.typed.get(),
+                path: self.path.get(),
+                display_name: self.display_name.get(),
+                name: self.name.get(),
+                stored_name: self.stored_name.get(),
+                md5: self.md5.get(),
+                crc: self.crc.get(),
+                platforms: self.platforms.get(),
+                file: &self.file,
+            }
+        }
+    }
+}
+
 #[repr(C)]
 pub struct SiteField {
     /// A `MetaDataId`
@@ -99,10 +121,36 @@ pub struct SiteResult {
     kept_name: Text,
 }
 
+/// A game that was found, as C++ reads it.
+pub fn with_result(found: &Found, give: impl FnOnce(&SiteResult)) {
+    let fields = found.fields.iter().map(|(id, value)| SiteField {
+        id: *id as u8,
+        value: value[..].into(),
+    });
+    let fields: Vec<_> = fields.collect();
+    let medias = found.medias.iter().map(|(id, url, format)| SiteMedia {
+        id: *id as u8,
+        url: url[..].into(),
+        format: format[..].into(),
+    });
+    let medias: Vec<_> = medias.collect();
+    let result = SiteResult {
+        scraper: found.scraper.as_bytes().into(),
+        keeps_game: found.keeps_game,
+        fields: fields.as_ptr(),
+        field_count: fields.len(),
+        medias: medias.as_ptr(),
+        media_count: medias.len(),
+        p2k: found.p2k[..].into(),
+        kept_name: found.kept_name[..].into(),
+    };
+    give(&result);
+}
+
 /// A search that goes on.
 pub struct SiteSearch(Search<'static>);
 
-fn sites(host: &'static ScraperHost) -> &'static Sites<'static> {
+pub fn sites(host: &'static ScraperHost) -> &'static Sites<'static> {
     static SITES: OnceLock<Sites> = OnceLock::new();
     SITES.get_or_init(|| Sites::new(host))
 }
@@ -152,20 +200,7 @@ pub unsafe extern "C" fn es_site_search_start(
     append: Append,
 ) -> Option<Box<SiteSearch>> {
     // SAFETY: guaranteed by the caller
-    let query = unsafe {
-        Query {
-            is_manual: query.is_manual,
-            typed: query.typed.get(),
-            path: query.path.get(),
-            display_name: query.display_name.get(),
-            name: query.name.get(),
-            stored_name: query.stored_name.get(),
-            md5: query.md5.get(),
-            crc: query.crc.get(),
-            platforms: query.platforms.get(),
-            file: &query.file,
-        }
-    };
+    let query = unsafe { query.get() };
     match sites(host).search(kind.0, &query) {
         Ok(search) => Some(Box::new(SiteSearch(search))),
         Err(error) => {
@@ -216,30 +251,7 @@ pub unsafe extern "C" fn es_site_search_results(
     out: *mut c_void,
     add: unsafe extern "C" fn(out: *mut c_void, result: &SiteResult),
 ) {
-    let give = |found: &Found| {
-        let fields = found.fields.iter().map(|(id, value)| SiteField {
-            id: *id as u8,
-            value: value[..].into(),
-        });
-        let fields: Vec<_> = fields.collect();
-        let medias = found.medias.iter().map(|(id, url, format)| SiteMedia {
-            id: *id as u8,
-            url: url[..].into(),
-            format: format[..].into(),
-        });
-        let medias: Vec<_> = medias.collect();
-        let result = SiteResult {
-            scraper: found.scraper.as_bytes().into(),
-            keeps_game: found.keeps_game,
-            fields: fields.as_ptr(),
-            field_count: fields.len(),
-            medias: medias.as_ptr(),
-            media_count: medias.len(),
-            p2k: found.p2k[..].into(),
-            kept_name: found.kept_name[..].into(),
-        };
-        // SAFETY: guaranteed by the caller; `add` copies what it is given
-        unsafe { add(out, &result) }
-    };
+    // SAFETY: guaranteed by the caller; `add` copies what it is given
+    let give = |found: &Found| with_result(found, |result| unsafe { add(out, result) });
     search.0.found().iter().for_each(give);
 }

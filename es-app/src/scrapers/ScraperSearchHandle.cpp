@@ -8,25 +8,30 @@
 using Utils::RustText::append;
 using Utils::RustText::text;
 
-void ScraperSearchHandle::add(void* out, const EsSiteResult* found)
+ScraperSearchResult ScraperSearchHandle::resultOf(const EsSiteResult& found, const FileData* game)
 {
-	auto& handle = *static_cast<ScraperSearchHandle*>(out);
-	ScraperSearchResult result(text(found->scraper));
-	if (found->keepsGame)
-		result.mdl = handle.mGame->getMetadata();
+	ScraperSearchResult result(text(found.scraper));
+	if (found.keepsGame)
+		result.mdl = game->getMetadata();
 
-	for (size_t i = 0; i < found->fieldCount; ++i)
-		result.mdl.set(static_cast<MetaDataId>(found->fields[i].id), text(found->fields[i].value));
+	for (size_t i = 0; i < found.fieldCount; ++i)
+		result.mdl.set(static_cast<MetaDataId>(found.fields[i].id), text(found.fields[i].value));
 
-	for (size_t i = 0; i < found->mediaCount; ++i)
+	for (size_t i = 0; i < found.mediaCount; ++i)
 	{
-		const EsSiteMedia& media = found->medias[i];
+		const EsSiteMedia& media = found.medias[i];
 		result.urls[static_cast<MetaDataId>(media.id)] = ScraperSearchItem(text(media.url), text(media.format));
 	}
 
-	result.p2k = text(found->p2k);
-	result.keptName = text(found->keptName);
-	handle.mResults.push_back(std::move(result));
+	result.p2k = text(found.p2k);
+	result.keptName = text(found.keptName);
+	return result;
+}
+
+void ScraperSearchHandle::add(void* out, const EsSiteResult* found)
+{
+	auto& handle = *static_cast<ScraperSearchHandle*>(out);
+	handle.mResults.push_back(resultOf(*found, handle.mGame));
 }
 
 void ScraperSearchHandle::update()

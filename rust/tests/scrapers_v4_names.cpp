@@ -19,3 +19,12 @@ extern std::string (ScraperSearchParams::* const inHeaders)();
 std::string (ScraperSearchParams::* const inHeaders)() = &ScraperSearchParams::getGameName;
 extern std::string (MDResolveHandle::* const itemInHeaders)();
 std::string (MDResolveHandle::* const itemInHeaders)() = &MDResolveHandle::getCurrentItem;
+extern bool (*const isRunningInHeaders)();
+bool (*const isRunningInHeaders)() = &ThreadedScraper::isRunning;
+
+// ThreadedScraper::stopAndWait, that only the end of ES calls
+void stopAndWait() __asm__("_ZN15ThreadedScraper11stopAndWaitEv");
+void stopAndWait()
+{
+	ThreadedScraper::stop();
+}

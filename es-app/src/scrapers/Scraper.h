@@ -78,6 +78,8 @@ public:
   {
   }
 
+  static ScraperSearchResult resultOf(const EsSiteResult& found, const FileData* game);
+
   void update() override;
   inline const std::vector<ScraperSearchResult>& getResults() const
   {

@@ -1,98 +1,21 @@
 #pragma once
+#ifndef ES_APP_SCRAPERS_THREADED_SCRAPER_H
+#define ES_APP_SCRAPERS_THREADED_SCRAPER_H
 
-// Background game scraper: runs the pending searches on a small pool of worker threads and
-// reports progress through an async notification window. ScraperThread owns one worker and the
-// result it produced.
+#include "scrapers/Scraper.h"
 
 #include <queue>
-#include <thread>
-#include "Scraper.h"
-#include "components/AsyncNotificationComponent.h"
 
-class ScraperThread
+class Window;
+
+// The scrape of a whole list of games in the background, in Rust: rust/es-utils/src/scraper_list.rs
+namespace ThreadedScraper
 {
-public:
-	ScraperThread(int threadId);
-	void run(const ScraperSearchParams& params);
-	int updateState();
+	// Does nothing if a list goes on
+	void start(Window* window, const std::queue<ScraperSearchParams>& searches);
+	bool isRunning();
+	void stop();
+	void stopAndWait();   // before the games and the window are freed
+}   // namespace ThreadedScraper
 
-	ScraperSearchParams& getSearchParams() { return mSearch; }
-	ScraperSearchResult& getResult() { return mResult; }
-
-	int getError() { return mErrorStatus; }
-	std::string getErrorString() { return mStatusString; }
-
-	int mThreadId;
-
-private:
-	void acceptResult(ScraperSearchResult& result)
-	{
-		mResult = result;
-		mStatus = ASYNC_DONE;
-		mErrorStatus = 0;
-	}
-
-	void processError(int status, const std::string statusString)
-	{
-		mStatus = ASYNC_ERROR;
-		mErrorStatus = status;
-		mStatusString = statusString;
-	}
-
-	
-	int mStatus;
-	int mErrorStatus;
-	std::string mStatusString;
-
-	ScraperSearchResult mResult;
-	ScraperSearchParams mSearch;
-	std::unique_ptr<ScraperSearchHandle> mSearchHandle;
-	std::unique_ptr<MDResolveHandle> mMDResolveHandle;
-};
-
-
-class ThreadedScraper
-{
-public:
-	static void start(Window* window, const std::queue<ScraperSearchParams>& searches);
-	static void stop();
-	static bool isRunning() { return mInstance != nullptr; }
-	
-	static void pause() { mPaused = true; }
-	static void resume() { mPaused = false; }
-
-	static std::string formatGameName(FileData* game);
-
-private:
-	ThreadedScraper(Window* window, const std::queue<ScraperSearchParams>& searches, int threadCount);
-	~ThreadedScraper();
-
-	void Process();
-	void ProcessNextGame(ScraperThread* thread);
-
-	Window* mWindow;
-	AsyncNotificationComponent* mWndNotification;
-	
-	std::string		mCurrentGame;
-
-	std::vector<std::string> mErrors;
-
-	void run();
-
-	std::thread* mHandle;
-	std::queue<ScraperSearchParams> mSearchQueue;
-
-	std::vector<ScraperThread*> mScraperThreads;
-	
-	void acceptResult(ScraperThread& thread);
-	void processError(int status, const std::string& statusString);
-	void updateUI();
-
-	int mTotal;
-	int mThreadCount;
-	int mExitCode;
-
-	static bool mPaused;
-	static ThreadedScraper* mInstance;
-};
-
+#endif   // ES_APP_SCRAPERS_THREADED_SCRAPER_H
