@@ -3,6 +3,7 @@
 #include "challenges/Challenge.h"
 #include "es_rust.h"
 #include "online/OnlineFilter.h"
+#include "utils/RustText.h"
 
 #include <arpa/inet.h>
 #include <netinet/in.h>
@@ -35,9 +36,17 @@ static const char* const DEFINITION = R"({"format":1,"id":"tap","name":"Tap é",
 	"games":["Tap","Tap 2"],"md5":["ABCD"],"end":"2000-01-01","options":{"a":"b"},
 	"score":{"address":"c0a0","length":2},"playing":{"address":"c0a5","value":1}})";
 
+static std::vector<std::shared_ptr<const Challenge>> readDefinitions(const std::string& json, std::vector<std::string>& errors)
+{
+	std::vector<std::shared_ptr<const Challenge>> challenges;
+	es_challenges_read(Utils::RustText::view(json), &challenges, [](void* out, EsChallenge* challenge)
+	    { static_cast<std::vector<std::shared_ptr<const Challenge>>*>(out)->push_back(std::make_shared<const Challenge>(challenge, Challenge::Source::Server)); }, &errors, Utils::RustText::addItem);
+	return challenges;
+}
+
 static std::vector<std::shared_ptr<const Challenge>> readList(std::vector<std::string>& errors)
 {
-	return Challenge::read("{\"challenges\":[" + std::string(DEFINITION) + ",{\"id\":\"wrong\"}]}", Challenge::Source::Server, errors);
+	return readDefinitions("{\"challenges\":[" + std::string(DEFINITION) + ",{\"id\":\"wrong\"}]}", errors);
 }
 
 static void testDefinitions()
@@ -56,7 +65,7 @@ static void testDefinitions()
 	CHECK(challenge.state(days) == Challenge::State::Over && days == -1);
 
 	errors.clear();
-	CHECK(Challenge::read("", Challenge::Source::Player, errors).empty() && errors.size() == 1);
+	CHECK(readDefinitions("", errors).empty() && errors.size() == 1);
 }
 
 // Answers as RetroArch does: the score is 10 more at each reading
@@ -119,7 +128,7 @@ static void testSession(const fs::path& folder)
 
 	auto runs = history.runs("tap");
 	CHECK(runs.size() == 1 && runs[0].score == result.best && runs[0].counts() && !runs[0].sent && !runs[0].key.empty());
-	CHECK(history.markSent(runs[0].key));
+	CHECK(es_challenge_sent(Utils::RustText::view(history.path()), Utils::RustText::view(runs[0].key)));
 	CHECK(history.runs("tap")[0].sent);
 	CHECK(history.runs("other").empty());
 }
@@ -139,24 +148,13 @@ static void testGameThatDoesNotStart(const fs::path& folder)
 	CHECK(!fs::exists(folder / "nothing.json"));
 }
 
-static void testScores()
-{
-	std::vector<ChallengeScore> scores;
-	CHECK(readChallengeScores(R"({"scores":[{"player":"A","score":5},{"player":"B","score":9,"finished":true}]})", scores));
-	CHECK(scores.size() == 2 && scores[0].player == "B" && scores[0].score == 9 && scores[0].finished);
-	CHECK(!readChallengeScores("<html>", scores) && scores.empty());
-}
-
 static void testTimes()
 {
 	std::vector<std::string> errors;
-	const auto race = Challenge::read(R"({"format":1,"id":"race","system":"snes","core":"snes9x","games":["Race"],"goal":"time",
+	const auto race = readDefinitions(R"({"format":1,"id":"race","system":"snes","core":"snes9x","games":["Race"],"goal":"time",
 		"score":{"address":"c0","length":3,"format":"time"},"playing":{"address":"50","value":1},"finished":{"address":"d40","value":5}})",
-	    Challenge::Source::Player, errors);
+	    errors);
 	CHECK(race.size() == 1 && race[0]->isTimed && race[0]->show(17834) == "2'58\"34" && race[0]->show(605) == "0'06\"05");
-
-	std::vector<ChallengeScore> times;
-	CHECK(readChallengeScores(R"({"scores":[{"player":"A","score":900},{"player":"B","score":500}]})", times, true) && times[0].player == "B");
 }
 
 static void testFilter()
@@ -187,7 +185,6 @@ int main()
 	testDefinitions();
 	testSession(folder);
 	testGameThatDoesNotStart(folder);
-	testScores();
 	testTimes();
 	testFilter();
 

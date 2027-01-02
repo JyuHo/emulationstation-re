@@ -1,36 +1,19 @@
 #include "versus/VersusPlayers.h"
 
-#include "HttpReq.h"
-#include "es_rust.h"
-#include "utils/RustText.h"
-#include "versus/VersusServer.h"
+#include "es_rust_online_challenges.h"
+#include "versus/OnlinePlayHost.h"
 
-#include <algorithm>
-
-VersusPlayers::VersusPlayers() = default;
-VersusPlayers::~VersusPlayers() = default;
+VersusPlayers::VersusPlayers()
+    : mPlayers(es_versus_open_players(OnlinePlayHost::get()), es_versus_close_players)
+{
+}
 
 bool VersusPlayers::update(int deltaTime)
 {
-	constexpr int pause = 15000;
-
-	mWait -= deltaTime;
-	if (mRequest == nullptr)
-	{
-		if (mWait <= 0)
-			mRequest = VersusServer::askPlayers();
-		return false;
-	}
-	if (mRequest->status() == HttpReq::REQ_IN_PROGRESS)
-		return false;
-
-	mAnswer = mRequest->status() == HttpReq::REQ_SUCCESS ? mRequest->getContent() : "";
-	mRequest.reset();
-	mWait = pause;
-	return true;
+	return es_versus_update_players(mPlayers.get(), deltaTime);
 }
 
 int VersusPlayers::waiting(const Versus& versus) const
 {
-	return std::max(0, es_versus_waiting(Utils::RustText::view(mAnswer), versus.get()));
+	return static_cast<int>(es_versus_players_of(mPlayers.get(), versus.get()));
 }

@@ -91,7 +91,7 @@ pub fn state_days(period: Period) -> (u8, i64) {
     }
 }
 
-/// The JSON body that `ChallengeServer::send` posts for a run: the same keys in the same order.
+/// A run for the server of the player
 pub struct SentRun<'a> {
     pub key: &'a [u8],
     pub player: &'a [u8],

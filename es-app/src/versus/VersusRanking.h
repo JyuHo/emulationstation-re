@@ -10,9 +10,10 @@
 #include <string>
 #include <vector>
 
-class HttpReq;
+struct EsVersusBest;
 
-// The best players of a game and the place of this one. Asks the server without making the page wait.
+// The best players of a game and the place of this one. Asks the server without making the page wait. The work
+// is in rust/es-utils/src/online_play/rankings.rs.
 class VersusRanking
 {
   public:
@@ -32,9 +33,6 @@ class VersusRanking
 	};
 
 	explicit VersusRanking(const Versus& versus);
-	~VersusRanking();
-	VersusRanking(const VersusRanking&) = delete;
-	VersusRanking& operator=(const VersusRanking&) = delete;
 
 	void update();
 
@@ -55,7 +53,7 @@ class VersusRanking
 	}
 
   private:
-	std::unique_ptr<HttpReq> mRequest;
+	std::unique_ptr<EsVersusBest, void (*)(EsVersusBest*)> mBest;
 	State mState = State::Asking;
 	std::vector<Player> mPlayers;
 	EsVersusOwnRank mOwn{};

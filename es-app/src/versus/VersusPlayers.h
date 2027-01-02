@@ -5,18 +5,15 @@
 #include "versus/Versus.h"
 
 #include <memory>
-#include <string>
 
-class HttpReq;
+struct EsVersusPlayers;
 
-// How many players wait for each game. Asks the server from time to time, without making the page wait.
+// How many players wait for each game. Asks the server from time to time, without making the page wait. The work is in
+// rust/es-utils/src/online_play/rankings.rs.
 class VersusPlayers
 {
   public:
 	VersusPlayers();
-	~VersusPlayers();
-	VersusPlayers(const VersusPlayers&) = delete;
-	VersusPlayers& operator=(const VersusPlayers&) = delete;
 
 	// True when there is a new answer
 	bool update(int deltaTime);
@@ -24,9 +21,7 @@ class VersusPlayers
 	int waiting(const Versus& versus) const;   // 0 when nobody knows
 
   private:
-	std::string mAnswer;
-	std::unique_ptr<HttpReq> mRequest;
-	int mWait = 0;   // before asking again, in milliseconds
+	std::unique_ptr<EsVersusPlayers, void (*)(EsVersusPlayers*)> mPlayers;
 };
 
 #endif   // ES_APP_VERSUS_VERSUS_PLAYERS_H

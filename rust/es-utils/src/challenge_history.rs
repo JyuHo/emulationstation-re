@@ -25,7 +25,7 @@ pub struct Entry {
 }
 
 /// One line of the ranking of a server
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Rival {
     pub player: Vec<u8>,
     pub score: i64,

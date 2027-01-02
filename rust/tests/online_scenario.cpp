@@ -12,9 +12,9 @@
 #include "SystemData.h"
 #include "CollectionSystemManager.h"
 #include "Window.h"
-#include "challenges/ChallengeServer.h"
 #include "challenges/Challenges.h"
 #include "es_rust.h"
+#include "es_rust_challenge_app.h"
 #include "guis/GuiOnlineOpponent.h"
 #include "guis/GuiVersusSearch.h"
 #include "online/OnlineKey.h"
@@ -1118,7 +1118,10 @@ namespace
 			writeChallenges();
 
 		const Challenges::List list = Challenges::load();
-		say(std::string("  ") + (Challenges::hasServer() ? "with a server" : "without a server") + ", error '" + list.error + "', address '" + ChallengeServer::normalizeUrl(conf.get(Challenges::CONF_URL)) + "'");
+		const std::string typed = conf.get(Challenges::CONF_URL);
+		std::string address;
+		es_challenges_normalize_url(Utils::RustText::view(typed), &address, Utils::RustText::append);
+		say(std::string("  ") + (Challenges::hasServer() ? "with a server" : "without a server") + ", error '" + list.error + "', address '" + address + "'");
 		for (const auto& item : list.challenges)
 		{
 			int64_t days = 0;

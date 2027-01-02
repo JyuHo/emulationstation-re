@@ -52,6 +52,13 @@ pub struct ChallengeOwn {
     score: i64,
 }
 
+impl From<Option<(u32, i64)>> for ChallengeOwn {
+    fn from(own: Option<(u32, i64)>) -> Self {
+        let (place, score) = own.unwrap_or_default();
+        ChallengeOwn { place, score }
+    }
+}
+
 /// The best scores, the first one first. False when it is not an answer of the server.
 ///
 /// # Safety
@@ -71,7 +78,6 @@ pub unsafe extern "C" fn es_challenge_ranking(
         // SAFETY: guaranteed by the caller; `add` copies the text
         unsafe { add(out, line.name[..].into(), line.score, line.finished) };
     }
-    let (place, score) = ranking.own.unwrap_or_default();
-    *own = ChallengeOwn { place, score };
+    *own = ranking.own.into();
     true
 }

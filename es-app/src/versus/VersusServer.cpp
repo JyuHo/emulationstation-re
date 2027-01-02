@@ -1,29 +1,17 @@
 #include "versus/VersusServer.h"
 
-#include "HttpReq.h"
-#include "es_rust.h"
+#include "es_rust_online_play.h"
 #include "utils/RustText.h"
-#include "versus/VersusHttp.h"
+#include "versus/OnlinePlayHost.h"
 
 using namespace Utils;
 
-std::unique_ptr<HttpReq> VersusServer::askPlayers()
-{
-	return VersusHttp::get("/v1/players");
-}
-
 void VersusServer::forget(const std::string& key, std::string& error)
 {
-	std::string request;
-	es_online_forget(RustText::view(key), &request, RustText::append);
-	VersusHttp::ask("/v1/forget", request, []
-	    { return false; }, error);
+	es_versus_forget_player(OnlinePlayHost::get(), RustText::view(key), &error, RustText::append);
 }
 
 void VersusServer::replace(const std::string& key, const std::string& next, std::string& error)
 {
-	std::string request;
-	es_online_replace(RustText::view(key), RustText::view(next), &request, RustText::append);
-	VersusHttp::ask("/v1/replace", request, []
-	    { return false; }, error);
+	es_versus_replace_key(OnlinePlayHost::get(), RustText::view(key), RustText::view(next), &error, RustText::append);
 }

@@ -8,7 +8,6 @@
 #include <map>
 #include <memory>
 #include <string>
-#include <string_view>
 #include <vector>
 
 // A game to play for the best score, or the best time. The definition says which game, when, and where its score is in the memory.
@@ -30,9 +29,6 @@ class Challenge
 		Official,   // ES: the server of ES-ONLINE
 		Server      // the server of the player: there
 	};
-
-	// The right definitions of a JSON text: one, or the list of a server. The errors tell about the others.
-	static std::vector<std::shared_ptr<const Challenge>> read(std::string_view json, Source source, std::vector<std::string>& errors);
 
 	Challenge(EsChallenge* challenge, Source source);
 
@@ -104,7 +100,6 @@ class ChallengeHistory
 
 	// Best first, then the ones that do not count
 	std::vector<ChallengeRun> runs(const std::string& challengeId, bool isTimed = false) const;
-	bool markSent(const std::string& key) const;
 
 	const std::string& path() const
 	{
@@ -148,8 +143,5 @@ class ChallengeSession
 	std::shared_ptr<const Challenge> mChallenge;
 	EsChallengeWatch* mWatch;
 };
-
-// The ranking that a server gives, best first. False when it cannot be read
-bool readChallengeScores(std::string_view json, std::vector<ChallengeScore>& scores, bool isTimed = false);
 
 #endif   // ES_APP_CHALLENGES_CHALLENGE_H

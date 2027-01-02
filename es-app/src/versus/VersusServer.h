@@ -3,10 +3,7 @@
 #define ES_APP_VERSUS_VERSUS_SERVER_H
 
 #include <cstdint>
-#include <memory>
 #include <string>
-
-class HttpReq;
 
 // Who the server found
 struct VersusOpponent
@@ -24,14 +21,10 @@ struct VersusOpponent
 	}
 };
 
-// What a page asks to the server of the matches. The searches are in Rust
+// What a page asks to the server of the matches. These functions wait for the answer, and "error" is a text for the player.
+// The other questions are in Rust
 namespace VersusServer
 {
-	// Who waits for each game. Does not wait for the answer, that es_versus_waiting reads
-	std::unique_ptr<HttpReq> askPlayers();
-
-	// These two wait for the answer. "error" is a text for the player.
-
 	// Removes the player who has this key
 	void forget(const std::string& key, std::string& error);
 
