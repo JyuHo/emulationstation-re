@@ -707,8 +707,6 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/scraper_requests_parity_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldScraperRequests.cpp
         ${CMAKE_SOURCE_DIR}/es-app/src/scrapers/ScraperHttpRequest.cpp
-        ${CMAKE_SOURCE_DIR}/es-app/src/scrapers/ScraperImageDownload.cpp
-        ${CMAKE_SOURCE_DIR}/es-app/src/scrapers/ScraperImageFinish.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/Paths.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/PathsHost.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/PathsSystem.cpp

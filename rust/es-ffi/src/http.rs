@@ -3,6 +3,7 @@
 use crate::curl::{Easy, Multi, Number, Words};
 use crate::disk::changer;
 use crate::text::{sink, Append, Text, Texts};
+use es_utils::host::{Level, Sent};
 use es_utils::http::{self, Transfer, IN_PROGRESS, IO_ERROR};
 use std::cell::UnsafeCell;
 use std::collections::BTreeMap;
@@ -395,12 +396,66 @@ impl Request {
         // SAFETY: the lock is taken
         unsafe { self.get().change(|transfer| transfer.error.clone()) }
     }
+
+    pub fn header(&self, name: &[u8]) -> Vec<u8> {
+        let _all = all();
+        // SAFETY: the lock is taken
+        unsafe { self.get().change(|transfer| transfer.header(name).to_vec()) }
+    }
 }
 
 impl Drop for Request {
     fn drop(&mut self) {
         // SAFETY: it comes from `open`, and is not used any more
         unsafe { es_http_close(self.0) }
+    }
+}
+
+/// Writes a line in the log of ES, that copies it. Any thread can call it.
+pub(crate) type Log = unsafe extern "C" fn(Level, Text);
+
+/// A request of Rust, with the log for what goes wrong.
+pub(crate) struct Logged(Request, Log);
+
+fn log_error(log: Log) -> impl Fn(bool, i32, &[u8]) {
+    move |is_quiet, status, error| {
+        let level = if is_quiet { Level::Debug } else { Level::Error };
+        let start = format!("HttpReq::onError ({status}) : ");
+        let line = [start.as_bytes(), error].concat();
+        // SAFETY: the line is valid for the call
+        unsafe { log(level, line[..].into()) }
+    }
+}
+
+impl Logged {
+    pub fn open(url: &[u8], options: &Options, log: Log) -> Self {
+        Logged(Request::open(url, options, &log_error(log)), log)
+    }
+}
+
+impl Sent for Logged {
+    fn status(&self) -> i32 {
+        self.0.status(&log_error(self.1))
+    }
+
+    fn percent(&self) -> i32 {
+        self.0.percent()
+    }
+
+    fn position(&self) -> i64 {
+        self.0.position()
+    }
+
+    fn content(&self) -> Vec<u8> {
+        self.0.content()
+    }
+
+    fn error(&self) -> Vec<u8> {
+        self.0.error()
+    }
+
+    fn header(&self, name: &[u8]) -> Vec<u8> {
+        self.0.header(name)
     }
 }
 

@@ -12,3 +12,5 @@ const std::set<Scraper::ScraperMediaSource>& Scraper::getSupportedMedias()
 // They were only in the headers: this puts them in the program for the rest of ES
 extern std::string (ScraperSearchParams::* const inHeaders)();
 std::string (ScraperSearchParams::* const inHeaders)() = &ScraperSearchParams::getGameName;
+extern std::string (MDResolveHandle::* const itemInHeaders)();
+std::string (MDResolveHandle::* const itemInHeaders)() = &MDResolveHandle::getCurrentItem;

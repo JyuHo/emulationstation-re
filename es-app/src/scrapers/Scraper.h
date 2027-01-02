@@ -137,32 +137,7 @@ typedef void (*generate_scraper_requests_func)(const ScraperSearchParams& params
 
 // -------------------------------------------------------------------------
 
-class ImageDownloadHandle : public AsyncHandle
-{
-public:
-  ImageDownloadHandle(const std::string& url, const std::string& path, int maxWidth, int maxHeight);
-
-  void update() override;
-
-  int getPercent() override;
-  std::string getImageFileName()
-  {
-	  return mSavePath;
-  }
-
-private:
-  void finish();
-
-  std::unique_ptr<HttpReq> mRequest;
-  HttpReqOptions mOptions;
-  EsScraperTries mTries;
-
-  std::string mSavePath;
-  int mMaxWidth;
-  int mMaxHeight;
-};
-
-// Meta data asset downloading stuff.
+// Downloads the medias of a game one after the other, in Rust: rust/es-utils/src/scraper_medias.rs
 class MDResolveHandle : public AsyncHandle
 {
 public:
@@ -171,30 +146,21 @@ public:
 	void update() override;
 	inline const ScraperSearchResult& getResult() const { return mResult; } //  assert(mStatus == ASYNC_DONE); -> FCA : Why ???
 
-	std::string getCurrentItem() {
-		return mCurrentItem;
-	}
+	std::string getCurrentItem();
 
-	int getPercent() override {
-		return mPercent;
-	}
+  private:
+	struct Free
+	{
+		void operator()(EsScraperMedias* medias) const
+		{
+			es_scraper_medias_free(medias);
+		}
+	};
 
-private:
-  struct Download
-  {
-	  MetaDataId id;
-	  std::string url;
-	  std::string path;
-  };
+	EsMediaFiles files();
 
-  void setMedia(MetaDataId id, const std::string& path);
-  void start();
-
-  ScraperSearchResult mResult;
-  std::queue<Download> mDownloads;   // the first one is under way
-  std::unique_ptr<ImageDownloadHandle> mHandle;
-  std::string mCurrentItem;
-  int mPercent;
+	ScraperSearchResult mResult;
+	std::unique_ptr<EsScraperMedias, Free> mMedias;
 };
 
 class Scraper

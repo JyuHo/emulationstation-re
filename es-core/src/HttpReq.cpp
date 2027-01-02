@@ -37,13 +37,7 @@ namespace
 
 	EsHttpRequest* open(const std::string& url, const HttpReqOptions& options)
 	{
-		std::string cookies;
-		if (options.useCookieManager)
-		{
-			Utils::FileSystem::createDirectory(cookiesPath());
-			cookies = cookiesFile();
-		}
-
+		const std::string cookies = options.useCookieManager ? HttpReq::cookies() : "";
 		const std::vector<EsText> headers = views(options.customHeaders);
 		const EsHttpOptions request = {
 			.file = view(options.outputFilename),
@@ -125,6 +119,12 @@ std::string HttpReq::urlEncode(const std::string& s)
 	std::string encoded;
 	es_http_encode(view(s), &encoded, append);
 	return encoded;
+}
+
+std::string HttpReq::cookies()
+{
+	Utils::FileSystem::createDirectory(cookiesPath());
+	return cookiesFile();
 }
 
 void HttpReq::resetCookies()

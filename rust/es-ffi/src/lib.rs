@@ -189,6 +189,7 @@ mod save_state;
 mod scraper;
 mod scraper_flow;
 mod scraper_key_format;
+mod scraper_medias;
 mod scraper_requests;
 mod scraper_result;
 mod scraper_search;
