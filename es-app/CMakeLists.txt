@@ -1503,33 +1503,52 @@ if(ES_TESTS)
     target_link_libraries(es-app-romm-client-tests PRIVATE es-rust)
     add_test(NAME es-app-romm-client-tests COMMAND es-app-romm-client-tests)
 
-    # The same story played with the RomM code of v4.0.0, before its port to Rust, and with the one of ES. Both programs
-    # have all of ES but its main(). Without "1 4" the test plays twelve stories instead of four
+    # The same stories played with the code of v4.0.0, before its port to Rust, and with the one of ES. These programs have
+    # all of ES but its main(). Without the two numbers a test plays twelve stories
     if(NOT WIN32)
-        set(ROMM_TESTS ${CMAKE_SOURCE_DIR}/rust/tests)
-        set(ROMM_REFERENCE ${ROMM_TESTS}/reference/romm-v4.0.0)
+        set(SCENARIO_TESTS ${CMAKE_SOURCE_DIR}/rust/tests)
         set(ES_OBJECTS $<FILTER:$<TARGET_OBJECTS:emulationstation>,EXCLUDE,/src/main[.]cpp>)
-        # The files that the port did not change are not in the reference, and those that it added are not in v4.0.0
+        add_executable(es-app-scenario-parity-tests ${SCENARIO_TESTS}/scenario_parity_tests.cpp)
+
+        # RomM. The files that the port did not change are not in the reference, and those that it added are not in v4.0.0
+        set(ROMM_REFERENCE ${SCENARIO_TESTS}/reference/romm-v4.0.0)
         file(GLOB ROMM_V4_SOURCES CONFIGURE_DEPENDS ${ROMM_REFERENCE}/romm/*.cpp)
         foreach(name RommMedia RommUrl)
             list(APPEND ROMM_V4_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/romm/${name}.cpp)
         endforeach()
-
-        add_executable(es-app-romm-scenario-v4 ${ROMM_TESTS}/romm_scenario.cpp ${ROMM_V4_SOURCES}
+        add_executable(es-app-romm-scenario-v4 ${SCENARIO_TESTS}/romm_scenario.cpp ${ROMM_V4_SOURCES}
             $<FILTER:${ES_OBJECTS},EXCLUDE,/src/romm/>)
         target_include_directories(es-app-romm-scenario-v4 BEFORE PRIVATE ${ROMM_REFERENCE})
         target_compile_definitions(es-app-romm-scenario-v4 PRIVATE ROMM_V4)
-        add_executable(es-app-romm-scenario ${ROMM_TESTS}/romm_scenario.cpp ${ES_OBJECTS})
-        foreach(scenario es-app-romm-scenario-v4 es-app-romm-scenario)
+        add_executable(es-app-romm-scenario ${SCENARIO_TESTS}/romm_scenario.cpp ${ES_OBJECTS})
+
+        # The scrapers are all compiled again, with made-up keys: without keys ES does not have some of them
+        set(SCRAPER_REFERENCE ${SCENARIO_TESTS}/reference/scrapers-v4.0.0)
+        file(GLOB SCRAPER_V4_SOURCES CONFIGURE_DEPENDS ${SCRAPER_REFERENCE}/scrapers/*.cpp)
+        add_executable(es-app-scraper-scenario-v4 ${SCENARIO_TESTS}/scraper_scenario.cpp
+            ${SCENARIO_TESTS}/scrapers_v4_names.cpp ${SCRAPER_V4_SOURCES}
+            $<FILTER:${ES_OBJECTS},EXCLUDE,/src/scrapers/>)
+        target_include_directories(es-app-scraper-scenario-v4 BEFORE PRIVATE ${SCRAPER_REFERENCE})
+        target_compile_options(es-app-scraper-scenario-v4 PRIVATE -include ${SCRAPER_REFERENCE}/V4Rules.h)
+        file(GLOB SCRAPER_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/*.cpp)
+        add_executable(es-app-scraper-scenario ${SCENARIO_TESTS}/scraper_scenario.cpp ${SCRAPER_SOURCES}
+            $<FILTER:${ES_OBJECTS},EXCLUDE,/src/scrapers/>)
+        foreach(scenario es-app-scraper-scenario-v4 es-app-scraper-scenario)
+            target_include_directories(${scenario} BEFORE PRIVATE ${SCENARIO_TESTS}/scraper-keys)
+            target_link_libraries(${scenario} PRIVATE ${CMAKE_DL_LIBS})
+        endforeach()
+
+        foreach(scenario es-app-romm-scenario-v4 es-app-romm-scenario es-app-scraper-scenario-v4 es-app-scraper-scenario)
             target_compile_definitions(${scenario} PRIVATE $<TARGET_PROPERTY:emulationstation,COMPILE_DEFINITIONS>)
             target_include_directories(${scenario} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
                 $<TARGET_PROPERTY:emulationstation,INCLUDE_DIRECTORIES>)
             target_link_libraries(${scenario} PRIVATE ${COMMON_LIBRARIES} es-core es-launcher ${ES_X11_LIBRARIES})
         endforeach()
 
-        add_executable(es-app-romm-scenario-parity-tests ${ROMM_TESTS}/romm_scenario_parity_tests.cpp)
-        add_test(NAME es-app-romm-scenario-parity-tests COMMAND es-app-romm-scenario-parity-tests
-            $<TARGET_FILE:es-app-romm-scenario-v4> $<TARGET_FILE:es-app-romm-scenario> 1 4)
+        add_test(NAME es-app-romm-scenario-parity-tests COMMAND es-app-scenario-parity-tests
+            $<TARGET_FILE:es-app-romm-scenario-v4> $<TARGET_FILE:es-app-romm-scenario> "RomM:" 1 4)
+        add_test(NAME es-app-scraper-scenario-parity-tests COMMAND es-app-scenario-parity-tests
+            $<TARGET_FILE:es-app-scraper-scenario-v4> $<TARGET_FILE:es-app-scraper-scenario> "(ERROR|WARNING|INFO|DEBUG)\\t(?!fireEvent|UNKNOWN GENRE|VolumeControl|HttpReq::onError)" 1 3)
     endif()
 
     add_executable(es-core-full-disk-tests

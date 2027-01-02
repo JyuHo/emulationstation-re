@@ -451,4 +451,49 @@ mod tests {
             fs::remove_dir_all(&ui.folder).unwrap();
         }
     }
+
+    /// A game of the server that `gamelist.xml` already has: a picture chosen by the player stays, and a picture of the
+    /// cache is the one of today.
+    #[test]
+    fn pictures_of_the_gamelist() {
+        let _guard = state::test_lock();
+        let (ui, folder) = ready("gamelist", &[("romm.image", "cover")]);
+        ui.write(&format!("{folder}/library/snes.xml"), "");
+        ui.write(&format!("{folder}/{}/2.png", MEDIAS[0].folder), "");
+        state::prepare(&ui, &[SNES]);
+        let mut record = Record {
+            rom_id: 7,
+            system: b"snes".to_vec(),
+            file_name: b"Game.sfc".to_vec(),
+            ..Record::default()
+        };
+        record.media_file[Media::Cover as usize] = b"2.png".to_vec();
+        let records = std::slice::from_ref(&record);
+        let snapshot = state::snapshot(b"snes");
+        assert!(romm_catalog::write_snapshot(
+            to_path(&snapshot),
+            b"snes",
+            records
+        ));
+
+        let today = ui.path(&format!("{folder}/{}/2.png", MEDIAS[0].folder));
+        let before = ui.path(&format!("{folder}/{}/1.png", MEDIAS[0].folder));
+        let cases = [
+            (&b"/images/mine.png"[..], &b"/images/mine.png"[..]),
+            (&before, &today),
+            (b"", &today),
+        ];
+        for (image, expected) in cases {
+            let mut host = TestHost::new();
+            let path = b"/roms/snes/Game.sfc".to_vec();
+            host.existing.insert(path, (2, 50));
+            let field = (50, Id::Image as i32);
+            host.metadata.borrow_mut().insert(field, image.to_vec());
+            inject(&ui, b"snes", b"/roms/snes", true, &host);
+            assert_eq!(*host.remote.borrow(), [50]);
+            assert_eq!(host.metadata.borrow()[&field], expected);
+            assert!(!host.was_changed(50));
+        }
+        fs::remove_dir_all(&ui.folder).unwrap();
+    }
 }

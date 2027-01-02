@@ -550,4 +550,25 @@ mod tests {
         assert!(!path_of(&host.path("collections-owned.txt")).exists());
         fs::remove_dir_all(&host.folder).unwrap();
     }
+
+    /// The folder of the collections is made with the first one.
+    #[test]
+    fn first_collection() {
+        let _guard = crate::romm_catalog_state::test_lock();
+        let host = FakeHost::paired("romm-first-collection", &[("romm.collections", "c1")]);
+        let config = Config::load(&host);
+        let snapshot = [&config.cache_folder(&host)[..], b"/collections.xml"].concat();
+        fs::create_dir_all(path_of(path::parent(&snapshot))).unwrap();
+        fs::write(
+            path_of(&snapshot),
+            br#"<rommCollections version="1"><collection key="c1" mine="true" name="Best"/></rommCollections>"#,
+        )
+        .unwrap();
+        assert!(!path_of(&host.collections_folder()).exists());
+        begin();
+        apply(&host, &config, true);
+        assert_eq!(host.files("collections"), ["collections/custom-Best.cfg: "]);
+        assert_eq!(host.shown_collections(), b"Best");
+        fs::remove_dir_all(&host.folder).unwrap();
+    }
 }

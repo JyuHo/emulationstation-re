@@ -1,5 +1,6 @@
-// Plays the stories of romm_scenario.cpp with the RomM code of v4.0.0 and with the one of ES, and compares the requests
-// that the server got, what ES showed and the files it left. Built with -DES_TESTS=ON, run with ctest.
+// Plays the stories of romm_scenario.cpp or scraper_scenario.cpp with the code of v4.0.0 and with the one of ES, and
+// compares the requests that the server got, what ES showed and the files it left. Built with -DES_TESTS=ON, run with
+// ctest.
 
 #include <arpa/inet.h>
 #include <cstdio>
@@ -72,7 +73,7 @@ namespace
 		static const std::regex archive("1980-01-01[T ]00:00(:00Z?)?");   // v4.0.0 gave this date to the files of an archive
 		static const std::regex device(R"([0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12})");
 		static const std::regex seconds(R"(\b1(79|[89]\d)\d{7}\b)");   // since 1970, the ones of the story are before
-		static const std::regex year("^20(2[6-9]|[3-9])");   // those of the story are before
+		static const std::regex year("^20(2[6-9]|[3-9])");             // those of the story are before
 		std::string result;
 		auto last = text.cbegin();
 		for (std::sregex_iterator it(text.cbegin(), text.cend(), date); it != std::sregex_iterator(); ++it)
@@ -100,7 +101,7 @@ namespace
 	}
 
 	// The report and all the files, in an order that is always the same
-	std::vector<std::string> describe(const fs::path& folder)
+	std::vector<std::string> describe(const fs::path& folder, const std::regex& logged)
 	{
 		std::vector<std::string> lines;
 		std::ifstream report(folder / "report.txt");
@@ -117,22 +118,22 @@ namespace
 			}
 		}
 		lines.insert(lines.end(), files.cbegin(), files.cend());
-		// Several threads write in the log. The space on the disk and the
-		// number of threads change, and a damaged file is now told in other words
-		static const std::regex space("limit \\d+ MB|, \\d+ in parallel");
-		std::multiset<std::string> logged;
+		// Several threads write in the log. The space on the disk, the number of threads and the one of a game change, and
+		// a damaged file is now told in other words
+		static const std::regex space("limit \\d+ MB|, \\d+ in parallel|^(.*)\\[Thread \\d+\\]");
+		std::multiset<std::string> messages;
 		for (const auto& entry : fs::recursive_directory_iterator(folder))
 			if (entry.path().filename() == "es_log.txt")
 			{
 				std::ifstream log(entry.path());
 				for (std::string line; std::getline(log, line);)
 				{
-					const size_t start = line.find("RomM:");
-					if (start != std::string::npos && line.find("unable to parse") == std::string::npos)
-						logged.insert("log " + masked(std::regex_replace(line.substr(start), space, "")));
+					std::smatch match;
+					if (std::regex_search(line, match, logged) && line.find("unable to parse") == std::string::npos)
+						messages.insert("log " + masked(std::regex_replace(line.substr(static_cast<size_t>(match.position())), space, "$1")));
 				}
 			}
-		lines.insert(lines.end(), logged.cbegin(), logged.cend());
+		lines.insert(lines.end(), messages.cbegin(), messages.cend());
 		return lines;
 	}
 
@@ -156,15 +157,16 @@ namespace
 	}
 }   // namespace
 
-// romm_scenario_parity_tests <program with the old code> <program with the new code> [first story] [count]
+// scenario_parity_tests <program with the old code> <program with the new code> <messages of the log> [first] [count]
 int main(int argc, char* argv[])
 {
-	if (argc < 3)
+	if (argc < 4)
 		return 2;
-	const int first = argc > 3 ? std::atoi(argv[3]) : 1;
-	const int count = argc > 4 ? std::atoi(argv[4]) : 12;
+	const std::regex logged(argv[3]);   // a message starts where it matches
+	const int first = argc > 4 ? std::atoi(argv[4]) : 1;
+	const int count = argc > 5 ? std::atoi(argv[5]) : 12;
 
-	const fs::path root = fs::temp_directory_path() / ("romm-scenario-" + std::to_string(getpid()));
+	const fs::path root = fs::temp_directory_path() / ("scenario-" + std::to_string(getpid()));
 	int failures = 0;
 	size_t size = 0;
 	for (int story = first; story < first + count; ++story)
@@ -186,7 +188,7 @@ int main(int argc, char* argv[])
 				std::fprintf(stderr, "story %d: the program with the %s code stopped (%d)\n%s\n", story, side == 0 ? "old" : "new", status, content(folder / "errors.txt").substr(0, 2000).c_str());
 				++failures;
 			}
-			told[side] = describe(folder);
+			told[side] = describe(folder, logged);
 			if (std::getenv("KEEP_STORIES") != nullptr)
 			{
 				const fs::path kept = fs::path(std::getenv("KEEP_STORIES")) / std::to_string(story) / (side == 0 ? "before" : "now");
