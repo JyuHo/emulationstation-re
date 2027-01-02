@@ -1,8 +1,12 @@
 // Compares what the scraper of IGDB reads in Rust with the C++ code it replaced (reference/), on made-up answers.
 // Built with -DES_TESTS=ON, run with ctest.
 
+#include "es_rust.h"
 #include "reference/IGDB.h"
+#include "reference/OldIgdbRules.h"
 #include "scrapers/IGDBData.h"
+#include "utils/RustText.h"
+#include "utils/RustTexts.h"
 
 #include <cstdio>
 #include <initializer_list>
@@ -10,6 +14,10 @@
 #include <stdexcept>
 #include <string>
 #include <vector>
+
+using Utils::RustText::append;
+using Utils::RustText::text;
+using Utils::RustText::view;
 
 namespace
 {
@@ -141,6 +149,69 @@ namespace
 			++counts.stopped;
 		}
 	}
+
+	void addHeader(void* out, EsText header) noexcept
+	{
+		static_cast<std::vector<std::string>*>(out)->push_back(text(header));
+	}
+
+	void addQuery(void* out, EsText query) noexcept
+	{
+		static_cast<std::vector<std::string>*>(out)->push_back(text(query));
+	}
+
+	std::string hostileText(size_t most)
+	{
+		static const unsigned char pool[] = { 0, '\n', '\r', ' ', '\t', '(', ')', '[', ']', ',', ';', '"', '_', '-', 0xC3, 0xA9, 0xFF, 'a', 'Z', '0' };
+		std::string out;
+		for (size_t count = generator() % (most + 1); count > 0; --count)
+			out.push_back(static_cast<char>(generator() % 3 == 0 ? pool[generator() % (sizeof(pool) / sizeof(pool[0]))] : (generator() & 0xFF)));
+		return out;
+	}
+
+	void compareRules(size_t& queriesCount)
+	{
+		std::string tokenUrl;
+		es_igdb_token_url(&tokenUrl, append);
+		CHECK(tokenUrl == OldIgdbRules::TOKEN_URL, "token url");
+		std::string gamesUrl;
+		es_igdb_games_url(&gamesUrl, append);
+		CHECK(gamesUrl == OldIgdbRules::API_URL, "games url");
+
+		for (int i = 0; i < 4000; ++i)
+		{
+			std::vector<std::string> mineHeaders;
+			es_igdb_token_headers(&mineHeaders, addHeader);
+			CHECK(mineHeaders == OldIgdbRules::tokenHeaders(), "token headers");
+
+			const std::string clientId = hostileText(30);
+			const std::string token = hostileText(30);
+			mineHeaders.clear();
+			es_igdb_request_headers(view(clientId), view(token), &mineHeaders, addHeader);
+			CHECK(mineHeaders == OldIgdbRules::requestHeaders(clientId, token), "request headers " + clientId + "|" + token);
+
+			const std::string client = i % 5 == 0 ? std::string() : hostileText(20);
+			const std::string secret = i % 7 == 0 ? std::string() : hostileText(20);
+			std::string mineBody;
+			const bool mineToken = es_igdb_token_request(view(client), view(secret), &mineBody, append);
+			std::string oldBody;
+			const bool oldToken = OldIgdbRules::tokenRequest(client, secret, oldBody);
+			CHECK(mineToken == oldToken && mineBody == oldBody, "token request " + client + "|" + secret);
+
+			const std::string nameOverride = oneIn(3) ? std::string() : hostileText(25);
+			const std::string stem = hostileText(30);
+			std::vector<std::string> platforms;
+			for (size_t count = generator() % 4; count > 0; --count)
+				platforms.push_back(oneIn(4) ? std::string() : hostileText(12));
+			const std::vector<EsText> platformViews = Utils::RustText::views(platforms);
+			std::vector<std::string> mineQueries;
+			es_igdb_search_queries(view(nameOverride), view(stem), { platformViews.data(), platformViews.size() }, &mineQueries, addQuery);
+			const std::vector<std::string> oldQueries = OldIgdbRules::searchQueries(nameOverride, stem, platforms);
+			CHECK(mineQueries == oldQueries, "search queries " + nameOverride + "|" + stem);
+			queriesCount += mineQueries.size();
+		}
+	}
+
 }   // namespace
 
 int main()
@@ -148,8 +219,11 @@ int main()
 	Counts counts;
 	for (int i = 0; i < 10000; ++i)
 		compare(counts);
+	size_t queries = 0;
+	compareRules(queries);
+	CHECK(queries > 1000, "too few queries");
 
-	std::printf("%zu games and %zu screenshots compared, %zu answers that could stop the program\n", counts.games, counts.pictures, counts.stopped);
+	std::printf("%zu games and %zu screenshots compared, %zu answers that could stop the program, %zu queries\n", counts.games, counts.pictures, counts.stopped, queries);
 	CHECK(counts.games > 5000 && counts.pictures > 5000, "too few games to compare");
 
 	if (failures == 0)
