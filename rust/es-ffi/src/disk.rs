@@ -116,7 +116,11 @@ pub unsafe extern "C" fn es_disk_walk(
     disk::walk(unsafe { folder.get() }, hidden, cache, &mut add);
 }
 
+/// Without the cache, what changes would be unknown to it if it was used again: it starts from nothing then.
 pub(crate) fn changer(use_cache: bool) -> Changer<'static> {
+    if !use_cache {
+        CACHE.clear();
+    }
     Changer {
         cache: use_cache.then(|| &*CACHE),
     }
@@ -195,4 +199,20 @@ pub unsafe extern "C" fn es_disk_rename(
 pub unsafe extern "C" fn es_disk_copy(from: Text, to: Text, use_cache: bool) -> bool {
     // SAFETY: guaranteed by the caller
     unsafe { changer(use_cache).copy(from.get(), to.get()) }.is_ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+
+    #[test]
+    fn what_changes_without_the_cache_is_not_hidden_by_it() {
+        let file = std::env::temp_dir().join(format!("es-disk-{}", std::process::id()));
+        let path = file.to_str().unwrap().replace('\\', "/");
+        assert!(!CACHE.state(path.as_bytes()).exists);
+        changer(false).write(path.as_bytes(), b"").unwrap();
+        assert!(CACHE.state(path.as_bytes()).exists);
+        fs::remove_file(file).unwrap();
+    }
 }

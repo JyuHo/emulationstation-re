@@ -1,7 +1,6 @@
 #include "es_rust.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/RustText.h"
-#include "Settings.h"
 
 namespace Utils
 {
@@ -14,8 +13,7 @@ namespace Utils
 
 		void FileSystemCache::reset(const std::string& file)
 		{
-			if (Settings::UseFileCache())
-				es_disk_forget(RustText::view(file));
+			es_disk_forget(RustText::view(file));   // even if the cache is not used: it can be used again
 		}
 	}   // namespace FileSystem
 }   // namespace Utils

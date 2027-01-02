@@ -2,7 +2,7 @@
 //! recovery file of its own, that is read at the next start if ES did not stop as it should.
 
 use crate::change::Changer;
-use crate::disk::{to_path, walk};
+use crate::disk::{state, to_path, walk};
 use crate::files;
 use crate::gamelist::{self, Files, Game};
 use crate::gamelist_load::{self, Games, Source};
@@ -47,6 +47,11 @@ impl Read {
     }
 }
 
+/// Asks the disk, not the cache: another program can write a list while ES runs, and ES would then lose its games.
+fn has(path: &[u8]) -> bool {
+    state(path).exists
+}
+
 impl<H: Files> Lists<'_, H> {
     fn log(&self, level: Level, line: &[&[u8]]) {
         self.host.log(level, &line.concat());
@@ -58,8 +63,8 @@ impl<H: Files> Lists<'_, H> {
             name, root, data, ..
         } = self.system;
         let path = |in_root, in_data| gamelist_path(root, name, data, in_root, in_data);
-        let in_root = self.disk.has(&path(true, false));
-        path(in_root, self.disk.has(&path(false, true)))
+        let in_root = has(&path(true, false));
+        path(in_root, has(&path(false, true)))
     }
 
     fn recovery_folder(&self) -> Vec<u8> {
@@ -141,7 +146,7 @@ impl<H: Files> Lists<'_, H> {
             files.push((path, None));
         }
         let folder = self.recovery_folder();
-        if self.disk.state(&folder).is_folder {
+        if state(&folder).is_folder {
             walk(&folder, false, self.disk.cache, &mut |item| {
                 files.push((item.path.clone(), Some(size)));
             });
@@ -149,7 +154,7 @@ impl<H: Files> Lists<'_, H> {
 
         for (path, size) in files {
             let is_list = extension(&path, true).eq_ignore_ascii_case(b".xml");
-            if is_list && self.disk.state(&path).is_file {
+            if is_list && state(&path).is_file {
                 self.log(Info, &[b"Parsing XML file \"", &path, b"\"..."]);
                 let read = Read::new(Tree::read(to_path(&path), false));
                 self.load(&read, &path, source, size, (root, games));
@@ -202,7 +207,7 @@ impl<H: Files> Lists<'_, H> {
         }
         let path = self.path();
         let mut read = Read::new(Default::default());
-        if self.disk.has(&path) {
+        if has(&path) {
             read = Read::new(Tree::read(to_path(&path), false));
             if !self.check(&read, &path, "") && !self.keep_damaged(&path) {
                 return;
@@ -230,7 +235,7 @@ impl<H: Files> Lists<'_, H> {
     /// Changes the list if it is right, and keeps the old one in `gamelist.xml.old`. `change` tells if it did something.
     fn tidy(&self, change: impl FnOnce(&mut Tree, u32) -> bool) {
         let path = self.path();
-        if !self.disk.has(&path) {
+        if !has(&path) {
             return;
         }
         let mut read = Read::new(Tree::read(to_path(&path), false));
@@ -327,13 +332,14 @@ impl<H: Files> Lists<'_, H> {
     /// Removes the recovery file of a game. False if it has none.
     pub fn forget_game(&self, path: &[u8]) -> bool {
         let file = self.recovery_file(path);
-        self.disk.has(&file) && self.disk.remove(&file).is_ok()
+        has(&file) && self.disk.remove(&file).is_ok()
     }
 }
 
 #[cfg(all(test, unix))]
 mod tests {
     use super::*;
+    use crate::disk::Cache;
     use crate::gamelist_load::Found;
     use crate::metadata::{Host, Id, Metadata};
     use crate::os::path_bytes;
@@ -405,13 +411,13 @@ mod tests {
         fn log(&self, _: bool, _: &[u8]) {}
     }
 
-    struct Place(PathBuf);
+    struct Place(PathBuf, Cache);
 
     impl Place {
         fn new(name: &str) -> Self {
             let path = std::env::temp_dir().join(format!("es-lists-{name}-{}", std::process::id()));
             fs::create_dir_all(path.join("nes/images")).unwrap();
-            Self(path)
+            Self(path, Cache::default())
         }
 
         /// The place, and the log of what `act` did with its lists
@@ -426,7 +432,9 @@ mod tests {
                     data: &path_bytes(&self.0),
                 },
                 host: &log,
-                disk: Changer { cache: None },
+                disk: Changer {
+                    cache: Some(&self.1),
+                },
             });
             (result, log.0.into_inner())
         }
@@ -517,6 +525,16 @@ mod tests {
             .contains("<name>B</name>"));
         place.write("nes/gamelist.xml", "<gameList/>");
         assert!(place.read().is_empty());
+    }
+
+    #[test]
+    fn a_list_written_by_another_program_keeps_its_games() {
+        let place = Place::new("other");
+        assert!(!place.1.state(&place.path("nes/gamelist.xml")).exists);
+        place.write("nes/gamelist.xml", LIST);
+        let (fields, path) = (named("B"), place.path("nes/b.zip"));
+        place.with(|lists| lists.update(&[game(&fields, &path)]));
+        assert_eq!(place.read(), ["A", "B"]);
     }
 
     #[test]
