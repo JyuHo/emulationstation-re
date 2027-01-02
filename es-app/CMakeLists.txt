@@ -1460,8 +1460,24 @@ if(ES_TESTS)
             target_link_libraries(${scenario} PRIVATE ${CMAKE_DL_LIBS})
         endforeach()
 
+        # The online matches and the challenges. The program has its own pages for a search and for an opponent
+        set(ONLINE_REFERENCE ${SCENARIO_TESTS}/reference/online-v4.0.0)
+        file(GLOB ONLINE_V4_SOURCES CONFIGURE_DEPENDS ${ONLINE_REFERENCE}/versus/*.cpp ${ONLINE_REFERENCE}/challenges/*.cpp)
+        set(ONLINE_SCENARIO ${SCENARIO_TESTS}/online_scenario.cpp ${SCENARIO_TESTS}/online_relay.cpp ${SCENARIO_TESTS}/online_site.cpp
+            ${SCENARIO_TESTS}/story_clock.cpp ${SCENARIO_TESTS}/story_requests.cpp)
+        set(ONLINE_PAGES "/src/guis/(GuiVersusSearch|GuiOnlineOpponent|GuiOnlineOpponentQuestion|GuiOnlineOpponentDraw)[.]cpp")
+        add_executable(es-app-online-scenario-v4 ${ONLINE_SCENARIO} ${ONLINE_V4_SOURCES}
+            "$<FILTER:$<FILTER:${ES_OBJECTS},EXCLUDE,/src/(versus|challenges)/>,EXCLUDE,${ONLINE_PAGES}>")
+        target_include_directories(es-app-online-scenario-v4 BEFORE PRIVATE ${ONLINE_REFERENCE})
+        add_executable(es-app-online-scenario ${ONLINE_SCENARIO} "$<FILTER:${ES_OBJECTS},EXCLUDE,${ONLINE_PAGES}>")
+        foreach(scenario es-app-online-scenario-v4 es-app-online-scenario)
+            target_link_libraries(${scenario} PRIVATE ${CMAKE_DL_LIBS})
+            target_link_options(${scenario} PRIVATE
+                -Wl,--wrap=_ZN6Window26displayNotificationMessageERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEEi)
+        endforeach()
+
         foreach(scenario es-app-romm-scenario-v4 es-app-romm-scenario es-app-scraper-scenario-v4 es-app-scraper-scenario
-                es-app-catalog-scenario-v4 es-app-catalog-scenario)
+                es-app-catalog-scenario-v4 es-app-catalog-scenario es-app-online-scenario-v4 es-app-online-scenario)
             target_compile_definitions(${scenario} PRIVATE $<TARGET_PROPERTY:emulationstation,COMPILE_DEFINITIONS>)
             target_include_directories(${scenario} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
                 $<TARGET_PROPERTY:emulationstation,INCLUDE_DIRECTORIES>)
@@ -1474,6 +1490,8 @@ if(ES_TESTS)
             $<TARGET_FILE:es-app-scraper-scenario-v4> $<TARGET_FILE:es-app-scraper-scenario> "(ERROR|WARNING|INFO|DEBUG)\\t(?!fireEvent|UNKNOWN GENRE|VolumeControl|HttpReq::onError|RemoveMultiDiskContent)" 1 3)
         add_test(NAME es-app-catalog-scenario-parity-tests COMMAND es-app-scenario-parity-tests
             $<TARGET_FILE:es-app-catalog-scenario-v4> $<TARGET_FILE:es-app-catalog-scenario> "(ERROR|WARNING|INFO|DEBUG)\\tCatalog: " 1 12)
+        add_test(NAME es-app-online-scenario-parity-tests COMMAND es-app-scenario-parity-tests
+            $<TARGET_FILE:es-app-online-scenario-v4> $<TARGET_FILE:es-app-online-scenario> "(ERROR|WARNING|INFO|DEBUG)\\t(Versus|Challenges): " 1 5)
     endif()
 
     add_executable(es-core-full-disk-tests
