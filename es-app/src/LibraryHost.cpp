@@ -5,6 +5,7 @@
 #include "CollectionSystemManager.h"
 #include "FileData.h"
 #include "LocaleES.h"
+#include "MameNames.h"
 #include "MetaDataInternal.h"
 #include "SaveStateRepository.h"
 #include "SystemData.h"
@@ -43,6 +44,11 @@ namespace
 			give(bundle->getName(), out, append);
 	}
 
+	void loadArcade()
+	{
+		MameNames::init();
+	}
+
 	void detectLanguage(FileData* game)
 	{
 		game->detectLanguageAndRegion(false);
@@ -69,5 +75,5 @@ namespace
 
 EsLibraryHost libraryHost()
 {
-	return { MetaDataDetail::host(), groupOf, isInGroup, showsFileNames, collectionsName, detectLanguage, language, hasStates, hasAchievements };
+	return { MetaDataDetail::host(), groupOf, isInGroup, showsFileNames, collectionsName, loadArcade, detectLanguage, language, hasStates, hasAchievements };
 }

@@ -34,6 +34,7 @@ extern "C"
 		bool (*isInGroup)(SystemData* system);
 		bool (*showsFileNames)(SystemData* system);
 		void (*collectionsName)(void* out, EsAppend append);   // of the system that has the collections of the user
+		void (*loadArcade)();                                  // the names of the arcade games (es_arcade_share)
 		void (*detectLanguage)(FileData* game);
 		void (*language)(void* out, EsAppend append);
 		bool (*hasStates)(FileData* game);

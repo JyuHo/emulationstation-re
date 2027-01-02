@@ -1,3 +1,5 @@
+// What would make a story change each time.
+//
 // The files of a folder come in the order of the disk, which is not the same one in /tmp and on another computer. A program
 // that has this file always reads a folder in the order of the names, in C++ as in Rust: both go through the C library.
 
@@ -7,6 +9,7 @@
 #include <dlfcn.h>
 #include <map>
 #include <mutex>
+#include <random>
 #include <vector>
 
 namespace
@@ -68,4 +71,10 @@ extern "C" int closedir(DIR* folder)
 		folders<dirent64>().erase(folder);
 	}
 	return real(folder);
+}
+
+// ES shows a game that it takes at random: always the same one here
+std::random_device::result_type std::random_device::_M_getval()
+{
+	return 7;
 }

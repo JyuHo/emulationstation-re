@@ -499,7 +499,7 @@ namespace
 		static EsLibraryHost host()
 		{
 			const EsMetadataHost fields{ Utils::RustText::view(""), nullptr, nullptr, nullptr, nullptr };   // no name is a path
-			return { fields, group, isInGroup, showsFileNames, collectionsName, nullptr, nullptr, nullptr, nullptr };
+			return { fields, group, isInGroup, showsFileNames, collectionsName, [] {}, nullptr, nullptr, nullptr, nullptr };
 		}
 
 	  private:

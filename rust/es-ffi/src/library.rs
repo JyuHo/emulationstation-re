@@ -4,6 +4,7 @@ use crate::arcade;
 use crate::metadata::Host as FieldsHost;
 use crate::settings;
 use crate::text::{append_to_vec, sink, Append, ByValue, Text, Texts};
+use es_utils::arcade::Arcade;
 use es_utils::game_tree::Id;
 use es_utils::library::{Games, Library, Services, System, SystemId, Value};
 use es_utils::metadata;
@@ -73,6 +74,8 @@ pub struct Host {
     is_in_group: unsafe extern "C" fn(system: Value) -> bool,
     shows_file_names: unsafe extern "C" fn(system: Value) -> bool,
     collections_name: unsafe extern "C" fn(out: *mut c_void, append: Append),
+    /// Reads the names of the arcade games, that are only read when they are needed
+    load_arcade: unsafe extern "C" fn(),
     detect_language: unsafe extern "C" fn(game: Value),
     language: unsafe extern "C" fn(out: *mut c_void, append: Append),
     has_states: unsafe extern "C" fn(game: Value) -> bool,
@@ -90,6 +93,16 @@ fn text_of(give: unsafe extern "C" fn(out: *mut c_void, append: Append)) -> Vec<
 fn ask(value: Option<Value>, question: unsafe extern "C" fn(Value) -> bool) -> bool {
     // SAFETY: C++ removes from the library what it deletes, and asks from the thread that does it
     value.is_some_and(|value| unsafe { question(value) })
+}
+
+impl Host {
+    fn arcade(&self, name: impl Fn(&Arcade) -> Vec<u8>) -> Option<Vec<u8>> {
+        arcade::read(&name).or_else(|| {
+            // SAFETY: it needs nothing
+            unsafe { (self.load_arcade)() }
+            arcade::read(name)
+        })
+    }
 }
 
 fn system_value(system: SystemId) -> Option<Value> {
@@ -138,11 +151,13 @@ impl Services for Host {
     }
 
     fn arcade_name(&self, rom: &[u8]) -> Vec<u8> {
-        arcade::read(|arcade| arcade.name(rom).to_vec()).unwrap_or_else(|| rom.to_vec())
+        let name = self.arcade(|arcade| arcade.name(rom).to_vec());
+        name.unwrap_or_else(|| rom.to_vec())
     }
 
     fn clone_of(&self, rom: &[u8]) -> Vec<u8> {
-        arcade::read(|arcade| arcade.clone_of(rom).to_vec()).unwrap_or_default()
+        let parent = self.arcade(|arcade| arcade.clone_of(rom).to_vec());
+        parent.unwrap_or_default()
     }
 
     fn groups_versions(&self) -> bool {
