@@ -87,7 +87,6 @@ mod game_version_rules;
 mod game_versions;
 mod game_views;
 mod gamelist;
-mod gamelist_load;
 mod gamepad;
 mod games_db;
 mod games_folder;

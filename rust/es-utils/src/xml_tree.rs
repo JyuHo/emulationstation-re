@@ -1,6 +1,8 @@
 //! An XML document that can be changed, then written as pugixml does.
 
-use crate::xml::{self, Document, Error};
+use crate::xml::{self, to_utf8, Document, Error};
+use std::borrow::Cow;
+use std::path::Path;
 
 /// The document itself, that contains the first element. As a result, it is no node: it is nobody's child.
 pub const ROOT: u32 = 0;
@@ -51,6 +53,18 @@ impl Default for Tree {
 }
 
 impl Tree {
+    /// Reads a file, in UTF-8 or not.
+    pub fn read(path: &Path, keeps_comments: bool) -> (Self, Option<Error>) {
+        let Ok(data) = std::fs::read(path) else {
+            return (Tree::default(), Some(Error::Read));
+        };
+        let text = match to_utf8(&data) {
+            Cow::Owned(text) => text,
+            Cow::Borrowed(_) => data,
+        };
+        Self::parse(text, keeps_comments)
+    }
+
     /// Reads a document in UTF-8. If it is damaged, the tree has what comes before the error.
     pub fn parse(text: Vec<u8>, keeps_comments: bool) -> (Self, Option<Error>) {
         if u32::try_from(text.len()).is_err() {

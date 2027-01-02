@@ -676,7 +676,11 @@ namespace
 			return;
 		auto files = knownFiles(system);
 		const size_t count = files.size();
+#if __has_include("GamelistHost.h")
+		const auto added = receiveGamelist(system, gamelistOf(*folder), files);
+#else   // v4.0.0
 		const auto added = loadGamelistFile(gamelistOf(*folder), system, files, SIZE_MAX, false);
+#endif
 		say("receive a list for " + system->getName() + ": " + joined(pathsOf(added), false) + flag("new games", files.size() > count));
 		for (FileData* file : added)
 			file->getMetadata().setDirty();

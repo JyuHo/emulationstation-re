@@ -2,7 +2,7 @@
 //!
 //! As everywhere in ES, nothing to remove or to rename is a success.
 
-use crate::disk::{key, state, to_path, Cache};
+use crate::disk::{key, state, to_path, Cache, State};
 use crate::files;
 use crate::os;
 use crate::path::parent;
@@ -33,11 +33,14 @@ fn must_leave(from: &[u8], to: &[u8]) -> bool {
 }
 
 impl Changer<'_> {
-    /// Whether there is something at this path, as the rest of ES sees it.
-    pub fn has(self, path: &[u8]) -> bool {
+    /// What is at this path, as the rest of ES sees it.
+    pub fn state(self, path: &[u8]) -> State {
         self.cache
             .map_or_else(|| state(path), |cache| cache.state(path))
-            .exists
+    }
+
+    pub fn has(self, path: &[u8]) -> bool {
+        self.state(path).exists
     }
 
     pub(crate) fn forget(self, path: &[u8]) {

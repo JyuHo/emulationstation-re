@@ -1,10 +1,10 @@
 // Compares how the lists of games are changed in Rust with the C++ code it replaced (reference/): the games that
-// changed, those that are gone, and their medias. Built with -DES_TESTS=ON, run with ctest.
+// changed, those that are gone, and their medias. Rust changes gamelist.xml itself, and the old code a document.
+// Built with -DES_TESTS=ON, run with ctest.
 //
-// The games are made up, in a temporary folder. With gamelist.xml files as arguments, it also reads them, without
-// changing them nor their medias.
+// The games are made up, in a temporary folder.
 
-#include "es_rust.h"
+#include "es_rust_gamelist.h"
 #include "reference/OldGamelists.h"
 
 #include "GameVersions.h"
@@ -73,7 +73,7 @@ namespace
 	using Utils::Xml::Node;
 
 	int failures = 0;
-	int saved = 0;   // medias that the old code removed though a game had them
+	int saved = 0;                      // medias that the old code removed though a game had them
 	std::mt19937 generator(20261224);   // always the same data, so a failure can be reproduced
 
 	size_t below(size_t limit)
@@ -122,7 +122,7 @@ namespace
 			const std::string found = whole(text(path), text(folder));
 			append(out, view(found).data, found.size());
 		};
-		return { MetaDataDetail::host(), canonical, [](EsText) {} };
+		return { MetaDataDetail::host(), canonical, [](uint8_t, EsText) {}, false };
 	}
 
 	using Games = std::vector<std::unique_ptr<FileData>>;
@@ -138,73 +138,76 @@ namespace
 	// Each way starts again from the same text
 	void compare(const std::string& xml, const std::vector<FileData*>& games, OldGamelists::SystemData system, const std::string& what)
 	{
-		const EsText folder = view(system.folder);
 		const EsGamelistHost disk = host();
+		const std::string data = system.folder + "/.data";
+		const EsGamelists lists{ view("nes"), view(system.folder), view(system.folder), view(data), &disk };
 		const auto all = given(games);
 		const EsGamelistGames items = { all.data(), all.size() };
+		const std::string file = system.folder + "/gamelist.xml";
+
 		const auto both = [&](const std::string& way, auto old, auto now)
 		{
 			Document before;
 			Document after;
 			std::string error;
 			before.parse(xml, error);
-			after.parse(xml, error);
-			Node oldList = before.root().child("gameList");
-			Node newList = after.root().child("gameList");
-			const std::string oldResult = old(oldList);
-			const std::string newResult = now(newList);
-			check(oldResult + "\n" + described(oldList), newResult + "\n" + described(newList), way + " of " + what);
+			const Node oldList = before.root().child("gameList");
+			old(oldList);
+			std::ofstream(file) << xml;
+			now();
+			after.read(file, error);
+			check(described(oldList), described(after.root().child("gameList")), way + " of " + what);
+			std::filesystem::remove(file);
+			std::filesystem::remove(file + ".old");
 		};
 
 		both("update", [&](const Node& list)
-		    { return std::to_string(OldGamelists::update(list, games, &system)); }, [&](const Node& list)
-		    { return std::to_string(es_gamelist_update(list.document(), list.index(), items, folder, &disk)); });
+		    { OldGamelists::update(list, games, &system); }, [&]
+		    { es_gamelists_update(&lists, items); });
 
 		// For a game that was not read from a list, the old code wrote relative paths instead of whole ones
 		const bool areRead = std::ranges::all_of(games, [](const FileData* game)
 		    { return !game->fields.getRelativeRootPath().empty(); });
 		for (const bool fullPaths : { false, true })
-		{
-			if (fullPaths && !areRead)
-				continue;
-			both(fullPaths ? "whole paths" : "addition", [&](Node list)
-			    {
-				std::string added;
-				for (FileData* game : games)
-					added += OldGamelists::addFileDataNode(list, game, game->type == OldGamelists::GAME ? "game" : "folder", &system, fullPaths) ? "+" : "-";
-				return added; }, [&](const Node& list)
-			    {
-				std::string added;
-				for (const auto& game : all)
-					added += es_gamelist_add(list.document(), list.index(), &game, folder, fullPaths ? &folder : nullptr, &disk.fields) ? "+" : "-";
-				return added; });
-		}
+			for (size_t i = 0; i < games.size() && (areRead || !fullPaths); ++i)
+			{
+				Document before;
+				Document after;
+				Node list = before.root().appendChild("gameList");
+				const bool isAdded = OldGamelists::addFileDataNode(list, games[i], games[i]->type == OldGamelists::GAME ? "game" : "folder", &system, fullPaths);
+				const std::string alone = system.folder + "/one/game.xml";
+				std::string error;
+				const bool isWritten = es_gamelists_write_game(&lists, &all[i], view(alone), 12, fullPaths);
+				check(isAdded ? "written" : "not written", isWritten ? "written" : "not written", "addition to " + what);
+				if (isWritten)
+					after.read(alone, error);
+				else
+					after.root().appendChild("gameList").appendChild("game");
+				check(isAdded ? described(list) : "<game>\n", described(after.root().child("gameList")), (fullPaths ? "whole paths of " : "addition to ") + what);
+				std::filesystem::remove_all(system.folder + "/one");
+			}
 
 		both("pack", [&](const Node& list)
-		    { return OldGamelists::pack(list, &system) ? "changed" : "same"; }, [&](const Node& list)
-		    {
-			auto files = Utils::FileSystem::getDirContent(system.folder, true);
-			std::vector<EsText> paths;
-			for (auto& file : files)
-				paths.push_back(view(file = Utils::FileSystem::getCanonicalPath(file)));
-			return es_gamelist_pack(list.document(), list.index(), { paths.data(), paths.size() }, folder, &disk) ? "changed" : "same"; });
+		    { OldGamelists::pack(list, &system); }, [&]
+		    { es_gamelists_pack(&lists); });
 
+		// The old code only lists the files to remove
+		const auto filesBefore = Utils::FileSystem::getDirContent(system.folder, true);
 		std::set<std::string> oldRemoved;
-		std::vector<std::string> kept;
 		both("clean", [&](const Node& list)
-		    { return OldGamelists::clean(list, games, &system, oldRemoved) ? "changed" : "same"; }, [&](const Node& list)
-		    { return es_gamelist_clean(list.document(), list.index(), items, folder, &disk, &kept, Utils::RustText::addItem) ? "changed" : "same"; });
+		    { OldGamelists::clean(list, games, &system, oldRemoved); }, [&]
+		    { es_gamelists_clean(&lists, {}, items); });
 
-		// The old code also removed the medias that were not yet in the list
+		// It also removed the medias that were not yet in the list
 		for (const FileData* game : games)
 			for (const auto& field : MetaDataList::getMDD())
 				if (field.type == MD_PATH && !game->fields.get(field.id, false).empty())
 					saved += static_cast<int>(oldRemoved.erase(whole(game->fields.get(field.id, false), system.folder)));
 
 		std::set<std::string> removed;
-		for (const std::string& file : Utils::FileSystem::getDirContent(system.folder, true))
-			if (es_gamelist_is_media(view(file), folder) && std::ranges::find(kept, whole(file, system.folder)) == kept.cend() && !Utils::FileSystem::isDirectory(file))
-				removed.insert(file);
+		for (const std::string& path : filesBefore)
+			if (!std::filesystem::exists(path))
+				removed.insert(path);
 		check(joined(oldRemoved), joined(removed), "files removed for " + what);
 	}
 
@@ -333,43 +336,13 @@ namespace
 		printf("%d lists, where the old code removed %d medias in use\n", count, saved);
 		check("some", saved > 0 ? "some" : "none", "medias in use");
 	}
-
-	void testFile(const std::string& path)
-	{
-		std::ifstream stream(path);
-		const std::string xml{ std::istreambuf_iterator<char>(stream), {} };
-		Document document;
-		std::string error;
-		document.parse(xml, error);
-		OldGamelists::SystemData system = { Utils::FileSystem::getParent(path) };
-
-		Games owned;
-		std::vector<FileData*> games;
-		std::set<std::string> known;
-		for (Node node = document.root().child("gameList").firstChild(); node; node = node.next())
-		{
-			auto game = std::make_unique<FileData>();
-			game->type = node.name() == "folder" ? OldGamelists::FOLDER : OldGamelists::GAME;
-			game->path = whole(node.child("path").text(), system.folder);
-			game->name = Utils::FileSystem::getStem(game->path);
-			game->fields.loadFromXML(GAME_METADATA, node, system.folder);
-			if (!Utils::FileSystem::exists(game->path) || !known.insert(game->path).second)
-				continue;
-			games.push_back(game.get());
-			owned.push_back(std::move(game));
-		}
-		compare(xml, games, system, path);
-		printf("%s: %d games\n", path.c_str(), static_cast<int>(games.size()));
-	}
 }   // namespace
 
-int main(int argc, char** argv)
+int main()
 {
 	MetaDataList::initMetadata();
 
-	testMadeUp(argc > 1 ? 20 : 400);
-	for (int i = 1; i < argc; i++)
-		testFile(argv[i]);
+	testMadeUp(400);
 
 	printf("%s\n", failures == 0 ? "OK" : "FAILED");
 	return failures == 0 ? 0 : 1;

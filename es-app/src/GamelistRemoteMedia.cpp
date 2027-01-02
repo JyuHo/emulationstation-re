@@ -1,7 +1,7 @@
 #include "GamelistRemoteMedia.h"
 
 #include "FileData.h"
-#include "es_rust.h"
+#include "es_rust_gamelist.h"
 #include "romm/RommConfig.h"
 #include "utils/RustText.h"
 

@@ -39,17 +39,9 @@ pub unsafe extern "C" fn es_xml_read(
     append: Append,
 ) -> bool {
     // SAFETY: guaranteed by the caller
-    let (path, mut give_error) = unsafe { (file.get(), sink(error, append)) };
-    let Ok(data) = std::fs::read(Path::new(OsStr::from_bytes(path))) else {
-        *tree = Tree::default();
-        give_error(xml::Error::Read.to_string().as_bytes());
-        return false;
-    };
-    let text = match xml::to_utf8(&data) {
-        std::borrow::Cow::Owned(text) => text,
-        std::borrow::Cow::Borrowed(_) => data,
-    };
-    parse(tree, text, keeps_comments, give_error)
+    let (path, give_error) = unsafe { (file.get(), sink(error, append)) };
+    let path = Path::new(OsStr::from_bytes(path));
+    change(tree, Tree::read(path, keeps_comments), give_error)
 }
 
 /// As `es_xml_read`, with a text in UTF-8.
@@ -66,16 +58,14 @@ pub unsafe extern "C" fn es_xml_parse(
 ) -> bool {
     // SAFETY: guaranteed by the caller
     let (text, give_error) = unsafe { (text.get().to_vec(), sink(error, append)) };
-    parse(tree, text, keeps_comments, give_error)
+    change(tree, Tree::parse(text, keeps_comments), give_error)
 }
 
-fn parse(
+fn change(
     tree: &mut Tree,
-    text: Vec<u8>,
-    keeps_comments: bool,
+    (new_tree, error): (Tree, Option<xml::Error>),
     mut give_error: impl FnMut(&[u8]),
 ) -> bool {
-    let (new_tree, error) = Tree::parse(text, keeps_comments);
     *tree = new_tree;
     if let Some(error) = error {
         give_error(error.to_string().as_bytes());
@@ -186,14 +176,6 @@ pub unsafe extern "C" fn es_xml_attribute(
         *value = found.into();
     }
     found.is_some()
-}
-
-/// # Safety
-/// The text is valid.
-#[no_mangle]
-pub unsafe extern "C" fn es_xml_to_unsigned(text: Text) -> u32 {
-    // SAFETY: guaranteed by the caller
-    es_utils::numbers::integer(unsafe { text.get() }, 0, u32::MAX.into()) as u32
 }
 
 /// # Safety

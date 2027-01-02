@@ -1,5 +1,6 @@
 //! What ES changes in `gamelist.xml`: the games that changed, those that are gone, and their medias.
 
+use crate::host::Level;
 use crate::metadata::{Host, Id, Kind, Metadata, FIELDS};
 use crate::path::{create_relative, extension, file_name, parent};
 use crate::xml_tree::Tree;
@@ -9,7 +10,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 pub trait Files: Host {
     /// The whole path of what a gamelist of `folder` writes, without `.` nor `..`.
     fn canonical(&self, path: &[u8], folder: &[u8]) -> Vec<u8>;
-    fn log(&self, line: &[u8]);
+    fn log(&self, level: Level, line: &[u8]);
 }
 
 /// A game or a folder that ES knows.
@@ -184,7 +185,10 @@ pub fn clean(
         games.iter().map(|game| (game.canonical, game)).collect();
     let known = left.clone();
     let log = |start: &str, what: &[u8]| {
-        host.log(&[b"CleanupGamelist : ", start.as_bytes(), what].concat());
+        host.log(
+            Level::Info,
+            &[b"CleanupGamelist : ", start.as_bytes(), what].concat(),
+        );
     };
 
     let mut is_changed = false;
@@ -325,7 +329,7 @@ mod tests {
         fn canonical(&self, path: &[u8], folder: &[u8]) -> Vec<u8> {
             normalize(&self.resolve(path, folder)).into_owned()
         }
-        fn log(&self, _: &[u8]) {}
+        fn log(&self, _: Level, _: &[u8]) {}
     }
 
     fn game<'a>(fields: &'a Metadata, path: &'a str) -> Game<'a> {

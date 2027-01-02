@@ -96,8 +96,6 @@ namespace
 		}
 		CHECK(count == attributes.size(), data);
 		CHECK(node.attribute("name") == old.attribute("name").value(), data);
-		const std::string hash = node.attribute("parentHash");
-		CHECK(es_xml_to_unsigned(Utils::RustText::view(hash)) == old.attribute("parentHash").as_uint(), data);
 		CHECK(node.booleanAttribute("name") == old.attribute("name").as_bool(), data);
 		CHECK(node.longAttribute("parentHash") == old.attribute("parentHash").as_llong(), data);
 		CHECK(node.integerAttribute("parentHash") == old.attribute("parentHash").as_int(), data);
