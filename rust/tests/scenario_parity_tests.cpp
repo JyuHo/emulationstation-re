@@ -1,6 +1,7 @@
-// Plays the stories of romm_scenario.cpp, scraper_scenario.cpp, catalog_scenario.cpp or online_scenario.cpp with the code of v4.0.0 and with the one of ES, and
-// compares the requests that the server got, what ES showed and the files it left. Built with -DES_TESTS=ON, run with
-// ctest.
+// Plays the stories of romm_scenario.cpp, scraper_scenario.cpp, catalog_scenario.cpp or online_scenario.cpp with the code of
+// v4.0.0 and with the one of ES, and compares the requests that the server got, what ES showed and the files it left. The
+// library of library_scenario.cpp is everywhere in ES: what it wrote with v4.0.0 is kept in files. Built with -DES_TESTS=ON,
+// run with ctest.
 
 #include <arpa/inet.h>
 #include <cstdio>
@@ -17,6 +18,7 @@
 #include <sys/wait.h>
 #include <unistd.h>
 #include <vector>
+#include <zlib.h>
 
 namespace fs = std::filesystem;
 
@@ -138,6 +140,28 @@ namespace
 		return lines;
 	}
 
+	std::vector<std::string> maskedLines(std::istream& text)
+	{
+		std::vector<std::string> lines;
+		for (std::string line; std::getline(text, line);)
+			lines.push_back(masked(line));
+		return lines;
+	}
+
+	// What a story wrote with v4.0.0, kept by rust/tests/record_library.sh
+	std::vector<std::string> recorded(const fs::path& file)
+	{
+		std::stringstream text;
+		if (const gzFile stream = gzopen(file.c_str(), "rb"); stream != nullptr)
+		{
+			char piece[4096];
+			for (int size = 0; (size = gzread(stream, piece, sizeof(piece))) > 0;)
+				text.write(piece, size);
+			gzclose(stream);
+		}
+		return maskedLines(text);
+	}
+
 	bool compare(const std::vector<std::string>& before, const std::vector<std::string>& after, int story)
 	{
 		size_t differences = 0;
@@ -159,6 +183,7 @@ namespace
 }   // namespace
 
 // scenario_parity_tests <program with the old code> <program with the new code> <messages of the log> [first] [count]
+// The first one can also be the folder of what the old code wrote. Then only the reports are compared
 int main(int argc, char* argv[])
 {
 	if (argc < 4)
@@ -167,17 +192,24 @@ int main(int argc, char* argv[])
 	const int first = argc > 4 ? std::atoi(argv[4]) : 1;
 	const int count = argc > 5 ? std::atoi(argv[5]) : 12;
 
+	const bool isRecorded = fs::is_directory(argv[1]);
 	const fs::path root = fs::temp_directory_path() / ("scenario-" + std::to_string(getpid()));
+	// Lists of games have paths, and the size of another list: with a record the path always has the same size
+	std::string home = root / "home";
+	if (isRecorded && home.size() < 100)
+		home.resize(100, '_');
 	int failures = 0;
 	size_t size = 0;
 	for (int story = first; story < first + count; ++story)
 	{
 		const int port = freePort();
 		std::vector<std::string> told[2];
-		for (int side = 0; side < 2; ++side)
+		if (isRecorded)
+			told[0] = recorded(fs::path(argv[1]) / ("story-" + std::to_string(story) + ".txt.gz"));
+		for (int side = isRecorded ? 1 : 0; side < 2; ++side)
 		{
 			// The same folder: its path is in the files
-			const fs::path folder = root / "home";
+			const fs::path folder = home;
 			fs::remove_all(folder);
 			fs::create_directories(folder / "XDG_RUNTIME_DIR");
 			fs::create_directories(folder / "bin");
@@ -189,7 +221,8 @@ int main(int argc, char* argv[])
 				std::fprintf(stderr, "story %d: the program with the %s code stopped (%d)\n%s\n", story, side == 0 ? "old" : "new", status, content(folder / "errors.txt").substr(0, 2000).c_str());
 				++failures;
 			}
-			told[side] = describe(folder, logged);
+			std::ifstream report(folder / "report.txt");
+			told[side] = isRecorded ? maskedLines(report) : describe(folder, logged);
 			if (std::getenv("KEEP_STORIES") != nullptr)
 			{
 				const fs::path kept = fs::path(std::getenv("KEEP_STORIES")) / std::to_string(story) / (side == 0 ? "before" : "now");
