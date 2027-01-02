@@ -112,4 +112,28 @@ extern "C"
 	EsMediasStatus es_site_search_update(EsSiteSearch* search);
 	int32_t es_site_search_error(const EsSiteSearch* search, void* out, EsAppend append);   // the status of the site and what it said
 	void es_site_search_results(const EsSiteSearch* search, void* out, void (*add)(void* out, const EsSiteResult* result));
+
+	// The scrape of a whole list of games in the background (es-utils, scraper_list.rs). A game is its place in the
+	// list. One thread at a time calls the functions: the one of "start", then the one of the scrape
+	struct EsScrapeGames
+	{
+		void* list;   // given to each function
+		size_t count;
+		void (*name)(void* list, size_t game, void* out, EsAppend append);   // with its system
+		void (*query)(void* list, size_t game, void* out, void (*ask)(void* out, const EsSiteQuery* query));
+		void (*root)(void* list, size_t game, void* out, EsAppend append);   // the folder of its system
+		void (*field)(void* list, size_t game, uint8_t id, void* out, EsAppend append);   // a MetaDataId
+		bool (*replaces)(void* list, size_t game);                                        // its files, if the player wants it too
+		void (*keep)(void* list, size_t game, const EsSiteResult* result);                // its files are in the fields
+		void (*keepNothing)(void* list, size_t game);
+		void (*show)(void* list, EsText title, EsText game, int32_t percent);
+		void (*fail)(void* list, EsText text);   // a message that the player has to close
+		void (*end)(void* list, EsText text);    // a message that goes away
+		void (*free)(void* list);                // always called, in the end
+	};
+	// Does nothing if a list goes on. Gives why it cannot start, for the player
+	void es_scrape_start(const EsScraperHost* host, EsScraperKind kind, EsScrapeGames games, void* out, EsAppend append);
+	bool es_scrape_is_running();
+	void es_scrape_stop();
+	void es_scrape_stop_and_wait();
 }

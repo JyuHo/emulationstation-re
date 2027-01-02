@@ -255,6 +255,7 @@ pub mod scraper;
 pub mod scraper_flow;
 pub mod scraper_host;
 pub mod scraper_key_format;
+pub mod scraper_list;
 pub mod scraper_medias;
 pub mod scraper_requests;
 pub mod scraper_result;

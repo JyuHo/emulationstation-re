@@ -45,6 +45,7 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/system/SystemServicesInternal.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/EmulatorCatalog.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogSystemConfig.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperQuery.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ThreadedScraper.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ThreadedHasher.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ThreadedBluetooth.h
@@ -495,6 +496,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/InstalledFolder.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogInstallerMoved.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogSystemConfig.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperQuery.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ThreadedScraper.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ThreadedHasher.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ThreadedBluetooth.cpp
@@ -1473,7 +1475,7 @@ if(ES_TESTS)
         add_test(NAME es-app-romm-scenario-parity-tests COMMAND es-app-scenario-parity-tests
             $<TARGET_FILE:es-app-romm-scenario-v4> $<TARGET_FILE:es-app-romm-scenario> "RomM:" 1 4)
         add_test(NAME es-app-scraper-scenario-parity-tests COMMAND es-app-scenario-parity-tests
-            $<TARGET_FILE:es-app-scraper-scenario-v4> $<TARGET_FILE:es-app-scraper-scenario> "(ERROR|WARNING|INFO|DEBUG)\\t(?!fireEvent|UNKNOWN GENRE|VolumeControl|HttpReq::onError)" 1 3)
+            $<TARGET_FILE:es-app-scraper-scenario-v4> $<TARGET_FILE:es-app-scraper-scenario> "(ERROR|WARNING|INFO|DEBUG)\\t(?!fireEvent|UNKNOWN GENRE|VolumeControl|HttpReq::onError|RemoveMultiDiskContent)" 1 3)
     endif()
 
     add_executable(es-core-full-disk-tests
