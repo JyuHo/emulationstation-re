@@ -379,7 +379,11 @@ pub fn images(json: &[u8], id: i32) -> Vec<(Vec<u8>, Vec<u8>)> {
 }
 
 /// The metadata of a result, in the order the old code set them. The date is left out when the site does not know it.
-pub fn result_fields(game: &Game, genres: Option<&Genres>, host: &impl DateHost) -> Vec<Field> {
+pub fn result_fields(
+    game: &Game,
+    genres: Option<&Genres>,
+    host: &(impl DateHost + ?Sized),
+) -> Vec<Field> {
     let mut fields = vec![
         (Id::Name, game.name.clone()),
         (Id::Desc, game.description.clone()),
@@ -423,7 +427,7 @@ pub fn result(
     medias: &[(&[u8], &[u8])],
     settings: &MediaSettings,
     genres: Option<&Genres>,
-    host: &impl DateHost,
+    host: &(impl DateHost + ?Sized),
 ) -> Option<ResultData> {
     let fields = result_fields(game, genres, host);
     let medias = result_media(medias, settings)

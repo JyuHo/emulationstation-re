@@ -196,7 +196,7 @@ pub fn result(
     game: &Game,
     settings: &MediaSettings,
     genres: Option<&Genres>,
-    host: &impl DateHost,
+    host: &(impl DateHost + ?Sized),
 ) -> ResultData {
     use crate::metadata::Id;
     let mut fields: Vec<Field> = vec![

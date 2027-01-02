@@ -1,14 +1,17 @@
 #include "scrapers/ScraperHost.h"
 
+#include "Genres.h"
 #include "Log.h"
 #include "Settings.h"
+#include "es_rust_scraper_sites.h"
 #include "scrapers/Scraper.h"
+#include "scrapers/ScraperHostTexts.h"
 #include "utils/RustText.h"
+#include "utils/TimeUtil.h"
 
 #include <SDL3/SDL_timer.h>
 
 using Utils::RustText::text;
-using Utils::RustText::view;
 
 // Any thread can call them, and Rust copies the texts that they give
 namespace
@@ -33,12 +36,6 @@ namespace
 		return static_cast<int64_t>(SDL_GetTicks());
 	}
 
-	void cookies(void* out, EsAppend append) noexcept
-	{
-		const std::string file = HttpReq::cookies();
-		append(out, view(file).data, file.size());
-	}
-
 	bool usesFileCache() noexcept
 	{
 		return Settings::UseFileCache();
@@ -48,10 +45,16 @@ namespace
 	{
 		resizeImage(text(file), width, height);
 	}
+
+	int64_t seconds() noexcept
+	{
+		return Utils::Time::DateTime::now().getTime();
+	}
 }   // namespace
 
 const EsScraperHost* ScraperHost::get()
 {
-	static const EsScraperHost host{ log, isOn, number, now, cookies, usesFileCache, resize };
+	using namespace ScraperHostTexts;
+	static const EsScraperHost host{ log, isOn, number, now, cookies, usesFileCache, resize, setting, given, translate, Genres::names, arcadeName, seconds, { nullptr, date } };
 	return &host;
 }

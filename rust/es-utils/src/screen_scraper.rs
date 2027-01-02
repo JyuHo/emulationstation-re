@@ -348,7 +348,7 @@ pub fn result(
     scrape_pad_to_key: bool,
     arcade_full_name: &[u8],
     genres: Option<&Genres>,
-    host: &impl DateHost,
+    host: &(impl DateHost + ?Sized),
 ) -> ResultData {
     let name = match arcade_full_name.iter().position(|byte| *byte == b'(') {
         Some(position) if !game.name.contains(&b'(') => {

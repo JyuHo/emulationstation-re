@@ -1,6 +1,7 @@
 #include "scrapers/Scraper.h"
 
 #include "SystemData.h"
+#include "es_rust_scraper_sites.h"
 #include "scrapers/ScraperHost.h"
 #include "utils/RustText.h"
 

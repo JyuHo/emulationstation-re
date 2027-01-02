@@ -118,103 +118,12 @@ bool resizeImage(const std::string& path, int maxWidth, int maxHeight)
 
 namespace
 {
-	// What a site of its own does with the answers
-	template <typename Base>
-	class Request : public Base
-	{
-	  public:
-		Request(std::vector<ScraperSearchResult>& results, const std::string& url, HttpReqOptions* options, bool isManual, bool hasOther404, int more)
-		    : Base(results, url, options, isManual), mHasOther404(hasOther404), mMore(more)
-		{
-		}
-
-		bool isNotFound(HttpReq::Status status) override
-		{
-			return (mHasOther404 && status == HttpReq::REQ_400_BADREQUEST) || Base::isNotFound(status);
-		}
-
-	  protected:
-		bool process(const std::string& response, std::vector<ScraperSearchResult>&) override
-		{
-			told += "reads " + response + " + " + this->getDependencyResponse("more0") + " + " + this->getDependencyResponse("more1") + " of " + this->mUrl + "\n";
-			if (response == "wrong")
-				this->setError("not readable");
-			return true;
-		}
-
-		void preProcess(const std::string& response) override
-		{
-			told += "looks at " + response + "\n";
-			for (int i = 0; i < mMore; ++i)
-				this->addDependency("more" + std::to_string(i), "https://site/more" + std::to_string(i));
-		}
-
-	  private:
-		bool mHasOther404;
-		int mMore;
-	};
-
-	// The same moments for both codes
-	std::string follow(AsyncHandle& handle, const std::vector<int>& delays)
-	{
-		for (int delay : delays)
-		{
-			now += delay;
-			const AsyncHandleStatus status = handle.status();
-			told += std::to_string(status) + " " + std::to_string(handle.getErrorCode()) + " " + handle.getStatusString() + " " + std::to_string(handle.getPercent()) + "\n";
-			if (current().looks > 0)
-				--current().looks;
-		}
-		return told;
-	}
-
 	void start(const std::vector<Answer>& list)
 	{
 		answers = list;
 		sent = 0;
 		now = 1;
 		told.clear();
-	}
-
-	std::vector<Answer> randomAnswers()
-	{
-		std::vector<Answer> list;
-		for (int i = 1 + below(8); i > 0; --i)
-		{
-			list.push_back({ pick<int>({ 200, 200, 200, 429, 429, 429, 429, 404, 3, 4, 400, 401, 423, 426, 430, 431, 500, 0 }), below(3),
-			    pick<std::string>({ "", "", "0", "1", "2", "3", "60", "soon", "-1", "Wed, 21 Oct 2026 07:28:00 GMT" }),
-			    pick<std::string>({ "", "image/png", "image/jpeg", "image/jpg", "IMAGE/PNG", "image/svg+xml; charset=utf-8", " image/webp ;q", "video/mp4", "video/quicktime", "video/x-matroska", "text/html", "image/", ";" }),
-			    pick<std::string>({ "", "wrong", "an answer", "<html><b>Too</b> many<br>requests", "\xC3\xA9t\xC3\xA9" }) });
-		}
-		return list;
-	}
-
-	std::vector<int> randomDelays()
-	{
-		std::vector<int> delays;
-		for (int i = 10 + below(30); i > 0; --i)
-			delays.push_back(pick<int>({ 0, 1, 16, 999, 1000, 1001, 2001, 14999, 15000, 15001, 60001 }));
-		return delays;
-	}
-
-	void compareRequests()
-	{
-		const auto list = randomAnswers();
-		const auto delays = randomDelays();
-		const bool isManual = below(2) == 0;
-		const bool hasOther404 = below(2) == 0;
-		const int more = below(3);
-		HttpReqOptions options;
-		options.customHeaders = { "Accept: json" };
-		HttpReqOptions* given = below(2) == 0 ? &options : nullptr;
-
-		std::vector<ScraperSearchResult> results;
-		start(list);
-		Request<ScraperHttpRequest> mine(results, "https://site/games", given, isManual, hasOther404, more);
-		const std::string text = follow(mine, delays);
-		start(list);
-		Request<OldScraper::ScraperHttpRequest> old(results, "https://site/games", given, isManual, hasOther404, more);
-		check(text, follow(old, delays), isManual ? "one game" : "games");
 	}
 
 	// How a media is asked for
@@ -286,7 +195,6 @@ int main()
 	comparePlaces();
 	for (int i = 0; i < 20000; ++i)
 	{
-		compareRequests();
 		compareSizes();
 		compareSavePaths();
 		if (i % 4 == 0)

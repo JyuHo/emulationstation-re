@@ -8,49 +8,6 @@
 
 namespace OldScraper
 {
-// a single HTTP request that needs to be processed to get the results
-class ScraperHttpRequest : public ScraperRequest
-{
-public:
-  ScraperHttpRequest(std::vector<ScraperSearchResult>& resultsWrite, const std::string& url, HttpReqOptions* options, bool isManualScrape);
-  ~ScraperHttpRequest() override;
-
-  std::string getDependencyResponse(const std::string& id) const;
-
-  void update() override;
-  // a manual scrape shows the error instead of waiting for the quota
-  virtual bool retryOn249()
-  {
-	  return !mIsManualScrape;
-  }
-	virtual bool isNotFound(HttpReq::Status status)
-	{
-		return status == HttpReq::REQ_404_NOTFOUND;
-	}
-
-protected:
-	virtual bool process(const std::string& response, std::vector<ScraperSearchResult>& results) = 0;
-	virtual void preProcess(const std::string& response) { }
-
-private:
-	HttpReq* mRequest;
-	HttpReqOptions mOptions;
-	int	mRetryCount;
-
-	int mOverQuotaPendingTime;
-	int mOverQuotaRetryDelay;
-	int mOverQuotaRetryCount;
-	bool mIsManualScrape;
-
-	std::map<std::string, std::string> mResponses;
-	std::string mDependencyId;
-
-protected:
-	std::string mUrl;
-	std::queue<std::pair<std::string, std::string>> mDependencyQueue;
-	void addDependency(const std::string& id, const std::string& url) { mDependencyQueue.push({ id, url }); }
-};
-
 class ImageDownloadHandle : public AsyncHandle
 {
 public:

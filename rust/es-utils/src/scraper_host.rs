@@ -1,15 +1,40 @@
 //! What the scrapers need from the rest of ES.
 
 use crate::change::Changer;
+use crate::genre::Genres;
 use crate::host::{Level, Request, Sent};
+use crate::scraper_result::DateHost;
 
-pub trait Host: Sync {
+/// What ES itself gives to the sites: its name, its keys, or the ones of the player.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
+pub enum Given {
+    /// The name of ES and its version
+    Program,
+    ScreenScraperLogin,
+    GamesDbKey,
+    HfsDbLogin,
+    /// The language of ES: `fr_FR`
+    Language,
+    CacheFolder,
+}
+
+pub trait Host: DateHost + Sync {
     fn log(&self, level: Level, text: &[u8]);
     /// A setting of the player
     fn is_on(&self, name: &str) -> bool;
     fn number(&self, name: &str) -> i32;
+    fn text(&self, name: &str) -> Vec<u8>;
+    fn given(&self, what: Given) -> Vec<u8>;
+    fn translate(&self, text: &str) -> Vec<u8>;
+    fn genres(&self) -> Option<&Genres>;
+    /// The name of an arcade game from the one of its file
+    fn arcade_name(&self, stem: &[u8]) -> Vec<u8>;
     /// In milliseconds
     fn now(&self) -> i64;
+    /// In seconds
+    fn time(&self) -> i64;
+    fn sleep(&self, milliseconds: u32);
     fn send<'a>(&'a self, request: &Request) -> Box<dyn Sent + 'a>;
     /// Makes a picture smaller, in its file. The largest sizes: 0 if they are free.
     fn resize(&self, file: &[u8], width: i32, height: i32);
@@ -43,7 +68,10 @@ pub(crate) mod fake {
         /// The requests, the lines of the log and the pictures, as they came
         pub events: Mutex<Vec<String>>,
         pub settings: HashMap<&'static str, i32>,
+        pub texts: HashMap<&'static str, &'static str>,
         pub folder: PathBuf,
+        /// The folder of `Given::CacheFolder`
+        pub cache: String,
         pub clock: AtomicI64,
     }
 
@@ -99,7 +127,9 @@ pub(crate) mod fake {
             FakeHost {
                 answers: Mutex::new(answers.iter().cloned().collect()),
                 settings: settings.iter().copied().collect(),
+                texts: HashMap::new(),
                 folder,
+                cache: String::new(),
                 events: Mutex::default(),
                 clock: AtomicI64::default(),
             }
@@ -126,7 +156,39 @@ pub(crate) mod fake {
         }
     }
 
+    impl DateHost for FakeHost {
+        fn date(&self, text: &[u8], _format: &[u8]) -> (Vec<u8>, bool) {
+            (text.to_vec(), !text.is_empty())
+        }
+    }
+
     impl Host for FakeHost {
+        fn text(&self, name: &str) -> Vec<u8> {
+            let text = self.texts.get(name).copied().unwrap_or_default();
+            text.as_bytes().to_vec()
+        }
+        fn given(&self, what: Given) -> Vec<u8> {
+            match what {
+                Given::CacheFolder => self.cache.clone().into_bytes(),
+                _ => format!("{what:?}").into_bytes(),
+            }
+        }
+        fn translate(&self, text: &str) -> Vec<u8> {
+            format!("[{text}]").into_bytes()
+        }
+        fn genres(&self) -> Option<&Genres> {
+            None
+        }
+        fn arcade_name(&self, stem: &[u8]) -> Vec<u8> {
+            stem.to_ascii_uppercase()
+        }
+        fn time(&self) -> i64 {
+            self.now() / 1000
+        }
+        fn sleep(&self, milliseconds: u32) {
+            let milliseconds = i64::from(milliseconds);
+            self.clock.fetch_add(milliseconds, Ordering::Relaxed);
+        }
         fn log(&self, level: Level, text: &[u8]) {
             self.note(&format!("{level:?} {}", String::from_utf8_lossy(text)));
         }

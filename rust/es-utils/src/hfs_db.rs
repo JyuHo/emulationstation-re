@@ -383,7 +383,7 @@ pub fn result(
     game: &Game,
     arcade_game: bool,
     settings: &MediaSettings,
-    host: &impl DateHost,
+    host: &(impl DateHost + ?Sized),
 ) -> Option<ResultData> {
     use crate::metadata::Id;
     if arcade_game && platform_services::is_home_system(game.system.unwrap_or(-1)) {
@@ -427,6 +427,7 @@ mod tests {
             "released_at_US":"1994-03-19T00:00:00","metadata":[{"name":"players","value":"+ de 2 joueurs"},
             {"name":"editor","value":"Sega"},{"name":"genre","value":""},{"name":"genre"},null],
             "medias":[{"type":"screenshot","file":"s"},{"type":"screenshot","file":"t","description":"title"},
+            {"type":"cover2d","file":"f","metadata":[{"name":"other","value":"back"},{"name":"cover2dtype","value":"front"}]},
             {"type":"cover2d","file":"b","metadata":[{"name":"cover2dtype","value":"back"}]},{"type":"video"}]}]}"#;
         assert_eq!(check(json), Ok(()));
         let games = games(json, "fr");
@@ -447,7 +448,7 @@ mod tests {
             .medias
             .each_ref()
             .map(|media| String::from_utf8_lossy(media).into_owned());
-        assert_eq!(medias, ["t", "t", "b", "", "", "", "", "", "", "b"]);
+        assert_eq!(medias, ["t", "t", "f", "f", "", "", "", "", "", "b"]);
     }
 
     #[test]

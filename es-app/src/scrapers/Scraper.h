@@ -7,7 +7,6 @@
 #include "MetaData.h"
 #include "es_rust_scraper.h"
 #include <memory>
-#include <queue>
 #include <utility>
 #include <set>
 #include <assert.h>
@@ -69,71 +68,38 @@ struct ScraperSearchResult
 	std::unique_ptr<MDResolveHandle> resolveMetaDataAssets(const ScraperSearchParams& search);
 };
 
-class ScraperRequest : public AsyncHandle
-{
-public:
-	ScraperRequest(std::vector<ScraperSearchResult>& resultsWrite) : mResults(resultsWrite) {};
-
-	// returns "true" once we're done
-	void update() override = 0;
-	
-protected:
-	std::vector<ScraperSearchResult>& mResults;
-};
-
-// a single HTTP request that needs to be processed to get the results
-class ScraperHttpRequest : public ScraperRequest
-{
-public:
-  ScraperHttpRequest(std::vector<ScraperSearchResult>& resultsWrite, const std::string& url, HttpReqOptions* options, bool isManualScrape);
-  ~ScraperHttpRequest() override;
-
-  std::string getDependencyResponse(const std::string& id) const;
-
-  void update() override;
-
-	virtual bool isNotFound(HttpReq::Status status)
-	{
-		return status == HttpReq::REQ_404_NOTFOUND;
-	}
-
-protected:
-	virtual bool process(const std::string& response, std::vector<ScraperSearchResult>& results) = 0;
-	virtual void preProcess(const std::string& response) { }
-
-  protected:
-	void addDependency(const std::string& id, const std::string& url);
-
-  private:
-	void send(const std::string& url);
-	void read();
-
-	std::unique_ptr<HttpReq> mRequest;
-	HttpReqOptions mOptions;
-	EsScraperTries mTries;
-	EsScraperDependencies* mDependencies;
-
-  protected:
-	std::string mUrl;
-};
-
-// a request to get a list of results
+// The search of a game on a site, in Rust: rust/es-utils/src/scraper_search_run.rs
 class ScraperSearchHandle : public AsyncHandle
 {
-	friend class Scraper;
-
 public:
-	ScraperSearchHandle();
+  // Without a search, for a class that starts one later
+  explicit ScraperSearchHandle(EsSiteSearch* search = nullptr, FileData* game = nullptr)
+	  : mSearch(search), mGame(game)
+  {
+  }
 
-	void update() override;
-	inline const std::vector<ScraperSearchResult>& getResults() const { assert(mStatus != ASYNC_IN_PROGRESS); return mResults; }
+  void update() override;
+  inline const std::vector<ScraperSearchResult>& getResults() const
+  {
+	  assert(mStatus != ASYNC_IN_PROGRESS);
+	  return mResults;
+  }
 
-protected:
-	std::queue<std::unique_ptr<ScraperRequest>> mRequestQueue;
+  private:
+	struct Free
+	{
+		void operator()(EsSiteSearch* search) const
+		{
+			es_site_search_free(search);
+		}
+	};
+
+	static void add(void* out, const EsSiteResult* found);
+
+	std::unique_ptr<EsSiteSearch, Free> mSearch;
+	FileData* mGame;
 	std::vector<ScraperSearchResult> mResults;
 };
-
-typedef void (*generate_scraper_requests_func)(const ScraperSearchParams& params, std::queue< std::unique_ptr<ScraperRequest> >& requests, std::vector<ScraperSearchResult>& results);
 
 // -------------------------------------------------------------------------
 
@@ -163,9 +129,15 @@ public:
 	std::unique_ptr<EsScraperMedias, Free> mMedias;
 };
 
+// A site. What it is asked and what its answers give are in Rust: rust/es-utils/src/scraper_sites
 class Scraper
 {
 public:
+  explicit Scraper(EsScraperKind kind)
+	  : mKind(kind)
+  {
+  }
+
 	enum ScraperMediaSource
 	{
 		Screenshot = 1,
@@ -202,26 +174,27 @@ public:
 	//Will create the "downloaded_images" and "subdirectory" directories if they do not exist.
 	static std::string getSaveAsPath(FileData* game, const MetaDataId metadataId, const std::string& url);
 
-	virtual	bool isSupportedPlatform(SystemData* system) = 0;
-	virtual EsScraperKind getScraperKind() const = 0;
+	bool isSupportedPlatform(SystemData* system);
+	EsScraperKind getScraperKind() const
+	{
+		return mKind;
+	}
 	const std::set<ScraperMediaSource>& getSupportedMedias();
 
-	virtual	bool hasMissingMedia(FileData* file);
-	virtual	bool hasAnyMedia(FileData* file);
+	bool hasMissingMedia(FileData* file);
+	bool hasAnyMedia(FileData* file);
 
+	// Throws a std::runtime_error, with a text for the player, if the site cannot be asked
 	std::unique_ptr<ScraperSearchHandle> search(const ScraperSearchParams& params);
 
-	virtual	int getThreadCount(std::string &result) {
-		return 1;
-	}
+	// How many games can be looked for at the same time. -1 if the site refuses, with what it said
+	int getThreadCount(std::string& result);
 
 	bool isMediaSupported(const ScraperMediaSource& md);
 	uint32_t getMediaSet();   // 1 << ScraperMediaSource, for Rust
 
-  protected:
-	virtual void generateRequests(const ScraperSearchParams& params,
-		std::queue<std::unique_ptr<ScraperRequest>>& requests,
-		std::vector<ScraperSearchResult>& results) = 0;
+  private:
+	EsScraperKind mKind;
 };
 
 //You can pass 0 for maxWidth or maxHeight to automatically keep the aspect ratio.

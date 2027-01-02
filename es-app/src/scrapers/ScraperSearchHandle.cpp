@@ -1,49 +1,50 @@
+// The results of a search, that Rust reads in the answers of a site
 #include "scrapers/Scraper.h"
 
-#include "utils/StringUtil.h"
+#include "FileData.h"
+#include "es_rust_scraper_sites.h"
+#include "utils/RustText.h"
 
-// ScraperSearchHandle
-ScraperSearchHandle::ScraperSearchHandle()
+using Utils::RustText::append;
+using Utils::RustText::text;
+
+void ScraperSearchHandle::add(void* out, const EsSiteResult* found)
 {
-	setStatus(ASYNC_IN_PROGRESS);
+	auto& handle = *static_cast<ScraperSearchHandle*>(out);
+	ScraperSearchResult result(text(found->scraper));
+	if (found->keepsGame)
+		result.mdl = handle.mGame->getMetadata();
+
+	for (size_t i = 0; i < found->fieldCount; ++i)
+		result.mdl.set(static_cast<MetaDataId>(found->fields[i].id), text(found->fields[i].value));
+
+	for (size_t i = 0; i < found->mediaCount; ++i)
+	{
+		const EsSiteMedia& media = found->medias[i];
+		result.urls[static_cast<MetaDataId>(media.id)] = ScraperSearchItem(text(media.url), text(media.format));
+	}
+
+	result.p2k = text(found->p2k);
+	result.keptName = text(found->keptName);
+	handle.mResults.push_back(std::move(result));
 }
 
 void ScraperSearchHandle::update()
 {
-	AsyncHandleStatus requestStatus = ASYNC_IN_PROGRESS;
-	if (mStatus != ASYNC_DONE && !mRequestQueue.empty())
-		requestStatus = mRequestQueue.front()->status();
+	if (mStatus != ASYNC_IN_PROGRESS)
+		return;
 
-	switch (es_scraper_search_handle_step(mStatus == ASYNC_DONE, mStatus == ASYNC_ERROR, mRequestQueue.size(), requestStatus, !mResults.empty()))
+	const EsMediasStatus status = es_site_search_update(mSearch.get());
+	if (status == EsMediasStatus::Goes)
+		return;
+
+	es_site_search_results(mSearch.get(), this, add);
+	if (status == EsMediasStatus::Failed)
 	{
-	case EsScraperSearchHandleStep::Wait:
-		return;
-	case EsScraperSearchHandleStep::Fail:
-	{
-		auto& req = *(mRequestQueue.front());
-		setError(req.getErrorCode(), Utils::String::removeHtmlTags(req.getStatusString()));
-		while (!mRequestQueue.empty())
-			mRequestQueue.pop();
-		return;
+		std::string error;
+		const int32_t code = es_site_search_error(mSearch.get(), &error, append);
+		setError(code, error);
 	}
-	case EsScraperSearchHandleStep::Pop:
-		mRequestQueue.pop();
-		return;
-	case EsScraperSearchHandleStep::PopAndDone:
-		mRequestQueue.pop();
+	else
 		setStatus(ASYNC_DONE);
-		return;
-	case EsScraperSearchHandleStep::Clear:
-		while (!mRequestQueue.empty())
-			mRequestQueue.pop();
-		return;
-	case EsScraperSearchHandleStep::ClearAndDone:
-		while (!mRequestQueue.empty())
-			mRequestQueue.pop();
-		setStatus(ASYNC_DONE);
-		return;
-	case EsScraperSearchHandleStep::Done:
-		setStatus(ASYNC_DONE);
-		return;
-	}
 }

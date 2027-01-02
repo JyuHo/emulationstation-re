@@ -1,82 +1,10 @@
-//! The downloads of the medias of a game, and what the scrapers need from the rest of ES.
+//! The downloads of the medias of a game.
 
-use crate::disk::changer;
-use crate::http::{Log, Logged, Options};
-use crate::text::{append_to_vec, sink, Append, Text};
-use es_utils::change::Changer;
-use es_utils::host::{Level, Request, Sent};
-use es_utils::http::AGENT;
+use crate::scraper_host::ScraperHost;
+use crate::text::{sink, Append, Text};
 use es_utils::metadata::{from_number, Id};
-use es_utils::scraper_host::Host;
 use es_utils::scraper_medias::{Game, Media, Medias, Progress};
 use std::ffi::c_void;
-
-/// The rest of ES, for the scrapers. The functions can be called by any thread.
-#[repr(C)]
-pub struct ScraperHost {
-    log: Log,
-    is_on: unsafe extern "C" fn(name: Text) -> bool,
-    number: unsafe extern "C" fn(name: Text) -> i32,
-    now: unsafe extern "C" fn() -> i64,
-    cookies: unsafe extern "C" fn(out: *mut c_void, Append),
-    uses_file_cache: unsafe extern "C" fn() -> bool,
-    resize: unsafe extern "C" fn(file: Text, width: i32, height: i32),
-}
-
-// The texts are valid for the time of each call, and C++ copies them.
-impl Host for ScraperHost {
-    fn log(&self, level: Level, text: &[u8]) {
-        // SAFETY: see above
-        unsafe { (self.log)(level, text.into()) }
-    }
-
-    fn is_on(&self, name: &str) -> bool {
-        // SAFETY: see above
-        unsafe { (self.is_on)(name.as_bytes().into()) }
-    }
-
-    fn number(&self, name: &str) -> i32 {
-        // SAFETY: see above
-        unsafe { (self.number)(name.as_bytes().into()) }
-    }
-
-    fn now(&self) -> i64 {
-        // SAFETY: it has no argument
-        unsafe { (self.now)() }
-    }
-
-    fn send<'a>(&'a self, request: &Request) -> Box<dyn Sent + 'a> {
-        let mut cookies = Vec::new();
-        // SAFETY: `append_to_vec` accepts a vector, and the other function has no argument
-        let use_cache = unsafe {
-            (self.cookies)((&raw mut cookies).cast(), append_to_vec);
-            (self.uses_file_cache)()
-        };
-        let options = Options {
-            file: request.file,
-            headers: request.headers.iter().map(Vec::as_slice).collect(),
-            content: request.content,
-            agent: AGENT,
-            cookies: &cookies,
-            connect_timeout: 10_000,
-            is_verified: request.is_verified,
-            is_compressed: request.is_compressed,
-            is_quiet: request.is_quiet,
-            use_cache,
-        };
-        Box::new(Logged::open(request.address, &options, self.log))
-    }
-
-    fn resize(&self, file: &[u8], width: i32, height: i32) {
-        // SAFETY: see above
-        unsafe { (self.resize)(file.into(), width, height) }
-    }
-
-    fn disk(&self) -> Changer<'_> {
-        // SAFETY: it has no argument
-        changer(unsafe { (self.uses_file_cache)() })
-    }
-}
 
 #[repr(C)]
 pub struct ScraperMedia {

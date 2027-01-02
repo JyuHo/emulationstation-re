@@ -66,6 +66,14 @@ impl Changer<'_> {
         result
     }
 
+    /// Writes a file, in a folder that can be missing.
+    pub fn write(self, path: &[u8], content: &[u8]) -> io::Result<()> {
+        self.create_folder(parent(&key(path)))?;
+        let result = fs::write(to_path(path), content);
+        self.forget(path);
+        result
+    }
+
     fn remove_with(self, path: &[u8], remove: fn(&Path) -> io::Result<()>) -> io::Result<()> {
         let is_missing = kind(path).is_none();
         let result = remove(to_path(path));
