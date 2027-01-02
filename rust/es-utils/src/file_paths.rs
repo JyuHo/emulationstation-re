@@ -1,494 +1,223 @@
-//! The paths and names that `FileData` derives from the tree (`FileData.cpp`).
-//!
-//! A breadcrumb walks the parent chain, a configuration name is made from the file name and a
-//! system name, and the other rules only pick and transform texts that the host gives. Bytes are
-//! kept as they are: a name can be empty, hold a NUL or not be UTF-8.
+//! The path and the names of a game. Bytes are kept as they are: a name can be empty, or not be UTF-8.
 
+use crate::game_tree::{Id, GAME};
+use crate::library::{Games, Services, System, SystemId};
+use crate::metadata::Id as Field;
 use crate::path;
 
-/// What `FileData` and its tree are, as the rules see them. A handle is the one of the host: a
-/// `FileData*`, a `SystemData*` or whatever the host uses for them.
-pub trait Host {
-    type Node: Copy + Eq;
-
-    // The links of the tree. `None` is a null pointer.
-    fn parent(&self, file: Self::Node) -> Option<Self::Node>;
-    fn system(&self, file: Self::Node) -> Option<Self::Node>;
-    fn source_system(&self, file: Self::Node) -> Option<Self::Node>;
-    fn root_folder(&self, system: Self::Node) -> Option<Self::Node>;
-    fn parent_group(&self, system: Self::Node) -> Option<Self::Node>;
-
-    // Texts. The host gives a fresh value for each call.
-    fn name(&self, file: Self::Node) -> Vec<u8>;
-    fn path(&self, file: Self::Node) -> Vec<u8>;
-    fn own_path(&self, file: Self::Node) -> Vec<u8>;
-    fn start_path(&self, file: Self::Node) -> Vec<u8>;
-    fn system_name(&self, system: Self::Node) -> Vec<u8>;
-    fn collection_bundle_name(&self) -> Vec<u8>;
-    fn metadata_name(&self, file: Self::Node) -> Vec<u8>;
-    fn display_name(&self, file: Self::Node) -> Vec<u8>;
-    fn mame_real_name(&self, stem: &[u8]) -> Vec<u8>;
-
-    // What a file or a system is.
-    fn is_game(&self, file: Self::Node) -> bool;
-    fn is_collection(&self, system: Self::Node) -> bool;
-    fn is_group_child(&self, system: Self::Node) -> bool;
-    fn is_arcade_or_neogeo(&self, system: Self::Node) -> bool;
-    fn show_filenames(&self, system: Self::Node) -> bool;
-}
-
-/// `Utils::String::join` of C++, which adds the separator only when what it has is not empty. An
-/// empty name at the start or in the middle of the list therefore gives a different text than
-/// inserting the separator between every pair.
-fn join(items: &[Vec<u8>], separator: &[u8]) -> Vec<u8> {
-    let mut data = Vec::new();
-    for line in items {
-        if !data.is_empty() {
-            data.extend_from_slice(separator);
+impl<S: Services> Games<'_, S> {
+    /// Its own path, or else the folder of the games of its system
+    pub fn path(&self, game: Id) -> Vec<u8> {
+        let own = self.library.read().tree.path(game).to_vec();
+        if !own.is_empty() {
+            return own;
         }
-        data.extend_from_slice(line);
+        let system = self.library.system_of(self.library.source(game));
+        let folder = self.library.system(system, |it| it.start_path.clone());
+        folder.unwrap_or_default()
     }
-    data
-}
 
-/// `FileData::getBreadCrumbPath`: the names from the top folder down to the file, joined by ` > `.
-///
-/// A game starts at its parent and a folder (or a placeholder) at itself. The walk stops before a
-/// root folder of a system that is not a collection, before a system named like the custom
-/// collections bundle, and before a folder that is a direct child of its parent group's root
-/// unless the system is `windows_installers`. The name of the stopping element is not included.
-///
-/// A missing system, which the old C++ code dereferenced, stops the walk.
-pub fn breadcrumb<H: Host>(host: &H, file: H::Node) -> Vec<u8> {
-    // `root` of the old code, then `root->getSystem()->getRootFolder()` of its first test.
-    let root_root = host
-        .system(file)
-        .and_then(|system| match host.parent_group(system) {
-            Some(group) => host.root_folder(group),
-            None => host.root_folder(system),
-        })
-        .and_then(|root| host.system(root))
-        .and_then(|system| host.root_folder(system));
-
-    let mut paths: Vec<Vec<u8>> = Vec::new();
-    let mut parent = if host.is_game(file) {
-        host.parent(file)
-    } else {
-        Some(file)
-    };
-
-    while let Some(current) = parent {
-        let Some(system) = host.system(current) else {
-            break;
-        };
-
-        if Some(current) == root_root && !host.is_collection(system) {
-            break;
+    /// The name of its file without the extension, that arcade games have translated
+    pub fn display_name(&self, game: Id) -> Vec<u8> {
+        let path = self.path(game);
+        let stem = path::stem(&path);
+        let system = self.library.system_of(self.library.source(game));
+        if self.library.system(system, |it| it.is_arcade) == Some(true) {
+            self.services.arcade_name(stem)
+        } else {
+            stem.to_vec()
         }
+    }
 
-        if host.system_name(system) == host.collection_bundle_name() {
-            break;
+    /// The name that the lists show
+    pub fn name(&self, game: Id) -> Vec<u8> {
+        let source = self.library.source(game);
+        match self.library.system_of(source) {
+            Some(system) if self.services.shows_file_names(system) => self.display_name(source),
+            _ => self.field(source, Field::Name),
         }
+    }
 
-        if host.is_group_child(system) {
-            if let Some(group) = host.parent_group(system) {
-                if host.parent(current) == host.root_folder(group)
-                    && host.system_name(system) != b"windows_installers"
-                {
-                    break;
-                }
+    /// A field of the game, with the whole path of a file
+    pub fn field(&self, game: Id, id: Field) -> Vec<u8> {
+        let state = self.library.state(game);
+        state.map_or(Vec::new(), |state| state.whole(id, self.services))
+    }
+
+    fn system_name(&self, system: Option<SystemId>) -> Vec<u8> {
+        let name = self.library.system(system, |it| it.name.clone());
+        name.unwrap_or_default()
+    }
+
+    /// The name of a game in the settings: `<system>["<file>"]`, without `=` nor `#` in the name of the file
+    pub fn configuration_name(&self, game: Id) -> Vec<u8> {
+        let path = self.path(game);
+        let mut file = path::file_name(&path).to_vec();
+        file.retain(|byte| !matches!(byte, b'=' | b'#'));
+        let system = self.library.system_of(self.library.source(game));
+        [&self.system_name(system), &b"[\""[..], &file, b"\"]"].concat()
+    }
+
+    /// The names of the folders that lead to a game, from the one of its system. Those of a folder have its own name too
+    pub fn breadcrumb(&self, game: Id) -> Vec<u8> {
+        let parent = |id| self.library.read().tree.parent(id);
+        let root = |system| self.library.system(system, |it: &System| it.root).flatten();
+        let group = |system| self.services.group(system);
+
+        let system = self.library.system_of(game);
+        let top = root(system.and_then(group).or(system));
+        let top = top.and_then(|top| root(self.library.system_of(top)));
+        let collections = self.services.collections_name();
+
+        let mut names: Vec<Vec<u8>> = Vec::new();
+        let is_game = self.library.kind(game) == GAME;
+        let mut folder = if is_game { parent(game) } else { Some(game) };
+        while let Some(current) = folder {
+            let Some(system) = self.library.system_of(current) else {
+                break;
+            };
+            let is_collection = self.library.system(Some(system), |it| it.is_collection);
+            if Some(current) == top && is_collection != Some(true) {
+                break;
             }
+            let name = self.system_name(Some(system));
+            if name == collections {
+                break;
+            }
+            // the folder that shows a system in its group
+            let is_shown = || group(system).is_some_and(|it| parent(current) == root(Some(it)));
+            if self.services.is_in_group(system) && name != b"windows_installers" && is_shown() {
+                break;
+            }
+            names.push(self.name(current));
+            folder = parent(current);
         }
-
-        paths.push(host.name(current));
-        parent = host.parent(current);
+        join(names.iter().rev())
     }
-
-    paths.reverse();
-    join(&paths, b" > ")
 }
 
-/// `FileData::getConfigurationName`: `<system>["<name>"]`, where `<name>` is the file name of the
-/// path without `=` and `#`.
-///
-/// `Utils::FileSystem::getFileName` is the Rust [`path::file_name`] that C++ already calls, and
-/// `Utils::String::replace` removes every occurrence of its one-byte match without touching the
-/// rest of the text. A missing source system, which the old code dereferenced, gives an empty
-/// system name.
-pub fn configuration_name<H: Host>(host: &H, file: H::Node) -> Vec<u8> {
-    let path = host.path(file);
-    let file_name = path::file_name(&path);
-    let mut cleaned = Vec::with_capacity(file_name.len());
-    for byte in file_name {
-        if *byte != b'=' && *byte != b'#' {
-            cleaned.push(*byte);
+/// An empty name at the start has no separator.
+fn join<'a>(names: impl Iterator<Item = &'a Vec<u8>>) -> Vec<u8> {
+    let mut text = Vec::new();
+    for name in names {
+        if !text.is_empty() {
+            text.extend_from_slice(b" > ");
         }
+        text.extend_from_slice(name);
     }
-
-    let system_name = match host.source_system(file) {
-        Some(system) => host.system_name(system),
-        None => Vec::new(),
-    };
-
-    let mut result = Vec::with_capacity(system_name.len() + cleaned.len() + 4);
-    result.extend_from_slice(&system_name);
-    result.extend_from_slice(b"[\"");
-    result.extend_from_slice(&cleaned);
-    result.extend_from_slice(b"\"]");
-    result
-}
-
-/// `FileData::getPath`: its own path, or the start path of its system environment when it has none.
-pub fn path<H: Host>(host: &H, file: H::Node) -> Vec<u8> {
-    let own = host.own_path(file);
-    if own.is_empty() {
-        host.start_path(file)
-    } else {
-        own
-    }
-}
-
-/// `FileData::getDisplayName`: the stem of the path, translated for arcade and Neo Geo names.
-pub fn display_name<H: Host>(host: &H, file: H::Node) -> Vec<u8> {
-    let path = host.path(file);
-    let stem = path::stem(&path);
-    match host.system(file) {
-        Some(system) if host.is_arcade_or_neogeo(system) => host.mame_real_name(stem),
-        _ => stem.to_vec(),
-    }
-}
-
-/// `FileData::getName`: the display name when the system shows file names, else the metadata name.
-pub fn name<H: Host>(host: &H, file: H::Node) -> Vec<u8> {
-    match host.system(file) {
-        Some(system) if host.show_filenames(system) => host.display_name(file),
-        _ => host.metadata_name(file),
-    }
+    text
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::collections::HashMap;
+    use crate::game_tree::FOLDER;
+    use crate::library::tests::Shown;
 
-    #[derive(Default)]
-    struct TestFile {
-        parent: Option<usize>,
-        system: Option<usize>,
-        source_system: Option<usize>,
-        name: Vec<u8>,
-        path: Vec<u8>,
-        own_path: Vec<u8>,
-        start_path: Vec<u8>,
-        metadata_name: Vec<u8>,
-        display_name: Vec<u8>,
-        is_game: bool,
-    }
-
-    #[derive(Default)]
-    struct TestSystem {
-        name: Vec<u8>,
-        root: Option<usize>,
-        parent_group: Option<usize>,
-        is_collection: bool,
-        is_group_child: bool,
-        is_arcade_or_neogeo: bool,
-        show_filenames: bool,
-    }
-
-    #[derive(Default)]
-    struct TestHost {
-        files: HashMap<usize, TestFile>,
-        systems: HashMap<usize, TestSystem>,
-        bundle_name: Vec<u8>,
-    }
-
-    impl TestHost {
-        fn add_file(
-            &mut self,
-            id: usize,
-            parent: Option<usize>,
-            system: Option<usize>,
-        ) -> &mut TestFile {
-            self.files.insert(
-                id,
-                TestFile {
-                    parent,
-                    system,
-                    ..TestFile::default()
-                },
-            );
-            self.files.get_mut(&id).unwrap()
-        }
-
-        fn add_system(&mut self, id: usize, name: &[u8], root: usize) -> &mut TestSystem {
-            self.systems.insert(
-                id,
-                TestSystem {
-                    name: name.to_vec(),
-                    root: Some(root),
-                    ..TestSystem::default()
-                },
-            );
-            self.systems.get_mut(&id).unwrap()
-        }
-    }
-
-    impl Host for TestHost {
-        type Node = usize;
-
-        fn parent(&self, file: Self::Node) -> Option<Self::Node> {
-            self.files[&file].parent
-        }
-
-        fn system(&self, file: Self::Node) -> Option<Self::Node> {
-            self.files[&file].system
-        }
-
-        fn source_system(&self, file: Self::Node) -> Option<Self::Node> {
-            self.files[&file].source_system
-        }
-
-        fn root_folder(&self, system: Self::Node) -> Option<Self::Node> {
-            self.systems[&system].root
-        }
-
-        fn parent_group(&self, system: Self::Node) -> Option<Self::Node> {
-            self.systems[&system].parent_group
-        }
-
-        fn name(&self, file: Self::Node) -> Vec<u8> {
-            self.files[&file].name.clone()
-        }
-
-        fn path(&self, file: Self::Node) -> Vec<u8> {
-            self.files[&file].path.clone()
-        }
-
-        fn own_path(&self, file: Self::Node) -> Vec<u8> {
-            self.files[&file].own_path.clone()
-        }
-
-        fn start_path(&self, file: Self::Node) -> Vec<u8> {
-            self.files[&file].start_path.clone()
-        }
-
-        fn system_name(&self, system: Self::Node) -> Vec<u8> {
-            self.systems[&system].name.clone()
-        }
-
-        fn collection_bundle_name(&self) -> Vec<u8> {
-            self.bundle_name.clone()
-        }
-
-        fn metadata_name(&self, file: Self::Node) -> Vec<u8> {
-            self.files[&file].metadata_name.clone()
-        }
-
-        fn display_name(&self, file: Self::Node) -> Vec<u8> {
-            self.files[&file].display_name.clone()
-        }
-
-        fn mame_real_name(&self, stem: &[u8]) -> Vec<u8> {
-            [b"MAME:".as_slice(), stem].concat()
-        }
-
-        fn is_game(&self, file: Self::Node) -> bool {
-            self.files[&file].is_game
-        }
-
-        fn is_collection(&self, system: Self::Node) -> bool {
-            self.systems[&system].is_collection
-        }
-
-        fn is_group_child(&self, system: Self::Node) -> bool {
-            self.systems[&system].is_group_child
-        }
-
-        fn is_arcade_or_neogeo(&self, system: Self::Node) -> bool {
-            self.systems[&system].is_arcade_or_neogeo
-        }
-
-        fn show_filenames(&self, system: Self::Node) -> bool {
-            self.systems[&system].show_filenames
-        }
-    }
-
-    fn chain_host() -> TestHost {
-        let mut host = TestHost::default();
-        host.add_system(10, b"snes", 1);
-        host.add_file(1, None, Some(10)).name = b"root".to_vec();
-        host.add_file(2, Some(1), Some(10)).name = b"Games".to_vec();
-        host.add_file(3, Some(2), Some(10)).name = b"SNES".to_vec();
-        host.add_file(4, Some(3), Some(10)).name = b"Game.sfc".to_vec();
-        host.files.get_mut(&4).unwrap().is_game = true;
-        host.add_file(5, Some(3), Some(10)).name = b"Placeholder".to_vec();
-        host
+    fn folder(shown: &Shown, system: SystemId, parent: Id, name: &[u8]) -> Id {
+        let id = shown.entry(system, Some(parent), FOLDER, b"/f");
+        let fields = shown.library.fields(id).unwrap();
+        fields.set(Field::Name, name, b"");
+        id
     }
 
     #[test]
-    fn breadcrumb_starts_at_parent_for_games_and_self_for_folders() {
-        let host = chain_host();
-        assert_eq!(breadcrumb(&host, 1), b"");
-        assert_eq!(breadcrumb(&host, 2), b"Games");
-        assert_eq!(breadcrumb(&host, 3), b"Games > SNES");
-        assert_eq!(breadcrumb(&host, 4), b"Games > SNES");
-        assert_eq!(breadcrumb(&host, 5), b"Games > SNES > Placeholder");
+    fn the_folders_that_lead_to_a_game() {
+        let shown = Shown::default();
+        let snes = shown.system("snes");
+        let action = folder(&shown, snes.0, snes.1, b"Action");
+        let deep = folder(&shown, snes.0, action, b"a\0\xff");
+        let game = shown.game((snes.0, deep), "a.zip");
+        let games = shown.games();
+        assert_eq!(games.breadcrumb(snes.1), b"");
+        assert_eq!(games.breadcrumb(action), b"Action");
+        assert_eq!(games.breadcrumb(deep), b"Action > a\0\xff");
+        assert_eq!(games.breadcrumb(game), b"Action > a\0\xff");
+
+        let unnamed = folder(&shown, snes.0, snes.1, b"");
+        let inside = folder(&shown, snes.0, unnamed, b"b");
+        let last = folder(&shown, snes.0, inside, b"");
+        assert_eq!(games.breadcrumb(last), b"b > ");
     }
 
     #[test]
-    fn breadcrumb_stops_at_group_root_except_windows_installers() {
-        let mut host = TestHost::default();
-        host.add_system(20, b"group", 1);
-        host.add_system(21, b"child", 2);
-        host.add_file(1, None, Some(20)).name = b"group-root".to_vec();
-        host.add_file(2, Some(1), Some(21)).name = b"child-root".to_vec();
-        host.add_file(3, Some(2), Some(21)).name = b"sub".to_vec();
-        host.systems.get_mut(&21).unwrap().is_group_child = true;
-        host.systems.get_mut(&21).unwrap().parent_group = Some(20);
-
-        assert_eq!(breadcrumb(&host, 2), b"");
-        assert_eq!(breadcrumb(&host, 3), b"sub");
-
-        host.add_system(22, b"windows_installers", 4);
-        host.add_file(4, Some(1), Some(22)).name = b"win".to_vec();
-        host.add_file(5, Some(4), Some(22)).name = b"folder".to_vec();
-        host.systems.get_mut(&22).unwrap().is_group_child = true;
-        host.systems.get_mut(&22).unwrap().parent_group = Some(20);
-        assert_eq!(breadcrumb(&host, 4), b"win");
-        assert_eq!(breadcrumb(&host, 5), b"win > folder");
+    fn a_group_is_not_in_the_folders() {
+        let mut shown = Shown::default();
+        let (arcade, mame) = (shown.system("arcade"), shown.system("mame"));
+        let windows = shown.system("windows_installers");
+        shown.groups = [(mame.0, arcade.0), (windows.0, arcade.0)].into();
+        let shows = folder(&shown, mame.0, arcade.1, b"mame");
+        let inside = folder(&shown, mame.0, shows, b"old");
+        let installers = folder(&shown, windows.0, arcade.1, b"installers");
+        let games = shown.games();
+        assert_eq!(games.breadcrumb(shows), b"");
+        assert_eq!(games.breadcrumb(inside), b"old");
+        assert_eq!(games.breadcrumb(installers), b"installers");
     }
 
     #[test]
-    fn breadcrumb_collection_bundle_and_collection_root() {
-        let mut host = TestHost::default();
-        host.add_system(30, b"col", 1);
-        host.add_file(1, None, Some(30)).name = b"col-root".to_vec();
-        host.add_file(2, Some(1), Some(30)).name = b"Folder".to_vec();
-        host.systems.get_mut(&30).unwrap().is_collection = true;
-        assert_eq!(breadcrumb(&host, 2), b"col-root > Folder");
+    fn a_collection_shows_its_folder() {
+        let shown = Shown::default();
+        let snes = shown.system("snes");
+        let all = shown.add(System {
+            name: b"all".to_vec(),
+            is_collection: true,
+            ..System::default()
+        });
+        shown.set(all.1, Field::Name, "All games");
+        let copy = shown.copy(all, shown.game(snes, "a.zip"));
+        assert_eq!(shown.games().breadcrumb(copy), b"All games");
 
-        host.bundle_name = b"custom-bundle".to_vec();
-        host.add_system(31, b"custom-bundle", 3);
-        host.add_file(3, Some(2), Some(31)).name = b"bundle-root".to_vec();
-        host.add_file(4, Some(3), Some(10)).name = b"below".to_vec();
-        host.add_system(10, b"other", 6);
-        host.add_file(6, Some(4), Some(10)).name = b"other-root".to_vec();
-        host.systems.get_mut(&10).unwrap().is_group_child = false;
-        assert_eq!(breadcrumb(&host, 3), b"");
-        assert_eq!(breadcrumb(&host, 4), b"below");
+        let bundle = shown.add(System {
+            name: b"collections".to_vec(),
+            is_collection: true,
+            ..System::default()
+        });
+        let mine = folder(&shown, all.0, bundle.1, b"Mine");
+        assert_eq!(shown.games().breadcrumb(mine), b"Mine");
     }
 
     #[test]
-    fn breadcrumb_uses_join_rule_with_empty_names() {
-        let mut host = TestHost::default();
-        host.add_system(10, b"sys", 1);
-        host.add_file(1, None, Some(10)).name = b"root".to_vec();
-        host.add_file(2, Some(1), Some(10)).name = Vec::new();
-        host.add_file(3, Some(2), Some(10)).name = b"b".to_vec();
-        host.add_file(4, Some(3), Some(10)).name = Vec::new();
-        assert_eq!(breadcrumb(&host, 4), b"b > ");
+    fn names() {
+        let mut shown = Shown::default();
+        let (snes, mame) = (
+            shown.system("snes"),
+            shown.add(System {
+                name: b"mame".to_vec(),
+                start_path: b"/r/mame".to_vec(),
+                is_arcade: true,
+                ..System::default()
+            }),
+        );
+        let game = shown.game(snes, "a=b#c (USA).zip");
+        let rom = shown.game(mame, "kof98.zip");
+        let copy = shown.copy(snes, rom);
+        shown.set(game, Field::Name, "Mine");
+        let games = shown.games();
+        assert_eq!(games.configuration_name(game), b"snes[\"abc (USA).zip\"]");
+        assert_eq!(games.configuration_name(copy), b"mame[\"kof98.zip\"]");
+        assert_eq!(games.display_name(game), b"a=b#c (USA)");
+        assert_eq!(games.display_name(copy), b"MAME:kof98");
+        assert_eq!(games.name(game), b"Mine");
+        assert_eq!(games.name(copy), b"kof98.zip");
+
+        shown.file_names = vec![snes.0];
+        assert_eq!(shown.games().name(game), b"a=b#c (USA)");
+        assert_eq!(shown.games().name(copy), b"kof98.zip");
+        shown.file_names = vec![mame.0];
+        assert_eq!(shown.games().name(copy), b"MAME:kof98");
     }
 
     #[test]
-    fn breadcrumb_uses_root_system_root_and_odd_bytes() {
-        let mut host = TestHost::default();
-        host.add_system(10, b"sys", 1);
-        host.add_system(11, b"other", 2);
-        host.add_file(1, None, Some(11)).name = b"root".to_vec();
-        host.add_file(2, None, Some(11)).name = b"other-root".to_vec();
-        host.add_file(5, Some(2), Some(10)).name = b"a\0b\xff".to_vec();
-        host.add_file(6, Some(5), Some(10)).name = b"game".to_vec();
-        host.files.get_mut(&6).unwrap().is_game = true;
-        assert_eq!(breadcrumb(&host, 6), b"a\0b\xff");
-
-        let mut host = TestHost::default();
-        host.add_system(10, b"suite", 1);
-        host.add_file(1, None, Some(10)).name = b"root".to_vec();
-        host.add_file(2, None, Some(10)).name = b"".to_vec();
-        host.files.get_mut(&2).unwrap().parent = Some(1);
-        let mut parent = 2;
-        let mut last = 2;
-        for i in 3..=1002 {
-            host.add_file(i, Some(parent), Some(10)).name = format!("f{i}").into_bytes();
-            parent = i;
-            last = i;
-        }
-        let text = String::from_utf8(breadcrumb(&host, last)).unwrap();
-        assert!(text.starts_with("f3 > f4"));
-        assert!(text.ends_with(" > f1002"));
-    }
-
-    #[test]
-    fn configuration_name_removes_equals_and_hash() {
-        let mut host = TestHost::default();
-        host.add_system(100, b"snes", 1);
-        host.add_file(1, None, Some(11)).source_system = Some(100);
-
-        for (path, expected) in [
-            (
-                &b"/roms/snes/Game (USA) [!].sfc"[..],
-                &b"snes[\"Game (USA) [!].sfc\"]"[..],
-            ),
-            (b"/roms/snes/a=b#c#=.zip", b"snes[\"abc.zip\"]"),
-            (b"C:\\roms\\foo=bar#baz", b"snes[\"foobarbaz\"]"),
-            (b"/roms/", b"snes[\"\"]"),
-            (b"/a", b"snes[\"/a\"]"),
-            (b"a=b#c", b"snes[\"abc\"]"),
-            (b"/roms/x=y#z\0tail", b"snes[\"xyz\0tail\"]"),
-        ] {
-            host.files.get_mut(&1).unwrap().path = path.to_vec();
-            assert_eq!(configuration_name(&host, 1), expected);
-        }
-
-        host.systems.get_mut(&100).unwrap().name = b"sy=st#em\0".to_vec();
-        host.files.get_mut(&1).unwrap().path = b"/a=b".to_vec();
-        assert_eq!(configuration_name(&host, 1), b"sy=st#em\0[\"/ab\"]");
-
-        host.files.get_mut(&1).unwrap().source_system = None;
-        assert_eq!(configuration_name(&host, 1), b"[\"/ab\"]");
-    }
-
-    #[test]
-    fn path_falls_back_to_start_path() {
-        let mut host = TestHost::default();
-        host.add_file(1, None, None).own_path = b"/roms/a=b".to_vec();
-        host.files.get_mut(&1).unwrap().start_path = b"/start".to_vec();
-        assert_eq!(path(&host, 1), b"/roms/a=b");
-
-        host.files.get_mut(&1).unwrap().own_path = Vec::new();
-        assert_eq!(path(&host, 1), b"/start");
-
-        host.files.get_mut(&1).unwrap().start_path = b"\xff\0".to_vec();
-        assert_eq!(path(&host, 1), b"\xff\0");
-
-        host.files.get_mut(&1).unwrap().start_path = Vec::new();
-        assert_eq!(path(&host, 1), b"");
-    }
-
-    #[test]
-    fn display_name_and_name_decisions() {
-        let mut host = TestHost::default();
-        host.add_system(10, b"snes", 1);
-        host.add_file(1, None, Some(10)).path = b"/roms/snes/Game (USA).sfc".to_vec();
-        host.files.get_mut(&1).unwrap().metadata_name = b"Meta\0Name".to_vec();
-        host.files.get_mut(&1).unwrap().display_name = b"Shown".to_vec();
-
-        assert_eq!(display_name(&host, 1), b"Game (USA)");
-        host.systems.get_mut(&10).unwrap().is_arcade_or_neogeo = true;
-        assert_eq!(display_name(&host, 1), b"MAME:Game (USA)");
-
-        host.files.get_mut(&1).unwrap().path = b"/a.b/c".to_vec();
-        assert_eq!(display_name(&host, 1), b"MAME:c");
-        host.files.get_mut(&1).unwrap().system = None;
-        assert_eq!(display_name(&host, 1), b"c");
-
-        host.files.get_mut(&1).unwrap().system = Some(10);
-        host.systems.get_mut(&10).unwrap().show_filenames = true;
-        assert_eq!(name(&host, 1), b"Shown");
-        host.systems.get_mut(&10).unwrap().show_filenames = false;
-        assert_eq!(name(&host, 1), b"Meta\0Name");
-        host.files.get_mut(&1).unwrap().system = None;
-        assert_eq!(name(&host, 1), b"Meta\0Name");
+    fn a_game_without_a_path_has_the_one_of_its_system() {
+        let shown = Shown::default();
+        let (snes, gb) = (shown.system("snes"), shown.system("gb"));
+        let empty = shown.entry(snes.0, Some(snes.1), GAME, b"");
+        assert_eq!(shown.games().path(empty), b"/r/snes");
+        let copy = shown.copy(gb, empty);
+        assert_eq!(shown.games().path(copy), b"/r/snes");
+        shown.library.remove_system(snes.0);
+        assert_eq!(shown.games().path(empty), b"");
+        assert_eq!(shown.games().configuration_name(empty), b"[\"\"]");
     }
 }

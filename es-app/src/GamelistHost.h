@@ -22,7 +22,7 @@ class GamelistGames
 	}
 
   private:
-	std::vector<std::string> mPaths;
+	std::vector<std::string> mTexts;
 	std::vector<EsGamelistGame> mGames;
 };
 

@@ -1,16 +1,16 @@
 //! The filters of the lists of games. A filter is a `FilterIndexType`: nothing happens with an unknown number.
 
 use crate::text::{append_to_vec, sink, Append, Text, Texts};
+use es_utils::game_fields::Fields;
 use es_utils::game_filters::{from_number, Filters, Game, Host, Trait, FILTERS};
 use es_utils::genre::Genres;
-use es_utils::metadata::Metadata;
 use es_utils::xml_tree::Tree;
 use std::ffi::c_void;
 
 /// `EsFilteredGame` of `es_rust.h`.
 #[repr(C)]
 pub struct FilteredGame {
-    fields: *const Metadata,
+    fields: *const Fields,
     name: Text,
     system: Text,
     is_game: bool,
@@ -198,11 +198,11 @@ pub extern "C" fn es_filters_clear_systems(filters: &mut Filters) {
 #[no_mangle]
 pub extern "C" fn es_filters_index(
     filters: &mut Filters,
-    game: &Metadata,
+    game: &Fields,
     genres: Option<&Genres>,
     is_removed: bool,
 ) {
-    filters.index(game, genres, is_removed);
+    filters.index(&game.now(), genres, is_removed);
 }
 
 /// 0 if the game is hidden. With a search, the smallest is the best.
@@ -217,9 +217,10 @@ pub unsafe extern "C" fn es_filters_score(
     has_pinyin: bool,
 ) -> i32 {
     // SAFETY: guaranteed by the caller
-    let (fields, name, system) = unsafe { (&*game.fields, game.name.get(), game.system.get()) };
+    let (fields, name, system) =
+        unsafe { ((*game.fields).now(), game.name.get(), game.system.get()) };
     let game = Game {
-        fields,
+        fields: &fields,
         name,
         system,
         is_game: game.is_game,

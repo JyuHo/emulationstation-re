@@ -4,13 +4,15 @@ use crate::disk::changer;
 use crate::list::List;
 use crate::metadata::Host;
 use crate::text::{append_to_vec, Append, Text};
+use es_utils::game_fields::{Fields, State};
 use es_utils::gamelist::{self, Files, Game};
 use es_utils::gamelist_files::{Lists, System};
 use es_utils::gamelist_load::{self, Found, Games, Source};
 use es_utils::host::Level;
-use es_utils::metadata::{self, Metadata};
+use es_utils::metadata;
 use es_utils::xml_tree::Tree;
 use std::ffi::c_void;
+use std::sync::Arc;
 
 /// The address of a `FileData`. Zero: there is none.
 type Value = usize;
@@ -140,7 +142,7 @@ pub unsafe extern "C" fn es_game_place(mut files: &GameFiles, path: Text) -> Val
 /// `EsGamelistGame`
 #[repr(C)]
 pub struct GameData {
-    fields: *const Metadata,
+    fields: *const Fields,
     path: Text,
     canonical: Text,
     name: Text,
@@ -149,12 +151,19 @@ pub struct GameData {
 
 impl GameData {
     /// # Safety
-    /// The fields and the texts are valid during `'a`.
-    unsafe fn get<'a>(&self) -> Game<'a> {
+    /// The fields are valid.
+    unsafe fn now(&self) -> Arc<State> {
+        // SAFETY: guaranteed by the caller
+        unsafe { &*self.fields }.now()
+    }
+
+    /// # Safety
+    /// The texts are valid during `'a`.
+    unsafe fn get<'a>(&self, fields: &'a State) -> Game<'a> {
         // SAFETY: guaranteed by the caller
         unsafe {
             Game {
-                fields: &*self.fields,
+                fields,
                 path: self.path.get(),
                 canonical: self.canonical.get(),
                 name: self.name.get(),
@@ -165,12 +174,22 @@ impl GameData {
 }
 
 /// # Safety
-/// The games are valid during `'a`.
-unsafe fn all<'a>(games: &List<GameData>) -> Vec<Game<'a>> {
+/// The games are valid.
+unsafe fn states(games: &List<GameData>) -> Vec<Arc<State>> {
     // SAFETY: guaranteed by the caller
     let games = unsafe { games.get() };
     // SAFETY: guaranteed by the caller
-    games.iter().map(|game| unsafe { game.get() }).collect()
+    games.iter().map(|game| unsafe { game.now() }).collect()
+}
+
+/// # Safety
+/// The games are valid during `'a`.
+unsafe fn all<'a>(games: &List<GameData>, states: &'a [Arc<State>]) -> Vec<Game<'a>> {
+    // SAFETY: guaranteed by the caller
+    let games = unsafe { games.get() }.iter().zip(states);
+    // SAFETY: guaranteed by the caller
+    let games = games.map(|(game, state)| unsafe { game.get(state) });
+    games.collect()
 }
 
 /// `EsGamelistHost`: what the lists need of ES
@@ -283,7 +302,7 @@ pub unsafe extern "C" fn es_gamelists_receive(
 #[no_mangle]
 pub unsafe extern "C" fn es_gamelists_update(lists: &Gamelists, games: List<GameData>) {
     // SAFETY: guaranteed by the caller
-    unsafe { lists.get().update(&all(&games)) }
+    unsafe { lists.get().update(&all(&games, &states(&games))) }
 }
 
 /// Removes from the list what has no file any more.
@@ -307,7 +326,9 @@ pub unsafe extern "C" fn es_gamelists_clean(
     games: List<GameData>,
 ) {
     // SAFETY: guaranteed by the caller
-    unsafe { lists.get().clean(&all(&changed), &all(&games)) }
+    let (lists, now) = unsafe { (lists.get(), (states(&changed), states(&games))) };
+    // SAFETY: guaranteed by the caller
+    unsafe { lists.clean(&all(&changed, &now.0), &all(&games, &now.1)) }
 }
 
 /// Writes a list with a single game. False if there is nothing to write, or if it cannot be written.
@@ -323,7 +344,9 @@ pub unsafe extern "C" fn es_gamelists_write_game(
     is_whole: bool,
 ) -> bool {
     // SAFETY: guaranteed by the caller
-    let (lists, game, path) = unsafe { (lists.get(), game.get(), path.get()) };
+    let (lists, state, path) = unsafe { (lists.get(), game.now(), path.get()) };
+    // SAFETY: guaranteed by the caller
+    let game = unsafe { game.get(&state) };
     lists.write_game(&game, path, size, is_whole)
 }
 
@@ -338,7 +361,7 @@ pub unsafe extern "C" fn es_gamelists_keep_game(
     size: u64,
 ) -> bool {
     // SAFETY: guaranteed by the caller
-    unsafe { lists.get().keep_game(&game.get(), size) }
+    unsafe { lists.get().keep_game(&game.get(&game.now()), size) }
 }
 
 /// Removes the recovery file of a game. False if it has none.

@@ -77,13 +77,11 @@ void FolderData::setChildrenOrder(const std::vector<FileData*>& order)
 void FolderData::addChild(FileData* file, bool assignParent)
 {
 	es_tree_add_child(getNode(), file->getNode(), assignParent);
-	invalidateParentChildIndex();
 }
 
 void FolderData::removeChild(FileData* file)
 {
 	es_tree_remove_child(getNode(), file->getNode());
-	invalidateParentChildIndex();
 }
 
 FileData* FolderData::FindByPath(const std::string& path) const
@@ -109,7 +107,6 @@ void FolderData::removeVirtualFolders()
 
 	std::vector<FileData*> folders;
 	es_tree_take(getNode(), true, &folders, GameTree::setFiles);
-	invalidateParentChildIndex();
 	for (FileData* folder : folders)
 		delete folder;
 }

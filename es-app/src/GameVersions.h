@@ -10,7 +10,7 @@
 
 class FileData;
 
-// Parent / clone groups, as the gamelists and menus show them (the index lives in FileDataVersions.cpp)
+// Parent / clone groups, as the gamelists and menus show them (rust/es-utils/src/game_version_rules.rs)
 namespace GameVersions
 {
 	// <parent> and <defaultversion> point to other games: they are neither media nor files of the game

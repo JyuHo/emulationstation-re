@@ -1,10 +1,11 @@
-//! The fields of the games. A game belongs to C++, that gives the folder of its system at each call: it is null
-//! while the game has none.
+//! The fields of the games. C++ and the library share those of a game: each one keeps a count of them.
 
-use crate::text::{append_to_vec, Append, Text};
-use es_utils::metadata::{self, Field, Import, Metadata, COUNT, FIELDS};
+use crate::text::{append_to_vec, sink, Append, Text};
+use es_utils::game_fields::Fields;
+use es_utils::metadata::{self, Field, Import, COUNT, FIELDS};
 use es_utils::xml_tree::Tree;
 use std::ffi::c_void;
+use std::sync::Arc;
 
 /// `EsMetadataField` of `es_rust.h`.
 #[repr(C)]
@@ -119,31 +120,48 @@ pub extern "C" fn es_metadata_is_path(id: usize) -> bool {
 }
 
 #[no_mangle]
-pub extern "C" fn es_metadata_new() -> *mut Metadata {
-    Box::into_raw(Box::default())
+pub extern "C" fn es_metadata_new() -> *const Fields {
+    Arc::into_raw(Arc::default())
 }
 
 /// # Safety
 /// `game` comes from `es_metadata_new` and is not used afterwards. Null does nothing.
 #[no_mangle]
-pub unsafe extern "C" fn es_metadata_close(game: *mut Metadata) {
+pub unsafe extern "C" fn es_metadata_close(game: *const Fields) {
     if game.is_null() {
         return;
     }
     // SAFETY: guaranteed by the caller
-    drop(unsafe { Box::from_raw(game) });
+    drop(unsafe { Arc::from_raw(game) });
 }
 
 #[no_mangle]
-pub extern "C" fn es_metadata_copy(game: &mut Metadata, other: &Metadata) {
-    game.clone_from(other);
+pub extern "C" fn es_metadata_copy(game: &Fields, other: &Fields) {
+    game.copy(other);
 }
 
-/// The value as it is stored: a path can be relative. It is valid until the game is changed.
+/// The value as it is stored: a path can be relative. With a host, it is a whole one.
+///
+/// # Safety
+/// `append` accepts `out`. It does not use the fields.
 #[no_mangle]
-pub extern "C" fn es_metadata_get(game: &Metadata, id: usize) -> Text {
-    let field = metadata::from_number(id);
-    field.map_or(&b""[..], |field| game.get(field.id)).into()
+pub unsafe extern "C" fn es_metadata_get(
+    game: &Fields,
+    id: usize,
+    whole: Option<&Host>,
+    out: *mut c_void,
+    append: Append,
+) {
+    let Some(field) = metadata::from_number(id) else {
+        return;
+    };
+    // SAFETY: guaranteed by the caller
+    let mut out = unsafe { sink(out, append) };
+    let game = game.now();
+    match whole {
+        Some(host) => out(&game.whole(field.id, host)),
+        None => out(game.get(field.id)),
+    }
 }
 
 /// False if the game already had this value.
@@ -152,39 +170,47 @@ pub extern "C" fn es_metadata_get(game: &Metadata, id: usize) -> Text {
 /// The texts are valid.
 #[no_mangle]
 pub unsafe extern "C" fn es_metadata_set(
-    game: &mut Metadata,
+    game: &Fields,
     id: usize,
     value: Text,
-    folder: Option<&Text>,
     home: Text,
 ) -> bool {
     let Some(field) = metadata::from_number(id) else {
         return false;
     };
     // SAFETY: guaranteed by the caller
-    unsafe {
-        let folder = folder.map(|folder| folder.get());
-        game.set(field.id, value.get(), folder, home.get())
+    unsafe { game.set(field.id, value.get(), home.get()) }
+}
+
+#[no_mangle]
+pub extern "C" fn es_metadata_was_changed(game: &Fields) -> bool {
+    game.now().was_changed
+}
+
+#[no_mangle]
+pub extern "C" fn es_metadata_set_changed(game: &Fields, was_changed: bool) {
+    game.set_changed(was_changed);
+}
+
+/// Gives the folder that the paths start from, if there is one.
+///
+/// # Safety
+/// `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_metadata_folder(game: &Fields, out: *mut c_void, append: Append) {
+    if let Some(folder) = game.folder() {
+        // SAFETY: guaranteed by the caller
+        unsafe { sink(out, append)(&folder) }
     }
 }
 
-#[no_mangle]
-pub extern "C" fn es_metadata_was_changed(game: &Metadata) -> bool {
-    game.was_changed
-}
-
-#[no_mangle]
-pub extern "C" fn es_metadata_set_changed(game: &mut Metadata, was_changed: bool) {
-    game.was_changed = was_changed;
-}
-
-/// True if the game changed of parent.
+/// True if the game changed of parent. The folder is the one of the system.
 ///
 /// # Safety
 /// The text and the host are valid, and `node` is in the document.
 #[no_mangle]
 pub unsafe extern "C" fn es_metadata_load(
-    game: &mut Metadata,
+    game: &Fields,
     tree: &Tree,
     node: u32,
     folder: Text,
@@ -192,39 +218,46 @@ pub unsafe extern "C" fn es_metadata_load(
     host: &Host,
 ) -> bool {
     // SAFETY: guaranteed by the caller
-    game.load(tree, node, unsafe { folder.get() }, checks_medias, host)
+    let folder = unsafe { folder.get() };
+    game.load((tree, node), folder, checks_medias, host)
 }
 
+/// The paths start from `folder`, or are whole.
+///
 /// # Safety
-/// The texts and the host are valid, and `node` is in the document.
+/// The text and the host are valid, and `node` is in the document.
 #[no_mangle]
 pub unsafe extern "C" fn es_metadata_save(
-    game: &Metadata,
+    game: &Fields,
     tree: &mut Tree,
     node: u32,
     keeps_defaults: bool,
     folder: Text,
-    whole_from: Option<&Text>,
+    is_whole: bool,
     host: &Host,
 ) {
     // SAFETY: guaranteed by the caller
-    let (folder, whole_from) = unsafe { (folder.get(), whole_from.map(|text| text.get())) };
-    game.save(tree, node, keeps_defaults, folder, whole_from, host);
+    let folder = unsafe { folder.get() };
+    let whole_from = game.folder().filter(|_| is_whole);
+    let game = game.now();
+    game.save(
+        tree,
+        node,
+        keeps_defaults,
+        folder,
+        whole_from.as_deref(),
+        host,
+    );
 }
 
 /// `skipped` has one bit for each field that the scraper must not change.
-///
-/// # Safety
-/// The texts and the host are valid.
 #[no_mangle]
-pub unsafe extern "C" fn es_metadata_import(
-    game: &mut Metadata,
-    source: &Metadata,
+pub extern "C" fn es_metadata_import(
+    game: &Fields,
+    source: &Fields,
     names: bool,
     descriptions: bool,
     skipped: u64,
-    folder: Option<&Text>,
-    source_folder: Option<&Text>,
     host: &Host,
 ) {
     const { assert!(COUNT <= 64) };
@@ -233,14 +266,7 @@ pub unsafe extern "C" fn es_metadata_import(
         descriptions,
         skipped,
     };
-    // SAFETY: guaranteed by the caller
-    let (folder, source_folder) = unsafe {
-        (
-            folder.map(|text| text.get()),
-            source_folder.map(|text| text.get()),
-        )
-    };
-    game.import(source, import, folder, source_folder, host);
+    game.import(source, import, host);
 }
 
 /// Nothing changes for a scraper whose dates are not kept.
@@ -248,7 +274,7 @@ pub unsafe extern "C" fn es_metadata_import(
 /// # Safety
 /// The text is valid.
 #[no_mangle]
-pub unsafe extern "C" fn es_metadata_set_scraped(game: &mut Metadata, scraper: Text, time: i64) {
+pub unsafe extern "C" fn es_metadata_set_scraped(game: &Fields, scraper: Text, time: i64) {
     // SAFETY: guaranteed by the caller
     game.set_scraped(unsafe { scraper.get() }, time);
 }
@@ -258,9 +284,9 @@ pub unsafe extern "C" fn es_metadata_set_scraped(game: &mut Metadata, scraper: T
 /// # Safety
 /// The text is valid.
 #[no_mangle]
-pub unsafe extern "C" fn es_metadata_scraped(game: &Metadata, scraper: Text) -> i64 {
+pub unsafe extern "C" fn es_metadata_scraped(game: &Fields, scraper: Text) -> i64 {
     // SAFETY: guaranteed by the caller
-    let time = game.scraped(unsafe { scraper.get() });
+    let time = game.now().scraped(unsafe { scraper.get() });
     time.unwrap_or_default()
 }
 
@@ -271,6 +297,6 @@ mod tests {
     #[test]
     fn null_is_ignored() {
         // SAFETY: null is accepted
-        unsafe { es_metadata_close(std::ptr::null_mut()) };
+        unsafe { es_metadata_close(std::ptr::null()) };
     }
 }

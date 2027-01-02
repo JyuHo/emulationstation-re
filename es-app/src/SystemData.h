@@ -149,6 +149,11 @@ class SystemData : public IKeyboardMapContainer, public IBindable
 			return false;
 		return mEnvData->mPlatformIds.find(id) != mEnvData->mPlatformIds.cend();
 	}
+	// Its number in es_rust_library.h
+	uint32_t getLibraryId() const
+	{
+		return mLibraryId;
+	}
 	inline const SystemMetadata& getSystemMetadata() const
 	{
 		return mMetadata;
@@ -341,6 +346,8 @@ class SystemData : public IKeyboardMapContainer, public IBindable
 	std::string getKeyboardMappingFilePath();
 	SystemData* getNeighbor(bool isAfter) const;
 	static void createGroupedSystems();
+	uint32_t addToLibrary();
+	void setRootFolder(const std::string& path);
 	static SystemData* createGroup(const std::string& name, const SystemData* firstChild);
 
 	size_t mGameListHash;
@@ -354,6 +361,7 @@ class SystemData : public IKeyboardMapContainer, public IBindable
 	SystemMetadata mMetadata;
 
 	SystemEnvironmentData* mEnvData;
+	const uint32_t mLibraryId;
 	std::shared_ptr<ThemeData> mTheme;
 
 	// maxDepth : maximum subdirectory depth to scan in the roms/<system> folder (0 = unlimited)

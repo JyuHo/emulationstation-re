@@ -136,7 +136,7 @@ FileData* FolderData::findUniqueGameForFolder()
 
 // A virtual folder shows the games of a child system. The installers of Windows are given as a folder, not one by one.
 FolderData::FolderData(const std::string& startpath, SystemData* system, bool ownsChildrens)
-    : FileData({ this, Utils::RustText::view(startpath), nullptr, FOLDER, !ownsChildrens, !ownsChildrens && system->getName() == "windows_installers" }, system), mOwnsChildrens(ownsChildrens)
+    : FileData({ this, Utils::RustText::view(startpath), nullptr, nullptr, 0, FOLDER, !ownsChildrens, !ownsChildrens && system->getName() == "windows_installers" }, system), mOwnsChildrens(ownsChildrens)
 {
 }
 
@@ -149,9 +149,6 @@ void FolderData::clear()
 {
 	std::vector<FileData*> children;
 	es_tree_take(getNode(), false, &children, GameTree::setFiles);
-	if (!children.empty())
-		invalidateParentChildIndex();
-
 	if (mOwnsChildrens)
 		for (auto* child : children)
 			delete child;
@@ -160,5 +157,4 @@ void FolderData::clear()
 void FolderData::removeFromVirtualFolders(FileData* game)
 {
 	es_tree_remove_shown(getNode(), game->getNode());
-	invalidateParentChildIndex();
 }

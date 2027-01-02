@@ -7,14 +7,47 @@ use es_utils::settings::Value;
 use std::ffi::{c_void, OsStr};
 use std::io;
 use std::path::Path;
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError, RwLock};
 
 pub(crate) fn to_path(path: &[u8]) -> &Path {
     Path::new(OsStr::from_bytes(path))
 }
 
 /// The threads of ES share them.
-pub struct Settings(Mutex<setting_values::Settings>);
+#[derive(Clone)]
+pub struct Settings(Arc<Mutex<setting_values::Settings>>);
+
+/// Those of ES
+static CURRENT: RwLock<Option<Settings>> = RwLock::new(None);
+
+fn read<R>(kind: Kind, name: &[u8], read: impl FnOnce(&Value) -> R) -> Option<R> {
+    let settings = CURRENT
+        .read()
+        .unwrap_or_else(PoisonError::into_inner)
+        .clone();
+    settings.and_then(|settings| settings.lock().get(kind, name).map(read))
+}
+
+/// False if it has no value
+pub(crate) fn is_on(name: &[u8]) -> bool {
+    read(Kind::Bool, name, |value| matches!(value, Value::Bool(true))).unwrap_or(false)
+}
+
+/// Empty if it has no value
+pub(crate) fn text(name: &[u8]) -> Vec<u8> {
+    let text = read(Kind::Text, name, |value| match value {
+        Value::Text(text) => text.to_vec(),
+        _ => Vec::new(),
+    });
+    text.unwrap_or_default()
+}
+
+/// Gives the settings to the rest of Rust.
+#[no_mangle]
+pub extern "C" fn es_settings_share(settings: &Settings) {
+    let settings = Some(settings.clone());
+    *CURRENT.write().unwrap_or_else(PoisonError::into_inner) = settings;
+}
 
 impl Settings {
     fn lock(&self) -> MutexGuard<'_, setting_values::Settings> {
@@ -56,7 +89,8 @@ pub struct Setting {
 /// The first values, for the memory of the computer.
 #[no_mangle]
 pub extern "C" fn es_settings_new(memory: u64) -> Box<Settings> {
-    Box::new(Settings(Mutex::new(setting_values::Settings::new(memory))))
+    let settings = setting_values::Settings::new(memory);
+    Box::new(Settings(Arc::new(Mutex::new(settings))))
 }
 
 #[no_mangle]

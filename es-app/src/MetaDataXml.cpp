@@ -50,7 +50,6 @@ EsMetadataHost MetaDataDetail::host()
 void MetaDataList::loadFromXML(MetaDataListType type, const Utils::Xml::Node& node, const std::string& systemFolder)
 {
 	mType = type;
-	mSystemFolder = &systemFolder;
 
 	const bool checksMedias = Settings::PreloadMedias() && !Settings::ParseGamelistOnly();
 	const EsMetadataHost host = MetaDataDetail::host();
@@ -60,7 +59,6 @@ void MetaDataList::loadFromXML(MetaDataListType type, const Utils::Xml::Node& no
 
 void MetaDataList::appendToXML(Utils::Xml::Node& parent, bool ignoreDefaults, const std::string& relativeTo, bool fullPaths) const
 {
-	const MetaDataDetail::Folder wholeFrom(fullPaths ? mSystemFolder : nullptr);
 	const EsMetadataHost host = MetaDataDetail::host();
-	es_metadata_save(mFields.get(), parent.document(), parent.index(), !ignoreDefaults, view(relativeTo), wholeFrom.get(), &host);
+	es_metadata_save(mFields.get(), parent.document(), parent.index(), !ignoreDefaults, view(relativeTo), fullPaths, &host);
 }

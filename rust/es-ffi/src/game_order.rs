@@ -2,13 +2,13 @@
 
 use crate::list::List;
 use crate::text::{Text, Texts};
+use es_utils::game_fields::Fields;
 use es_utils::game_order::{order, Item, Rules};
-use es_utils::metadata::Metadata;
 
 /// `EsSortedGame` of `es_rust.h`.
 #[repr(C)]
 pub struct Game {
-    fields: *const Metadata,
+    fields: *const Fields,
     name: Text,
     system: Text,
     created: Text,
@@ -39,11 +39,14 @@ pub unsafe extern "C" fn es_game_order(
 ) {
     // SAFETY: guaranteed by the caller
     let (games, articles) = unsafe { (games.get(), rules.articles.get()) };
-    let items = games.iter().map(|game| {
+    // SAFETY: guaranteed by the caller
+    let fields = games.iter().map(|game| unsafe { &*game.fields }.now());
+    let fields: Vec<_> = fields.collect();
+    let items = games.iter().zip(&fields).map(|(game, fields)| {
         // SAFETY: guaranteed by the caller
         unsafe {
             Item {
-                fields: &*game.fields,
+                fields,
                 name: game.name.get(),
                 system: game.system.get(),
                 created: game.created.get(),

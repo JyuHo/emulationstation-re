@@ -148,7 +148,7 @@ public:
 	MetaDataList(const MetaDataList& other);
 	MetaDataList& operator=(const MetaDataList& other);
 
-	// The folder is the one of the system, that keeps it as long as its games: their paths are relative to it
+	// The folder is the one of the system: the paths are relative to it
 	void loadFromXML(MetaDataListType type, const Utils::Xml::Node& node, const std::string& systemFolder);
 	void appendToXML(Utils::Xml::Node& parent, bool ignoreDefaults, const std::string& relativeTo, bool fullPaths = false) const;
 
@@ -192,7 +192,7 @@ public:
 
 	void importScrappedMetadata(const MetaDataList& source);
 
-	std::string getRelativeRootPath() const;
+	std::string getRelativeRootPath() const;   // the folder of the system, or nothing before the game is read from a list
 
 	// The last time that a scraper found the game: 0 if it never did, or if its dates are not kept
 	void setScrapeDate(const std::string& scraper);
@@ -202,7 +202,6 @@ public:
 	static std::vector<MetaDataDecl> mMetaDataDecls;
 
 	std::unique_ptr<EsMetadata, void (*)(EsMetadata*)> mFields;
-	const std::string* mSystemFolder = nullptr;   // none before the game is read from a file
 	MetaDataListType mType;
 };
 

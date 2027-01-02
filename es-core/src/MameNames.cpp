@@ -21,10 +21,12 @@ MameNames::MameNames()
 
 	mArcade = es_arcade_open(Utils::RustText::view(roms), Utils::RustText::view(games), nullptr, [](void*, EsText file, EsText error)
 	    { LOG(LogError) << "Error parsing XML file \"" << Utils::RustText::text(file) << "\"!\n	" << Utils::RustText::text(error); });
+	es_arcade_share(mArcade);
 }
 
 MameNames::~MameNames()
 {
+	es_arcade_share(nullptr);
 	es_arcade_close(mArcade);
 }
 

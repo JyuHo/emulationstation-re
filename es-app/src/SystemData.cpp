@@ -27,6 +27,7 @@
 #include "Paths.h"
 #include "SystemRandomPlaylist.h"
 #include "ThemeData.h"
+#include "es_rust_library.h"
 
 using namespace Utils;
 
@@ -34,7 +35,7 @@ VectorEx<SystemData*> SystemData::sSystemVector;
 bool SystemData::IsManufacturerSupported = false;
 
 SystemData::SystemData(const SystemMetadata& meta, SystemEnvironmentData* envData, std::vector<EmulatorData>* pEmulators, bool CollectionSystem, bool groupedSystem, bool withTheme, bool loadThemeOnlyIfElements)
-    : mIsCollectionSystem(CollectionSystem), mIsGameSystem(true), mMetadata(meta), mEnvData(envData)
+    : mIsCollectionSystem(CollectionSystem), mIsGameSystem(true), mMetadata(meta), mEnvData(envData), mLibraryId(addToLibrary())
 {
 	mBindableRandom = nullptr;
 	mSaveRepository = nullptr;
@@ -58,8 +59,7 @@ SystemData::SystemData(const SystemMetadata& meta, SystemEnvironmentData* envDat
 	// if it's an actual system, initialize it, if not, just create the data structure
 	if (!mIsCollectionSystem && mIsGameSystem)
 	{
-		mRootFolder = new FolderData(mEnvData->mStartPath, this);
-		mRootFolder->getMetadata().set(MetaDataId::Name, mMetadata.fullName);
+		setRootFolder(mEnvData->mStartPath);
 
 		std::unordered_map<std::string, FileData*> fileMap;
 		fileMap[mEnvData->mStartPath] = mRootFolder;
@@ -105,8 +105,7 @@ SystemData::SystemData(const SystemMetadata& meta, SystemEnvironmentData* envDat
 	else
 	{
 		// virtual systems are updated afterwards, we're just creating the data structure
-		mRootFolder = new FolderData(mMetadata.fullName, this);
-		mRootFolder->getMetadata().set(MetaDataId::Name, mMetadata.fullName);
+		setRootFolder(mMetadata.fullName);
 	}
 
 	mRootFolder->getMetadata().resetChangedFlag();
@@ -133,6 +132,8 @@ SystemData::~SystemData()
 
 	if (mRootFolder)
 		delete mRootFolder;
+
+	es_library_remove_system(mLibraryId);
 
 	if (!mIsCollectionSystem && mEnvData != nullptr)
 		delete mEnvData;

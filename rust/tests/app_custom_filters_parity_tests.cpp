@@ -385,7 +385,7 @@ namespace
 		EsMetadata* metadata = es_metadata_new();
 		const std::string home = "/home";
 		for (const auto& [id, value] : std::vector<std::pair<size_t, std::string>>{ { 39, "1,2" }, { 40, "Action" }, { 24, "en,fr" }, { 25, "eu,us" }, { 10, "19940321T000000" }, { 12, "Nintendo" }, { 11, "HAL" }, { 9, "0.75" }, { 15, "1-2" } })
-			es_metadata_set(metadata, id, view(value), nullptr, view(home));
+			es_metadata_set(metadata, id, view(value), view(home));
 		es_filters_index(filters.get(), metadata, genres, false);
 
 		std::map<int, std::vector<std::string>> known;
@@ -659,9 +659,9 @@ namespace
 			const bool hasGenre = below(3) != 0;
 			const bool hasSort = below(3) != 0;
 			if (hasGenre)
-				es_metadata_set(fields, 13, view(pickedGenre), nullptr, view(home));
+				es_metadata_set(fields, 13, view(pickedGenre), view(home));
 			if (hasSort)
-				es_metadata_set(fields, 1, view(pickedSort), nullptr, view(home));
+				es_metadata_set(fields, 1, view(pickedSort), view(home));
 			const std::string storedGenre = hasGenre ? pickedGenre : std::string();
 			const std::string storedSort = hasSort ? pickedSort : std::string();
 
@@ -868,9 +868,9 @@ namespace
 			const std::string region = pick<std::string>({ "", "", "us" });
 			const std::string home;
 			if (!language.empty())
-				es_metadata_set(fields, 24, view(language), nullptr, view(home));
+				es_metadata_set(fields, 24, view(language), view(home));
 			if (!region.empty())
-				es_metadata_set(fields, 25, view(region), nullptr, view(home));
+				es_metadata_set(fields, 25, view(region), view(home));
 			for (bool overwrite : { false, true })
 			{
 				for (bool collection : { false, true })

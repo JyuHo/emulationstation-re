@@ -35,6 +35,7 @@ extern "C"
 
 	// With the first values. `memory`: the one of the computer, in bytes, or 0
 	EsSettings* es_settings_new(uint64_t memory);
+	void es_settings_share(const EsSettings* settings);   // with the rest of Rust
 	void es_settings_free(EsSettings* settings);
 
 	// Puts the values of a file over those that are there. `changed` receives the names of the ones that are new.

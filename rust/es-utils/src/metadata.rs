@@ -311,7 +311,8 @@ impl Metadata {
         stored.unwrap_or_else(|| of(id).default.as_bytes())
     }
 
-    fn whole(&self, id: Id, folder: Option<&[u8]>, host: &impl Host) -> Vec<u8> {
+    /// The value, with the whole path of a file of `folder`.
+    pub(crate) fn whole(&self, id: Id, folder: Option<&[u8]>, host: &impl Host) -> Vec<u8> {
         match folder {
             Some(folder) if of(id).kind == Kind::Path && self.stored(id).is_some() => {
                 host.resolve(self.get(id), folder)

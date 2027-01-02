@@ -29,13 +29,14 @@ namespace
 
 GamelistGames::GamelistGames(const std::vector<FileData*>& files)
 {
-	mPaths.reserve(files.size() * 2);   // so that the texts stay in place
+	mTexts.reserve(files.size() * 3);   // so that the texts stay in place
 	mGames.reserve(files.size());
 	for (FileData* file : files)
 	{
-		const std::string& path = mPaths.emplace_back(file->getPath());
-		const std::string& whole = mPaths.emplace_back(Utils::FileSystem::getCanonicalPath(path));
-		mGames.push_back({ file->getMetadata().fields(), view(path), view(whole), view(file->getDisplayName()), file->getType() == FOLDER });
+		const std::string& path = mTexts.emplace_back(file->getPath());
+		const std::string& whole = mTexts.emplace_back(Utils::FileSystem::getCanonicalPath(path));
+		const std::string& name = mTexts.emplace_back(file->getDisplayName());
+		mGames.push_back({ file->getMetadata().fields(), view(path), view(whole), view(name), file->getType() == FOLDER });
 	}
 }
 

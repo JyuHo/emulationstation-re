@@ -1,6 +1,10 @@
 //! The games and the folders of all the systems, with what is in what. A game of a collection is an entry of its own, that
 //! gives the one of its system. Folders can also show games that are in another one: these are virtual folders.
 
+use crate::game_fields::Fields;
+use crate::library::SystemId;
+use std::sync::Arc;
+
 /// An entry. It never becomes the one of another: nothing answers for an entry that was removed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[repr(C)]
@@ -9,12 +13,19 @@ pub struct Id {
     turn: u32,
 }
 
+impl Id {
+    /// A number that no other entry has while this one is there
+    pub fn number(self) -> usize {
+        self.place as usize
+    }
+}
+
 /// The kinds that a walk wants are added: what a list shows when it is empty is of both.
 pub const GAME: u8 = 1;
 pub const FOLDER: u8 = 2;
 
 /// What an entry is, that never changes
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Default)]
 pub struct Entry<T> {
     /// What C++ knows it by
     pub value: T,
@@ -22,6 +33,10 @@ pub struct Entry<T> {
     pub path: Vec<u8>,
     /// The entry of the system, for the one of a collection
     pub source: Option<Id>,
+    /// The system that shows it
+    pub system: Option<SystemId>,
+    /// Nothing for the entry of a collection
+    pub fields: Option<Arc<Fields>>,
     /// Its games are in another folder.
     pub is_virtual: bool,
     /// A walk gives this virtual folder in place of what is in it.
@@ -67,6 +82,7 @@ pub enum Answer {
 
 /// An entry that a walk meets
 struct Step<T> {
+    id: Id,
     value: T,
     /// The entry itself is wanted. If not, it is there for what is in it.
     is_wanted: bool,
@@ -80,7 +96,16 @@ struct Step<T> {
 pub struct Walk<T>(Vec<Step<T>>);
 
 impl<T: Copy> Walk<T> {
-    pub fn choose(&self, mut ask: impl FnMut(T) -> Answer) -> Vec<T> {
+    pub fn choose(&self, ask: impl FnMut(T) -> Answer) -> Vec<T> {
+        self.steps(ask).map(|step| step.value).collect()
+    }
+
+    /// All the entries, without a question
+    pub fn all(&self) -> Vec<Id> {
+        self.steps(|_| Answer::Give).map(|step| step.id).collect()
+    }
+
+    fn steps(&self, mut ask: impl FnMut(T) -> Answer) -> impl Iterator<Item = &Step<T>> {
         let mut found = Vec::new();
         let mut place = 0;
         while let Some(step) = self.0.get(place) {
@@ -90,7 +115,7 @@ impl<T: Copy> Walk<T> {
                 step => ask(step.value),
             };
             if answer == Answer::Give {
-                found.push(step.value);
+                found.push(step);
             }
             place = if answer == Answer::Hide {
                 step.next
@@ -98,7 +123,7 @@ impl<T: Copy> Walk<T> {
                 place + 1
             };
         }
-        found
+        found.into_iter()
     }
 }
 
@@ -155,6 +180,10 @@ impl<T: Copy> Tree<T> {
 
     pub fn value(&self, id: Id) -> Option<T> {
         self.node(id).map(|node| node.entry.value)
+    }
+
+    pub fn entry(&self, id: Id) -> Option<&Entry<T>> {
+        self.node(id).map(|node| &node.entry)
     }
 
     /// The one of the source, for an entry of a collection
@@ -321,6 +350,7 @@ impl<T: Copy> Tree<T> {
                 continue;
             }
             let step = |is_wanted, is_certain| Step {
+                id,
                 value: entry.value,
                 is_wanted,
                 is_certain,

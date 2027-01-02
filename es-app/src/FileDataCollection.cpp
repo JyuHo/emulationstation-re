@@ -56,7 +56,7 @@ namespace
 {
 	EsTreeEntry entryOf(FileData* game, FileData* source, const EsTreeId& id)
 	{
-		return { game, {}, &id, static_cast<uint8_t>(source->getType()), false, false };
+		return { game, {}, &id, nullptr, 0, static_cast<uint8_t>(source->getType()), false, false };
 	}
 }   // namespace
 
@@ -83,9 +83,4 @@ std::string CollectionFileData::getKey()
 FileData* CollectionFileData::getSourceFileData()
 {
 	return mSourceFileData;
-}
-
-std::string CollectionFileData::getName()
-{
-	return mSourceFileData->getName();
 }

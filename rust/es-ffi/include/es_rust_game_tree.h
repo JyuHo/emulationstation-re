@@ -7,6 +7,7 @@
 #include "es_rust_text.h"
 
 class FileData;
+struct EsMetadata;   // of es_rust.h
 
 extern "C"
 {
@@ -22,6 +23,8 @@ extern "C"
 		FileData* value;
 		EsText path;
 		const EsTreeId* source;   // the entry of the system, for the one of a collection
+		const EsMetadata* fields;   // null for the one of a collection
+		uint32_t system;            // the one that shows it (es_rust_library.h)
 		uint8_t kind;   // a FileType: the ones that a walk wants are added
 		bool isVirtual;   // a folder whose games are in another one
 		bool isWhole;   // a walk gives this virtual folder in place of what is in it
