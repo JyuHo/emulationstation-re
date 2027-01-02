@@ -230,6 +230,10 @@ cmake --build build-launcher
 ctest --test-dir build-launcher --output-on-failure
 ```
 
+The `*-scenario-parity-tests` play made-up stories and compare ES with v4.0.0, from before most of the port to Rust. For the
+library of games, what v4.0.0 wrote is in `rust/tests/reference/library-v4.0.0`. When `library_scenario.cpp` changes, or a
+resource that it reads (genres, names of arcade games), `rust/tests/record_library.sh` builds v4.0.0 and writes it again.
+
 ## Game launcher
 
 `es-launcher/` holds the game launcher: it configures each emulator (controllers, video,

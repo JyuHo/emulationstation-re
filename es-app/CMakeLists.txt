@@ -1399,6 +1399,7 @@ if(ES_TESTS)
         set(SCENARIO_TESTS ${CMAKE_SOURCE_DIR}/rust/tests)
         set(ES_OBJECTS $<FILTER:$<TARGET_OBJECTS:emulationstation>,EXCLUDE,/src/main[.]cpp>)
         add_executable(es-app-scenario-parity-tests ${SCENARIO_TESTS}/scenario_parity_tests.cpp)
+        target_link_libraries(es-app-scenario-parity-tests PRIVATE ZLIB::ZLIB)
 
         # RomM. The files that the port did not change are not in the reference, and those that it added are not in v4.0.0
         set(ROMM_REFERENCE ${SCENARIO_TESTS}/reference/romm-v4.0.0)
@@ -1457,7 +1458,13 @@ if(ES_TESTS)
                 -Wl,--wrap=_ZN6Window26displayNotificationMessageERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEEi)
         endforeach()
 
-        foreach(scenario es-app-romm-scenario-v4 es-app-romm-scenario es-app-scraper-scenario-v4 es-app-scraper-scenario
+        # The games, the systems and the collections
+        add_executable(es-app-library-scenario ${SCENARIO_TESTS}/library_scenario.cpp ${SCENARIO_TESTS}/story_folders.cpp
+            ${ES_OBJECTS})
+        target_link_libraries(es-app-library-scenario PRIVATE ${CMAKE_DL_LIBS})
+
+        foreach(scenario es-app-library-scenario es-app-romm-scenario-v4 es-app-romm-scenario
+                es-app-scraper-scenario-v4 es-app-scraper-scenario
                 es-app-catalog-scenario-v4 es-app-catalog-scenario es-app-online-scenario-v4 es-app-online-scenario)
             target_compile_definitions(${scenario} PRIVATE $<TARGET_PROPERTY:emulationstation,COMPILE_DEFINITIONS>)
             target_include_directories(${scenario} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
@@ -1465,6 +1472,9 @@ if(ES_TESTS)
             target_link_libraries(${scenario} PRIVATE ${COMMON_LIBRARIES} es-core es-launcher ${ES_X11_LIBRARIES})
         endforeach()
 
+        add_test(NAME es-app-library-scenario-parity-tests COMMAND es-app-scenario-parity-tests
+            ${SCENARIO_TESTS}/reference/library-v4.0.0 $<TARGET_FILE:es-app-library-scenario> "nothing" 1 20
+            WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})   # it reads the resources
         add_test(NAME es-app-romm-scenario-parity-tests COMMAND es-app-scenario-parity-tests
             $<TARGET_FILE:es-app-romm-scenario-v4> $<TARGET_FILE:es-app-romm-scenario> "RomM:" 1 4)
         add_test(NAME es-app-scraper-scenario-parity-tests COMMAND es-app-scenario-parity-tests
