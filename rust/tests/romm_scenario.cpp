@@ -13,6 +13,7 @@
 #include "SystemConf.h"
 #include "SystemData.h"
 #include "Window.h"
+#include "es_rust.h"
 #include "romm/RommAuth.h"
 #include "romm/RommBios.h"
 #include "romm/RommCatalog.h"
@@ -24,6 +25,7 @@
 #include "romm/RommPlaySessions.h"
 #include "romm/RommSaves.h"
 #include "romm/RommSync.h"
+#include "utils/RustText.h"
 #include "views/ViewController.h"
 #include "services/httplib.h"
 
@@ -485,6 +487,8 @@ namespace
 				giveMedias(request, answer);
 			else if (request.path.rfind("/api/roms/", 0) == 0 && request.path.find("/content/") != std::string::npos)
 				giveContent(request, answer);
+			else if (request.path.rfind("/api/saves/", 0) == 0 && toNumber(request.path.substr(11)) % 3 != 0)
+				answer.set_content(archiveOfSave(toNumber(request.path.substr(11))), "application/zip");
 			else
 				answer.set_content("content of " + request.path, "application/octet-stream");
 		}
@@ -557,6 +561,29 @@ namespace
 					items.push_back(game->second);
 			}
 			answer.set_content("{\"items\":" + array(items) + "}", "application/json");
+		}
+
+		// The save of a game with several files. RomM keeps the archive as ES sent it
+		static std::string archiveOfSave(int number)
+		{
+			const fs::path folder = home / "archives" / std::to_string(number);
+			const std::vector<std::string> names = number % 5 == 0 ? std::vector<std::string>{ "../outside", "Game.srm" } : std::vector<std::string>{ "Game.rtc", "Game.srm", "folder/nvram" };
+			std::vector<std::string> paths;
+			std::vector<EsText> nameViews;
+			std::vector<EsText> pathViews;
+			for (size_t i = 0; i < names.size(); ++i)
+			{
+				paths.push_back((folder / std::to_string(i)).string());
+				writeFile(paths.back(), names[i] + " of the save " + std::to_string(number));
+			}
+			for (size_t i = 0; i < names.size(); ++i)
+			{
+				nameViews.push_back(Utils::RustText::view(names[i]));
+				pathViews.push_back(Utils::RustText::view(paths[i]));
+			}
+			std::string archive;
+			es_romm_save_pack({ nameViews.data(), nameViews.size() }, { pathViews.data(), pathViews.size() }, &archive, Utils::RustText::append);
+			return archive;
 		}
 
 		static void giveContent(const httplib::Request& request, httplib::Response& answer)
@@ -981,35 +1008,24 @@ namespace
 		addSaves();
 		for (FileData* game : games())
 		{
-			Romm::SaveJob job;
-			if (!Romm::RommSaves::prepare(game, job))
-				continue;
-			const Romm::SaveLayout& layout = job.layout;
-			say("save " + job.path + "|" + job.name + "|" + job.system + "|" + std::to_string(job.romId) + "|" + layout.emulator + "|" + layout.core + "|" + layout.bankCore + "|" + layout.bankAlias + "|" + layout.saveDir + "|" + layout.saveStem + "|" + layout.statesDir + "|" + layout.statesRomName + (layout.saveIsFolder ? "|folder" : ""));
-			std::string text = "  " + job.unit.saveHash + "|" + job.unit.saveShape + "|" + job.unit.fingerprint();
-			for (const std::string& file : job.unit.saveFiles)
-				text += "|" + file;
-			for (const auto& state : job.unit.states)
-				text += "|" + state.first + ":" + state.second.slot + ":" + state.second.path + ":" + state.second.screenshot + ":" + state.second.hash;
-			say(text);
 			if (oneIn(3))
 			{
 				Romm::SaveConflict conflict;
 				std::string message;
 				const auto check = Romm::RommSaves::beforeLaunch(game, conflict, message);
-				say("before launch " + std::to_string(static_cast<int>(check)) + "|" + message + "|" + conflict.gamePath + "|" + conflict.gameName + "|" + conflict.localDate + "|" + conflict.remoteDate + "|" + std::to_string(conflict.count) + "|" + std::to_string(Romm::RommSaves::pendingConflicts()));
+				say("before launch " + std::to_string(static_cast<int>(check)) + "|" + message + "|" + conflict.gamePath + "|" + conflict.gameName + "|" + conflict.localDate + "|" + conflict.remoteDate + "|" + std::to_string(conflict.count));
 				if (!conflict.empty() && oneIn(2))
 				{
 					const bool useServer = oneIn(2);
 					const bool isDone = Romm::RommSaves::resolve(game, useServer, message);
-					say(std::string("resolved ") + (isDone ? "yes|" : "no|") + message + "|" + std::to_string(Romm::RommSaves::pendingConflicts()));
+					say(std::string("resolved ") + (isDone ? "yes|" : "no|") + message);
 				}
 				romm.describe("save");
 			}
 		}
 		std::string message;
 		const bool isDone = Romm::RommSaves::syncAll(message);
-		say(std::string("all saves ") + (isDone ? "yes|" : "no|") + message + "|" + Romm::RommSaves::getStatus() + "|" + std::to_string(Romm::RommSaves::pendingConflicts()));
+		say(std::string("all saves ") + (isDone ? "yes|" : "no|") + message + "|" + Romm::RommSaves::getStatus());
 		romm.describe("saves");
 		Romm::RommSaves::markChecked("x");
 		say(std::string("checked ") + (Romm::RommSaves::consumeChecked("x") ? "yes" : "no") + (Romm::RommSaves::consumeChecked("x") ? "yes" : "no"));

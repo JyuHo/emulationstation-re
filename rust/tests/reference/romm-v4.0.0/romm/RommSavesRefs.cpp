@@ -66,7 +66,7 @@ namespace Romm
 				ref.battery = true;
 				ref.slot = BATTERY_SLOT;
 				ref.emulator = job.layout.emulator;
-				ref.hash = md5Bytes(bytes);
+				ref.hash = job.unit.saveHash;   // v4.0.0 had the one of the archive, that RomM never compares with its own
 				ref.size = (long long)bytes.size();
 				ref.fileName = job.unit.saveFiles.size() == 1 && !layout.saveIsFolder
 				    ? Utils::FileSystem::getFileName(job.unit.saveFiles[0])

@@ -1,168 +1,107 @@
-// Save synchronization of RomM: the cancellation flag, the status line and the worker thread that
-// runs a synchronization in the background. The slot preparation, the transfers and the negotiation
-// live in their own files; this one owns the lifecycle and the small queries of the UI.
 #include "romm/RommSaves.h"
-#include "romm/RommSavesInternal.h"
 
 #include "FileData.h"
-#include "romm/RommCatalog.h"
-#include "romm/RommConfig.h"
-#include "romm/RommSaveLayout.h"
-#include "romm/RommSync.h"
-#include "es_rust_romm_save_local.h"
+#include "es_rust_romm_saves.h"
+#include "romm/RommHost.h"
+#include "romm/RommSaveGames.h"
 #include "utils/RustText.h"
 
-#include "Log.h"
-#include "SystemData.h"
-#include "Window.h"
+using Utils::RustText::append;
+using Utils::RustText::text;
+using Utils::RustText::view;
 
-#include <atomic>
-#include <functional>
-#include <mutex>
-#include <set>
-#include <string>
-#include <thread>
-#include <vector>
+// The message that was there stays when there is nothing to say
+static void setMessage(std::string& message, const std::string& told)
+{
+	if (!told.empty())
+		message = told;
+}
 
 namespace Romm
 {
-	namespace SaveDetail
+	bool RommSaves::isEnabled()
 	{
-		std::atomic<bool> cancel(false);
-		std::atomic<bool> sRunning(false);
-		std::atomic<size_t> pendingConflicts(0);
-		std::mutex sStatusMutex;
-		std::string sStatus;
-		std::mutex sThreadMutex;
-		std::mutex syncMutex;
-		std::thread sThread;
-		std::mutex sCheckedMutex;
-		std::set<std::string> sChecked;
+		return es_romm_saves_enabled(host());
+	}
 
-		void setStatus(const std::string& status)
-		{
-			std::unique_lock<std::mutex> lock(sStatusMutex);
-			sStatus = status;
-		}
-
-		std::string emulatorOf(const SaveJob& job)
-		{
-			return Utils::RustText::text(es_romm_save_emulator_of(Utils::RustText::view(job.layout.emulator), Utils::RustText::view(job.layout.bankCore)));
-		}
-	}   // namespace SaveDetail
-
-	using namespace SaveDetail;
-
-	void RommSaves::startWorker(const std::function<void()>& work)
+	SaveCheck RommSaves::beforeLaunch(FileData* game, SaveConflict& conflict, std::string& message)
 	{
-		std::unique_lock<std::mutex> lock(sThreadMutex);
-		if (sRunning)
-			return;
+		struct Found
+		{
+			SaveConflict conflict;
+			std::string message;
+		} found;
+		const auto set = [](void* out, const EsRommSaveOutcome* outcome) noexcept
+		{
+			auto& [conflict, message] = *static_cast<Found*>(out);
+			conflict.localDate = text(outcome->localDate);
+			conflict.remoteDate = text(outcome->serverDate);
+			conflict.count = outcome->conflicts;
+			message = text(outcome->message);
+		};
 
-		if (sThread.joinable())
-			sThread.join();
-
-		cancel = false;
-		sRunning = true;
-		sThread = std::thread([work]
+		SaveCheck check = SaveCheck::Ready;
+		withSaveGame(game, [&](const EsRommSaveGame& data)
 		    {
-			work();
-			sRunning = false; });
+			check = static_cast<SaveCheck>(es_romm_saves_before_launch(host(), &data, &found, set));
+			if (!found.conflict.empty())
+			{
+				conflict = found.conflict;
+				conflict.gamePath = text(data.path);
+				conflict.gameName = text(data.name);
+			} });
+		setMessage(message, found.message);
+		return check;
+	}
+
+	bool RommSaves::resolve(FileData* game, bool useServer, std::string& message)
+	{
+		bool isDone = false;
+		std::string told;
+		withSaveGame(game, [&](const EsRommSaveGame& data)
+		    { isDone = es_romm_saves_resolve(host(), &data, useServer, &told, append); });
+		setMessage(message, told);
+		return isDone;
+	}
+
+	bool RommSaves::syncAll(std::string& message)
+	{
+		std::string told;
+		const bool isDone = es_romm_saves_sync_all(host(), &told, append);
+		setMessage(message, told);
+		return isDone;
 	}
 
 	void RommSaves::afterGameAsync(FileData* game)
 	{
-		if (!isEnabled())
-			return;
-
-		SaveJob job;
-		if (!prepare(game, job))
-			return;
-
-		startWorker([job]
-		    {
-			SaveConflict conflict;
-			std::string message;
-			syncJobs({ job }, ConflictPolicy::Skip, conflict, message); });
+		withSaveGame(game, [](const EsRommSaveGame& data)
+		    { es_romm_saves_after_game(host(), &data); });
 	}
 
 	void RommSaves::syncAllAsync()
 	{
-		if (!isEnabled())
-			return;
-
-		startWorker([]
-		    {
-			std::string message;
-			syncAll(message); });
+		es_romm_saves_sync_all_in_background(host());
 	}
 
 	void RommSaves::stop()
 	{
-		cancel = true;
-
-		std::thread worker;
-		{
-			std::unique_lock<std::mutex> lock(sThreadMutex);
-			worker = std::move(sThread);
-		}
-
-		if (worker.joinable())
-			worker.join();
-
-		sRunning = false;
-		cancel = false;
-	}
-
-	bool RommSaves::isEnabled()
-	{
-		RommConfig config = RommConfig::load();
-		return es_romm_save_sync_enabled(config.syncSaves, config.isUsable());
+		es_romm_saves_stop();
 	}
 
 	std::string RommSaves::getStatus()
 	{
-		std::unique_lock<std::mutex> lock(sStatusMutex);
-		return sStatus;
-	}
-
-	size_t RommSaves::pendingConflicts()
-	{
-		return SaveDetail::pendingConflicts;
+		std::string status;
+		es_romm_saves_status(&status, append);
+		return status;
 	}
 
 	void RommSaves::markChecked(const std::string& path)
 	{
-		std::unique_lock<std::mutex> lock(sCheckedMutex);
-		sChecked.insert(path);
+		es_romm_saves_mark_checked(view(path));
 	}
 
 	bool RommSaves::consumeChecked(const std::string& path)
 	{
-		std::unique_lock<std::mutex> lock(sCheckedMutex);
-		return sChecked.erase(path) > 0;
+		return es_romm_saves_take_checked(view(path));
 	}
-	bool RommSaves::prepare(FileData* game, SaveJob& job)
-	{
-		const bool isGame = game != nullptr && game->getType() == GAME;
-		FileData* source = isGame ? game->getSourceFileData() : nullptr;
-		const bool hasSource = source != nullptr;
-		const bool isRemote = hasSource && source->isRemote();
-		const int romId = hasSource && !isRemote ? RommCatalog::getRomId(source->getPath()) : 0;
-		if (!es_romm_save_can_prepare_source(isGame, hasSource, isRemote, romId))
-			return false;
-
-		SaveLayout layout = RommSaveLayout::forGame(source);
-		if (!es_romm_save_layout_valid(layout.hasSave(), layout.hasStates()))
-			return false;
-
-		job.path = source->getPath();
-		job.name = source->getName();
-		job.system = source->getSystem() != nullptr ? source->getSystem()->getName() : std::string();
-		job.romId = romId;
-		job.layout = layout;
-		job.unit = RommSaveLayout::readLocal(layout);
-		return true;
-	}
-
 }   // namespace Romm

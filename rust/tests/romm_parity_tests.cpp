@@ -321,21 +321,6 @@ namespace
 		}
 	}
 
-	void testFields()
-	{
-		Utils::Json::Document document;
-		document.parse(R"({"big":9223372036854775807,"huge":1e300,"unsigned":18446744073709551615,"half":-2.9,"text":"7","id":4294967297,"list":[1,"a","b"],"none":null})");
-		const Utils::Json::Value root = document.root();
-		CHECK(Romm::Json::integer(root, "big", 5) == 9223372036854775807LL, "big");
-		CHECK(Romm::Json::integer(root, "huge", 5) == 5, "huge");
-		CHECK(Romm::Json::integer(root, "unsigned", 5) == 5, "unsigned");
-		CHECK(Romm::Json::integer(root, "half", 5) == -2, "half");
-		CHECK(Romm::Json::integer(root, "text", 5) == 5, "text");
-		CHECK(Romm::Json::smallInteger(root, "id", 5) == 5, "id");
-		CHECK(Romm::Json::join(root, "list", ",") == "a,b" && Romm::Json::first(root, "list").empty(), "list");
-		CHECK(Romm::Json::str(root["none"]["deeper"], "key").empty(), "none");
-	}
-
 	std::string randomDate()
 	{
 		char date[64];
@@ -428,7 +413,6 @@ static size_t comparePlatforms()
 
 int main()
 {
-	testFields();
 	testState();
 	for (int i = 0; i < 50000; ++i)
 		compareTexts();

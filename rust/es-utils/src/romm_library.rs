@@ -136,6 +136,12 @@ pub(crate) struct Run<'a> {
     state: &'a State,
 }
 
+/// A date without its seconds
+fn minutes(mut date: Vec<u8>) -> Vec<u8> {
+    date.truncate(b"2026-12-31 10:00".len());
+    date
+}
+
 /// What to show when the synchronization stops.
 type Stop = Vec<u8>;
 
@@ -236,7 +242,7 @@ impl Run<'_> {
             mapping: Vec::new(),
             watermark: newest,
             games: games.len().try_into().unwrap_or(i32::MAX),
-            last_sync: self.host.local_time(),
+            last_sync: minutes(self.host.local_time()),
             format: FORMAT,
         };
         let path = self.path("state.json");

@@ -188,7 +188,6 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommClient.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommHost.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommHostLibrary.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommJson.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommAuth.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommMedia.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommCatalog.h
@@ -201,10 +200,8 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommCollections.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommCollectionsData.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommPlaySessions.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSaveLayout.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSaveLayoutInternal.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSaveGames.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSaves.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSavesInternal.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommBios.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiSystemInformation.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/SystemInformationRows.h
@@ -808,7 +805,6 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommClient.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommHost.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommHostLibrary.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommJson.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommAuth.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommMedia.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommCatalog.cpp
@@ -828,16 +824,8 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommCollections.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommCollectionsData.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommPlaySessions.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSaveLayout.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSaveLayoutLocal.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSaveLayoutZip.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSaveLayoutPlace.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSaveGames.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSaves.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSavesRefs.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSavesUpload.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSavesDownload.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSavesSync.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSavesBatch.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommBios.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiSystemInformation.cpp	
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/SystemInformationRows.cpp
@@ -1534,7 +1522,7 @@ if(ES_TESTS)
         set(ES_OBJECTS $<FILTER:$<TARGET_OBJECTS:emulationstation>,EXCLUDE,/src/main[.]cpp>)
         # The files that the port did not change are not in the reference, and those that it added are not in v4.0.0
         file(GLOB ROMM_V4_SOURCES CONFIGURE_DEPENDS ${ROMM_REFERENCE}/romm/*.cpp)
-        foreach(name RommMedia RommMediaCache RommSaveLayoutPlace RommSaveLayoutZip RommUrl)
+        foreach(name RommMedia RommMediaCache RommUrl)
             list(APPEND ROMM_V4_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/romm/${name}.cpp)
         endforeach()
 
@@ -1570,27 +1558,6 @@ if(ES_TESTS)
         ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external)
     target_link_libraries(es-core-full-disk-tests PRIVATE es-rust)
     add_test(NAME es-core-full-disk-tests COMMAND es-core-full-disk-tests)
-
-    add_executable(es-app-romm-save-files-tests
-        ${CMAKE_CURRENT_SOURCE_DIR}/tests/romm_save_files_tests.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSaveLayoutZip.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSaveLayoutPlace.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemArchive.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemCache.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemDirectory.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemFileIO.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemPath.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemRelative.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemStat.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/utils/TimeUtil.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/utils/TimeUtilDateTime.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/utils/ZipFile.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5.cpp
-        ${ES_STRINGUTIL_SOURCES})
-    target_include_directories(es-app-romm-save-files-tests PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external)
-    target_link_libraries(es-app-romm-save-files-tests PRIVATE es-rust)
-    add_test(NAME es-app-romm-save-files-tests COMMAND es-app-romm-save-files-tests)
 
     add_executable(es-core-game-end-tests
         ${CMAKE_SOURCE_DIR}/es-core/tests/game_end_tests.cpp

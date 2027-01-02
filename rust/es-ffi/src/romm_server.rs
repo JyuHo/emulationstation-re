@@ -4,6 +4,7 @@ use crate::disk::changer;
 use crate::http::{Options, Request as WebRequest};
 use crate::romm_client::Invitation;
 use crate::romm_media_cache::Disk;
+use crate::romm_save_sync::SaveGame;
 use crate::text::{append_to_vec, sink, Append, Text, Texts};
 use es_utils::change::Changer;
 use es_utils::http::AGENT;
@@ -11,6 +12,7 @@ use es_utils::romm_account::{self as account, Account, Config};
 use es_utils::romm_config::Credentials;
 use es_utils::romm_media_cache as cache;
 use es_utils::romm_page::Answer;
+use es_utils::romm_save_files::Game;
 use es_utils::romm_server::{Client, Follow, Host, Level, Query, Request, Sent};
 use es_utils::romm_sessions as sessions;
 use std::ffi::c_void;
@@ -34,6 +36,10 @@ pub struct RommHost {
     space: unsafe extern "C" fn(folder: Text, disk: &mut Disk) -> bool,
     local_time: unsafe extern "C" fn(out: *mut c_void, Append),
     bios_folder: unsafe extern "C" fn(out: *mut c_void, Append),
+    saves_folder: unsafe extern "C" fn(out: *mut c_void, Append),
+    games_with_saves:
+        unsafe extern "C" fn(out: *mut c_void, give: unsafe extern "C" fn(*mut c_void, &SaveGame)),
+    refresh_states: unsafe extern "C" fn(),
     has_packages: bool,
 }
 
@@ -157,6 +163,26 @@ impl Host for RommHost {
 
     fn local_time(&self) -> Vec<u8> {
         read(self.local_time)
+    }
+
+    fn saves_folder(&self) -> Vec<u8> {
+        read(self.saves_folder)
+    }
+
+    fn games_with_saves(&self, give: &mut dyn FnMut(Game)) {
+        type Give<'a> = &'a mut dyn FnMut(Game);
+        unsafe extern "C" fn add(out: *mut c_void, game: &SaveGame) {
+            // SAFETY: `out` is the function below, and C++ gives a game that is valid for the call
+            unsafe { (*out.cast::<Give>())(game.get()) }
+        }
+        let mut give: Give = give;
+        // SAFETY: `add` accepts this function
+        unsafe { (self.games_with_saves)((&raw mut give).cast(), add) }
+    }
+
+    fn refresh_states(&self) {
+        // SAFETY: it has no argument
+        unsafe { (self.refresh_states)() }
     }
 
     fn disk(&self) -> Changer<'_> {

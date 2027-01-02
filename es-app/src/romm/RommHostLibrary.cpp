@@ -47,13 +47,13 @@ bool RommHostLibrary::space(EsText folder, EsRommDisk* disk) noexcept
 	return true;
 }
 
-// The date of the last synchronization, in its state file
+// For the last synchronization, and for the saves that are put aside
 void RommHostLibrary::localTime(void* out, EsAppend append) noexcept
 {
 	const time_t now = time(nullptr);
 	struct tm local;
 	localtime_r(&now, &local);
 	char date[32];
-	strftime(date, sizeof(date), "%Y-%m-%d %H:%M", &local);
+	strftime(date, sizeof(date), "%Y-%m-%d %H:%M:%S", &local);
 	give(date, out, append);
 }
