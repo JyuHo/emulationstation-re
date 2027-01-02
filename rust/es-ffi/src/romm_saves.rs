@@ -38,54 +38,6 @@ pub unsafe extern "C" fn es_romm_bios_destination(
     out(&romm_bios::destination(path, bios));
 }
 
-/// Gives the firmware files of `system` that are not in the BIOS folder.
-///
-/// # Safety
-/// The records and texts are valid, `exists` accepts a path, and `add` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_romm_bios_missing(
-    firmware: *const FirmwareRecordData,
-    count: usize,
-    system: Text,
-    bios_folder: Text,
-    exists: unsafe extern "C" fn(Text) -> bool,
-    out: *mut c_void,
-    add: unsafe extern "C" fn(out: *mut c_void, missing: &MissingData),
-) {
-    // SAFETY: guaranteed by the caller
-    let (system, bios) = unsafe { (system.get(), bios_folder.get()) };
-    let firmware = if count == 0 {
-        &[]
-    } else {
-        // SAFETY: guaranteed by the caller
-        unsafe { std::slice::from_raw_parts(firmware, count) }
-    };
-    let firmware = firmware.iter().map(|record| {
-        // SAFETY: guaranteed by the caller
-        unsafe {
-            Firmware {
-                system: record.system.get(),
-                name: record.file_name.get(),
-                md5: record.md5.get(),
-            }
-        }
-    });
-    let missing = romm_bios::missing_firmware(firmware, system, bios, |path| {
-        // SAFETY: the callback accepts any path and only uses it during the call
-        unsafe { exists(path.into()) }
-    });
-    for missing in missing {
-        let md5s = views(&missing.md5s);
-        let data = MissingData {
-            system: missing.system.as_slice().into(),
-            path: missing.path.as_slice().into(),
-            md5s: md5s.as_slice().into(),
-        };
-        // SAFETY: guaranteed by the caller; `add` copies the texts
-        unsafe { add(out, &data) }
-    }
-}
-
 /// Gives the files that miss in the report of `batocera-systems`.
 ///
 /// # Safety
@@ -368,16 +320,6 @@ pub unsafe extern "C" fn es_romm_save_pack(
     archive.is_some()
 }
 
-/// Whether a file name is a leftover of another sync tool or of an interrupted write.
-///
-/// # Safety
-/// The text is valid.
-#[no_mangle]
-pub unsafe extern "C" fn es_romm_save_is_foreign_copy(name: Text) -> bool {
-    // SAFETY: guaranteed by the caller
-    romm_saves::is_foreign_copy(unsafe { name.get() })
-}
-
 /// Gives the files of a save with their path inside its archive.
 ///
 /// # Safety
@@ -485,25 +427,6 @@ pub unsafe extern "C" fn es_romm_sessions_write(
     out(text.as_bytes());
 }
 
-/// Gives the sessions that were not handled, in their order.
-///
-/// # Safety
-/// The lists are valid and `add` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_romm_sessions_remaining(
-    sessions: List<Session>,
-    handled: List<Session>,
-    out: *mut c_void,
-    add: unsafe extern "C" fn(out: *mut c_void, session: &Session),
-) {
-    // SAFETY: guaranteed by the caller
-    let (sessions, handled) = unsafe { (sessions.get(), handled.get()) };
-    for session in romm_sessions::remaining(sessions, handled) {
-        // SAFETY: guaranteed by the caller; `add` copies the session
-        unsafe { add(out, &session) };
-    }
-}
-
 /// Gives the JSON that closes a save synchronization session.
 ///
 /// # Safety
@@ -559,16 +482,6 @@ pub unsafe extern "C" fn es_romm_save_state_slot_id(name: Text, out: *mut c_void
 pub unsafe extern "C" fn es_romm_save_is_battery(slot: Text) -> bool {
     // SAFETY: guaranteed by the caller
     romm_saves::is_battery_slot(unsafe { slot.get() })
-}
-
-/// Whether the slot is a saved state.
-///
-/// # Safety
-/// The text is valid.
-#[no_mangle]
-pub unsafe extern "C" fn es_romm_save_is_state(slot: Text) -> bool {
-    // SAFETY: guaranteed by the caller
-    romm_saves::is_state_slot(unsafe { slot.get() })
 }
 
 /// Gives the name of the state after `state-`, or nothing if the slot has none.
@@ -822,17 +735,6 @@ pub unsafe extern "C" fn es_romm_sessions_queue_read(
         // SAFETY: guaranteed by the caller; `add` copies the session
         unsafe { add(out, &session) }
     }
-}
-
-/// Writes the queue file, or removes it when it is empty.
-///
-/// # Safety
-/// The path is valid and the sessions are valid.
-#[no_mangle]
-pub unsafe extern "C" fn es_romm_sessions_queue_write(file: Text, sessions: List<Session>) {
-    // SAFETY: guaranteed by the caller
-    let (path, sessions) = unsafe { (file.get(), sessions.get()) };
-    romm_sessions::write_queue_file(path, sessions);
 }
 
 /// Appends a session to the queue file.

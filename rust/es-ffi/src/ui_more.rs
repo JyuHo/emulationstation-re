@@ -9,7 +9,7 @@ use es_utils::collections;
 use es_utils::control_center::{self as center_rules, GpuMemoryCache, GpuStep, KeyMap};
 use es_utils::game_actions;
 use es_utils::inputs;
-use es_utils::key_editor::{self, EntryLayout, HelpAction, MouseRow, Rows as KeyRows};
+use es_utils::key_editor::{self, EntryLayout, MouseRow, Rows as KeyRows};
 use es_utils::memory;
 use es_utils::menu_choices;
 use es_utils::online_pages::{self as online, Area, ChallengeButton, HomePanel};
@@ -116,20 +116,6 @@ pub unsafe extern "C" fn es_key_mouse_choices(
 pub extern "C" fn es_key_mouse_text(stick: Text) -> Label {
     // SAFETY: guaranteed by the caller
     key_editor::mouse_text(unsafe { stick.get() }).into()
-}
-
-/// # Safety
-/// `add` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_key_help_actions(
-    has_selection: bool,
-    out: *mut c_void,
-    add: unsafe extern "C" fn(out: *mut c_void, action: HelpAction),
-) {
-    for action in key_editor::help_actions(has_selection) {
-        // SAFETY: guaranteed by the caller
-        unsafe { add(out, action) }
-    }
 }
 
 #[no_mangle]
@@ -361,31 +347,6 @@ pub unsafe extern "C" fn es_game_list_styles(
 #[no_mangle]
 pub extern "C" fn es_gamelist_save_sort(from_placeholder: bool, is_bundle: bool) -> bool {
     option_menus::save_sort(from_placeholder, is_bundle)
-}
-
-/// # Safety
-/// The texts are valid.
-#[no_mangle]
-pub unsafe extern "C" fn es_gamelist_view_clears_subsets(
-    current_mode: Text,
-    selected_mode: Text,
-) -> bool {
-    // SAFETY: guaranteed by the caller
-    let (current, selected) = unsafe { (current_mode.get(), selected_mode.get()) };
-    option_menus::clears_subsets(current, selected)
-}
-
-/// # Safety
-/// The text is valid and `append` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_gamelist_subset_prefix(
-    theme_folder: Text,
-    out: *mut c_void,
-    append: Append,
-) {
-    // SAFETY: guaranteed by the caller
-    let (folder, mut out) = unsafe { (theme_folder.get(), sink(out, append)) };
-    out(&option_menus::subset_prefix(folder));
 }
 
 #[no_mangle]
@@ -987,14 +948,6 @@ pub unsafe extern "C" fn es_hash_open_systems(
 pub unsafe extern "C" fn es_game_actions_map_is_image(path: Text) -> bool {
     // SAFETY: guaranteed by the caller
     game_actions::map_is_image(unsafe { path.get() })
-}
-
-/// # Safety
-/// The text is valid.
-#[no_mangle]
-pub unsafe extern "C" fn es_game_actions_netplay_connected(ip: Text) -> bool {
-    // SAFETY: guaranteed by the caller
-    game_actions::netplay_connected(unsafe { ip.get() })
 }
 
 #[no_mangle]

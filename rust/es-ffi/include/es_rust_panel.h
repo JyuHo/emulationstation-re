@@ -67,8 +67,6 @@ extern "C"
 		int32_t percent;
 	};
 	EsMemory es_memory_of_machine();
-	EsMemory es_memory_of_cards();    // of the graphics card that has the most
-	EsMemory es_memory_of_nvidia();   // slow: it starts a program
 	void es_memory_text(const EsMemory* memory, void* out, EsAppend append);
 	// What the controls of the panel place (es-utils/src/side_panel.rs)
 	struct EsPanelRect

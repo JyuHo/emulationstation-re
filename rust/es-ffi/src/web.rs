@@ -138,22 +138,6 @@ pub unsafe extern "C" fn es_web_add_folder(
     }
 }
 
-/// Answers a page. Without it, the answer is empty, with the status 200.
-///
-/// # Safety
-/// The texts are valid.
-#[no_mangle]
-pub unsafe extern "C" fn es_web_reply(
-    answer: &mut Answer,
-    status: u16,
-    content_type: Text,
-    content: Text,
-) {
-    // SAFETY: guaranteed by the caller
-    let (content_type, content) = unsafe { (content_type.get(), content.get()) };
-    *answer = Answer::new(status, &String::from_utf8_lossy(content_type), content);
-}
-
 /// Answers a page with the content of a file, whose name tells the type.
 ///
 /// # Safety

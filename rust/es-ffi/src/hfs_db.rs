@@ -3,8 +3,8 @@
 use crate::scraper_result::DateHost;
 use crate::text::{sink, Append, Text, Texts};
 use es_utils::hfs_db::{
-    self, authorization, check, games_stopping, language, result_media, search_urls,
-    stops_after_first, token, token_request, MediaSettings as ScraperMediaSettings, Problem,
+    self, authorization, check, games_stopping, language, search_urls, stops_after_first, token,
+    token_request, MediaSettings as ScraperMediaSettings, Problem,
 };
 use std::ffi::c_void;
 
@@ -90,52 +90,6 @@ pub struct MediaSettings {
     scrape_manual: bool,
     scrape_fanart: bool,
     scrape_box_back: bool,
-}
-
-/// # Safety
-/// The texts and settings are valid, and `add` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_hfs_db_result_media(
-    medias: *const Text,
-    count: usize,
-    settings: &MediaSettings,
-    out: *mut c_void,
-    add: unsafe extern "C" fn(out: *mut c_void, id: u8, url: Text, format: Text),
-) {
-    // SAFETY: guaranteed by the caller
-    let items = if count == 0 {
-        &[]
-    } else {
-        // SAFETY: the caller gives `count` entries
-        unsafe { std::slice::from_raw_parts(medias, count) }
-    };
-    let mut urls = Vec::with_capacity(items.len());
-    for item in items {
-        // SAFETY: guaranteed by the caller
-        urls.push(unsafe { item.get() });
-    }
-    // SAFETY: guaranteed by the caller
-    let (image_source, thumb_source, logo_source) = unsafe {
-        (
-            settings.image_source.get(),
-            settings.thumb_source.get(),
-            settings.logo_source.get(),
-        )
-    };
-    let settings = ScraperMediaSettings {
-        image_source,
-        thumb_source,
-        logo_source,
-        scrape_title_shot: settings.scrape_title_shot,
-        scrape_videos: settings.scrape_videos,
-        scrape_manual: settings.scrape_manual,
-        scrape_fanart: settings.scrape_fanart,
-        scrape_box_back: settings.scrape_box_back,
-    };
-    for (id, url, format) in result_media(&urls, &settings) {
-        // SAFETY: guaranteed by the caller; `add` copies the texts
-        unsafe { add(out, id as u8, url[..].into(), format[..].into()) }
-    }
 }
 
 /// Gives the address, the body and the header of the request for a token. False when the login is not valid.

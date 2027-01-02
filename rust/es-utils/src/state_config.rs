@@ -56,23 +56,6 @@ pub fn state_rom_name(no_file_extension: bool, path: &[u8]) -> &[u8] {
     }
 }
 
-/// Whether a layout is the one of the game's emulator and core (`SaveStateConfig::isActiveConfig`). A layout without
-/// an emulator is for all of them.
-pub fn is_active(
-    emulator: &[u8],
-    core: &[u8],
-    default_emulator: &[u8],
-    default_core: &[u8],
-) -> bool {
-    if emulator.is_empty() {
-        return true;
-    }
-    if core.is_empty() {
-        return emulator == default_emulator;
-    }
-    emulator == default_emulator && core == default_core
-}
-
 /// How the name of a game is written in the files of a layout, from the `gameKey` of the layout.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u8)]
@@ -178,26 +161,6 @@ mod tests {
             same(b"{{system}}/{{system}}", b"nes", b"x", b"y", b"/saves"),
             b"/saves/nes/nes"
         );
-    }
-
-    #[test]
-    fn active_layouts() {
-        assert!(is_active(b"", b"", b"duckstation", b""));
-        assert!(is_active(b"", b"anything", b"duckstation", b"core"));
-        assert!(is_active(b"duckstation", b"", b"duckstation", b"core"));
-        assert!(!is_active(b"duckstation", b"", b"pcsx2", b"core"));
-        assert!(is_active(
-            b"libretro",
-            b"swanstation",
-            b"libretro",
-            b"swanstation"
-        ));
-        assert!(!is_active(
-            b"libretro",
-            b"pcsx_rearmed",
-            b"libretro",
-            b"swanstation"
-        ));
     }
 
     #[test]

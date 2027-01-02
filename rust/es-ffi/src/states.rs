@@ -151,29 +151,6 @@ pub unsafe extern "C" fn es_state_directory(
     unsafe { sink(out, append)(&path) }
 }
 
-/// Whether a layout is the one of the game's emulator and core.
-///
-/// # Safety
-/// The texts are valid.
-#[no_mangle]
-pub unsafe extern "C" fn es_state_is_active(
-    emulator: Text,
-    core: Text,
-    default_emulator: Text,
-    default_core: Text,
-) -> bool {
-    // SAFETY: guaranteed by the caller
-    let (emulator, core, default_emulator, default_core) = unsafe {
-        (
-            emulator.get(),
-            core.get(),
-            default_emulator.get(),
-            default_core.get(),
-        )
-    };
-    state_config::is_active(emulator, core, default_emulator, default_core)
-}
-
 /// Whether two layouts are the same.
 ///
 /// # Safety

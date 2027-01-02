@@ -294,17 +294,6 @@ pub extern "C" fn es_decorations_available(
     )
 }
 
-/// Whether an entry of a list with AUTO is selected. `place`: -1 for AUTO.
-///
-/// # Safety
-/// The texts are valid.
-#[no_mangle]
-pub unsafe extern "C" fn es_auto_choice_selected(values: Texts, current: Text, place: i32) -> bool {
-    // SAFETY: guaranteed by the caller
-    let (values, current) = unsafe { (values.get(), current.get()) };
-    menu_choices::auto_choice_selected(&values, current, place)
-}
-
 /// An emulator of a configuration page, and its cores.
 #[repr(C)]
 pub struct EmulatorChoice {

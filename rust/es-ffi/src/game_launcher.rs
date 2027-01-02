@@ -4,69 +4,6 @@ use crate::text::{sink, Append, Text, Texts};
 use es_utils::game_launcher::{self, LauncherAction};
 use std::ffi::c_void;
 
-/// `EsGameSelection` of `es_rust.h`. The texts point into the arguments or are static.
-#[repr(C)]
-pub struct SelectionView {
-    emulator: Text,
-    core: Text,
-}
-
-/// # Safety
-/// The texts are valid.
-#[no_mangle]
-pub unsafe extern "C" fn es_game_base_selection(
-    game_emulator: Text,
-    game_core: Text,
-    has_challenge: bool,
-    challenge_core: Text,
-    has_versus: bool,
-    versus_flycast: bool,
-    versus_core: Text,
-) -> SelectionView {
-    // SAFETY: guaranteed by the caller
-    let game_emulator = unsafe { game_emulator.get() };
-    // SAFETY: guaranteed by the caller
-    let game_core = unsafe { game_core.get() };
-    let challenge_core = if has_challenge {
-        // SAFETY: guaranteed by the caller
-        Some(unsafe { challenge_core.get() })
-    } else {
-        None
-    };
-    let versus_core = if has_versus {
-        // SAFETY: guaranteed by the caller
-        unsafe { versus_core.get() }
-    } else {
-        b""
-    };
-    let versus = has_versus.then_some((versus_flycast, versus_core));
-    let selection = game_launcher::base_selection(game_emulator, game_core, challenge_core, versus);
-    SelectionView {
-        emulator: selection.emulator.into(),
-        core: selection.core.into(),
-    }
-}
-
-/// The place of the core asked by the netplay host, or -1.
-///
-/// # Safety
-/// The texts are valid.
-#[no_mangle]
-pub unsafe extern "C" fn es_game_netplay_core(
-    selected_core: Text,
-    requested_core: Text,
-    cores: Texts,
-) -> i32 {
-    // SAFETY: guaranteed by the caller
-    let (selected_core, requested_core) = unsafe { (selected_core.get(), requested_core.get()) };
-    // SAFETY: guaranteed by the caller
-    let cores = unsafe { cores.get() };
-    match game_launcher::netplay_core(selected_core, requested_core, &cores) {
-        Some(index) => index as i32,
-        None => -1,
-    }
-}
-
 /// # Safety
 /// The text is valid.
 #[no_mangle]

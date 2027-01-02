@@ -3,8 +3,8 @@
 use crate::list::List;
 use crate::text::Text;
 use es_utils::pad::{
-    convert, convert_binding, digital_hats, same_numbering, uses_udev, valid_device_path, Axis,
-    Layout, Orders,
+    convert_binding, digital_hats, same_numbering, uses_udev, valid_device_path, Axis, Layout,
+    Orders,
 };
 use std::ffi::c_void;
 
@@ -31,16 +31,6 @@ pub unsafe extern "C" fn es_pad_layout(
         // SAFETY: guaranteed by the caller; `add` copies the codes
         unsafe { add(out, codes.as_ptr(), codes.len()) }
     }
-}
-
-/// -1 when the second order does not have it.
-///
-/// # Safety
-/// The lists are valid.
-#[no_mangle]
-pub unsafe extern "C" fn es_pad_convert(number: i32, from: List<i32>, to: List<i32>) -> i32 {
-    // SAFETY: guaranteed by the caller
-    unsafe { convert(number, from.get(), to.get()) }.unwrap_or(-1)
 }
 
 /// The two orders of a pad, as `EsPadNumbering` of `es_rust_pad_layout.h`.

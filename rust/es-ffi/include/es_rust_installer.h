@@ -160,16 +160,6 @@ extern "C"
 	void es_bezel_remove_text(EsText system, EsText error, int32_t code, void* context, EsSay say);
 
 	// The page of the emulator catalog (es-utils/src/catalog.rs)
-	enum class EsCatalogOpenAction : uint8_t
-	{
-		Choices,
-		System,
-		FlatpakOnly,
-	};
-	EsCatalogOpenAction es_catalog_emulator_open(uint8_t state, bool hasBuild);   // state: catalog::State
-	EsCatalogOpenAction es_catalog_core_open(uint8_t state);
-	void es_catalog_emulator_open_text(EsCatalogOpenAction action, void* context, EsSay say);
-	void es_catalog_core_open_text(EsCatalogOpenAction action, void* context, EsSay say);
 	void es_catalog_remove_question(EsText name, void* context, EsSay say);
 	void es_catalog_empty_text(bool hasCatalog, EsText error, void* context, EsSay say);
 	bool es_catalog_is_emulator_content(int32_t contentType);

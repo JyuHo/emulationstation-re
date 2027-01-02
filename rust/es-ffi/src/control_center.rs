@@ -5,9 +5,7 @@ use crate::text::{sink, Append, Text};
 use es_utils::control_center as rules;
 use es_utils::control_center::PollState;
 use es_utils::desktop_sound::Mixer;
-use es_utils::panel_states::{
-    free_melonds_slot, make_newest_of_azahar, melonds_file, saves_with_hotkey,
-};
+use es_utils::panel_states::{free_melonds_slot, make_newest_of_azahar, melonds_file};
 use es_utils::screenshot::{take, Screen};
 use std::ffi::c_void;
 
@@ -83,14 +81,6 @@ pub unsafe extern "C" fn es_melonds_free_slot(used: *const i32, count: usize) ->
     free_melonds_slot(used).unwrap_or_default()
 }
 
-/// # Safety
-/// The text is valid.
-#[no_mangle]
-pub unsafe extern "C" fn es_emulator_saves_with_hotkey(emulator: Text) -> bool {
-    // SAFETY: guaranteed by the caller
-    saves_with_hotkey(unsafe { emulator.get() })
-}
-
 /// Azahar can only load its newest state: this one gets the date `now`, in seconds. False if it is not a state.
 ///
 /// # Safety
@@ -128,11 +118,6 @@ pub extern "C" fn es_control_center_poll(pressed: bool, state: &PollStateView) -
             ignore_until_release: poll.ignore_until_release,
         },
     }
-}
-
-#[no_mangle]
-pub extern "C" fn es_control_center_pressed_polls(count: i32, pressed: bool) -> i32 {
-    rules::pressed_polls(count, pressed)
 }
 
 #[no_mangle]

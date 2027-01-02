@@ -184,11 +184,6 @@ pub extern "C" fn es_core_log_state_is_enabled(state: &LogState) -> bool {
 }
 
 #[no_mangle]
-pub extern "C" fn es_core_log_state_set_level(state: &LogState, level: i32) {
-    state.set_level(level);
-}
-
-#[no_mangle]
 pub extern "C" fn es_core_log_state_level(state: &LogState) -> i32 {
     state.level()
 }

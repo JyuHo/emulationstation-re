@@ -3,8 +3,8 @@
 use crate::text::{append_to_vec, sink, Append, ByValue, Text};
 use es_utils::metadata::{from_number, Id};
 use es_utils::scraper_requests::{
-    effective_status, extension, finished_path, is_resized, media_request, place, resize_size,
-    resolve_plan, save_path, smaller, Asked, Dependencies, ResolveAction, ResolveHost, Step, Tries,
+    effective_status, finished_path, is_resized, media_request, place, resize_size, resolve_plan,
+    save_path, smaller, Asked, Dependencies, ResolveAction, ResolveHost, Step, Tries,
 };
 use std::ffi::c_void;
 
@@ -52,17 +52,6 @@ pub unsafe extern "C" fn es_scraper_media_request(
     let referer = request.referer.unwrap_or_default();
     // SAFETY: guaranteed by the caller
     unsafe { give(out, request.url[..].into(), referer[..].into()) };
-}
-
-/// The extension of the files of a type, or nothing if it is not known.
-///
-/// # Safety
-/// The text is valid.
-#[no_mangle]
-pub unsafe extern "C" fn es_scraper_extension(content_type: Text) -> Text {
-    // SAFETY: guaranteed by the caller
-    let extension = extension(unsafe { content_type.get() });
-    extension.unwrap_or_default().as_bytes().into()
 }
 
 /// # Safety

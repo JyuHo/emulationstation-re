@@ -41,75 +41,12 @@ pub unsafe extern "C" fn es_network_pad_battery(status: Text, battery: i32) -> i
 }
 
 /// # Safety
-/// The pads are valid.
-#[no_mangle]
-pub unsafe extern "C" fn es_network_pad_changed(old: &PadView, new: &PadView) -> bool {
-    // SAFETY: guaranteed by the caller
-    let old = unsafe {
-        Pad {
-            id: old.id,
-            name: old.name.get(),
-            device: old.device.get(),
-            status: old.status.get(),
-            path: old.path.get(),
-            battery: old.battery,
-        }
-    };
-    // SAFETY: guaranteed by the caller
-    let new = unsafe {
-        Pad {
-            id: new.id,
-            name: new.name.get(),
-            device: new.device.get(),
-            status: new.status.get(),
-            path: new.path.get(),
-            battery: new.battery,
-        }
-    };
-    network_thread::pad_changed(&old, &new)
-}
-
-/// # Safety
 /// The texts are valid.
 #[no_mangle]
 pub unsafe extern "C" fn es_network_token_changed(token: Text, saved: Text) -> bool {
     // SAFETY: guaranteed by the caller
     let (token, saved) = unsafe { (token.get(), saved.get()) };
     network_thread::token_changed(token, saved)
-}
-
-/// Whether the list of pads changed between two readings.
-///
-/// # Safety
-/// The arrays are valid.
-#[no_mangle]
-pub unsafe extern "C" fn es_network_pads_changed(
-    old: *const PadView,
-    old_count: usize,
-    new: *const PadView,
-    new_count: usize,
-) -> bool {
-    let old = if old_count == 0 {
-        &[][..]
-    } else {
-        // SAFETY: guaranteed by the caller
-        unsafe { std::slice::from_raw_parts(old, old_count) }
-    };
-    let new = if new_count == 0 {
-        &[][..]
-    } else {
-        // SAFETY: guaranteed by the caller
-        unsafe { std::slice::from_raw_parts(new, new_count) }
-    };
-    let convert = |pads: &[PadView]| -> Vec<Pad> {
-        pads.iter()
-            // SAFETY: guaranteed by the caller
-            .map(|pad| unsafe { pad.read() })
-            .collect()
-    };
-    // The old interface compared readings with the battery of the new one normalized, as update_pads does.
-    let mut new = convert(new);
-    network_thread::update_pads(&convert(old), &mut new)
 }
 
 /// # Safety

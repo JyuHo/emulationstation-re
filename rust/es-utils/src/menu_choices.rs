@@ -434,20 +434,6 @@ pub fn keyboard_changed(
     layout != current_layout || variant != current_variant
 }
 
-/// Whether an entry of a list that starts with AUTO is selected: the first matching value, or AUTO when none matches.
-/// `place` is -1 for AUTO, or the index in `values`.
-pub fn auto_choice_selected(values: &[&[u8]], current: &[u8], place: i32) -> bool {
-    let any_matches = values.iter().any(|value| *value == current);
-    if any_matches {
-        place >= 0
-            && values
-                .get(place as usize)
-                .is_some_and(|value| *value == current)
-    } else {
-        place == -1
-    }
-}
-
 /// An emulator of the page of a system or a game, and its cores.
 pub struct EmulatorChoice<'a> {
     pub name: &'a [u8],
@@ -753,22 +739,6 @@ mod page_choices_tests {
         assert!(decorations_available(false, true, true, true));
         assert!(!decorations_available(false, true, true, false));
         assert!(!decorations_available(false, true, false, true));
-    }
-
-    #[test]
-    fn a_choice_with_auto_selects_the_current_value_or_auto() {
-        let values: [&[u8]; 3] = [b"mame", b"libretro", b"mame"];
-        assert!(auto_choice_selected(&values, b"libretro", 1));
-        assert!(!auto_choice_selected(&values, b"libretro", -1));
-        assert!(!auto_choice_selected(&values, b"libretro", 0));
-        // Duplicate emulators were both selected
-        assert!(auto_choice_selected(&values, b"mame", 0));
-        assert!(auto_choice_selected(&values, b"mame", 2));
-        assert!(!auto_choice_selected(&values, b"mame", 1));
-        assert!(auto_choice_selected(&values, b"other", -1));
-        assert!(!auto_choice_selected(&values, b"other", 0));
-        assert!(auto_choice_selected(&[], b"", -1));
-        assert!(!auto_choice_selected(&[], b"", 0));
     }
 
     #[test]

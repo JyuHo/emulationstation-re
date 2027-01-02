@@ -1052,11 +1052,6 @@ pub extern "C" fn es_game_saver_opacity(state: &GameSaver) -> u8 {
     state.opacity()
 }
 
-#[no_mangle]
-pub extern "C" fn es_game_saver_plan(state: &GameSaver, out: &mut FfiGamePlan) {
-    *out = FfiGamePlan::from(&state.plan());
-}
-
 /// # Safety
 /// `state` and `host` are valid, the functions of `host` accept its context, and `out` is valid.
 #[no_mangle]

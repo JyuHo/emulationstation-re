@@ -38,36 +38,6 @@ pub unsafe extern "C" fn es_folder_filter_recursive(
 }
 
 /// # Safety
-/// The text is valid.
-#[allow(clippy::too_many_arguments)]
-#[no_mangle]
-pub unsafe extern "C" fn es_folder_filter_view(
-    global_show_hidden: bool,
-    scoped_show_hidden: Text,
-    force_disable_filters: bool,
-    is_kiosk: bool,
-    is_kid: bool,
-    is_game_system: bool,
-    is_collection: bool,
-    hidden_extensions: Text,
-) -> *mut FolderFilter {
-    // SAFETY: guaranteed by the caller
-    let filter = unsafe {
-        Filter::for_view(
-            global_show_hidden,
-            scoped_show_hidden.get(),
-            force_disable_filters,
-            is_kiosk,
-            is_kid,
-            is_game_system,
-            is_collection,
-            hidden_extensions.get(),
-        )
-    };
-    Box::into_raw(Box::new(FolderFilter(filter)))
-}
-
-/// # Safety
 /// `filter` comes from one of the constructors and is not used afterwards.
 #[no_mangle]
 pub unsafe extern "C" fn es_folder_filter_close(filter: Option<Box<FolderFilter>>) {
@@ -86,21 +56,6 @@ pub unsafe extern "C" fn es_folder_filter_hides_recursive(
     // SAFETY: guaranteed by the caller
     let file_name = unsafe { file_name.get() };
     filter.0.hides_recursive(hidden, kid_game, file_name)
-}
-
-/// # Safety
-/// The filter and the text are valid.
-#[no_mangle]
-pub unsafe extern "C" fn es_folder_filter_hides_view(
-    filter: &FolderFilter,
-    hidden: bool,
-    kid_game: bool,
-    is_game: bool,
-    file_name: Text,
-) -> bool {
-    // SAFETY: guaranteed by the caller
-    let file_name = unsafe { file_name.get() };
-    filter.0.hides_view(hidden, kid_game, is_game, file_name)
 }
 
 /// Whether the hidden files of a folder are shown when a list is read recursively.

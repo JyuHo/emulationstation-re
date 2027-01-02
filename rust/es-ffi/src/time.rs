@@ -44,14 +44,6 @@ pub extern "C" fn es_duration(seconds: u32) -> Duration {
     seconds.into()
 }
 
-/// # Safety
-/// `append` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_duration_clock(seconds: i64, out: *mut c_void, append: Append) {
-    // SAFETY: guaranteed by the caller
-    unsafe { sink(out, append)(time::clock(seconds).as_bytes()) }
-}
-
 type PhraseText = unsafe extern "C" fn(*mut c_void, u8, *mut c_void, Append);
 type ElapsedText = unsafe extern "C" fn(*mut c_void, u8, u32, *mut c_void, Append);
 
