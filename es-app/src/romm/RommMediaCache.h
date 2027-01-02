@@ -5,7 +5,6 @@
 #include "romm/RommCatalog.h"
 #include "romm/RommMedia.h"
 
-#include <set>
 #include <string>
 #include <vector>
 
@@ -44,24 +43,6 @@ void noteGameViewed(int romId);        // UI thread, cheap
 long long gameLastViewed(int romId);   // 0: never
 void loadViewed(const std::string& baseUrl);
 void saveViewed();
-
-struct MediaItem
-{
-	const CatalogRecord* record = nullptr;
-	Media type = Media::Cover;
-};
-
-struct MediaPlan
-{
-	std::vector<MediaItem> download;   // best first
-	std::vector<std::string> evict;    // files to remove
-	unsigned long long limit = 0;      // may use
-	unsigned long long admit = 0;      // downloads stop here (90 % of the limit)
-	unsigned long long usage = 0;      // before the plan
-};
-
-// games: RomM games not on the device, of visible systems. Pinned: their rom ids.
-MediaPlan planMediaCache(const RommConfig& config, const std::vector<const CatalogRecord*>& games, const std::set<int>& pinnedRoms);
 
 // ---------------------------------------------------------------------------------------------
 // Fetch on demand: a RomM game selected whose media are not cached gets them in the background

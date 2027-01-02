@@ -79,7 +79,7 @@ fn add_text(tree: &mut Tree, node: u32, name: &[u8], value: &[u8]) {
 }
 
 /// The contents of one snapshot file.
-pub fn snapshot_xml(system: &[u8], records: &[Record]) -> Vec<u8> {
+pub fn snapshot_xml<'a>(system: &[u8], records: impl IntoIterator<Item = &'a Record>) -> Vec<u8> {
     let mut tree = Tree::default();
     let root = tree.append(ROOT, b"rommLibrary");
     tree.add_attribute(root, b"version", b"1");

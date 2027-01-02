@@ -1,9 +1,11 @@
 //! The requests to a `RomM` server, and what `RomM` needs from the rest of ES.
 
+use crate::change::Changer;
 use crate::disk::to_path;
 use crate::http::IN_PROGRESS;
 use crate::romm;
 use crate::romm_client::{address, error, Look, Watch};
+use crate::romm_media_cache::Disk;
 use crate::text::starts_with;
 use std::fs;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -58,6 +60,27 @@ pub trait Host: Sync {
     /// The version of ES
     fn version(&self) -> Vec<u8>;
     fn send<'a>(&'a self, request: &Request) -> Box<dyn Sent + 'a>;
+    /// A text of ES, in the language of the player
+    fn translate(&self, text: &str) -> Vec<u8>;
+    /// Shows a text above the pages.
+    fn notify(&self, text: &[u8]);
+    /// Starts the synchronization of the saves, in another thread.
+    fn sync_saves(&self);
+    /// This thread leaves the device to the other ones.
+    fn lower_priority(&self);
+    /// Where the library of each server is
+    fn cache_folder(&self) -> Vec<u8>;
+    /// Whether ES can install the packages of the games, as on Batocera
+    fn has_packages(&self) -> bool;
+    /// The disk of a folder, if it is known
+    fn space(&self, folder: &[u8]) -> Option<Disk>;
+    /// As `2026-12-31 10:00`
+    fn local_time(&self) -> Vec<u8>;
+
+    /// To change the files that the rest of ES can look for.
+    fn disk(&self) -> Changer<'_> {
+        Changer { cache: None }
+    }
 
     /// In milliseconds
     fn now(&self) -> i64 {
@@ -90,6 +113,11 @@ impl Reply {
 
     pub fn is_ok(&self) -> bool {
         (200..=299).contains(&self.status)
+    }
+
+    /// This device must be paired again.
+    pub fn is_unauthorized(&self) -> bool {
+        matches!(self.status, 401 | 403)
     }
 
     /// What is wrong, to show it to the player.
@@ -294,6 +322,7 @@ pub(crate) mod fake {
         pub settings: HashMap<&'static str, &'static str>,
         pub folder: PathBuf,
         pub clock: AtomicI64,
+        pub notices: Mutex<Vec<String>>,
     }
 
     struct FakeSent(Answer, Mutex<usize>);
@@ -382,8 +411,34 @@ pub(crate) mod fake {
             }
             line += &format!(" {}", text(request.content));
             self.requests.lock().unwrap().push(line.trim_end().into());
-            let answer = self.answers.lock().unwrap().pop_front();
-            Box::new(FakeSent(answer.unwrap(), Mutex::new(0)))
+            let answer = self.answers.lock().unwrap().pop_front().unwrap();
+            if !request.file.is_empty() && answer.status == 200 {
+                let _ = fs::write(to_path(request.file), &answer.body);
+            }
+            Box::new(FakeSent(answer, Mutex::new(0)))
+        }
+        fn translate(&self, text: &str) -> Vec<u8> {
+            text.to_lowercase().into()
+        }
+        fn notify(&self, text: &[u8]) {
+            let text = String::from_utf8_lossy(text).into_owned();
+            self.notices.lock().unwrap().push(text);
+        }
+        fn sync_saves(&self) {
+            self.notify(b"saves");
+        }
+        fn lower_priority(&self) {}
+        fn cache_folder(&self) -> Vec<u8> {
+            [&self.folder()[..], b"/cache"].concat()
+        }
+        fn has_packages(&self) -> bool {
+            false
+        }
+        fn space(&self, _: &[u8]) -> Option<Disk> {
+            None
+        }
+        fn local_time(&self) -> Vec<u8> {
+            b"2026-12-31 10:00".to_vec()
         }
         fn now(&self) -> i64 {
             self.clock.load(Ordering::SeqCst)
@@ -442,6 +497,7 @@ mod tests {
         slow(vec![0; 200]);
         let reply = client.get(b"/", None);
         assert_eq!((reply.status, &reply.body[..]), (-1, &b"timeout"[..]));
+        assert!(host.now() > 120_000);
         let file = Query {
             file: b"/nowhere/file",
             ..Query::default()

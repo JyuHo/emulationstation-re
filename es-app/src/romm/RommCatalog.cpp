@@ -36,14 +36,6 @@ namespace Romm
 		return es_romm_catalog_has_games(view(systemName));
 	}
 
-	std::set<std::string> RommCatalog::getDefinedSystems()
-	{
-		std::set<std::string> systems;
-		es_romm_catalog_defined_systems(&systems, [](void* out, EsText system) noexcept
-		    { static_cast<std::set<std::string>*>(out)->insert(text(system)); });
-		return systems;
-	}
-
 	std::string RommCatalog::getSystemFullName(const std::string& systemName)
 	{
 		std::string name;
@@ -66,21 +58,6 @@ namespace Romm
 	int RommCatalog::getRomId(const std::string& path)
 	{
 		return es_romm_catalog_rom_id(view(path));
-	}
-
-	std::string RommCatalog::getSystemPath(const std::string& systemName)
-	{
-		std::string path;
-		es_romm_catalog_system_path(view(systemName), &path, append);
-		return path;
-	}
-
-	std::set<std::string> RommCatalog::getSystemExtensions(const std::string& systemName)
-	{
-		std::set<std::string> extensions;
-		es_romm_catalog_system_extensions(view(systemName), &extensions, [](void* out, EsText extension) noexcept
-		    { static_cast<std::set<std::string>*>(out)->insert(text(extension)); });
-		return extensions;
 	}
 
 	bool RommCatalog::getRemoteGame(const std::string& path, RemoteGame& game)

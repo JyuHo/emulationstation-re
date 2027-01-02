@@ -419,27 +419,6 @@ namespace
 			for (int workers = -3; workers <= 8; ++workers)
 				CHECK(es_romm_run_workers(count, workers) == OldMediaCacheRules::runWorkers(count, workers),
 				    "run workers " + std::to_string(count) + " x " + std::to_string(workers));
-		for (int flags = 0; flags < 16; ++flags)
-		{
-			const bool gameRunning = (flags & 1) != 0;
-			const bool paused = (flags & 2) != 0;
-			const bool stop = (flags & 4) != 0;
-			const bool aborted = (flags & 8) != 0;
-			CHECK(es_romm_wait_for_game(gameRunning, paused, stop, aborted) ==
-			        OldMediaCacheRules::waitsForGame(gameRunning, paused, stop, aborted),
-			    "wait for game");
-		}
-		for (int flags = 0; flags < 4; ++flags)
-		{
-			const bool stop = (flags & 1) != 0;
-			const bool aborted = (flags & 2) != 0;
-			CHECK(es_romm_work_continues(stop, aborted) == OldMediaCacheRules::workContinues(stop, aborted),
-			    "work continues");
-		}
-		for (size_t count : counts)
-			for (size_t index : { size_t(0), size_t(1), size_t(2), count, count + 1 })
-				CHECK(es_romm_work_is_item(index, count) == OldMediaCacheRules::isWorkItem(index, count),
-				    "is work item");
 	}
 
 	void testMediaPaths()

@@ -6,6 +6,7 @@ use es_utils::romm_media_cache::{self as cache, Cached, Media};
 use es_utils::romm_viewed;
 use std::ffi::c_void;
 
+#[derive(Default)]
 #[repr(C)]
 pub struct Disk {
     total: u64,

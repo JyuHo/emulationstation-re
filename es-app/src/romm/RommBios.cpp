@@ -30,16 +30,6 @@ namespace Romm
 {
 	namespace
 	{
-		std::vector<EsRommFirmwareRecord> firmwareRecords(const std::vector<FirmwareRecord>& firmware)
-		{
-			using Utils::RustText::view;
-			std::vector<EsRommFirmwareRecord> records;
-			records.reserve(firmware.size());
-			for (const auto& f : firmware)
-				records.push_back({ f.id, f.platformId, view(f.system), view(f.fileName), view(f.md5), f.size });
-			return records;
-		}
-
 		bool firmwareFileExists(EsText path) noexcept
 		{
 			return Utils::FileSystem::exists(Utils::RustText::text(path), false);
@@ -73,12 +63,6 @@ namespace Romm
 	std::string getFirmwareSnapshotPath(const std::string& baseUrl)
 	{
 		return getServerCacheDir(baseUrl) + "/firmware.xml";
-	}
-
-	bool writeFirmwareSnapshot(const std::string& path, const std::vector<FirmwareRecord>& firmware)
-	{
-		const std::vector<EsRommFirmwareRecord> records = firmwareRecords(firmware);
-		return es_romm_firmware_write(Utils::RustText::view(path), records.data(), records.size());
 	}
 
 	bool readFirmwareSnapshot(const std::string& path, std::vector<FirmwareRecord>& firmware)

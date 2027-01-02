@@ -39,9 +39,6 @@ namespace OldMediaCacheRules
 	// RommWork.cpp: background workers and their work queue
 	int32_t backgroundWorkers(int32_t cores, double load);
 	int32_t runWorkers(size_t count, int32_t workers);
-	bool waitsForGame(bool gameRunning, bool paused, bool stop, bool aborted);
-	bool workContinues(bool stop, bool aborted);
-	bool isWorkItem(size_t index, size_t count);
 
 	// The media download path of the workers: an /api/ path is used as is, the other resources go through coverPath
 	std::string mediaDownloadPath(const std::string& url);

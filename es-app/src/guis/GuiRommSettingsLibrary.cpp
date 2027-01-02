@@ -91,7 +91,6 @@ void GuiRommSettings::openSystems()
 		if (hidden == before)
 			return;
 		saveHiddenSystems(hidden);
-		RommSync::clearPendingChanges();
 		reloadGames(window); });
 }
 

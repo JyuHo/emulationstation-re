@@ -36,7 +36,9 @@ namespace Romm
 
 		// 6. Write one snapshot per system, and remove systems that no longer have games
 		std::map<std::string, std::vector<CatalogRecord>> bySystem;
-		for (auto& item : records)
+		// Not as in v4.0.0, where the games were in the order of a hash table: the one of today is always the same
+		const std::map<int, CatalogRecord> ordered(records.begin(), records.end());
+		for (auto& item : ordered)
 			if (!item.second.system.empty())
 				bySystem[item.second.system].push_back(item.second);
 

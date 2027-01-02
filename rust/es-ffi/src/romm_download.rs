@@ -73,26 +73,6 @@ pub unsafe extern "C" fn es_romm_save_upload_request(
 }
 
 /// # Safety
-/// `ids` has `count` items and `append` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_romm_stored_media_request(
-    ids: *const i32,
-    count: usize,
-    out: *mut c_void,
-    append: Append,
-) {
-    let ids = if count == 0 {
-        &[]
-    } else {
-        // SAFETY: guaranteed by the caller
-        unsafe { std::slice::from_raw_parts(ids, count) }
-    };
-    // SAFETY: guaranteed by the caller
-    let mut out = unsafe { sink(out, append) };
-    out(&romm_download::stored_media_request(ids));
-}
-
-/// # Safety
 /// The path is valid and `append` accepts `out`.
 #[no_mangle]
 pub unsafe extern "C" fn es_romm_media_path(url: Text, out: *mut c_void, append: Append) {
@@ -128,25 +108,6 @@ pub unsafe extern "C" fn es_romm_playlist_text(entries: Texts, out: *mut c_void,
     // SAFETY: guaranteed by the caller
     let mut out = unsafe { sink(out, append) };
     out(&romm_download::playlist_text(&entries));
-}
-
-/// The request that reads one page of a platform's games.
-///
-/// # Safety
-/// `append` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_romm_library_page_request(
-    platform: i32,
-    limit: i32,
-    offset: i32,
-    out: *mut c_void,
-    append: Append,
-) {
-    // SAFETY: guaranteed by the caller
-    let mut out = unsafe { sink(out, append) };
-    out(&romm_download::library_page_request(
-        platform, limit, offset,
-    ));
 }
 
 /// Where Batocera's Switch emulators look for updates and DLC.

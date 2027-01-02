@@ -14,6 +14,8 @@
 // romm_server.rs, romm_account.rs and romm_sessions.rs)
 extern "C"
 {
+	struct EsRommDisk;
+
 	// The rest of ES. Any thread can call it. It must not throw, and is never deleted
 	struct EsRommHost
 	{
@@ -24,6 +26,14 @@ extern "C"
 		void (*deviceName)(void* out, EsAppend append);
 		void (*version)(void* out, EsAppend append);
 		bool (*usesFileCache)();
+		void (*translate)(EsText text, void* out, EsAppend append);
+		void (*notify)(EsText text);   // shows it above the pages
+		void (*syncSaves)();           // starts, and does not wait
+		void (*lowerPriority)();       // of the thread that calls
+		void (*cacheFolder)(void* out, EsAppend append);
+		bool (*space)(EsText folder, EsRommDisk* disk);   // false if it is not known
+		void (*localTime)(void* out, EsAppend append);    // as 2026-12-31 10:00
+		bool hasPackages;                                 // ES can install the ones of the games, as on Batocera
 	};
 
 	struct EsRommRequest

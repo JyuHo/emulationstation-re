@@ -2,11 +2,8 @@
 #ifndef ES_APP_ROMM_ROMM_COLLECTIONS_DATA_H
 #define ES_APP_ROMM_ROMM_COLLECTIONS_DATA_H
 
-#include "utils/JsonDocument.h"
-
 #include <functional>
 #include <string>
-#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -26,13 +23,6 @@ namespace Romm
 		std::string updatedAt;
 		std::vector<std::pair<std::string, std::string>> games;   // system, file name
 	};
-
-	// By number of game on the server: its system and the name of its file
-	using CollectionGames = std::unordered_map<int, std::pair<std::string, std::string>>;
-
-	// Adds the collections of an answer of the server, with the games that ES can show. user: the number of the paired
-	// user, or -1 when it is not known
-	void readCollections(const Utils::Json::Value& list, bool smart, long long user, const CollectionGames& games, std::vector<RommCollection>& collections);
 
 	// Name shown in the menu and given to the ES collection: another user's collection gets its
 	// owner's name, so that e.g. two "Favourites" do not look the same

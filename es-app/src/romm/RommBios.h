@@ -16,7 +16,6 @@ namespace Romm
 	// <server cache>/firmware.xml, written by the sync
 	std::string getFirmwareSnapshotPath(const std::string& baseUrl);
 	bool readFirmwareSnapshot(const std::string& path, std::vector<FirmwareRecord>& firmware);
-	bool writeFirmwareSnapshot(const std::string& path, const std::vector<FirmwareRecord>& firmware);
 
 	// Runs batocera-systems (all systems, or --filter system and then keeps that exact system)
 	std::vector<MissingBios> findMissingBios(const std::string& system = "");

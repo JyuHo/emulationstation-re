@@ -187,24 +187,21 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommUrl.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommClient.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommHost.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommHostLibrary.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommJson.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommAuth.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommMedia.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommPlatforms.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommCatalog.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommCatalogConvert.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommWork.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommMediaCache.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommMediaCacheInternal.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSync.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSyncInternal.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSyncRunInternal.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommDownloader.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommDownloaderInternal.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommFetchPlan.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommCollections.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommCollectionsData.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommFirmwareList.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommPlaySessions.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSaveLayout.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSaveLayoutInternal.h
@@ -813,33 +810,23 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommUrl.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommClient.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommHost.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommHostLibrary.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommJson.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommAuth.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommMedia.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommPlatforms.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommCatalog.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommCatalogConvert.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommCatalogPrepare.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommCatalogSnapshot.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommCatalogInject.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommWork.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommMediaCache.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommMediaCacheViewed.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommMediaCachePlan.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommMediaCacheDemand.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommMediaCacheDemandQueue.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommMediaCacheDemandPlan.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommMediaCacheApply.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommMediaCacheWorker.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSync.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSyncData.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSyncFetch.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSyncMedia.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSyncMediaSelect.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSyncRecord.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSyncSnapshot.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSyncStoredMedia.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSyncStoredMedia.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommDownloader.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommDownloaderState.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommDownloaderBatocera.cpp
@@ -848,7 +835,6 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommFetchPlan.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommCollections.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommCollectionsData.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommFirmwareList.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommPlaySessions.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSaveLayout.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSaveLayoutLocal.cpp
@@ -1253,11 +1239,11 @@ if(ES_TESTS)
     add_executable(es-app-romm-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/romm_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommBiosData.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommPlatforms.cpp
+        ${CMAKE_SOURCE_DIR}/rust/tests/reference/romm-v4.0.0/romm/RommPlatforms.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommUrl.cpp
         ${ES_STRINGUTIL_SOURCES})
     target_include_directories(es-app-romm-tests PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
+        ${CMAKE_SOURCE_DIR}/rust/tests/reference/romm-v4.0.0 ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
     target_link_libraries(es-app-romm-tests PRIVATE es-rust)
     target_compile_options(es-app-romm-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-app-romm-tests COMMAND es-app-romm-tests)
@@ -1557,8 +1543,7 @@ if(ES_TESTS)
         set(ES_OBJECTS $<FILTER:$<TARGET_OBJECTS:emulationstation>,EXCLUDE,/src/main[.]cpp>)
         # The files that the port did not change are not in the reference, and those that it added are not in v4.0.0
         file(GLOB ROMM_V4_SOURCES CONFIGURE_DEPENDS ${ROMM_REFERENCE}/romm/*.cpp)
-        foreach(name RommBiosData RommCollectionsData RommFirmwareList RommMedia RommMediaCache
-            RommMediaCachePlan RommPlatforms RommSaveLayoutPlace RommSaveLayoutZip RommSync RommSyncRecord RommUrl)
+        foreach(name RommBiosData RommMedia RommMediaCache RommSaveLayoutPlace RommSaveLayoutZip RommUrl)
             list(APPEND ROMM_V4_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/romm/${name}.cpp)
         endforeach()
 

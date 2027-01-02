@@ -28,25 +28,6 @@ namespace Romm
 		return getServerCacheDir(baseUrl) + "/collections.xml";
 	}
 
-	bool writeCollectionsSnapshot(const std::string& path, const std::vector<RommCollection>& collections)
-	{
-		std::vector<EsRommSnapshotCollection> native;
-		std::vector<std::vector<EsRommSnapshotGame>> games;
-		native.reserve(collections.size());
-		games.reserve(collections.size());
-		for (const auto& c : collections)
-		{
-			std::vector<EsRommSnapshotGame> collectionGames;
-			collectionGames.reserve(c.games.size());
-			for (const auto& g : c.games)
-				collectionGames.push_back({ view(g.first), view(g.second) });
-			games.push_back(std::move(collectionGames));
-			const auto& own = games.back();
-			native.push_back({ view(c.key), c.smart, c.favorite, c.mine, view(c.owner), view(c.name), view(c.updatedAt), own.data(), own.size() });
-		}
-		return es_romm_collections_write(view(path), native.data(), native.size());
-	}
-
 	bool readCollectionsSnapshot(const std::string& path, std::vector<RommCollection>& collections)
 	{
 		if (!Utils::FileSystem::exists(path, false))
