@@ -293,9 +293,9 @@ namespace
 			writeProgram(home / "bin/flatpak", R"(#!/bin/sh
 echo "flatpak $*" >> "$HOME/flatpak.txt"
 for last; do :; done
+case "$1" in remote-add) echo "a warning" >&2; exit 0;; esac
 echo "Looking for $last"
 printf '10%%\r  50%% \r\n\n100%%\n'
-echo "a warning" >&2
 case "$last" in *Broken) echo "error: it does not work"; exit 3;; esac
 case "$1" in
 	install) mkdir -p "$XDG_DATA_HOME/flatpak/app/$last";;
@@ -384,10 +384,11 @@ esac
 	// As the page of the catalog does when it opens
 	void look()
 	{
-		SystemConf::getInstance()->set("global.catalog.url", pick({ "", "", "https://mine.example/catalog.json", "https://nowhere.example/catalog.json" }));
+		const std::string address = pick({ "", "", "https://mine.example/catalog.json", "https://nowhere.example/catalog.json" });
+		SystemConf::getInstance()->set("global.catalog.url", address);
 		std::string error = "-";
 		shown = CatalogInstaller::fetchCatalog(&error);
-		tell(CatalogInstaller::catalogUrl() + (shown ? " read" : " refused"), { error, 0 });
+		tell("catalog " + address + (shown ? " read" : " refused"), { error, 0 });
 		const catalog::Installed installed = CatalogInstaller::loadInstalled();
 		describe(installed);
 		if (!shown)
@@ -440,7 +441,7 @@ esac
 	{
 		for (const Known& emulator : EMULATORS)
 		{
-			const fs::path folder = fs::path(CatalogInstaller::emulatorsPath()) / emulator.id;
+			const fs::path folder = fs::path(Paths::getEmulatorsPath()) / emulator.id;
 			if (emulator.id[0] == '.' || (!fs::exists(folder) && !oneIn(6)) || oneIn(3))
 				continue;
 			writeFile(folder / pick({ "portable/save.dat", "portable/old.ini", "saves/one.sav", "portable.txt" }), "mine " + std::to_string(below(100)));
@@ -448,11 +449,16 @@ esac
 		}
 	}
 
+	std::string installedFile()
+	{
+		return Paths::getEmulatorsPath() + "/installed.json";
+	}
+
 	// ES was in another folder when it installed the emulators
 	void move()
 	{
-		const std::string now = CatalogInstaller::emulatorsPath();
-		std::vector<fs::path> files = { CatalogInstaller::installedPath() };
+		const std::string now = Paths::getEmulatorsPath();
+		std::vector<fs::path> files = { installedFile() };
 		for (const auto& entry : fs::directory_iterator(Paths::getConfigPath()))
 			if (entry.path().filename().string().starts_with("es_systems_"))
 				files.push_back(entry.path());
@@ -471,7 +477,7 @@ esac
 
 	void damageInstalled()
 	{
-		writeFile(CatalogInstaller::installedPath(), pick({ "", "{", "[]", R"({ "emulators": { "pcsx2": { "type": "appimage" } } })" }));
+		writeFile(installedFile(), pick({ "", "{", "[]", R"({ "emulators": { "pcsx2": { "type": "appimage" } } })" }));
 		say("damaged");
 		describe(CatalogInstaller::loadInstalled());
 	}

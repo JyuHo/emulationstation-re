@@ -24,6 +24,7 @@ mod canvas;
 mod carousel_component;
 mod carousel_logos;
 mod catalog;
+mod catalog_installer;
 mod challenge;
 mod challenge_app;
 mod challenge_ranking;

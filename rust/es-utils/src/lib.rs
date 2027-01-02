@@ -26,6 +26,7 @@ pub mod carousel_widget;
 pub mod case;
 mod case_tables;
 pub mod catalog;
+pub mod catalog_installer;
 pub mod challenge;
 pub mod challenge_app;
 pub mod challenge_history;

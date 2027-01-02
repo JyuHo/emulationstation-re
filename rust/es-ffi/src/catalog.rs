@@ -21,12 +21,12 @@ fn views(texts: &[&[u8]]) -> Vec<Text> {
 pub struct BuildData {
     kind: i32,
     url: Text,
-    version: Text,
+    pub(crate) version: Text,
     sha256: Text,
     size: u64,
     program: Text,
     portable_mark: Text,
-    reference: Text,
+    pub(crate) reference: Text,
     remote: Text,
 }
 
@@ -74,16 +74,16 @@ pub struct CoreData {
 /// What receives a catalog
 #[repr(C)]
 pub struct CatalogReader {
-    out: *mut c_void,
+    pub(crate) out: *mut c_void,
     add_emulator: unsafe extern "C" fn(out: *mut c_void, emulator: &EmulatorData),
     add_core: unsafe extern "C" fn(out: *mut c_void, core: &CoreData),
     set_core_info: unsafe extern "C" fn(out: *mut c_void, url: Text),
-    set_error: unsafe extern "C" fn(out: *mut c_void, error: Text),
+    pub(crate) set_error: unsafe extern "C" fn(out: *mut c_void, error: Text),
 }
 
 /// # Safety
 /// The functions of `reader` accept its `out`.
-unsafe fn give(catalog: &Catalog, reader: &CatalogReader) {
+pub(crate) unsafe fn give(catalog: &Catalog, reader: &CatalogReader) {
     for emulator in &catalog.emulators {
         let (systems, binaries) = (views(&emulator.systems), views(&emulator.binaries));
         let builds: Vec<_> = emulator.builds.iter().map(BuildData::from).collect();
@@ -165,19 +165,12 @@ pub struct InstalledData {
     command: Texts,
 }
 
+pub type AddInstalled = unsafe extern "C" fn(out: *mut c_void, item: &InstalledData);
+
 /// # Safety
-/// The text is valid, and `add` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_installed_read(
-    json: Text,
-    out: *mut c_void,
-    add: unsafe extern "C" fn(out: *mut c_void, item: &InstalledData),
-) {
-    // SAFETY: guaranteed by the caller
-    let Ok(json) = Json::parse(unsafe { json.get() }) else {
-        return;
-    };
-    for item in read_installed(View::root(&json)) {
+/// `add` accepts `out`.
+pub(crate) unsafe fn give_installed(items: &[Installed], out: *mut c_void, add: AddInstalled) {
+    for item in items {
         let command = views(&item.command);
         let data = InstalledData {
             is_core: item.is_core,
@@ -190,6 +183,17 @@ pub unsafe extern "C" fn es_installed_read(
         };
         // SAFETY: guaranteed by the caller; `add` copies the texts
         unsafe { add(out, &data) }
+    }
+}
+
+/// # Safety
+/// The text is valid, and `add` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_installed_read(json: Text, out: *mut c_void, add: AddInstalled) {
+    // SAFETY: guaranteed by the caller
+    if let Ok(json) = Json::parse(unsafe { json.get() }) {
+        // SAFETY: guaranteed by the caller
+        unsafe { give_installed(&read_installed(View::root(&json)), out, add) }
     }
 }
 
@@ -316,7 +320,7 @@ pub unsafe extern "C" fn es_update_offer(
     unsafe { release::offer(latest.get(), installed.get(), is_stable_channel) }
 }
 
-fn kind_of(build: &BuildData) -> Option<Kind> {
+pub(crate) fn kind_of(build: &BuildData) -> Option<Kind> {
     match build.kind {
         0 => Some(Kind::AppImage),
         1 => Some(Kind::Archive),
@@ -369,451 +373,6 @@ pub unsafe extern "C" fn es_catalog_architecture(machine: Text, out: *mut c_void
     let machine = unsafe { machine.get() };
     // SAFETY: guaranteed by the caller
     unsafe { sink(out, append)(&catalog::normalize_architecture(machine)) }
-}
-
-/// # Safety
-/// The list and its texts are valid.
-#[no_mangle]
-pub unsafe extern "C" fn es_catalog_emulator_state(
-    builds: List<BuildData>,
-    has_installed: bool,
-    installed_type: Text,
-    installed_version: Text,
-    flatpak_available: bool,
-    found_in_path: bool,
-) -> State {
-    // SAFETY: guaranteed by the caller
-    let builds = unsafe { builds.get() };
-    // SAFETY: guaranteed by the caller
-    let (installed_type, installed_version) =
-        unsafe { (installed_type.get(), installed_version.get()) };
-    let builds: Vec<(Kind, &[u8])> = builds
-        .iter()
-        .map(|build| {
-            let kind = kind_of(build).unwrap_or(Kind::AppImage);
-            // SAFETY: guaranteed by the caller; the text lives as long as the list
-            let version = unsafe { build.version.get() };
-            (kind, version)
-        })
-        .collect();
-    let installed = has_installed.then_some((installed_type, installed_version));
-    catalog::emulator_state(&builds, installed, flatpak_available, found_in_path)
-}
-
-/// # Safety
-/// The texts are valid.
-#[no_mangle]
-pub unsafe extern "C" fn es_catalog_core_state(
-    has_installed: bool,
-    installed_version: Text,
-    core_version: Text,
-    found_in_system: bool,
-) -> State {
-    // SAFETY: guaranteed by the caller
-    let (installed_version, core_version) =
-        unsafe { (installed_version.get(), core_version.get()) };
-    let installed = has_installed.then_some(installed_version);
-    catalog::core_state(installed, core_version, found_in_system)
-}
-
-/// The address of the catalog: the setting when it is not empty.
-///
-/// # Safety
-/// The text is valid, and `append` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_catalog_url(setting: Text, out: *mut c_void, append: Append) {
-    // SAFETY: guaranteed by the caller
-    let url = catalog::catalog_url(unsafe { setting.get() });
-    // SAFETY: guaranteed by the caller
-    unsafe { sink(out, append)(&url) }
-}
-
-/// The Flatpak repository address.
-///
-/// # Safety
-/// `append` accepts `out`.
-#[no_mangle]
-pub extern "C" fn es_catalog_flathub_repo(out: *mut c_void, append: Append) {
-    // SAFETY: guaranteed by the caller
-    unsafe { sink(out, append)(catalog::FLATHUB_REPO) }
-}
-
-/// The name of a file downloaded from an address.
-///
-/// # Safety
-/// The text is valid, and `append` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_catalog_file_name_of_url(url: Text, out: *mut c_void, append: Append) {
-    // SAFETY: guaranteed by the caller
-    let name = catalog::file_name_of_url(unsafe { url.get() });
-    // SAFETY: guaranteed by the caller
-    unsafe { sink(out, append)(&name) }
-}
-
-/// The file where ES records what it installed.
-///
-/// # Safety
-/// The text is valid, and `append` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_catalog_installed_path(
-    emulators: Text,
-    out: *mut c_void,
-    append: Append,
-) {
-    // SAFETY: guaranteed by the caller
-    let path = catalog::installed_path(unsafe { emulators.get() });
-    // SAFETY: guaranteed by the caller
-    unsafe { sink(out, append)(&path) }
-}
-
-/// The folder of an installed emulator, and the command after its folder moved.
-///
-/// # Safety
-/// The texts are valid, and `append` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_catalog_installed_emulator_path(
-    emulators: Text,
-    id: Text,
-    out: *mut c_void,
-    append: Append,
-) {
-    // SAFETY: guaranteed by the caller
-    let path = catalog::installed_emulator_path(unsafe { emulators.get() }, unsafe { id.get() });
-    // SAFETY: guaranteed by the caller
-    unsafe { sink(out, append)(&path) }
-}
-
-/// The command of an installed emulator after its folder moved. False if the command was not under the old folder.
-///
-/// # Safety
-/// The texts are valid, and `append` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_catalog_moved_command(
-    command: Text,
-    old_path: Text,
-    new_path: Text,
-    out: *mut c_void,
-    append: Append,
-) -> bool {
-    // SAFETY: guaranteed by the caller
-    // SAFETY: guaranteed by the caller
-    let (command, old_path, new_path) = unsafe { (command.get(), old_path.get(), new_path.get()) };
-    let moved = catalog::moved_command(command, old_path, new_path);
-    if let Some(command) = &moved {
-        // SAFETY: guaranteed by the caller
-        unsafe { sink(out, append)(command) }
-    }
-    moved.is_some()
-}
-
-/// # Safety
-/// The text is valid, and `append` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_catalog_downloads_path(cache: Text, out: *mut c_void, append: Append) {
-    // SAFETY: guaranteed by the caller
-    let path = catalog::downloads_path(unsafe { cache.get() });
-    // SAFETY: guaranteed by the caller
-    unsafe { sink(out, append)(&path) }
-}
-
-/// # Safety
-/// The texts are valid, and `append` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_catalog_flatpak_user_path(
-    data_home: Text,
-    home: Text,
-    out: *mut c_void,
-    append: Append,
-) {
-    // SAFETY: guaranteed by the caller
-    let path = catalog::flatpak_user_path(unsafe { data_home.get() }, unsafe { home.get() });
-    // SAFETY: guaranteed by the caller
-    unsafe { sink(out, append)(&path) }
-}
-
-/// # Safety
-/// The texts are valid, and `append` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_catalog_flatpak_app_path(
-    root: Text,
-    reference: Text,
-    out: *mut c_void,
-    append: Append,
-) {
-    // SAFETY: guaranteed by the caller
-    let path = catalog::flatpak_app_path(unsafe { root.get() }, unsafe { reference.get() });
-    // SAFETY: guaranteed by the caller
-    unsafe { sink(out, append)(&path) }
-}
-
-/// # Safety
-/// The texts are valid, and `append` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_catalog_core_download_path(
-    downloads: Text,
-    file: Text,
-    out: *mut c_void,
-    append: Append,
-) {
-    // SAFETY: guaranteed by the caller
-    let path = catalog::core_download_path(unsafe { downloads.get() }, unsafe { file.get() });
-    // SAFETY: guaranteed by the caller
-    unsafe { sink(out, append)(&path) }
-}
-
-/// # Safety
-/// The texts are valid, and `append` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_catalog_core_staging_path(
-    downloads: Text,
-    id: Text,
-    out: *mut c_void,
-    append: Append,
-) {
-    // SAFETY: guaranteed by the caller
-    let path = catalog::core_staging_path(unsafe { downloads.get() }, unsafe { id.get() });
-    // SAFETY: guaranteed by the caller
-    unsafe { sink(out, append)(&path) }
-}
-
-/// # Safety
-/// The texts are valid, and `append` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_catalog_core_target_path(
-    cores: Text,
-    file: Text,
-    out: *mut c_void,
-    append: Append,
-) {
-    // SAFETY: guaranteed by the caller
-    let path = catalog::core_target_path(unsafe { cores.get() }, unsafe { file.get() });
-    // SAFETY: guaranteed by the caller
-    unsafe { sink(out, append)(&path) }
-}
-
-/// # Safety
-/// The texts are valid, and `append` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_catalog_core_info_path(
-    cores: Text,
-    id: Text,
-    out: *mut c_void,
-    append: Append,
-) {
-    // SAFETY: guaranteed by the caller
-    let path = catalog::core_info_path(unsafe { cores.get() }, unsafe { id.get() });
-    // SAFETY: guaranteed by the caller
-    unsafe { sink(out, append)(&path) }
-}
-
-/// # Safety
-/// The text is valid, and `append` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_catalog_core_info_archive(
-    downloads: Text,
-    out: *mut c_void,
-    append: Append,
-) {
-    // SAFETY: guaranteed by the caller
-    let path = catalog::core_info_archive(unsafe { downloads.get() });
-    // SAFETY: guaranteed by the caller
-    unsafe { sink(out, append)(&path) }
-}
-
-/// # Safety
-/// The texts are valid.
-#[no_mangle]
-pub unsafe extern "C" fn es_catalog_core_archive_entry(name: Text, file: Text) -> bool {
-    // SAFETY: guaranteed by the caller
-    catalog::core_archive_entry(unsafe { name.get() }, unsafe { file.get() })
-}
-
-/// # Safety
-/// The text is valid.
-#[no_mangle]
-pub unsafe extern "C" fn es_catalog_core_info_entry(name: Text) -> bool {
-    // SAFETY: guaranteed by the caller
-    catalog::core_info_entry(unsafe { name.get() })
-}
-
-/// # Safety
-/// The text is valid, and `append` accepts `out`. False if the folder is not one of a distribution triplet.
-#[no_mangle]
-pub unsafe extern "C" fn es_catalog_core_extra_dir(
-    path: Text,
-    out: *mut c_void,
-    append: Append,
-) -> bool {
-    // SAFETY: guaranteed by the caller
-    let dir = catalog::core_extra_dir(unsafe { path.get() });
-    if let Some(dir) = &dir {
-        // SAFETY: guaranteed by the caller
-        unsafe { sink(out, append)(dir) }
-    }
-    dir.is_some()
-}
-
-/// # Safety
-/// The texts are valid, and `exists` accepts `context`.
-#[no_mangle]
-pub unsafe extern "C" fn es_catalog_core_found(
-    file: Text,
-    dirs: Texts,
-    context: *mut c_void,
-    exists: unsafe extern "C" fn(context: *mut c_void, path: Text) -> bool,
-) -> bool {
-    // SAFETY: guaranteed by the caller
-    let (file, dirs) = unsafe { (file.get(), dirs.get()) };
-    catalog::core_found(file, &dirs, |path| {
-        // SAFETY: guaranteed by the caller
-        unsafe { exists(context, path.into()) }
-    })
-}
-
-/// # Safety
-/// The lists are valid.
-#[no_mangle]
-pub unsafe extern "C" fn es_catalog_found_system(
-    binaries_found: *const u8,
-    binaries_count: usize,
-    flatpaks_found: *const u8,
-    flatpaks_count: usize,
-) -> bool {
-    let binaries = if binaries_count == 0 {
-        &[][..]
-    } else {
-        // SAFETY: guaranteed by the caller
-        unsafe { std::slice::from_raw_parts(binaries_found, binaries_count) }
-    };
-    let flatpaks = if flatpaks_count == 0 {
-        &[][..]
-    } else {
-        // SAFETY: guaranteed by the caller
-        unsafe { std::slice::from_raw_parts(flatpaks_found, flatpaks_count) }
-    };
-    let binaries: Vec<bool> = binaries.iter().map(|found| *found != 0).collect();
-    let flatpaks: Vec<bool> = flatpaks.iter().map(|found| *found != 0).collect();
-    catalog::found_system(&binaries, &flatpaks)
-}
-
-/// # Safety
-/// The texts are valid, and `append` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_catalog_emulator_download_path(
-    downloads: Text,
-    id: Text,
-    url: Text,
-    out: *mut c_void,
-    append: Append,
-) {
-    // SAFETY: guaranteed by the caller
-    let (downloads, id, url) = unsafe { (downloads.get(), id.get(), url.get()) };
-    let path = catalog::emulator_download_path(downloads, id, url);
-    // SAFETY: guaranteed by the caller
-    unsafe { sink(out, append)(&path) }
-}
-
-/// # Safety
-/// The texts are valid, and `append` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_catalog_emulator_staging_path(
-    emulators: Text,
-    id: Text,
-    out: *mut c_void,
-    append: Append,
-) {
-    // SAFETY: guaranteed by the caller
-    let path = catalog::emulator_staging_path(unsafe { emulators.get() }, unsafe { id.get() });
-    // SAFETY: guaranteed by the caller
-    unsafe { sink(out, append)(&path) }
-}
-
-/// # Safety
-/// The texts are valid, and `append` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_catalog_emulator_target_path(
-    emulators: Text,
-    id: Text,
-    out: *mut c_void,
-    append: Append,
-) {
-    // SAFETY: guaranteed by the caller
-    let path = catalog::emulator_target_path(unsafe { emulators.get() }, unsafe { id.get() });
-    // SAFETY: guaranteed by the caller
-    unsafe { sink(out, append)(&path) }
-}
-
-/// # Safety
-/// The text is valid, and `append` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_catalog_program_pattern(
-    is_archive: bool,
-    archive_program: Text,
-    out: *mut c_void,
-    append: Append,
-) {
-    // SAFETY: guaranteed by the caller
-    let pattern = catalog::program_pattern(is_archive, unsafe { archive_program.get() });
-    // SAFETY: guaranteed by the caller
-    unsafe { sink(out, append)(pattern) }
-}
-
-/// # Safety
-/// The texts are valid, and `append` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_catalog_emulator_program_path(
-    target: Text,
-    relative: Text,
-    out: *mut c_void,
-    append: Append,
-) {
-    // SAFETY: guaranteed by the caller
-    let path = catalog::emulator_program_path(unsafe { target.get() }, unsafe { relative.get() });
-    // SAFETY: guaranteed by the caller
-    unsafe { sink(out, append)(&path) }
-}
-
-/// # Safety
-/// The lists are valid, and `add` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_catalog_system_roots(
-    config_dir: Text,
-    es_path: Text,
-    config_paths: Texts,
-    data_paths: Texts,
-    out: *mut c_void,
-    add: Append,
-) {
-    // SAFETY: guaranteed by the caller
-    let (config_dir, es_path, config_paths, data_paths) = unsafe {
-        (
-            config_dir.get(),
-            es_path.get(),
-            config_paths.get(),
-            data_paths.get(),
-        )
-    };
-    for root in catalog::system_roots(config_dir, es_path, &config_paths, &data_paths) {
-        // SAFETY: guaranteed by the caller
-        unsafe { sink(out, add)(&root) }
-    }
-}
-
-/// Whether the Microsoft Visual C++ installer succeeded or needs a restart.
-#[no_mangle]
-pub extern "C" fn es_catalog_visual_cpp_succeeded(code: i32) -> bool {
-    catalog::visual_cpp_succeeded(code)
-}
-
-/// Whether an entry of a ZIP archive can be extracted into a folder.
-///
-/// # Safety
-/// The text is valid.
-#[no_mangle]
-pub unsafe extern "C" fn es_catalog_zip_entry_allowed(name: Text) -> bool {
-    // SAFETY: guaranteed by the caller
-    let name = unsafe { name.get() };
-    catalog::zip_entry_allowed(name)
 }
 
 type Say = unsafe extern "C" fn(context: *mut c_void, piece: Label);

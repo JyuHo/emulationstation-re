@@ -1,134 +1,117 @@
+// The installer is in Rust: rust/es-utils/src/catalog_installer
 #include "catalog/CatalogInstaller.h"
-#include "catalog/CatalogInstallerUtils.h"
-#include "es_rust.h"
 
-#include "HttpReq.h"
-#include "LocaleES.h"
-#include "Log.h"
 #include "Paths.h"
-#include "SystemConf.h"
-#include "services/WebRequests.h"
-#include "utils/FileSystemUtil.h"
+#include "catalog/CatalogHost.h"
+#include "catalog/CatalogReading.h"
 #include "utils/RustText.h"
+#include "utils/RustTexts.h"
 
-#include <filesystem>
+#include <vector>
 
-namespace fs = std::filesystem;
 using namespace catalog;
-using namespace CatalogInstallerUtils;
 using Utils::RustText::append;
 using Utils::RustText::view;
 
-std::mutex CatalogInstaller::mLock;
-std::optional<Catalog> CatalogInstaller::mCatalog;
-
-std::string CatalogInstaller::catalogUrl()
+namespace
 {
-	const std::string url = SystemConf::getInstance()->get("global.catalog.url");
-	std::string result;
-	es_catalog_url(view(url), &result, append);
-	return result;
-}
-
-std::string CatalogInstaller::emulatorsPath()
-{
-	return Paths::getEmulatorsPath();
-}
-std::string CatalogInstaller::coresPath()
-{
-	return Paths::getCoresPath();
-}
-std::string CatalogInstaller::installedPath()
-{
-	std::string path;
-	es_catalog_installed_path(view(emulatorsPath()), &path, append);
-	return path;
-}
+	CatalogInstaller::Result work(EsCatalogWork what, const std::string& id, const CatalogInstaller::Progress& progress)
+	{
+		const auto report = [](void* out, const uint8_t* data, size_t length) noexcept
+		{
+			if (const auto& show = *static_cast<const CatalogInstaller::Progress*>(out); show)
+				show(Utils::RustText::text({ data, length }));
+		};
+		std::string error;
+		if (es_catalog_work(CatalogHost::get(), what, view(id), const_cast<CatalogInstaller::Progress*>(&progress), report, &error, append))
+			return { "OK", 0 };
+		return { error, 1 };
+	}
+}   // namespace
 
 std::optional<Catalog> CatalogInstaller::fetchCatalog(std::string* error)
 {
-	auto url = catalogUrl();
-	auto arch = hostArchitecture();
-	auto cacheFile = downloadsPath() + "/catalog.json";
-
-	std::string json;
-	HttpReq request(url);
-	if (request.wait())
-	{
-		json = request.getContent();
-		Utils::FileSystem::createDirectory(downloadsPath());
-	}
-	else
-	{
-		LOG(LogWarning) << "Catalog: cannot download " << url << ": " << request.getErrorMsg() << ", using the last copy";
-		json = Utils::FileSystem::readAllText(cacheFile);
-	}
-
-	std::string why;
-	auto parsed = parseCatalog(json, arch, url, &why);
-	if (!parsed)
-	{
-		LOG(LogError) << "Catalog: " << url << " is not usable: " << why;
-		if (error)
-			*error = json.empty() ? _("Cannot download the catalog") : why;
-		return std::nullopt;
-	}
-
-	if (request.status() == HttpReq::REQ_SUCCESS)
-		Utils::FileSystem::writeAllText(cacheFile, json);
-
-	std::lock_guard<std::mutex> lock(mLock);
-	mCatalog = parsed;
-	return parsed;
-}
-
-std::optional<Catalog> CatalogInstaller::currentCatalog(std::string* error)
-{
-	{
-		std::lock_guard<std::mutex> lock(mLock);
-		if (mCatalog)
-			return mCatalog;
-	}
-	return fetchCatalog(error);
+	CatalogReading reading;
+	const EsCatalogReader reader = reading.reader();
+	if (es_catalog_fetch(CatalogHost::get(), &reader))
+		return std::move(reading.catalog);
+	if (error != nullptr)
+		*error = reading.error;
+	return std::nullopt;
 }
 
 Installed CatalogInstaller::loadInstalled()
 {
-	std::lock_guard<std::mutex> lock(mLock);
-	Installed installed = Installed::parse(Utils::FileSystem::readAllText(installedPath()));
-	installed.moveTo(emulatorsPath());
+	const auto add = [](void* out, const EsInstalledItem* item) noexcept
+	{
+		using Utils::RustText::text;
+		auto& installed = *static_cast<Installed*>(out);
+		(item->isCore ? installed.cores : installed.emulators)[text(item->id)] = { text(item->kind), text(item->version),
+			text(item->path), Utils::RustText::texts(item->command), text(item->reference) };
+	};
+	Installed installed;
+	es_catalog_installed(CatalogHost::get(), &installed, add);
 	return installed;
 }
 
-bool CatalogInstaller::saveInstalled(const Installed& installed)
+void CatalogInstaller::followMovedFolder()
 {
-	std::lock_guard<std::mutex> lock(mLock);
-
-	std::error_code ec;
-	fs::create_directories(emulatorsPath(), ec);
-
-	// Write next to it, then rename: es-launcher may be reading it
-	auto tmp = installedPath() + ".tmp";
-	Utils::FileSystem::writeAllText(tmp, installed.toJson());
-	fs::rename(tmp, installedPath(), ec);
-	return !ec;
+	es_catalog_follow_moved_folder(CatalogHost::get());
 }
 
-bool CatalogInstallerUtils::download(const std::string& url, const std::string& file, const std::string& label, const CatalogInstaller::Progress& progress)
+bool CatalogInstaller::isFlatpakAvailable()
 {
-	Utils::FileSystem::createDirectory(Utils::FileSystem::getParent(file));
-	Utils::FileSystem::removeFile(file);
+	return es_catalog_has_flatpak(CatalogHost::get());
+}
 
-	const std::string text = _("Downloading") + " " + label;
-	const auto show = [](void* out, const uint8_t* data, size_t length) noexcept
-	{ report(*static_cast<const CatalogInstaller::Progress*>(out), std::string(reinterpret_cast<const char*>(data), length)); };
-	const EsWeb web = webRequests();
-	const EsDownload what = { view(url), view(file), view(text), 0 };
-	std::string error;
-	if (es_download(&web, &what, const_cast<CatalogInstaller::Progress*>(&progress), show, &error, append))
-		return true;
+State CatalogInstaller::state(const Emulator& emulator, const Installed& installed)
+{
+	const auto it = installed.emulators.find(emulator.id);
+	const InstalledItem item = it != installed.emulators.cend() ? it->second : InstalledItem{};
+	const std::vector<EsBuild> builds = viewsOf(emulator.builds);
+	const std::vector<EsText> binaries = Utils::RustText::views(emulator.binaries);
+	return static_cast<State>(es_catalog_emulator_state(CatalogHost::get(), { builds.data(), builds.size() }, { binaries.data(), binaries.size() },
+	    it != installed.emulators.cend(), view(item.type), view(item.version)));
+}
 
-	LOG(LogError) << "Catalog: cannot download " << url << ": " << error;
-	Utils::FileSystem::removeFile(file);
-	return false;
+State CatalogInstaller::state(const Core& core, const Installed& installed)
+{
+	const auto it = installed.cores.find(core.id);
+	const std::string version = it != installed.cores.cend() ? it->second.version : "";
+	return static_cast<State>(es_catalog_core_state(CatalogHost::get(), view(core.id), view(core.version), it != installed.cores.cend(), view(version)));
+}
+
+CatalogInstaller::Result CatalogInstaller::installEmulator(const std::string& id, const Progress& progress)
+{
+	return work(EsCatalogWork::InstallEmulator, id, progress);
+}
+
+bool CatalogInstaller::hasOwnFiles(const std::string& id)
+{
+	return es_catalog_has_own_files(CatalogHost::get(), view(id));
+}
+
+CatalogInstaller::Result CatalogInstaller::uninstallEmulator(const std::string& id, bool keepsOwnFiles, const Progress& progress)
+{
+	return work(keepsOwnFiles ? EsCatalogWork::UninstallEmulator : EsCatalogWork::EraseEmulator, id, progress);
+}
+
+bool CatalogInstaller::lacksVisualCpp(const std::string& id)
+{
+	return es_catalog_lacks_visual_cpp(CatalogHost::get(), view(id));
+}
+
+CatalogInstaller::Result CatalogInstaller::installVisualCpp(const Progress& progress)
+{
+	return work(EsCatalogWork::InstallVisualCpp, "", progress);
+}
+
+CatalogInstaller::Result CatalogInstaller::installCore(const std::string& id, const Progress& progress)
+{
+	return work(EsCatalogWork::InstallCore, id, progress);
+}
+
+CatalogInstaller::Result CatalogInstaller::uninstallCore(const std::string& id, const Progress& progress)
+{
+	return work(EsCatalogWork::UninstallCore, id, progress);
 }

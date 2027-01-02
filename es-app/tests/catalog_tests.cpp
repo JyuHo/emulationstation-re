@@ -2,7 +2,7 @@
 // Built with -DES_TESTS=ON, run with ctest.
 
 #include "catalog/CatalogSystemConfig.h"
-#include "catalog/EmulatorCatalog.h"
+#include "catalog/ParseCatalog.h"
 #include "utils/Sha256.h"
 
 #include <pugixml/src/pugixml.hpp>
@@ -157,60 +157,15 @@ namespace
 		CHECK(!parseCatalog("not json", "x86_64", URL));
 	}
 
-	void testStates()
+	// What is installed: rust/es-utils/src/catalog_installer/tests.rs
+	void testPreferredBuild()
 	{
 		auto cat = *parseCatalog(CATALOG, "x86_64", URL);
-		auto& pcsx2 = *cat.findEmulator("pcsx2");
-		auto& dolphin = *cat.findEmulator("dolphin");
-		Installed installed;
-
-		CHECK(emulatorState(pcsx2, installed, true, false) == State::Available);
-		CHECK(emulatorState(pcsx2, installed, true, true) == State::System);
 
 		// Without flatpak, Dolphin cannot be installed at all
-		CHECK(preferredBuild(dolphin, false) == nullptr);
-		CHECK(preferredBuild(dolphin, true)->ref == "org.DolphinEmu.dolphin-emu");
-		CHECK(preferredBuild(pcsx2, false)->type == BuildType::AppImage);
-
-		installed.emulators["pcsx2"] = { "appimage", "v2.8.1", "/x/pcsx2", { "/x/pcsx2/pcsx2.AppImage" }, "" };
-		CHECK(emulatorState(pcsx2, installed, true, true) == State::UpdateAvailable);
-		installed.emulators["pcsx2"].version = "v2.8.2";
-		CHECK(emulatorState(pcsx2, installed, true, false) == State::Installed);
-
-		installed.emulators["dolphin"] = { "flatpak", "", "", { "flatpak", "run", "org.DolphinEmu.dolphin-emu" }, "org.DolphinEmu.dolphin-emu" };
-		CHECK(emulatorState(dolphin, installed, true, false) == State::Installed);
-
-		auto& snes9x = *cat.findCore("snes9x");
-		CHECK(coreState(snes9x, installed, false) == State::Available);
-		CHECK(coreState(snes9x, installed, true) == State::System);
-		installed.cores["snes9x"] = { "core", "2026-11-01", "/c/snes9x_libretro.so", {}, "" };
-		CHECK(coreState(snes9x, installed, false) == State::UpdateAvailable);
-		installed.cores["snes9x"].version = "2026-11-05";
-		CHECK(coreState(snes9x, installed, false) == State::Installed);
-	}
-
-	void testInstalledRoundTrip()
-	{
-		Installed installed;
-		installed.emulators["pcsx2"] = { "appimage", "v2.8.2", "/home/me/.local/share/emulationstation/emulators/pcsx2", { "/home/me/.local/share/emulationstation/emulators/pcsx2/pcsx2.AppImage" }, "" };
-		installed.emulators["dolphin"] = { "flatpak", "", "", { "flatpak", "run", "org.DolphinEmu.dolphin-emu" }, "org.DolphinEmu.dolphin-emu" };
-		installed.cores["snes9x"] = { "core", "2026-11-05", "/c/snes9x_libretro.so", {}, "" };
-
-		auto back = Installed::parse(installed.toJson());
-		CHECK(back.emulators.size() == 2);
-		CHECK(back.emulators["pcsx2"].command.size() == 1);
-		CHECK(back.emulators["dolphin"].ref == "org.DolphinEmu.dolphin-emu");
-		CHECK(back.emulators["dolphin"].command.size() == 3);
-		CHECK(back.cores["snes9x"].version == "2026-11-05");
-
-		// The folder of ES was moved
-		back.moveTo("D:/ES-RE/emulators");
-		CHECK(back.emulators["pcsx2"].path == "D:/ES-RE/emulators/pcsx2");
-		CHECK(back.emulators["pcsx2"].command.front() == "D:/ES-RE/emulators/pcsx2/pcsx2.AppImage");
-		CHECK(back.emulators["dolphin"].command.front() == "flatpak");
-
-		CHECK(Installed::parse("garbage").emulators.empty());
-		CHECK(Installed::parse("{\"emulators\": {\"../x\": {\"type\": \"appimage\"}}}").emulators.empty());
+		CHECK(preferredBuild(*cat.findEmulator("dolphin"), false) == nullptr);
+		CHECK(preferredBuild(*cat.findEmulator("dolphin"), true)->ref == "org.DolphinEmu.dolphin-emu");
+		CHECK(preferredBuild(*cat.findEmulator("pcsx2"), false)->type == BuildType::AppImage);
 	}
 
 	void testIds()
@@ -392,8 +347,7 @@ int main()
 	testSha256();
 	testParseKeepsWhatRunsHere();
 	testParseRejectsUnknownFormats();
-	testStates();
-	testInstalledRoundTrip();
+	testPreferredBuild();
 	testIds();
 	testWriteSystemConfigs();
 

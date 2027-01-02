@@ -32,8 +32,8 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ContentInstaller.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/WifiSlots.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogInstaller.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogInstallerUtils.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogPaths.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogHost.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogReading.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/bezels/TheBezelProject.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/bezel/GameBezel.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/bezel/X11BezelOverlay.h
@@ -44,7 +44,6 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/system/SystemServices.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/system/SystemServicesInternal.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/EmulatorCatalog.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogSystemConfig.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperQuery.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ThreadedScraper.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ThreadedHasher.h
@@ -462,21 +461,8 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ContentInstallerVisualCpp.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/WifiSlots.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogInstaller.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogInstallerArchive.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogInstallerCoreInstall.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogInstallerCoreUninstall.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogInstallerEmulatorInstall.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogInstallerEmulatorUninstall.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogInstallerProcess.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogInstallerShortcut.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogInstallerCoreFile.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogInstallerTar.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogInstallerVisualCpp.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogInstallerPrograms.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogInstallerState.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogInstallerUtils.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogPaths.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogAdapters.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogHost.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogReading.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/bezels/TheBezelProject.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/bezel/GameBezel.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/bezel/X11BezelOverlay.cpp
@@ -493,9 +479,6 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/WaylandUtil.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/system/SystemServicesAudio.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/EmulatorCatalog.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/InstalledFolder.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogInstallerMoved.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogSystemConfig.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperQuery.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ThreadedScraper.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ThreadedHasher.cpp
@@ -1061,14 +1044,14 @@ if(ES_TESTS)
     add_executable(es-app-catalog-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/catalog_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/EmulatorCatalog.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/InstalledFolder.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogSystemConfig.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogPaths.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogReading.cpp
+        ${CMAKE_SOURCE_DIR}/rust/tests/catalog/ParseCatalog.cpp
+        ${CMAKE_SOURCE_DIR}/rust/tests/catalog/CatalogSystemConfig.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlDocument.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlNode.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/Sha256.cpp
         ${ES_STRINGUTIL_SOURCES})
-    target_include_directories(es-app-catalog-tests PRIVATE
+    target_include_directories(es-app-catalog-tests PRIVATE ${CMAKE_SOURCE_DIR}/rust/tests
         ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src
         ${CMAKE_SOURCE_DIR}/external)
     target_link_libraries(es-app-catalog-tests PRIVATE pugixml es-rust)

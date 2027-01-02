@@ -2009,34 +2009,6 @@ extern "C"
 	};
 
 	bool es_catalog_read(EsText json, EsText architecture, EsText url, const EsCatalogReader* reader);
-	// Paths and rules of the installer
-	void es_catalog_url(EsText setting, void* out, EsAppend append);
-	bool es_catalog_visual_cpp_succeeded(int32_t code);
-	bool es_catalog_zip_entry_allowed(EsText name);
-	void es_catalog_flathub_repo(void* out, EsAppend append);
-	void es_catalog_file_name_of_url(EsText url, void* out, EsAppend append);
-	void es_catalog_installed_path(EsText emulators, void* out, EsAppend append);
-	void es_catalog_installed_emulator_path(EsText emulators, EsText id, void* out, EsAppend append);
-	bool es_catalog_moved_command(EsText command, EsText oldPath, EsText newPath, void* out, EsAppend append);
-	void es_catalog_downloads_path(EsText cache, void* out, EsAppend append);
-	void es_catalog_flatpak_user_path(EsText dataHome, EsText home, void* out, EsAppend append);
-	void es_catalog_flatpak_app_path(EsText root, EsText reference, void* out, EsAppend append);
-	void es_catalog_core_download_path(EsText downloads, EsText file, void* out, EsAppend append);
-	void es_catalog_core_staging_path(EsText downloads, EsText id, void* out, EsAppend append);
-	void es_catalog_core_target_path(EsText cores, EsText file, void* out, EsAppend append);
-	void es_catalog_core_info_path(EsText cores, EsText id, void* out, EsAppend append);
-	void es_catalog_core_info_archive(EsText downloads, void* out, EsAppend append);
-	bool es_catalog_core_archive_entry(EsText name, EsText file);
-	bool es_catalog_core_info_entry(EsText name);
-	bool es_catalog_core_extra_dir(EsText path, void* out, EsAppend append);
-	bool es_catalog_core_found(EsText file, EsTexts dirs, void* context, bool (*exists)(void* context, EsText path));
-	bool es_catalog_found_system(const uint8_t* binariesFound, size_t binariesCount, const uint8_t* flatpaksFound, size_t flatpaksCount);
-	void es_catalog_emulator_download_path(EsText downloads, EsText id, EsText url, void* out, EsAppend append);
-	void es_catalog_emulator_staging_path(EsText emulators, EsText id, void* out, EsAppend append);
-	void es_catalog_emulator_target_path(EsText emulators, EsText id, void* out, EsAppend append);
-	void es_catalog_program_pattern(bool isArchive, EsText archiveProgram, void* out, EsAppend append);
-	void es_catalog_emulator_program_path(EsText target, EsText relative, void* out, EsAppend append);
-	void es_catalog_system_roots(EsText configDir, EsText esPath, EsTexts configPaths, EsTexts dataPaths, void* out, EsAppend add);
 	bool es_catalog_is_safe_id(EsText id);
 
 	// What ES installed
@@ -2071,8 +2043,6 @@ extern "C"
 	int32_t es_catalog_preferred_build(EsBuilds builds, bool flatpakAvailable);   // -1 when there is none
 	EsText es_catalog_type_name(int32_t kind);   // of an EsBuildKind, static
 	void es_catalog_architecture(EsText machine, void* out, EsAppend append);   // as uname -m reports it
-	EsCatalogState es_catalog_emulator_state(EsBuilds builds, bool hasInstalled, EsText installedType, EsText installedVersion, bool flatpakAvailable, bool foundInPath);
-	EsCatalogState es_catalog_core_state(bool hasInstalled, EsText installedVersion, EsText coreVersion, bool foundInSystem);
 
 	// The folder of an emulator. "mark": what makes it keep its settings there, empty if nothing does.
 	bool es_emulator_folder_prepare(EsText folder, EsText mark);   // what was just extracted

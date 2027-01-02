@@ -3,19 +3,23 @@
 
 #include "FakeWeb.h"
 #include "Log.h"
-#include "catalog/EmulatorCatalog.h"
+#include "catalog/ParseCatalog.h"
+#include "es_rust.h"
 #include "reference/OldCatalog.h"
 #include "reference/OldKeys.h"
 #include "reference/OldKeyboard.h"
 #include "reference/OldRelease.h"
 #include "updates/Release.h"
 #include "utils/FileSystemUtil.h"
+#include "utils/RustTexts.h"
 
 #include <cstdio>
 #include <initializer_list>
+#include <list>
 #include <random>
 #include <stdexcept>
 #include <string>
+#include <vector>
 
 // What the tested code needs from the rest of ES: the only file is a text
 LogLevel Log::mReportingLevel = LogError;
@@ -200,7 +204,7 @@ namespace
 		std::string players;
 		for (const char* player : { "actions_player1", "actions_player2", "actions_player4" })
 			players += field(player, list(4, []
-			    { return object((oneIn(8) ? "" : field("type", pick({ "\"key\"", "\"mouse\"", "\"exec\"", "\"key\"" }))) + (oneIn(3) ? field("mode", "\"sequence\"") : "") + (oneIn(3) ? field("description", text()) : "") + field("trigger", oneOrMore({ "\"a\"", "\"hotkey\"", "\"start\"", "\"joystick1\"", "\"wrong\"" })) + (oneIn(8) ? "" : field("target", oneOrMore({ "\"KEY_A\"", "\"KEY_LEFTCTRL\"", "\"KEY_LEFTALT\"", "\"KEY_ESC\"", "\"run \\\"x\\\"\"" })))); }));
+			                             { return object((oneIn(8) ? "" : field("type", pick({ "\"key\"", "\"mouse\"", "\"exec\"", "\"key\"" }))) + (oneIn(3) ? field("mode", "\"sequence\"") : "") + (oneIn(3) ? field("description", text()) : "") + field("trigger", oneOrMore({ "\"a\"", "\"hotkey\"", "\"start\"", "\"joystick1\"", "\"wrong\"" })) + (oneIn(8) ? "" : field("target", oneOrMore({ "\"KEY_A\"", "\"KEY_LEFTCTRL\"", "\"KEY_LEFTALT\"", "\"KEY_ESC\"", "\"run \\\"x\\\"\"" })))); }));
 		return damaged(object(players));
 	}
 
@@ -268,6 +272,32 @@ namespace
 		}
 	}
 
+	// What ES reads in installed.json, written again in the order of the identifiers
+	std::string writtenAgain(const std::string& json)
+	{
+		using Utils::RustText::view;
+		catalog::Installed installed;
+		const auto add = [](void* out, const EsInstalledItem* item) noexcept
+		{
+			using Utils::RustText::text;
+			auto& installed = *static_cast<catalog::Installed*>(out);
+			(item->isCore ? installed.cores : installed.emulators)[text(item->id)] = { text(item->kind), text(item->version), text(item->path), Utils::RustText::texts(item->command), text(item->reference) };
+		};
+		es_installed_read(view(json), &installed, add);
+
+		std::vector<EsInstalledItem> items;
+		std::list<std::vector<EsText>> commands;   // the items point to them
+		for (const auto* list : { &installed.emulators, &installed.cores })
+			for (const auto& [id, item] : *list)
+			{
+				const std::vector<EsText>& command = commands.emplace_back(Utils::RustText::views(item.command));
+				items.push_back({ list == &installed.cores, view(id), view(item.type), view(item.version), view(item.path), view(item.ref), { command.data(), command.size() } });
+			}
+		std::string written;
+		es_installed_write({ items.data(), items.size() }, &written, Utils::RustText::append);
+		return written;
+	}
+
 	void compareCatalog(Counts& counts)
 	{
 		const std::string json = randomCatalog();
@@ -279,7 +309,7 @@ namespace
 		    { CHECK(describe(catalog) == describe(old_catalog::parseCatalog(json, "x86_64", "https://example.com/catalog.json", &oldError)) && error == oldError, json); });
 
 		const std::string installed = randomInstalled();
-		const std::string written = catalog::Installed::parse(installed).toJson();
+		const std::string written = writtenAgain(installed);
 		countStops(counts, [&]
 		    { CHECK(written == old_catalog::Installed::parse(installed).toJson(), installed + written); });
 	}

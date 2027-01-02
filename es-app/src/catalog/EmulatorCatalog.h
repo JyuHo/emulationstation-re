@@ -2,10 +2,9 @@
 
 // The emulator catalog: what can be installed on this machine, and what already is.
 //
-// This file only models and parses. It reads catalog.json, published by the es-re-catalog
-// repository (https://github.com/JyuHo/es-re-catalog, format documented in its README), and
-// installed.json, which records what ES installed. It does no I/O, so it is unit-tested on its
-// own; CatalogInstaller does the downloads and the installs.
+// This file only models catalog.json, published by the es-re-catalog repository
+// (https://github.com/JyuHo/es-re-catalog, format documented in its README). CatalogInstaller
+// does the downloads and the installs.
 
 #include <cstdint>
 #include <map>
@@ -65,11 +64,6 @@ namespace catalog
 		const Core* findCore(const std::string& id) const;
 	};
 
-	// Parses catalog.json, keeping what runs on `arch` (as uname -m says it). `catalogUrl` is
-	// where it was downloaded from: relative logos are resolved against it. Returns nothing,
-	// with the reason in `error`, if the document is not a catalog of a format ES knows.
-	std::optional<Catalog> parseCatalog(const std::string& json, const std::string& arch, const std::string& catalogUrl, std::string* error = nullptr);
-
 	// What ES installed, as recorded in installed.json
 	struct InstalledItem
 	{
@@ -84,10 +78,6 @@ namespace catalog
 	{
 		std::map<std::string, InstalledItem> emulators;
 		std::map<std::string, InstalledItem> cores;
-
-		static Installed parse(const std::string& json); // empty on any error
-		std::string toJson() const;
-		void moveTo(const std::string& folder);   // of the emulators: the one of ES can have been moved
 	};
 
 	enum class State
@@ -100,9 +90,6 @@ namespace catalog
 
 	// The build ES would install: the first one this machine can handle
 	const Build* preferredBuild(const Emulator& emulator, bool flatpakAvailable);
-
-	State emulatorState(const Emulator& emulator, const Installed& installed, bool flatpakAvailable, bool foundInPath);
-	State coreState(const Core& core, const Installed& installed, bool foundInSystem);
 
 	std::string typeName(BuildType type);
 
