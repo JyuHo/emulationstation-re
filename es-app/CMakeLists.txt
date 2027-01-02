@@ -187,6 +187,7 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommUrl.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommClient.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommHost.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommHostLibrary.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommJson.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommAuth.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommMedia.h
@@ -809,6 +810,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommUrl.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommClient.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommHost.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommHostLibrary.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommJson.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommAuth.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommMedia.cpp

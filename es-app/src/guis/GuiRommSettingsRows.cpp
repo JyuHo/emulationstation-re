@@ -92,8 +92,7 @@ void GuiRommSettings::synchronize()
 void GuiRommSettings::applyLibrary()
 {
 	replaceWith([window = mWindow]
-	    {
-		ViewController::reloadAllGames(window, false); });
+	    { ViewController::reloadAllGames(window, false); });
 }
 
 void GuiRommSettings::synchronizeSaves()
