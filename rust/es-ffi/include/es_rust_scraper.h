@@ -102,7 +102,6 @@ extern "C"
 
 	// Gives the address of a media, and the header to send with it or an empty text. The largest sizes: 0 if they are free
 	void es_scraper_media_request(EsText url, EsText file, int32_t width, int32_t height, void* out, void (*give)(void* out, EsText url, EsText referer));
-	EsText es_scraper_extension(EsText contentType);   // empty if the type is not known
 	bool es_scraper_is_resized(EsText file);
 	// Changes the largest sizes to the new size of a picture, and says whether it has one
 	bool es_scraper_smaller(int32_t width, int32_t height, int32_t* mostWidth, int32_t* mostHeight);

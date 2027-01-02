@@ -516,17 +516,6 @@ pub extern "C" fn es_steam_grid_image_step(status: i32) -> ImageStep {
     steam_grid::image_step(status)
 }
 
-#[no_mangle]
-pub extern "C" fn es_steam_grid_lookup(
-    picture: u8,
-    wanted: bool,
-    preferred: bool,
-    store_url: Text,
-) -> Lookup {
-    // SAFETY: `store_url` is only read during the call
-    steam_grid::lookup(kind(picture), wanted, preferred, unsafe { store_url.get() })
-}
-
 /// # Safety
 /// `append` accepts `out`.
 #[no_mangle]
@@ -568,21 +557,6 @@ pub unsafe extern "C" fn es_steam_grid_app_reference(
 ) {
     // SAFETY: guaranteed by the caller
     unsafe { sink(out, append)(steam_grid::app_reference(app_id).as_bytes()) }
-}
-
-/// A part of `current_name`.
-///
-/// # Safety
-/// The texts are valid.
-#[no_mangle]
-pub unsafe extern "C" fn es_steam_grid_kept_name(current_name: Text, stem: Text) -> Text {
-    // SAFETY: guaranteed by the caller
-    unsafe { steam_grid::kept_name(current_name.get(), stem.get()).into() }
-}
-
-#[no_mangle]
-pub extern "C" fn es_steam_grid_search_count(is_manual: bool) -> usize {
-    steam_grid::search_count(is_manual)
 }
 
 #[repr(C)]

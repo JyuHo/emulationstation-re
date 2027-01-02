@@ -160,25 +160,6 @@ pub unsafe extern "C" fn es_romm_switch_update_dir(path: Text, out: *mut c_void,
     out(&romm_download::switch_update_dir(path));
 }
 
-/// The target of a media with its own suffix.
-///
-/// # Safety
-/// The texts are valid and `append` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_romm_media_suffix_name(
-    target: Text,
-    suffix: Text,
-    extension: Text,
-    out: *mut c_void,
-    append: Append,
-) {
-    // SAFETY: guaranteed by the caller
-    let (target, suffix, extension) = unsafe { (target.get(), suffix.get(), extension.get()) };
-    // SAFETY: guaranteed by the caller
-    let mut out = unsafe { sink(out, append) };
-    out(&romm_download::media_suffix_name(target, suffix, extension));
-}
-
 /// How a game is downloaded: 0 one file, 1 several files, 2 a loose playlist, 3 a PS3 PSN package.
 ///
 /// # Safety

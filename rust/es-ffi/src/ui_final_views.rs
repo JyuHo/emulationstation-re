@@ -162,18 +162,6 @@ pub extern "C" fn es_final_story_name(ByValue(story): ByValue<Story>) -> Text {
     ui_final_views::story_name(story).into()
 }
 
-#[no_mangle]
-pub extern "C" fn es_final_running_story_count() -> usize {
-    ui_final_views::RUNNING_STORIES.len()
-}
-
-#[no_mangle]
-pub extern "C" fn es_final_running_story_name(index: usize) -> Text {
-    ui_final_views::RUNNING_STORIES
-        .get(index)
-        .map_or((&b""[..]).into(), |name| (*name).into())
-}
-
 /// `EsFinalCollectionChild`.
 #[repr(C)]
 pub struct CollectionChild {

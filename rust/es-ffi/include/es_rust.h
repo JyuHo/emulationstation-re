@@ -292,7 +292,6 @@ extern "C"
 
 	// Remote medias and recovery files of a gamelist
 	bool es_gamelist_media_is_cached(EsText current, EsText cacheRoot);
-	bool es_gamelist_restore_media(EsText current, EsText saved, EsText cacheRoot, void* out, EsAppend append);   // true if the saved value replaces the current one
 	void es_gamelist_recovery_folder(EsText dataPath, EsText systemName, void* out, EsAppend append);
 	void es_gamelist_recovery_relative(EsText path, EsText root, EsText home, void* out, EsAppend append);
 	void es_gamelist_damaged_path(EsText path, void* out, EsAppend append);
@@ -528,7 +527,6 @@ extern "C"
 
 	// Gives the buttons of SDL, those of udev, the axes of SDL, those of udev, then the hats of SDL
 	void es_pad_layout(EsCodes keys, EsPadAxes axes, bool areHatsDigital, void* out, EsAddCodes add);
-	int32_t es_pad_convert(int32_t number, EsCodes from, EsCodes to);   // -1 when "to" does not have it
 
 	// The controls of the pads, for es-launcher. The controls are numbered as its PadControl.
 	struct EsPadInput
@@ -798,13 +796,10 @@ extern "C"
 	};
 	EsSteamGridProbeStep es_steam_grid_probe_step(int32_t status);
 	EsSteamGridImageStep es_steam_grid_image_step(int32_t status);
-	EsSteamGridLookup es_steam_grid_lookup(uint8_t picture, bool wanted, bool preferred, EsText storeUrl);
 	void es_steam_grid_game_url(uint32_t appId, void* out, EsAppend append);
 	void es_steam_grid_search_url(EsText title, void* out, EsAppend append);
 	void es_steam_grid_images_url(uint8_t picture, EsText reference, void* out, EsAppend append);
 	void es_steam_grid_app_reference(uint32_t appId, void* out, EsAppend append);
-	EsText es_steam_grid_kept_name(EsText currentName, EsText stem);   // a part of currentName
-	size_t es_steam_grid_search_count(bool isManual);
 	// Gives the ids and names of SteamGridDB search results: by search or by app reference
 	void es_steam_grid_games(EsText json, EsText appReference, EsText title, bool isManual, void* out, void (*add)(void* out, EsText reference, EsText name));
 	// Whether a Steam request describes the games from a dependency (a search by name)
@@ -930,8 +925,6 @@ extern "C"
 		bool scrapeFanart;
 		bool scrapeBoxBack;
 	};
-	// "medias" are the 10 addresses of EsHfsDbGame, "id" is a MetaDataId
-	void es_hfs_db_result_media(const EsText* medias, size_t count, const EsHfsDbMediaSettings* settings, void* out, void (*add)(void* out, uint8_t id, EsText url, EsText format));
 
 	// Gives the address, the body and the Authorization header of the token request. False when the login is wrong
 	bool es_hfs_db_token_request(EsText login, void* out, void (*give)(void* out, EsText url, EsText body, EsText authorization));
@@ -971,8 +964,6 @@ extern "C"
 		bool scrapeTitleShot;
 		bool scrapeVideos;
 	};
-	// "medias" are the 5 addresses of EsArcadeDbGame, "id" is a MetaDataId
-	void es_arcade_db_result_media(const EsText* medias, size_t count, const EsArcadeDbMediaSettings* settings, void* out, void (*add)(void* out, uint8_t id, EsText url, EsText format));
 
 	void es_arcade_db_search_url(EsText nameOverride, EsText stem, void* out, EsAppend append);
 	int32_t es_arcade_db_media_index(EsText source);   // -1 when the source is unknown
@@ -1183,7 +1174,6 @@ extern "C"
 	// Each entry is given to add, which copies it
 	void es_romm_playlist_entries(EsText text, EsText folder, EsText ownPlaylist, void* out, void (*add)(void* out, EsText entry));
 	void es_romm_playlist_text(EsTexts entries, void* out, EsAppend append);
-	void es_romm_media_suffix_name(EsText target, EsText suffix, EsText extension, void* out, EsAppend append);
 	// The choices and paths of the downloads of games and their medias
 	uint8_t es_romm_download_kind(EsText kind, bool hasPackages);
 	uint8_t es_romm_download_error(bool cancelled, bool unauthorized);   // 0 cancelled, 1 refused, 2 failed
@@ -1609,7 +1599,6 @@ extern "C"
 	};
 	// Gives the folder of the states of a layout
 	void es_state_directory(EsText directory, EsText system, EsText emulator, EsText core, EsText saves, void* out, EsAppend append);
-	bool es_state_is_active(EsText emulator, EsText core, EsText defaultEmulator, EsText defaultCore);
 	bool es_state_same(const EsStateConfigKey* a, const EsStateConfigKey* b);
 	uint8_t es_state_game_key_kind(EsText gameKey);   // as EsStateGameKey
 	// The place of the layout of the automatic state, or -1 when there is none
@@ -1751,7 +1740,6 @@ extern "C"
 		float place[2];
 		float texture[2];
 	};
-	uint32_t es_color_fade(uint32_t color, float opacity);
 	uint32_t es_color_fade_text(uint32_t color, uint8_t opacity);   // with more decimals, as the texts do
 	// Components one after another, in a line or in a column
 	struct EsStack
@@ -1835,7 +1823,6 @@ extern "C"
 	bool es_romm_firmware_write(EsText file, const EsRommFirmwareRecord* firmware, size_t count);
 	bool es_romm_firmware_read(EsText file, void* out, void (*add)(void* out, const EsRommFirmwareRecord* firmware));
 	void es_romm_bios_destination(EsText path, EsText biosFolder, void* out, EsAppend append);
-	void es_romm_bios_missing(const EsRommFirmwareRecord* firmware, size_t count, EsText system, EsText biosFolder, bool (*exists)(EsText path), void* out, void (*add)(void* out, const EsRommMissing* missing));
 
 	// The saves of the games. The texts are only valid during the call
 	struct EsRommSaveRule
@@ -1859,7 +1846,6 @@ extern "C"
 	void es_romm_save_name(const EsRommSave* save, EsText name, bool inArchive, void* out, EsAppend append);
 	bool es_romm_save_read(EsText path, void* out, EsAppend append);   // false if it cannot be read to its end
 	bool es_romm_save_pack(EsTexts names, EsTexts paths, void* out, EsAppend append);   // false if one cannot be read
-	bool es_romm_save_is_foreign_copy(EsText name);
 	void es_romm_save_members(EsText root, EsTexts files, void* out, void (*add)(void* out, EsText name, EsText path));
 	void es_romm_save_zip_hash(EsTexts names, EsTexts paths, void* out, EsAppend append);
 	void es_romm_save_fingerprint(EsText saveHash, EsTexts slots, EsTexts hashes, void* out, EsAppend append);
@@ -2043,11 +2029,9 @@ extern "C"
 
 	void es_romm_sessions_read(EsText text, void* out, void (*add)(void* out, const EsRommSession* session));
 	void es_romm_sessions_write(EsRommSessions sessions, bool asRequest, void* out, EsAppend append);
-	void es_romm_sessions_remaining(EsRommSessions sessions, EsRommSessions handled, void* out, void (*add)(void* out, const EsRommSession* session));
 	void es_romm_save_session_complete(int32_t completed, int32_t failed, void* out, EsAppend append);
 	bool es_romm_session_valid(const EsRommSession* session);
 	void es_romm_sessions_queue_read(EsText file, void* out, void (*add)(void* out, const EsRommSession* session));
-	void es_romm_sessions_queue_write(EsText file, EsRommSessions sessions);
 	void es_romm_sessions_queue_append(EsText file, const EsRommSession* session);
 	void es_romm_sessions_queue_remove_handled(EsText file, EsRommSessions handled);
 	size_t es_romm_sessions_queue_pending(EsText file);
@@ -2064,7 +2048,6 @@ extern "C"
 	void es_romm_save_battery_slot(void* out, EsAppend append);
 	void es_romm_save_state_slot_id(EsText name, void* out, EsAppend append);
 	bool es_romm_save_is_battery(EsText slot);
-	bool es_romm_save_is_state(EsText slot);
 	void es_romm_save_state_slot(EsText slot, void* out, EsAppend append);   // after "state-"
 	bool es_romm_save_can_place(EsText slot, bool hasSave, bool hasStates);
 	void es_romm_save_battery_name(EsText firstFile, size_t fileCount, bool isFolder, EsText stem, void* out, EsAppend append);
@@ -2303,12 +2286,7 @@ extern "C"
 	bool es_romm_catalog_get_remote(EsText path, void* out, void (*set)(void* out, const EsRommRemoteGame* game));
 	bool es_romm_catalog_get_known(EsText path, void* out, void (*set)(void* out, const EsRommRemoteGame* game));
 	void es_romm_catalog_register_remote(EsText path, const EsRommRemoteGame* game);
-	void es_romm_catalog_set_known(EsText path, const EsRommRemoteGame* game, int32_t romId);
 	int32_t es_romm_catalog_rom_id(EsText path);
-	int32_t es_romm_catalog_image_media();
-	void es_romm_catalog_media_dir(size_t media, void* out, EsAppend append);
-	bool es_romm_catalog_is_cached(size_t media, EsText file);
-	bool es_romm_catalog_is_favorite(EsText system, EsText file);
 	// The injection of the snapshot of a system into its games
 	struct EsRommInjectHost
 	{
@@ -2787,10 +2765,6 @@ extern "C"
 	bool es_led_read(EsText text, int32_t (*color)[3]);   // red, green and blue. False if it is not a color
 	void es_led_write(const int32_t (*color)[3], EsText channels, void* out, EsAppend append);
 
-	// The names of the genres in the language of ES (GameGenre)
-	uint32_t es_genre_locale(EsText language);   // 0: English, 1: French, 2: Portuguese, 3: German, 4: Spanish, 5: Japanese
-	size_t es_genre_pick(uint32_t locale, EsTexts names);   // English, French, German, Spanish, Portuguese and Japanese
-
 	// The settings that each system can have in its own way (SystemDataSettings)
 	bool es_system_bool_setting(bool global, EsText scoped);
 	bool es_system_show_filenames(bool global, EsText scoped);
@@ -2827,7 +2801,6 @@ extern "C"
 	// The random background playlist of a system (SystemRandomPlaylist)
 	uint8_t es_random_playlist_type(EsText name);   // as SystemRandomPlaylist::PlaylistType
 	void es_random_playlist_key(EsText system, uint8_t kind, void* out, EsAppend append);
-	int32_t es_random_playlist_next(EsTexts paths, size_t start, void* context, bool (*exists)(void* context, EsText path));   // -1 if none exists
 
 	// Where the files of a system are (SystemDataTheme)
 	EsText es_system_config_path(EsText custom, bool customExists, EsText found, EsText fallback);
@@ -2908,14 +2881,6 @@ extern "C"
 	void es_ra_api_url(EsText method, EsText login, EsText parameters, void* out, EsAppend append);
 	EsText es_ra_username(EsText given, EsText setting);
 
-	// The emulator and core of a launch, chosen for es-launcher
-	struct EsGameSelection
-	{
-		EsText emulator;   // points into the arguments or is static
-		EsText core;
-	};
-	EsGameSelection es_game_base_selection(EsText gameEmulator, EsText gameCore, bool hasChallenge, EsText challengeCore, bool hasVersus, bool versusFlycast, EsText versusCore);
-	int32_t es_game_netplay_core(EsText selectedCore, EsText requestedCore, EsTexts cores);   // -1 when none
 	enum class EsLauncherAction : uint8_t
 	{
 		Continue,
@@ -2988,20 +2953,15 @@ extern "C"
 		int32_t battery;
 	};
 	int32_t es_network_pad_battery(EsText status, int32_t battery);   // -1 while charging
-	bool es_network_pad_changed(const EsNetworkPad* oldPad, const EsNetworkPad* newPad);
 	bool es_network_token_changed(EsText token, EsText saved);
-	bool es_network_pads_changed(const EsNetworkPad* oldPads, size_t oldCount, const EsNetworkPad* newPads, size_t newCount);
 	bool es_network_cheevos_check_enabled(bool enabled, EsText username, EsText password);
 	// The filters of a folder listing
 	struct EsFolderFilter;
 	EsFolderFilter* es_folder_filter_recursive(bool globalShowHidden, EsText scopedShowHidden, bool isKiosk, bool isKid, bool wantsOnlyGames,
 	    bool isGameSystem, bool isCollection, EsText hiddenExtensions);
-	EsFolderFilter* es_folder_filter_view(bool globalShowHidden, EsText scopedShowHidden, bool forceDisableFilters, bool isKiosk, bool isKid,
-	    bool isGameSystem, bool isCollection, EsText hiddenExtensions);
 	void es_folder_filter_close(EsFolderFilter* filter);   // accepts null
 	bool es_folder_show_hidden(bool global, EsText scoped, bool isKiosk);
 	bool es_folder_filter_hides_recursive(const EsFolderFilter* filter, bool hidden, bool kidGame, EsText fileName);
-	bool es_folder_filter_hides_view(const EsFolderFilter* filter, bool hidden, bool kidGame, bool isGame, EsText fileName);
 	int32_t es_folder_unique_game(const bool* hidden, size_t count, bool showHidden);   // -1 when there is not exactly one
 
 	// The features that es_features*.cfg gives to emulators, cores and systems
@@ -3056,9 +3016,6 @@ extern "C"
 	};
 	void es_system_theme_variables(const EsSystemThemeVariables* values, void* out, void (*add)(void* out, EsText name, EsText value));
 
-	// The view mode and grid size of a system
-	EsText es_system_view_mode(EsText mode);
-	void es_system_grid_size_setting(EsText text, void* out, EsAppend append);
 	// The virtual keyboard that sends state shortcuts
 	struct EsUinputStep
 	{

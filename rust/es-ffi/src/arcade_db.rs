@@ -3,8 +3,8 @@
 use crate::scraper_result::DateHost;
 use crate::text::{sink, Append, Text};
 use es_utils::arcade_db::{
-    self, check, games, result_media, search_url, supports_platform,
-    MediaSettings as ScraperMediaSettings, Problem,
+    self, check, games, search_url, supports_platform, MediaSettings as ScraperMediaSettings,
+    Problem,
 };
 use es_utils::genre::Genres;
 use std::ffi::c_void;
@@ -73,49 +73,6 @@ pub struct MediaSettings {
     logo_source: Text,
     scrape_title_shot: bool,
     scrape_videos: bool,
-}
-
-/// # Safety
-/// The medias and settings are valid, and `add` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_arcade_db_result_media(
-    medias: *const Text,
-    count: usize,
-    settings: &MediaSettings,
-    out: *mut c_void,
-    add: unsafe extern "C" fn(out: *mut c_void, id: u8, url: Text, format: Text),
-) {
-    // SAFETY: guaranteed by the caller
-    let items = if count == 0 {
-        &[]
-    } else {
-        // SAFETY: the caller gives `count` entries
-        unsafe { std::slice::from_raw_parts(medias, count) }
-    };
-    let mut urls = Vec::with_capacity(items.len());
-    for item in items {
-        // SAFETY: guaranteed by the caller
-        urls.push(unsafe { item.get() });
-    }
-    // SAFETY: guaranteed by the caller
-    let (image_source, thumb_source, logo_source) = unsafe {
-        (
-            settings.image_source.get(),
-            settings.thumb_source.get(),
-            settings.logo_source.get(),
-        )
-    };
-    let settings = ScraperMediaSettings {
-        image_source,
-        thumb_source,
-        logo_source,
-        scrape_title_shot: settings.scrape_title_shot,
-        scrape_videos: settings.scrape_videos,
-    };
-    for (id, url, format) in result_media(&urls, &settings) {
-        // SAFETY: guaranteed by the caller; `add` copies the texts
-        unsafe { add(out, id as u8, url[..].into(), format[..].into()) }
-    }
 }
 
 /// # Safety

@@ -149,7 +149,6 @@ extern "C"
 		uint32_t seconds;
 	};
 	EsDuration es_duration(uint32_t seconds);
-	void es_duration_clock(int64_t seconds, void* out, EsAppend append);
 
 	// Paths, without the disk. Those that give an EsText give a part of the path
 	void es_path_generic(EsText path, void* out, EsAppend append);     // single '/' between folders, none at the end

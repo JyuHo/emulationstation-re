@@ -67,7 +67,6 @@ extern "C"
 	void es_web_stop(EsWebServer* server);   // waits for the pages that are being answered
 
 	void es_web_add_folder(EsWebFolders* folders, EsText id, EsText name, EsText path);   // without id: the folder of a system
-	void es_web_reply(EsWebAnswer* answer, uint16_t status, EsText contentType, EsText content);
 	void es_web_reply_file(EsWebAnswer* answer, EsText name, EsText content);   // the name tells the type
 	bool es_web_is_idle(bool runningGameEmpty, bool scraperRunning, bool contentInstallerRunning, bool hasherRunning);
 	void es_web_reply_type(EsWebAnswer* answer, uint16_t status, uint8_t kind, EsText content);   // 0 JSON, 1 HTML, 2 text

@@ -60,14 +60,6 @@ extern "C"
 	void es_key_mouse_choices(EsText stick, void* out, void (*add)(void* out, EsRowLabel label, EsText value, bool isChosen));
 	EsRowLabel es_key_mouse_text(EsText stick);
 
-	enum class EsKeyHelpAction : uint8_t
-	{
-		Back,
-		Save,
-		Delete,
-		EditDescription,
-	};
-	void es_key_help_actions(bool hasSelection, void* out, void (*add)(void* out, EsKeyHelpAction action));
 	bool es_key_starts_combinations(size_t buttons, bool isEditable, bool hasCombinations);
 	void es_key_help_prompts(bool hasSelection, void* out, void (*add)(void* out, EsText button, EsRowLabel label));
 	// The rules of the remaining pages of the game and list options
@@ -120,8 +112,6 @@ extern "C"
 	};
 	bool es_game_list_styles(const EsGameListViewText* views, size_t count, EsText viewMode, void* out, void (*add)(void* out, const EsGameListStyle* style));
 	bool es_gamelist_save_sort(bool fromPlaceholder, bool isBundle);
-	bool es_gamelist_view_clears_subsets(EsText currentMode, EsText selectedMode);
-	void es_gamelist_subset_prefix(EsText themeFolder, void* out, EsAppend append);
 	struct EsGamelistCloseEffects
 	{
 		bool reloadTheme;
@@ -335,7 +325,6 @@ extern "C"
 	int32_t es_service_list_kept_cursor(int32_t cursor, size_t count);
 	void es_hash_open_systems(bool isGameList, bool hasSystem, EsText systemName, bool isGroup, EsTexts children, void* out, void (*add)(void* out, EsText name));
 	bool es_game_actions_map_is_image(EsText path);
-	bool es_game_actions_netplay_connected(EsText ip);
 
 }
 

@@ -43,7 +43,6 @@ extern "C"
 	void es_core_log_state_open(EsCoreLogState* state, int32_t level, bool debugToStderr);
 	bool es_core_log_state_disable(EsCoreLogState* state);
 	bool es_core_log_state_is_enabled(const EsCoreLogState* state);
-	void es_core_log_state_set_level(EsCoreLogState* state, int32_t level);
 	int32_t es_core_log_state_level(const EsCoreLogState* state);
 	void es_core_log_state_enqueue(EsCoreLogState* state, int32_t level, const uint8_t* data, size_t length);
 	void es_core_log_state_set_shutdown(EsCoreLogState* state, bool value);

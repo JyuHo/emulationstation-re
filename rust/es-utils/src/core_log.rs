@@ -217,10 +217,6 @@ impl LogState {
         self.enabled.load(Ordering::Acquire)
     }
 
-    pub fn set_level(&self, level: i32) {
-        self.level.store(level, Ordering::Relaxed);
-    }
-
     pub fn level(&self) -> i32 {
         self.level.load(Ordering::Relaxed)
     }

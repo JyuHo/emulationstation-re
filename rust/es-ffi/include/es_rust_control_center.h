@@ -26,7 +26,6 @@ extern "C"
 
 	void es_melonds_state(EsText saves, EsText system, EsText game, int32_t slot, void* out, EsAppend append);   // gives a path, or nothing if there is no such slot
 	int32_t es_melonds_free_slot(const int32_t* used, size_t count);   // or 0
-	bool es_emulator_saves_with_hotkey(EsText emulator);   // hotkey + Y, that the player presses
 	bool es_azahar_make_newest(EsText file, uint64_t now);   // for its shortcut, that loads the newest state. False if it is not one
 
 	// The debounce of the hotkey chord, the axis that is held and the save state features of the panel
@@ -41,7 +40,6 @@ extern "C"
 		EsControlCenterPoll state;
 	};
 	EsControlCenterPollResult es_control_center_poll(bool pressed, const EsControlCenterPoll* state);
-	int32_t es_control_center_pressed_polls(int32_t count, bool pressed);   // for HotkeyExitWatcher
 	bool es_control_center_axis_held(int16_t value, int16_t rest);
 	struct EsControlCenterSaveStates
 	{

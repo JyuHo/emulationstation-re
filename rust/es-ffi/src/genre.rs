@@ -1,6 +1,6 @@
 //! The genres of games.
 
-use crate::text::{sink, Append, Text, Texts};
+use crate::text::{sink, Append, Text};
 use es_utils::genre::Genres;
 use es_utils::os::OsStrExt;
 use std::ffi::{c_void, OsStr};
@@ -84,29 +84,4 @@ pub unsafe extern "C" fn es_genres_find_all(
     let ids = genres.map(|genres| genres.find_all(names));
     let ids: Vec<_> = ids.iter().flatten().map(i32::to_string).collect();
     out(ids.join(",").as_bytes());
-}
-
-/// The language of the names of a genre, from the locale of ES: 0 for English, 1 for French, 2 for Portuguese, 3 for
-/// German, 4 for Spanish and 5 for Japanese.
-///
-/// # Safety
-/// The text is valid.
-#[no_mangle]
-pub unsafe extern "C" fn es_genre_locale(language: Text) -> usize {
-    // SAFETY: guaranteed by the caller
-    es_utils::genre::locale(unsafe { language.get() })
-}
-
-/// Which of the six names to show, in the order English, French, German, Spanish, Portuguese and Japanese.
-///
-/// # Safety
-/// The list has six valid texts.
-#[no_mangle]
-pub unsafe extern "C" fn es_genre_pick(locale: usize, names: Texts) -> usize {
-    // SAFETY: guaranteed by the caller
-    let names = unsafe { names.get() };
-    let Ok(names) = <[&[u8]; 6]>::try_from(names) else {
-        return 0;
-    };
-    es_utils::genre::pick(locale, &names)
 }

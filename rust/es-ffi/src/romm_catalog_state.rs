@@ -311,49 +311,11 @@ pub unsafe extern "C" fn es_romm_catalog_register_remote(path: Text, game: &Romm
 }
 
 /// # Safety
-/// The path is valid and the game's texts and lists are valid.
-#[no_mangle]
-pub unsafe extern "C" fn es_romm_catalog_set_known(path: Text, game: &RommRemoteGame, rom_id: i32) {
-    // SAFETY: guaranteed by the caller
-    state::set_known(unsafe { path.get() }, remote_game(game), rom_id);
-}
-
-/// # Safety
 /// The text is valid.
 #[no_mangle]
 pub unsafe extern "C" fn es_romm_catalog_rom_id(path: Text) -> i32 {
     // SAFETY: guaranteed by the caller
     state::get_rom_id(unsafe { path.get() })
-}
-
-#[no_mangle]
-pub extern "C" fn es_romm_catalog_image_media() -> i32 {
-    state::image_media()
-}
-
-/// # Safety
-/// `append` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_romm_catalog_media_dir(media: usize, out: *mut c_void, append: Append) {
-    // SAFETY: guaranteed by the caller
-    unsafe { sink(out, append)(&state::media_dir(media)) }
-}
-
-/// # Safety
-/// The text is valid.
-#[no_mangle]
-pub unsafe extern "C" fn es_romm_catalog_is_cached(media: usize, file: Text) -> bool {
-    // SAFETY: guaranteed by the caller
-    state::is_cached(media, unsafe { file.get() })
-}
-
-/// # Safety
-/// The texts are valid.
-#[no_mangle]
-pub unsafe extern "C" fn es_romm_catalog_is_favorite(system: Text, file: Text) -> bool {
-    // SAFETY: guaranteed by the caller
-    let (system, file) = unsafe { (system.get(), file.get()) };
-    state::is_favorite(system, file)
 }
 
 /// The games of ES, that the injection of a system changes through these callbacks.

@@ -9,9 +9,6 @@
 extern "C"
 {
 	// The networks are in the settings "wifi", "wifi2", "wifi3"...
-	void es_wifi_slot(size_t place, void* out, EsAppend append);
-	void es_wifi_slots(EsTexts settings, void* out, EsAppend add);   // of the settings that have a network
-	void es_free_wifi_slot(EsTexts used, void* out, EsAppend append);
 	struct EsWifiHost
 	{
 		void* context;

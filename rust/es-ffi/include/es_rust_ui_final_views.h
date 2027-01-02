@@ -154,8 +154,6 @@ extern "C"
 	bool es_final_is_wall_extra(bool tiled, float x, float y, float z, float width, float height, float screenWidth,
 	    float screenHeight);
 	EsText es_final_story_name(EsStory story);
-	size_t es_final_running_story_count();
-	EsText es_final_running_story_name(size_t index);
 
 	// Navigation between the views and the lists
 	int32_t es_final_collection_child(EsText target, const EsFinalCollectionChild* children, size_t count);

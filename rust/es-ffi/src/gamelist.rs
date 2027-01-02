@@ -177,28 +177,6 @@ pub unsafe extern "C" fn es_gamelist_media_is_cached(current: Text, cache_root: 
     es_utils::gamelist::media_is_cached(current, cache_root)
 }
 
-/// The value of a remote media: the saved one if the current points to another file of the cache.
-///
-/// # Safety
-/// The texts are valid, and `append` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_gamelist_restore_media(
-    current: Text,
-    saved: Text,
-    cache_root: Text,
-    out: *mut c_void,
-    append: Append,
-) -> bool {
-    // SAFETY: guaranteed by the caller
-    let (current, saved, cache_root) = unsafe { (current.get(), saved.get(), cache_root.get()) };
-    let restored = gamelist::restored_media(current, saved, cache_root);
-    if let Some(value) = &restored {
-        // SAFETY: guaranteed by the caller
-        unsafe { sink(out, append)(value) }
-    }
-    restored.is_some()
-}
-
 /// The folder of the recovery files of a system.
 ///
 /// # Safety

@@ -220,16 +220,6 @@ pub fn story_name(story: Story) -> &'static [u8] {
     }
 }
 
-/// The storyboards whose running state tells that the components still move.
-pub const RUNNING_STORIES: [&[u8]; 6] = [
-    b"activate",
-    b"activateNext",
-    b"activatePrev",
-    b"deactivate",
-    b"deactivateNext",
-    b"deactivatePrev",
-];
-
 /// The folder of a collection in the bundle of the custom collections, or -1.
 pub fn collection_child<'a>(
     target: &[u8],
@@ -811,17 +801,6 @@ mod tests {
         assert_eq!(story_name(Story::Open), b"open");
         assert_eq!(story_name(Story::Unnamed), b"");
         assert_eq!(story_name(Story::None), b"");
-        assert_eq!(
-            RUNNING_STORIES,
-            [
-                &b"activate"[..],
-                &b"activateNext"[..],
-                &b"activatePrev"[..],
-                &b"deactivate"[..],
-                &b"deactivateNext"[..],
-                &b"deactivatePrev"[..]
-            ]
-        );
     }
 
     #[test]

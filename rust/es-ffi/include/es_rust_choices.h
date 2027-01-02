@@ -57,8 +57,6 @@ extern "C"
 	bool es_system_configuration_shown(bool isCollection, bool isGameSystem, bool ignorePlatform, bool hasFeatures, bool hasEmulatorSelection);
 	bool es_emulator_settings_shown(bool isCollection, size_t emulatorCount, size_t firstCoreCount);
 	bool es_decorations_available(bool isRetroArch, bool retroarchSupported, bool isStandaloneBezel, bool bezelEnabled);
-	// Whether an entry of a list with AUTO is selected. place: -1 for AUTO, or the index in values
-	bool es_auto_choice_selected(EsTexts values, EsText current, int32_t place);
 	struct EsConfigEmulatorChoice
 	{
 		EsText name;

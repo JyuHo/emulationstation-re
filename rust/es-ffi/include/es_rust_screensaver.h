@@ -238,7 +238,6 @@ extern "C"
 	void es_game_saver_free(EsGameSaver* state);
 	void es_game_saver_set_opacity(EsGameSaver* state, uint8_t opacity);
 	uint8_t es_game_saver_opacity(const EsGameSaver* state);
-	void es_game_saver_plan(const EsGameSaver* state, EsSaverGamePlan* out);
 	void es_game_saver_set_game(EsGameSaver* state, const EsSaverHost* host, uint64_t game, EsSaverScreen screen, EsSaverGamePlan* out);
 	bool es_game_saver_update(EsGameSaver* state, int32_t delta, const EsSaverHost* host, void* dateOut, EsAppend appendDate, void* timeOut, EsAppend appendTime);
 	bool es_game_saver_video_update(EsGameSaver* state, int32_t delta, bool hasVideo, const EsSaverHost* host, void* dateOut, EsAppend appendDate, void* timeOut, EsAppend appendTime);

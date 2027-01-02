@@ -275,10 +275,6 @@ pub fn media_is_cached(current: &[u8], cache_root: &[u8]) -> bool {
     current.starts_with(&prefix)
 }
 
-pub fn restored_media(current: &[u8], saved: &[u8], cache_root: &[u8]) -> Option<Vec<u8>> {
-    media_is_cached(current, cache_root).then(|| saved.to_vec())
-}
-
 /// The folder of the recovery files of a system.
 pub fn recovery_folder(data_path: &[u8], system_name: &[u8]) -> Vec<u8> {
     let path = [data_path, b"/recovery/", system_name].concat();
@@ -431,18 +427,6 @@ mod tests {
     }
     #[test]
     fn remote_media_and_recovery_paths() {
-        assert_eq!(
-            restored_media(b"/cache/romm/a.png", b"/old/a.png", b"/cache/romm"),
-            Some(b"/old/a.png".to_vec())
-        );
-        assert_eq!(
-            restored_media(b"/other/a.png", b"/old/a.png", b"/cache/romm"),
-            None
-        );
-        assert_eq!(
-            restored_media(b"/cache/romm2/a.png", b"/old/a.png", b"/cache/romm"),
-            None
-        );
         assert_eq!(recovery_folder(b"/data/", b"nes"), b"/data/recovery/nes");
         assert_eq!(
             recovery_relative(b"/roms/nes/folder/game.zip", b"/roms/nes", b"/home/me"),
