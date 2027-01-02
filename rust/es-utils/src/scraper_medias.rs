@@ -413,8 +413,7 @@ mod tests {
             ("medias-replaced", 1, true),
         ] {
             let host = host(name, setting);
-            let mine = host.folder.join("mine.png");
-            let mine = mine.to_str().unwrap().to_owned().leak();
+            let mine = host.file("mine.png").leak();
             let (end, given) = follow(&host, &medias(mine), replaces);
             assert_eq!(end, Progress::Ended);
             let is_replaced = setting == 1 && replaces;

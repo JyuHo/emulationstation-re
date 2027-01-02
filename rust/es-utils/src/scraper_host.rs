@@ -110,6 +110,11 @@ pub(crate) mod fake {
             self.events.lock().unwrap().push(text.replace(folder, "~"));
         }
 
+        /// A file of its folder, with "/" on Windows too
+        pub fn file(&self, name: &str) -> String {
+            format!("{}/{name}", self.folder.to_str().unwrap())
+        }
+
         pub fn take_events(&self) -> Vec<String> {
             std::mem::take(&mut self.events.lock().unwrap())
         }
