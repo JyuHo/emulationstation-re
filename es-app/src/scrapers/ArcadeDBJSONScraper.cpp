@@ -59,10 +59,12 @@ namespace
 	{
 		auto settings = Settings::getInstance();
 		const std::string imageSource = settings->getString("ScrapperImageSrc");
+		const std::string thumbSource = settings->getString("ScrapperThumbSrc");
+		const std::string logoSource = settings->getString("ScrapperLogoSrc");
 		const EsArcadeDbMediaSettings choices = {
 			view(imageSource),
-			view(settings->getString("ScrapperThumbSrc")),
-			view(settings->getString("ScrapperLogoSrc")),
+			view(thumbSource),
+			view(logoSource),
 			settings->getBool("ScrapeTitleShot"),
 			settings->getBool("ScrapeVideos"),
 		};

@@ -1,6 +1,6 @@
 // Plays the same story with a made-up RomM server: pairing, synchronizations, lists, downloads, BIOS files, play
 // sessions and saves. It is built twice, with the RomM code of v4.0.0 (reference/romm-v4.0.0), from before its port to
-// Rust, and with the one of ES. romm_scenario_parity_tests.cpp runs both and compares what they did.
+// Rust, and with the one of ES. scenario_parity_tests.cpp runs both and compares what they did.
 
 #include "CollectionSystemManager.h"
 #include "FileData.h"
