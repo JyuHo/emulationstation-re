@@ -472,7 +472,7 @@ namespace
 			sBundleName = &model.collectionBundleName;
 			for (const auto& system : model.systems)
 			{
-				const EsNewSystem added{ asValue(system.get()), Utils::RustText::view(system->name), Utils::RustText::view(system->env.mStartPath), {}, system->arcade || system->neogeo, system->collection };
+				const EsNewSystem added{ asValue(system.get()), Utils::RustText::view(system->name), Utils::RustText::view(system->env.mStartPath), {}, system->arcade || system->neogeo, false, system->collection };
 				system->id = es_library_add_system(&added);
 			}
 			for (const auto& file : model.files)
@@ -499,7 +499,7 @@ namespace
 		static EsLibraryHost host()
 		{
 			const EsMetadataHost fields{ Utils::RustText::view(""), nullptr, nullptr, nullptr, nullptr };   // no name is a path
-			return { fields, group, isInGroup, showsFileNames, collectionsName, [] {}, nullptr, nullptr, nullptr, nullptr };
+			return { fields, group, isInGroup, showsFileNames, collectionsName, [] {}, false, nullptr, nullptr, nullptr, nullptr, nullptr };
 		}
 
 	  private:

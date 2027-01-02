@@ -190,8 +190,6 @@ private:
 	MetaDataList mMetadata;
 
   protected:
-	std::string findLocalArt(const std::string& type = "");
-
 	static FileData* mRunningGame;
 
 	FileData(const EsTreeEntry& entry, SystemData* system);

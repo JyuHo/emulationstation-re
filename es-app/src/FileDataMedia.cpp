@@ -1,66 +1,54 @@
-// Media paths for a game.
-//
-// Resolves images, thumbnails, marquees and videos from the metadata and the
-// local media folders, with the legacy naming conventions kept as fallbacks.
+// The medias of a game: Rust finds them (es-utils/src/game_media_paths.rs).
 #include "FileData.h"
+#include "LibraryHost.h"
 #include "MameNames.h"
 #include "SystemData.h"
-#include "es_rust_game_media_paths.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/RustText.h"
 
-using Utils::RustText::view;
-
-const EsGameMediaPathsHost& gameMediaPathsHost();
-
-std::string FileData::findLocalArt(const std::string& type)
+namespace
 {
-	std::string path;
-	es_game_local_art(&gameMediaPathsHost(), this, view(type), &path, Utils::RustText::append);
-	return path;
-}
+	std::string mediaOf(const FileData* game, EsGameMedia media)
+	{
+		std::string path;
+		const EsLibraryHost host = libraryHost();
+		es_game_media(&host, game->getNode(), media, &path, Utils::RustText::append);
+		return path;
+	}
+}   // namespace
 
-// Thumbnail path, falling back to the main image when requested.
 const std::string FileData::getThumbnailPath(bool fallbackWithImage)
 {
-	std::string thumbnail;
-	es_game_thumbnail_path(&gameMediaPathsHost(), this, fallbackWithImage, &thumbnail, Utils::RustText::append);
-	return thumbnail;
+	return mediaOf(this, fallbackWithImage ? ES_GAME_MEDIA_THUMBNAIL_OR_IMAGE : ES_GAME_MEDIA_THUMBNAIL);
+}
+
+const std::string FileData::getVideoPath()
+{
+	return mediaOf(this, ES_GAME_MEDIA_VIDEO);
+}
+
+const std::string FileData::getMarqueePath()
+{
+	return mediaOf(this, ES_GAME_MEDIA_MARQUEE);
+}
+
+const std::string FileData::getImagePath()
+{
+	return mediaOf(this, ES_GAME_MEDIA_IMAGE);
 }
 
 bool FileData::hasAnyMedia()
 {
-	return es_game_has_any_media(&gameMediaPathsHost(), this);
+	const EsLibraryHost host = libraryHost();
+	return es_game_has_medias(&host, getNode());
 }
 
 std::vector<std::string> FileData::getFileMedias()
 {
 	std::vector<std::string> files;
-	es_game_file_medias(&gameMediaPathsHost(), this, &files, Utils::RustText::addItem);
+	const EsLibraryHost host = libraryHost();
+	es_game_field_pictures(&host, getNode(), &files, Utils::RustText::addItem);
 	return files;
-}
-
-// Preview video path from the metadata or the local media folders.
-const std::string FileData::getVideoPath()
-{
-	std::string video;
-	es_game_video_path(&gameMediaPathsHost(), this, &video, Utils::RustText::append);
-	return video;
-}
-
-// Marquee/wheel image path.
-const std::string FileData::getMarqueePath()
-{
-	std::string marquee;
-	es_game_marquee_path(&gameMediaPathsHost(), this, &marquee, Utils::RustText::append);
-	return marquee;
-}
-
-const std::string FileData::getImagePath()
-{
-	std::string image;
-	es_game_image_path(&gameMediaPathsHost(), this, &image, Utils::RustText::append);
-	return image;
 }
 
 bool FileData::isArcadeAsset()

@@ -19,6 +19,7 @@ extern "C"
 		EsText startPath;
 		EsTexts extensions;
 		bool isArcade;   // its games have the names of the roms of MAME
+		bool isImageViewer;
 		bool isCollection;
 	};
 	uint32_t es_library_add_system(const EsNewSystem* system);   // never zero, nor the number of another
@@ -35,6 +36,8 @@ extern "C"
 		bool (*showsFileNames)(SystemData* system);
 		void (*collectionsName)(void* out, EsAppend append);   // of the system that has the collections of the user
 		void (*loadArcade)();                                  // the names of the arcade games (es_arcade_share)
+		bool drawsBooks;
+		bool (*hasResource)(EsText name);
 		void (*detectLanguage)(FileData* game);
 		void (*language)(void* out, EsAppend append);
 		bool (*hasStates)(FileData* game);
@@ -52,6 +55,19 @@ extern "C"
 		ES_GAME_VERSION_BADGES
 	};
 	void es_game_text(const EsLibraryHost* host, EsTreeId game, EsGameText what, void* out, EsAppend append);
+
+	// The medias of a game: those of its fields, those beside its file, or those of its parent (game_media_paths.rs)
+	enum EsGameMedia : uint8_t
+	{
+		ES_GAME_MEDIA_IMAGE,
+		ES_GAME_MEDIA_THUMBNAIL,
+		ES_GAME_MEDIA_THUMBNAIL_OR_IMAGE,
+		ES_GAME_MEDIA_VIDEO,
+		ES_GAME_MEDIA_MARQUEE
+	};
+	void es_game_media(const EsLibraryHost* host, EsTreeId game, EsGameMedia media, void* out, EsAppend append);   // empty if it has none
+	bool es_game_has_medias(const EsLibraryHost* host, EsTreeId game);
+	void es_game_field_pictures(const EsLibraryHost* host, EsTreeId game, void* out, EsAppend add);   // the ones of its fields
 
 	// The versions of a game: one of them is the parent of the others
 	enum EsGameVersion : uint8_t

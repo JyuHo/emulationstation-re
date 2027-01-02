@@ -293,7 +293,6 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/FileData.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataInternal.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataMedia.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataMediaHost.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataFlags.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataLaunch.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataLaunchCodes.cpp

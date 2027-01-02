@@ -127,13 +127,15 @@ namespace
 	                              "<emulator name=\"alone\" command=\"alone %ROM%\" incompatible_extensions=\".sfc\"/></emulators>";
 
 	const std::vector<Folder> FOLDERS = {
-		{ "snes", "snes", ".sfc .zip .SMC", EMULATORS, { "Kart (Europe).sfc", "Kart (USA).sfc", "Zelda é & co.zip", "Action/Metal.sfc", "Action/Deep/Contra (Japan) (Rev 1).sfc", "Action/Deep/Alone.smc", "Sports/Golf.sfc", "notes.txt", ".hidden.sfc", "Kart-image.png", "images/Kart (USA).png", "Empty/readme.txt" } },
+		{ "snes", "snes", ".sfc .zip .SMC", EMULATORS, { "Kart (Europe).sfc", "Kart (USA).sfc", "Zelda é & co.zip", "Action/Metal.sfc", "Action/Deep/Contra (Japan) (Rev 1).sfc", "Action/Deep/Alone.smc", "Sports/Golf.sfc", "notes.txt", ".hidden.sfc", "Kart-image.png", "images/Kart (USA).png", "images/Kart (Europe)-thumb.png", "images/Metal.jpg", "images/Golf-image.png", "images/Golf-marquee.jpg", "videos/Alone.mp4", "images/Metal-video.mp4", "Empty/readme.txt" } },
 		{ "psx", "psx", ".cue .m3u .chd", "<emulators><emulator name=\"duckstation\"/></emulators>", { "Final (Disc 1).cue", "Final (Disc 1).bin", "Final (Disc 2).cue", "Final (Disc 2).bin", "Final.m3u", "Crash [!].cue", "Crash [!].bin", "rpg/Chrono.chd", "multi/One (Disc 1).cue", "multi/One.m3u" } },
 		{ "mame", "arcade", ".zip", "", { "neogeo.zip", "1942.zip", "kof98.zip", "outrun.zip", "opwolf.zip", "galaga.zip", "pacman.zip" } },
 		{ "fbneo", "arcade", ".zip", "<group>arcade</group>", { "kof98.zip", "sf2.zip", "sub/dkong.zip" } },
 		{ "naomi", "naomi", ".zip .lst", "<group>arcade</group>", { "fight.zip", "race.lst" } },
 		{ "gb", "gb", ".gb", "<manufacturer>Nintendo</manufacturer><release>1989</release><hardware>portable</hardware>", { "Tetris.gb", "Dr. Mario (World).gb", "The Legend.gb" } },
 		{ "ports", "ports", ".sh .squashfs", "", { "Doom.sh", "Quake.squashfs/inside.sh" } },
+		{ "pico8", "pico8", ".png .p8", "", { "celeste.p8", "jelpi.p8.png" } },
+		{ "imageviewer", "imageviewer", ".jpg .png .pdf .ogg .mp4", "", { "cat.jpg", "book.pdf", "song.ogg", "film.mp4", "album/one.png", "album/two.mp4", "films/three.mp4" } },
 		{ "empty", "nes", ".nes", "", { "readme.md" } },
 		{ "wrong", "unknownplatform, snes", "", "", { "a.sfc" } },
 	};
@@ -146,6 +148,8 @@ namespace
 			const std::string track = fs::path(name).stem().string() + ".bin";
 			content = "FILE \"" + track + "\" BINARY\n  TRACK 01 MODE2/2352\n";
 		}
+		if (name == "celeste.p8")
+			content = "\x89PNG\r\n\x1a\n and the rest";
 		if (name == "Final.m3u")
 			content = "Final (Disc 1).cue\nFinal (Disc 2).cue\n";
 		if (name == "multi/One.m3u")
@@ -292,7 +296,7 @@ namespace
 	void chooseSettings()
 	{
 		Settings& settings = *Settings::getInstance();
-		for (const char* name : { "ShowHiddenFiles", "ParseGamelistOnly", "PreloadMedias", "LoadEmptySystems", "HiddenSystemsShowGames", "RemoveMultiDiskContent", "FavoritesFirst", "ShowFoldersFirst", "SaveGamelistsOnExit", "UseFileCache", "ShowFilenames", "CollectionShowSystemInfo", "SortAllSystems", "GroupCloneGames", "ShowVersionSelectorOnLaunch" })
+		for (const char* name : { "ShowHiddenFiles", "ParseGamelistOnly", "PreloadMedias", "LoadEmptySystems", "HiddenSystemsShowGames", "RemoveMultiDiskContent", "FavoritesFirst", "ShowFoldersFirst", "SaveGamelistsOnExit", "UseFileCache", "LocalArt", "ShowFilenames", "CollectionShowSystemInfo", "SortAllSystems", "GroupCloneGames", "ShowVersionSelectorOnLaunch" })
 			settings.setBool(name, oneIn(2));
 		Utils::FileSystem::FileSystemCache::reset();   // v4.0.0 did not tell the cache of what changed while it was not used
 		const std::string folders = pick({ "always", "never", "having multiple games" });
