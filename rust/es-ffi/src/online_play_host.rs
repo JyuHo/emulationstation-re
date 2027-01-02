@@ -1,13 +1,13 @@
 //! What the matches on the internet need from the rest of ES.
 
 use crate::http::{Log, Logged, Options};
+use crate::settings::to_path;
 use crate::text::{append_to_vec, Append, Text};
 use crate::versus_socket::{VersusSocket, Wait};
 use es_utils::host::{Level, Request, Sent};
 use es_utils::online_play::{Files, Game, Host, Progress, Socket};
-use es_utils::os::OsStringExt;
 use es_utils::versus::Versus;
-use std::ffi::{c_void, OsString};
+use std::ffi::c_void;
 use std::path::PathBuf;
 use std::sync::atomic::AtomicBool;
 
@@ -120,7 +120,7 @@ impl Host for OnlinePlayHost {
     fn definitions(&self) -> PathBuf {
         // SAFETY: see above
         let (folder, ()) = given_by(|out, append| unsafe { (self.definitions)(out, append) });
-        PathBuf::from(OsString::from_vec(folder))
+        to_path(&folder).to_path_buf()
     }
 
     fn find_game(&self, versus: &Versus) -> Option<Game> {
