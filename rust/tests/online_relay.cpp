@@ -122,6 +122,19 @@ void OnlineRelay::serve(int handle)
 std::shared_ptr<OnlineRelay::Client> OnlineRelay::other(const Client& client)
 {
 	const std::scoped_lock lock(mMutex);
+	return find(client);
+}
+
+// In one go: when two players come at once, only the last one finds the other, and they are told once
+std::shared_ptr<OnlineRelay::Client> OnlineRelay::arrive(const std::shared_ptr<Client>& client)
+{
+	const std::scoped_lock lock(mMutex);
+	mClients.insert(client);
+	return find(*client);
+}
+
+std::shared_ptr<OnlineRelay::Client> OnlineRelay::find(const Client& client) const
+{
 	const auto found = std::ranges::find_if(mClients, [&client](const auto& item)
 	    { return item->room == client.room && item->side != client.side; });
 	return found != mClients.end() ? *found : nullptr;
@@ -129,11 +142,7 @@ std::shared_ptr<OnlineRelay::Client> OnlineRelay::other(const Client& client)
 
 void OnlineRelay::meet(const std::shared_ptr<Client>& client)
 {
-	{
-		const std::scoped_lock lock(mMutex);
-		mClients.insert(client);
-	}
-	if (const auto friendOfClient = other(*client); friendOfClient != nullptr)
+	if (const auto friendOfClient = arrive(client); friendOfClient != nullptr)
 	{
 		write(*client, Text, "both");
 		write(*friendOfClient, Text, "both");

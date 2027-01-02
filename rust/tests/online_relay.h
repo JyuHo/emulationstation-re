@@ -78,6 +78,8 @@ class OnlineRelay
 	void note(const std::string& text);
 	void noteMessage(const Client& client, const Frame& message);
 	std::shared_ptr<Client> other(const Client& client);
+	std::shared_ptr<Client> arrive(const std::shared_ptr<Client>& client);
+	std::shared_ptr<Client> find(const Client& client) const;   // with mMutex
 
 	static std::string readHeader(int handle);
 	static bool read(int handle, std::string& bytes, size_t size);
