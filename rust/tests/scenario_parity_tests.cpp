@@ -1,4 +1,4 @@
-// Plays the stories of romm_scenario.cpp, scraper_scenario.cpp or catalog_scenario.cpp with the code of v4.0.0 and with the one of ES, and
+// Plays the stories of romm_scenario.cpp, scraper_scenario.cpp, catalog_scenario.cpp or online_scenario.cpp with the code of v4.0.0 and with the one of ES, and
 // compares the requests that the server got, what ES showed and the files it left. Built with -DES_TESTS=ON, run with
 // ctest.
 
@@ -52,7 +52,8 @@ namespace
 			setenv("XDG_CONFIG_DIRS", (folder / "etc").c_str(), 1);
 			setenv("XDG_DATA_DIRS", (folder / "share").c_str(), 1);
 			setenv("TZ", "UTC", 1);
-			setenv("SDL_AUDIO_DRIVER", "dummy", 1);   // the one of PipeWire can block when nothing answers in XDG_RUNTIME_DIR
+			setenv("SDL_AUDIO_DRIVER", "dummy", 1);       // the one of PipeWire can block when nothing answers in XDG_RUNTIME_DIR
+			setenv("ALSA_CONFIG_PATH", "/dev/null", 1);   // neither must the volume go to PipeWire
 			setenv("PATH", (folder / "bin:/usr/bin:/bin").c_str(), 1);
 			const std::string number = std::to_string(story);
 			const std::string address = std::to_string(port);
