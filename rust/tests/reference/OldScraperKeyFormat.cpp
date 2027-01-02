@@ -1,5 +1,5 @@
 // Copied from es-app/src/scrapers/ScraperKeyFormat.cpp at tag v4.0.0 (commit 991edc886).
-// Namespace only renamed for the test.
+// Namespace renamed for the test, and one condition added in urlEncode (see there).
 
 #include "reference/OldScraperKeyFormat.h"
 
@@ -16,7 +16,9 @@ namespace OldScraperKeyFormat
 		std::string escaped;
 		for (unsigned char c : value)
 		{
-			if (std::strchr(unreserved, c) != nullptr)
+			// "c != 0" is not in the old code: strchr finds the end of its own text and left the byte 0 as it
+			// was, in an address. No login holds one, and the Rust code writes %00 as HttpReq::urlEncode does.
+			if (c != 0 && std::strchr(unreserved, c) != nullptr)
 			{
 				escaped.push_back(static_cast<char>(c));
 				continue;

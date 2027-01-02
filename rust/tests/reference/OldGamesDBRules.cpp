@@ -279,6 +279,13 @@ namespace OldGamesDBRules
 		return fields;
 	}
 
+	// What MetaDataList::get gives back after MetaDataList::set: without the blanks around the text,
+	// when it has some on both sides (without_spaces in rust/es-utils/src/metadata.rs at tag v4.0.0)
+	bool isStoredEmpty(const std::string& value)
+	{
+		return value.find_first_not_of(" \t\r\n") == std::string::npos;
+	}
+
 	// es-app/src/scrapers/GamesDBResult.cpp at parent of 1c3eb7fe4 (media selection) and tag v4.0.0
 	// (991edc886) (fields and the filtering done in GamesDBJSONRequest::process)
 	bool result(const Game& game, const std::vector<std::pair<std::string, std::string>>& mediaList, const MediaSettings& settings, bool hasGenres, Result& out)
@@ -292,6 +299,6 @@ namespace OldGamesDBRules
 		applyMediaUrls(medias, settings, out.medias);
 
 		// GamesDBJSONRequest::process: if (!result.mdl.get(MetaDataId::Desc).empty() || !result.urls.empty())
-		return !game.description.empty() || !out.medias.empty();
+		return !isStoredEmpty(game.description) || !out.medias.empty();
 	}
 }   // namespace OldGamesDBRules

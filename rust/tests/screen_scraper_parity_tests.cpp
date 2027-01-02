@@ -529,7 +529,7 @@ namespace
 			oldGame.name = hostileBytes(25);
 			oldGame.description = hostileBytes(25);
 			oldGame.genre = i % 3 == 0 ? pick({ "Action", "Action, Platform", "Action / Platform", "Platform / Action", "Unknown", "", " " }) : hostileBytes(15);
-			oldGame.genreIds = oneIn(3) ? std::string() : hostileBytes(12);
+			oldGame.genreIds = pick({ "", "1", "1,10", "3,1,10" }); // Rust itself writes these numbers
 			oldGame.family = oneIn(3) ? std::string() : hostileBytes(15);
 			oldGame.releaseDate = oneIn(4) ? std::string() : pick({ "1994-03-19", "1994", "2020-02-30", "x", "9999-99-99", "1994-03-19T00:00:00", "", "0000" });
 			oldGame.developer = oneIn(3) ? std::string() : hostileBytes(15);

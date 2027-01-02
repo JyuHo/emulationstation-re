@@ -446,10 +446,10 @@ namespace
 				for (const auto& [id, media] : oldResult.medias)
 					oldMedias.push_back({ id, media.first });
 				CHECK(mineResultMedias == oldMedias, "result medias " + imageSource + "|" + thumbSource + "|" + logoSource);
-				counts.kept += kept ? 1 : 0;
 				counts.medias += mineResultMedias.size();
-				counts.rejected += kept ? 0 : 1;
 			}
+			counts.kept += kept ? 1 : 0;
+			counts.rejected += kept ? 0 : 1;
 		}
 	}
 
