@@ -1,11 +1,8 @@
 #include "versus/VersusRanking.h"
 
-#include "HttpReq.h"
-#include "es_rust.h"
-#include "online/OnlineKey.h"
-#include "online/OnlineProfile.h"
+#include "es_rust_online_challenges.h"
 #include "utils/RustText.h"
-#include "versus/VersusHttp.h"
+#include "versus/OnlinePlayHost.h"
 
 using namespace Utils;
 
@@ -19,20 +16,24 @@ namespace
 }   // namespace
 
 VersusRanking::VersusRanking(const Versus& versus)
+    : mBest(es_versus_open_best(OnlinePlayHost::get(), versus.get()), es_versus_close_best)
 {
-	const std::string key = OnlineProfile::load() ? OnlineKey::own() : "";
-	std::string question;
-	es_versus_ask_ranking(versus.get(), RustText::view(key), &question, RustText::append);
-	mRequest = VersusHttp::post("/v1/ranking", question);
 }
-
-VersusRanking::~VersusRanking() = default;
 
 void VersusRanking::update()
 {
-	if (mRequest == nullptr || mRequest->status() == HttpReq::REQ_IN_PROGRESS)
+	if (mState != State::Asking)
 		return;
-	const std::string answer = mRequest->status() == HttpReq::REQ_SUCCESS ? mRequest->getContent() : "";
-	mRequest.reset();
-	mState = es_versus_ranking(RustText::view(answer), &mOwn, &mPlayers, addPlayer) ? State::Ready : State::Failed;
+
+	switch (es_versus_update_best(mBest.get(), &mOwn, &mPlayers, addPlayer))
+	{
+	case EsVersusBestState::Asking:
+		break;
+	case EsVersusBestState::Ready:
+		mState = State::Ready;
+		break;
+	case EsVersusBestState::Failed:
+		mState = State::Failed;
+		break;
+	}
 }

@@ -2,8 +2,9 @@
 //! for the thread of the interface.
 
 use super::{Host, Reason};
-use crate::host::{Level, Request};
+use crate::host::{Level, Request, Sent};
 use crate::http::{IN_PROGRESS, SUCCESS};
+use crate::online::Key;
 use crate::settings_page::Label;
 use crate::versus_app::{explain_socket, explain_status, server_page, server_socket};
 use crate::versus_search::{self, Opponent, State};
@@ -36,6 +37,24 @@ pub(super) fn explain_end(host: &dyn Host, reason: &[u8]) -> Reason {
     say(host, explain_socket(reason))
 }
 
+/// Asks a page, or gives it `body`. Does not wait.
+pub(super) fn send<'a>(host: &'a dyn Host, page: &str, body: &[u8]) -> Box<dyn Sent + 'a> {
+    let headers = if body.is_empty() {
+        Vec::new()
+    } else {
+        vec![b"Content-Type: application/json".to_vec()]
+    };
+    host.send(&Request {
+        address: &[&address(host), page.as_bytes()].concat(),
+        file: b"",
+        headers,
+        content: body,
+        is_verified: true,
+        is_compressed: false,
+        is_quiet: false,
+    })
+}
+
 /// Gives the answer of a page. The reason is empty when the player gave up.
 pub fn ask(
     host: &dyn Host,
@@ -43,15 +62,7 @@ pub fn ask(
     body: &[u8],
     is_cancelled: &dyn Fn() -> bool,
 ) -> Result<Vec<u8>, Reason> {
-    let request = host.send(&Request {
-        address: &[&address(host), page.as_bytes()].concat(),
-        file: b"",
-        headers: vec![b"Content-Type: application/json".to_vec()],
-        content: body,
-        is_verified: true,
-        is_compressed: false,
-        is_quiet: false,
-    });
+    let request = send(host, page, body);
     let end = Instant::now() + PATIENCE;
     while request.status() == IN_PROGRESS && Instant::now() < end && !is_cancelled() {
         thread::sleep(Duration::from_millis(20));
@@ -124,6 +135,19 @@ pub fn leave(host: &dyn Host, ticket: &[u8]) {
     let _ = ask(host, "/v1/leave", &ticket_body(ticket), &|| {
         Instant::now() > end
     });
+}
+
+/// Removes the player who has this key. The server refuses what is not one
+pub fn forget(host: &dyn Host, key: &[u8]) -> Result<(), Reason> {
+    let body = Key::read(key).map(|key| versus_search::forget(&key));
+    ask(host, "/v1/forget", &body.unwrap_or_default(), &|| false).map(drop)
+}
+
+/// Puts the player on another key, with their ranking. Asking again does nothing more
+pub fn replace(host: &dyn Host, old: &[u8], new: &[u8]) -> Result<(), Reason> {
+    let keys = Key::read(old).zip(Key::read(new));
+    let body = keys.map(|(old, new)| versus_search::replace(&old, &new));
+    ask(host, "/v1/replace", &body.unwrap_or_default(), &|| false).map(drop)
 }
 
 /// `Éloïse (42 ms)`

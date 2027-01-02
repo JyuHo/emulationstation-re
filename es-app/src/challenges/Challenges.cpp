@@ -1,31 +1,25 @@
 #include "challenges/Challenges.h"
 
-#include "LocaleES.h"
-#include "Log.h"
 #include "Paths.h"
 #include "SystemConf.h"
-#include "challenges/ChallengeRanking.h"
-#include "challenges/ChallengeServer.h"
+#include "es_rust_online_challenges.h"
+#include "resources/ResourceManager.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
+#include "versus/OnlinePlayHost.h"
 
-#include <algorithm>
-#include <utility>
+using namespace Utils;
 
 namespace
 {
-	std::string serverUrl()
+	void addChallenge(void* out, EsChallenge* challenge, uint8_t source) noexcept
 	{
-		return Utils::String::trim(SystemConf::getInstance()->get(Challenges::CONF_URL));
+		static_cast<Challenges::List*>(out)->challenges.push_back(std::make_shared<const Challenge>(challenge, static_cast<Challenge::Source>(source)));
 	}
 
-	std::string playerName()
+	void addScore(void* out, EsText player, int64_t score, bool finished) noexcept
 	{
-		return Utils::String::trim(SystemConf::getInstance()->get(Challenges::CONF_PLAYER));
-	}
-
-	ChallengeServer server()
-	{
-		return ChallengeServer(serverUrl(), playerName(), Utils::String::trim(SystemConf::getInstance()->get(Challenges::CONF_TOKEN)));
+		static_cast<Challenges::Ranking*>(out)->scores.push_back({ RustText::text(player), score, finished });
 	}
 }   // namespace
 
@@ -41,37 +35,25 @@ ChallengeHistory Challenges::history()
 
 bool Challenges::hasServer()
 {
-	return !serverUrl().empty();
+	return !String::trim(SystemConf::getInstance()->get(CONF_URL)).empty();
+}
+
+Challenges::List Challenges::load()
+{
+	const std::string cache = Paths::getCachePath();
+	const std::string player = folder();
+	const std::string official = ResourceManager::getInstance()->getResourcePath(":/challenges");
+	const EsChallengeFolders folders{ RustText::view(cache), RustText::view(player), RustText::view(official) };
+	List list;
+	es_challenges_load(OnlinePlayHost::get(), &folders, &list, addChallenge, &list.error, RustText::append);
+	return list;
 }
 
 Challenges::Ranking Challenges::synchronize(const Challenge& challenge)
 {
-	if (!challenge.isRanked())
-		return {};
-
-	const auto runs = history().runs(challenge.id, challenge.isTimed);
-	const auto best = std::ranges::find_if(runs, &ChallengeRun::counts);   // they are sorted
-	const bool isNew = best != runs.cend() && !best->sent;
-	bool isSent = false;
+	const std::string file = history().path();
 	Ranking ranking;
-	if (challenge.source == Challenge::Source::Official)
-	{
-		ranking = ChallengeRanking::ask(challenge, runs);
-		isSent = isNew && ranking.own.place > 0 && ranking.own.score == best->score;
-	}
-	else
-	{
-		std::string sendError;
-		if (isNew && playerName().empty())
-			sendError = _("Choose a player name in the settings to send your scores");
-		else if (isNew)
-			isSent = server().send(challenge.id, *best, sendError);
-		server().scores(challenge, ranking.scores, ranking.error);
-		if (!sendError.empty())
-			ranking.error = sendError;
-	}
-
-	if (isSent && !history().markSent(best->key))
-		LOG(LogWarning) << "Challenges: cannot write " << history().path();
+	ranking.own = es_challenges_synchronize(OnlinePlayHost::get(), RustText::view(file), challenge.get(), static_cast<uint8_t>(challenge.source),
+	    &ranking, addScore, &ranking.error, RustText::append);
 	return ranking;
 }

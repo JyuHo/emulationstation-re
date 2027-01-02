@@ -3,7 +3,7 @@
 use crate::text::{sink, Append, ByValue, Text};
 use es_utils::online::Key;
 use es_utils::versus::Versus;
-use es_utils::versus_ranking::{self, Own, Record, Stage, Standing};
+use es_utils::versus_ranking::{self, Own, Ranking, Record, Stage, Standing};
 use es_utils::versus_watch::Watch;
 use std::ffi::c_void;
 
@@ -154,7 +154,7 @@ pub struct VersusOwnRank {
     record: VersusRecord,
 }
 
-type AddRanked = unsafe extern "C" fn(out: *mut c_void, player: &VersusRanked);
+pub type AddRanked = unsafe extern "C" fn(out: *mut c_void, player: &VersusRanked);
 
 /// The best players, the first one first. False when it is not an answer of the server.
 ///
@@ -171,6 +171,16 @@ pub unsafe extern "C" fn es_versus_ranking(
     let Some(ranking) = versus_ranking::ranking(unsafe { answer.get() }) else {
         return false;
     };
+    // SAFETY: guaranteed by the caller
+    *own = unsafe { give_ranking(&ranking, out, add) };
+    true
+}
+
+/// Gives the players and returns the place of this one.
+///
+/// # Safety
+/// `add` accepts `out`.
+pub unsafe fn give_ranking(ranking: &Ranking, out: *mut c_void, add: AddRanked) -> VersusOwnRank {
     for player in &ranking.players {
         let player = VersusRanked {
             name: player.name[..].into(),
@@ -186,11 +196,10 @@ pub unsafe extern "C" fn es_versus_ranking(
         missing,
         record,
     } = ranking.own.unwrap_or_default();
-    *own = VersusOwnRank {
+    VersusOwnRank {
         known: ranking.own.is_some(),
         place,
         missing,
         record: record.into(),
-    };
-    true
+    }
 }

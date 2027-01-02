@@ -11,7 +11,8 @@
 
 class FileData;
 
-// The challenges of ES: the files of the player, and what their server gives
+// The challenges of ES: the files of the player, and what their server gives. load() and synchronize() wait for the servers: they
+// are not for the thread of the interface. The work is in rust/es-utils/src/online_play/challenges.rs
 namespace Challenges
 {
 	static const char* const CONF_URL = "challenges.url";

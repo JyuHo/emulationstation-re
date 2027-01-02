@@ -15,12 +15,16 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 pub mod agreement;
+pub mod challenges;
 pub mod news;
+pub mod rankings;
 pub mod search;
 pub mod server;
 pub mod tunnel;
 pub mod wait;
 
+#[cfg(test)]
+mod ranking_tests;
 #[cfg(test)]
 mod tests;
 

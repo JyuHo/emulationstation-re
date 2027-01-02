@@ -147,6 +147,7 @@ mod notification_widgets;
 mod notifications;
 mod numbers;
 mod online;
+mod online_challenges;
 mod online_pages;
 mod online_play;
 mod online_play_host;

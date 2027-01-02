@@ -38,8 +38,10 @@ extern "C"
 		void (*tell)(void* context, EsText text);
 	};
 
-	// Gives the answer of a page of the server. False without one: the error is empty when the player gave up
-	bool es_versus_ask(const EsOnlinePlayHost* host, EsText page, EsText body, const EsVersusProgress* progress, void* answer, void* error, EsAppend append);
+	// Remove the player from the server, or put them on another key with their ranking. These wait for the server, and "error"
+	// stays empty when it is done
+	void es_versus_forget_player(const EsOnlinePlayHost* host, EsText key, void* error, EsAppend append);
+	void es_versus_replace_key(const EsOnlinePlayHost* host, EsText old, EsText next, void* error, EsAppend append);
 
 	// The games that ES can play between two players, by their names. Each one is for es_versus_close
 	void es_versus_load(const EsOnlinePlayHost* host, void* out, void (*add)(void* out, EsVersus* versus));

@@ -7,7 +7,7 @@ use es_utils::online_play::agreement::{self, Joined, Match};
 use es_utils::online_play::news::Reporter;
 use es_utils::online_play::search::{Found, Search};
 use es_utils::online_play::wait::{Reply, Screen, Wait};
-use es_utils::online_play::{server, Progress, Reason};
+use es_utils::online_play::{server, Reason};
 use es_utils::versus::Versus;
 use es_utils::versus_room::Code;
 use es_utils::versus_watch::Watch;
@@ -15,32 +15,37 @@ use std::ffi::c_void;
 use std::sync::Arc;
 use std::time::Duration;
 
-/// Gives the answer of a page of the server, or why there is none. False then, and the reason is empty when the player
-/// gave up.
+/// Removes the player who has this key from the server. `append` receives why it did not, or nothing.
 ///
 /// # Safety
-/// The texts are valid, the functions of `progress` accept its context, and `append` accepts `answer` and `error`.
+/// The key is valid and `append` accepts `error`.
 #[no_mangle]
-pub unsafe extern "C" fn es_versus_ask(
+pub unsafe extern "C" fn es_versus_forget_player(
     host: &'static OnlinePlayHost,
-    page: Text,
-    body: Text,
-    progress: &VersusProgress,
-    answer: *mut c_void,
+    key: Text,
     error: *mut c_void,
     append: Append,
-) -> bool {
+) {
     // SAFETY: guaranteed by the caller
-    let (page, body) = unsafe { (page.get(), body.get()) };
-    let page = String::from_utf8_lossy(page);
-    let result = server::ask(host, &page, body, &|| progress.is_cancelled());
-    let (out, text) = match &result {
-        Ok(content) => (answer, content),
-        Err(reason) => (error, reason),
-    };
+    let (key, mut append) = unsafe { (key.get(), sink(error, append)) };
+    append(&server::forget(host, key).err().unwrap_or_default());
+}
+
+/// Puts the player on another key, with their ranking. `append` receives why it did not, or nothing.
+///
+/// # Safety
+/// The keys are valid and `append` accepts `error`.
+#[no_mangle]
+pub unsafe extern "C" fn es_versus_replace_key(
+    host: &'static OnlinePlayHost,
+    old: Text,
+    new: Text,
+    error: *mut c_void,
+    append: Append,
+) {
     // SAFETY: guaranteed by the caller
-    unsafe { sink(out, append)(text) };
-    result.is_ok()
+    let (old, new, mut append) = unsafe { (old.get(), new.get(), sink(error, append)) };
+    append(&server::replace(host, old, new).err().unwrap_or_default());
 }
 
 type AddVersus = unsafe extern "C" fn(out: *mut c_void, versus: *mut Versus);
