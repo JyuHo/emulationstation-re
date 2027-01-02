@@ -111,4 +111,4 @@ namespace Romm
 		es_romm_error(result.status, view(result.body), &error, append);
 		return error;
 	}
-}
+}   // namespace Romm
