@@ -5,6 +5,7 @@
 #include "CollectionSystemManager.h"
 #include "FileData.h"
 #include "Gamelist.h"
+#include "Genres.h"
 #include "LocaleES.h"
 #include "Log.h"
 #include "Paths.h"
@@ -1081,6 +1082,8 @@ int main(int argc, char* argv[])
 	Settings::getInstance()->setBool("ThreadedLoading", false);
 	Log::init();
 	writeSystems();
+	MetaDataList::initMetadata();
+	Genres::init();
 	window = new Window();
 	CollectionSystemManager::init(window);
 	ViewController::init(window);
