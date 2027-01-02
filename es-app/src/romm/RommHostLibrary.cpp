@@ -12,7 +12,8 @@
 
 using Utils::RustText::text;
 
-static void give(const std::string& value, void* out, EsAppend append)
+// Rust copies the text during the call
+void RommHostLibrary::give(const std::string& value, void* out, EsAppend append)
 {
 	append(out, reinterpret_cast<const uint8_t*>(value.data()), value.size());
 }
@@ -22,6 +23,7 @@ void RommHostLibrary::translate(EsText message, void* out, EsAppend append) noex
 	give(_(text(message).c_str()), out, append);
 }
 
+// The pages can only be changed by their own thread. There are none yet at the start of ES
 void RommHostLibrary::notify(EsText message) noexcept
 {
 	if (Window* window = Romm::RommSync::getWindow())
@@ -34,6 +36,7 @@ void RommHostLibrary::cacheFolder(void* out, EsAppend append) noexcept
 	give(Romm::getCacheRoot(), out, append);
 }
 
+// For the medias that are kept: they leave room for the games
 bool RommHostLibrary::space(EsText folder, EsRommDisk* disk) noexcept
 {
 	unsigned long long total = 0;
@@ -44,6 +47,7 @@ bool RommHostLibrary::space(EsText folder, EsRommDisk* disk) noexcept
 	return true;
 }
 
+// The date of the last synchronization, in its state file
 void RommHostLibrary::localTime(void* out, EsAppend append) noexcept
 {
 	const time_t now = time(nullptr);

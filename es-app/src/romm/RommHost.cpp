@@ -12,14 +12,11 @@
 #include "utils/RustText.h"
 
 using Utils::RustText::text;
+using namespace RommHostLibrary;
 
+// Any thread can call them, and Rust copies the texts that they give
 namespace
 {
-	void give(const std::string& value, void* out, EsAppend append)
-	{
-		append(out, reinterpret_cast<const uint8_t*>(value.data()), value.size());
-	}
-
 	void log(uint8_t level, EsText line) noexcept
 	{
 		LOG(static_cast<LogLevel>(level)) << text(line);
@@ -65,7 +62,6 @@ namespace
 const EsRommHost* Romm::host()
 {
 	static const EsRommHost host{ log, setting, isOn, folder, deviceName, version, usesFileCache,
-		RommHostLibrary::translate, RommHostLibrary::notify, Romm::RommSaves::syncAllAsync, Romm::lowerThreadPriority,
-		RommHostLibrary::cacheFolder, RommHostLibrary::space, RommHostLibrary::localTime, HAS_PACKAGES };
+		translate, notify, Romm::RommSaves::syncAllAsync, Romm::lowerThreadPriority, cacheFolder, space, localTime, HAS_PACKAGES };
 	return &host;
 }
