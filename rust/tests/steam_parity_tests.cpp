@@ -1,16 +1,29 @@
 // Compares what the scrapers of Steam and SteamGridDB read in Rust with the C++ code it replaced (reference/), on made-up
 // answers. Built with -DES_TESTS=ON, run with ctest.
 
+#include "es_rust.h"
+#include "reference/Genres.h"
+#include "reference/OldSteamRules.h"
 #include "reference/SteamGridDBData.h"
 #include "reference/SteamStoreData.h"
 #include "scrapers/SteamGridDBData.h"
 #include "scrapers/SteamStoreData.h"
+#include "utils/RustText.h"
 
 #include <cstdio>
+#include <cstring>
+#include <filesystem>
+#include <fstream>
 #include <initializer_list>
 #include <random>
 #include <string>
+#include <tuple>
+#include <unistd.h>
 #include <vector>
+
+using Utils::RustText::append;
+using Utils::RustText::text;
+using Utils::RustText::view;
 
 namespace
 {
@@ -201,10 +214,158 @@ namespace
 		CHECK(SteamGridDB::cleanKey(key) == OldSteamGridDB::cleanKey(key), key);
 		return isSame ? 1 : 0;
 	}
+
+	std::string randomHostile(size_t most, bool allowEmpty = true)
+	{
+		static const unsigned char pool[] = { 0, 1, '\n', '\r', ' ', '_', '-', '(', ')', '.', '/', ':', '&', '%', '\\', 0xC3, 0xA9, 0xFF, 0x7F, 'a', 'Z', '0' };
+		std::string value;
+		if (allowEmpty && generator() % 8 == 0)
+			return value;
+		for (size_t count = generator() % (most + 1); count > 0; --count)
+			value.push_back(static_cast<char>(generator() % 3 == 0 ? pool[generator() % (sizeof(pool) / sizeof(pool[0]))] : (generator() & 0xFF)));
+		return value;
+	}
+
+	std::string randomExtension()
+	{
+		return pick({ "", ".steam", ".STEAM", ".url", ".desktop", ".sh", ".Steam", "steam", ".bat", ".STeam\0", "\xFF" });
+	}
+
+	void addSteamField(void* out, uint8_t id, EsText value) noexcept
+	{
+		static_cast<std::vector<std::pair<int, std::string>>*>(out)->push_back({ id, text(value) });
+	}
+
+	std::string queryTitle(const std::string& nameOverride, const std::string& stem, const std::string& gameName, uint32_t appId, uint32_t& outAppId)
+	{
+		std::string title;
+		es_steam_query(view(nameOverride), view(stem), view(gameName), appId, &outAppId, &title, append);
+		return title;
+	}
+
+	void addId(void* out, uint32_t id) noexcept
+	{
+		static_cast<std::vector<uint32_t>*>(out)->push_back(id);
+	}
+
+	std::string describeIds(const std::vector<uint32_t>& ids)
+	{
+		std::string out;
+		for (uint32_t id : ids)
+			out += std::to_string(id) + ",";
+		return out;
+	}
+
+	const std::string& localeForRules()
+	{
+		static const std::vector<std::string> locales = { "", "fr_FR", "en_US", "es_MX", "zh_TW", "pt_BR", "e", "fr", "ÿ", "fr_FR.UTF-8" };
+		return locales[generator() % locales.size()];
+	}
+
+	void compareSteamRules(const EsGenres* genres)
+	{
+		// isSupportedPlatform
+		for (bool pc : { false, true })
+			for (bool moonlight : { false, true })
+				CHECK(es_steam_supports_platform(pc, moonlight) == OldSteamRules::supportsPlatform(pc, moonlight), "platforms");
+
+		CHECK(es_steam_launcher_max_size() == OldSteamRules::MAX_LAUNCHER_SIZE, "launcher max size");
+		CHECK(es_steam_request_options().verifySsl == OldSteamRules::requestOptions().verifySsl &&
+		        es_steam_request_options().acceptCompressed == OldSteamRules::requestOptions().acceptCompressed,
+		    "request options");
+		CHECK(es_steam_search_count(false) == OldSteamRules::searchCount(false) && es_steam_search_count(true) == OldSteamRules::searchCount(true), "search count");
+
+		for (int i = 0; i < 4000; ++i)
+		{
+			const std::string extension = i < 200 ? randomExtension() : randomHostile(8);
+			const std::string stem = randomHostile(40);
+			const std::string content = i % 5 == 0 ? randomHostile(300) : pick({ "", "steam://rungameid/620", "620", "620.steam", " -applaunch 7", "\0" });
+			CHECK(es_steam_launcher_supported(view(extension)) == OldSteamRules::isLauncher(extension), extension);
+			CHECK(es_steam_launcher_app_id(view(extension), view(stem), view(content)) == OldSteamRules::launcherAppId(extension, stem, content),
+			    extension + "|" + stem + "|" + content);
+
+			const std::string nameOverride = i % 4 == 0 ? randomHostile(30) : (i % 3 == 0 ? std::string() : randomHostile(30));
+			const std::string gameName = randomHostile(30);
+			const uint32_t appId = pick({ "0", "1", "620", "4294967295" }) == std::string("0") ? 0 : (oneIn(3) ? 1 : (oneIn(2) ? 620 : UINT32_MAX));
+			uint32_t mineAppId = 0xDEADBEEF;
+			const std::string mineTitle = queryTitle(nameOverride, stem, gameName, appId, mineAppId);
+			const OldSteamRules::Query old = OldSteamRules::query(nameOverride, stem, gameName, appId);
+			CHECK(mineAppId == old.appId && mineTitle == old.title, nameOverride + "|" + stem + "|" + gameName + "|" + std::to_string(appId));
+
+			const std::string title = randomHostile(40);
+			std::string mineUrl;
+			es_steam_search_url(view(title), &mineUrl, append);
+			CHECK(mineUrl == OldSteamRules::searchUrl(title), title);
+
+			const std::string locale = localeForRules();
+			std::vector<uint32_t> ids;
+			for (size_t count = generator() % 6; count > 0; --count)
+				ids.push_back(static_cast<uint32_t>(generator()));
+			std::string items;
+			es_steam_items_url({ ids.data(), ids.size() }, view(locale), &items, append);
+			CHECK(items == OldSteamRules::itemsUrl(ids, locale), describeIds(ids) + "|" + locale);
+
+			const std::string json = damaged(object(field("items", list(3, []
+			                                                           { return object(field("id", number(9)) + field("name", quoted(randomTitle())) + field("type", pick({ "app", "app", "bundle" }))); }))));
+			const bool isManual = oneIn(2);
+			const std::string searchTitle = i % 7 == 0 ? std::string() : randomTitle();
+			std::vector<uint32_t> mineIds;
+			std::string mineDependency;
+			const uint8_t result = es_steam_search_dependencies(view(json), view(searchTitle), isManual, view(locale), &mineIds, addId, &mineDependency, append);
+			std::vector<uint32_t> oldIds;
+			std::string oldDependency;
+			const uint8_t oldResult = OldSteamRules::searchDependencies(json, searchTitle, isManual, locale, oldIds, oldDependency);
+			CHECK(result == oldResult && mineIds == oldIds && mineDependency == oldDependency, json + "|" + searchTitle);
+
+			CHECK(es_steam_uses_items_dependency(view(searchTitle)) == OldSteamRules::usesItemsDependency(searchTitle), searchTitle);
+
+			// result_fields with and without the genres file
+			EsSteamGame game{};
+			std::string parts[8];
+			const std::string name = randomHostile(30);
+			const std::string description = randomHostile(30);
+			const std::string developer = randomHostile(20);
+			const std::string publisher = randomHostile(20);
+			const std::string genre = i % 3 == 0 ? pick({ "Action", "Action, Platform", "Action / Platform", "Platform / Action", "Unknown", "", " ", "Action  /  Sport" }) : randomHostile(20);
+			const std::string release = oneIn(3) ? std::string() : (oneIn(2) ? std::string("20200101T000000") : randomHostile(20));
+			const std::string players = oneIn(4) ? std::string() : (oneIn(2) ? std::string("1-4") : randomHostile(10));
+			static const float fixedRatings[] = { -1.0f, 0.0f, 0.5f, 1.0f, 0.85f, 0.1234567f };
+			const float rating = oneIn(8) ? fixedRatings[generator() % 6] : std::bit_cast<float>(static_cast<uint32_t>(generator()));
+			const bool scrapeRatings = oneIn(2);
+			game.name = view(name);
+			game.description = view(description);
+			game.developer = view(developer);
+			game.publisher = view(publisher);
+			game.genre = view(genre);
+			game.releaseDate = view(release);
+			game.players = view(players);
+			game.rating = rating;
+			const bool withGenres = i % 2 == 0;
+			std::vector<std::pair<int, std::string>> mineFields;
+			es_steam_result_fields(&game, scrapeRatings, withGenres ? genres : nullptr, &mineFields, addSteamField);
+			const std::vector<std::pair<int, std::string>> oldFields = OldSteamRules::resultFields(name, description, developer, publisher, genre, release, players,
+			    rating, scrapeRatings, withGenres);
+			CHECK(mineFields == oldFields, "result fields " + genre + " rating " + std::to_string(rating) + " " + std::to_string(scrapeRatings));
+		}
+	}
+
 }   // namespace
 
 int main()
 {
+	std::string genrePath = (std::filesystem::temp_directory_path() / "es-steam-genres-XXXXXX").string();
+	const int file = mkstemp(genrePath.data());
+	if (file < 0)
+		return 1;
+	close(file);
+	std::ofstream(genrePath) << "<genres><genre><id>1</id><nom_en>Action</nom_en></genre><genre><id>10</id><nom_en>Platform</nom_en><parent>1</parent></genre>"
+	                            "<genre><id>2</id><nom_en>Shoot</nom_en></genre><genre><id>20</id><nom_en>Sport</nom_en></genre></genres>";
+	Reference::Genres::init(genrePath);
+	std::string error;
+	EsGenres* genres = es_genres_open(view(genrePath), nullptr, [](void*, const EsGenre*) {}, &error, append);
+	std::remove(genrePath.c_str());
+	CHECK(genres != nullptr, error);
+
 	size_t games = 0;
 	size_t images = 0;
 	size_t titles = 0;
@@ -214,6 +375,8 @@ int main()
 		images += compareGrid();
 		titles += compareTexts();
 	}
+	compareSteamRules(genres);
+	es_genres_close(genres);
 	CHECK(games > 4000 && images > 10000 && titles > 1000, "too few results to compare");
 
 	if (failures == 0)

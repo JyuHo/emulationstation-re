@@ -3,7 +3,7 @@
 use crate::case;
 use crate::genre::Genres;
 use crate::metadata::{without_spaces, Id};
-use crate::numbers::integer;
+use crate::numbers::{self, integer};
 use crate::platforms::ARCADE_SYSTEMS;
 use crate::scraper_result::{DateHost, Field};
 use crate::text::{extract, replace, split, trim};
@@ -209,7 +209,7 @@ pub fn platform_requests(base_path: &[u8], numbers: &[&[u8]]) -> PlatformRequest
     let mut warnings = Vec::new();
     for (index, number) in numbers.iter().enumerate() {
         if !number.is_empty() {
-            platform_ids.push(to_integer(number) as u16);
+            platform_ids.push(numbers::to_integer(number) as u16);
         } else {
             warnings.push(index);
             urls.push(base_path.to_vec());

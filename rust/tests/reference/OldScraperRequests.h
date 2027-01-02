@@ -4,6 +4,8 @@
 
 #include "scrapers/Scraper.h"
 
+#include <utility>
+
 namespace OldScraper
 {
 // a single HTTP request that needs to be processed to get the results
@@ -84,6 +86,8 @@ private:
 	std::string finishedPath(const std::string& path, const std::string& contentType);
 	// What the player reads and if the media is resized, from MDResolveHandle
 	std::string download(MetaDataId id);
+	// The largest sizes of a media, from MDResolveHandle::start (ScraperResolveHandle.cpp)
+	std::pair<int, int> resizeSize(MetaDataId id, int width, int height);
 	// The size of a picture from resizeImage, or false if it does not change
 	bool smaller(int w, int h, int& maxWidth, int& maxHeight);
 }   // namespace OldScraper

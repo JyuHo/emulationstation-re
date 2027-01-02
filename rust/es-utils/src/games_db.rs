@@ -394,10 +394,6 @@ pub fn result_fields(game: &Game, genres: Option<&Genres>, host: &impl DateHost)
     ]);
     if !game.genre.is_empty() {
         fields.push((Id::Genre, game.genre.clone()));
-    }
-    fields.push((Id::Players, game.players.as_bytes().to_vec()));
-    fields.push((Id::Rating, b"-1".to_vec()));
-    if !game.genre.is_empty() {
         if let Some(genres) = genres {
             let ids = genres.find_all(without_spaces(&game.genre));
             if !ids.is_empty() {
@@ -411,6 +407,8 @@ pub fn result_fields(game: &Game, genres: Option<&Genres>, host: &impl DateHost)
             }
         }
     }
+    fields.push((Id::Players, game.players.as_bytes().to_vec()));
+    fields.push((Id::Rating, b"-1".to_vec()));
     fields
 }
 
@@ -678,8 +676,10 @@ mod tests {
         let genres = Genres::read(&file).unwrap();
         std::fs::remove_file(&file).unwrap();
         let fields = result_fields(&no_date, Some(&genres), &FakeDate);
-        assert_eq!(fields.last().unwrap().0, Id::GenreIds);
-        assert_eq!(fields.last().unwrap().1, b"1");
+        let place = fields.iter().position(|field| field.0 == Id::GenreIds);
+        let place = place.unwrap();
+        assert_eq!(fields[place].1, b"1");
+        assert_eq!(fields[place - 1].0, Id::Genre);
 
         // The result is kept only with a description or a media.
         let settings = MediaSettings {

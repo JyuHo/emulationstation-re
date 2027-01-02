@@ -422,6 +422,8 @@ if(ES_TESTS)
 
     add_executable(es-rust-steam-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/steam_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/Genres.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldSteamRules.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/SteamGridDBData.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/SteamGridDBImages.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/SteamStoreData.cpp
@@ -430,25 +432,55 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/SteamStoreSearch.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/SteamTitle.cpp
         ${CMAKE_SOURCE_DIR}/es-app/src/scrapers/SteamGridDBData.cpp
-        ${CMAKE_SOURCE_DIR}/es-app/src/scrapers/SteamStoreData.cpp)
+        ${CMAKE_SOURCE_DIR}/es-app/src/scrapers/SteamStoreData.cpp
+        ${ES_STRINGUTIL})
     target_include_directories(es-rust-steam-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
-        ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src ${RAPIDJSON_INCLUDE_DIRS})
-    target_link_libraries(es-rust-steam-parity-tests PRIVATE es-rust)
+        ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external ${RAPIDJSON_INCLUDE_DIRS})
+    target_link_libraries(es-rust-steam-parity-tests PRIVATE es-rust pugixml)
     add_test(NAME es-rust-steam-parity-tests COMMAND es-rust-steam-parity-tests)
+
+    add_executable(es-rust-scraper-key-format-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/scraper_key_format_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldScraperKeyFormat.cpp)
+    target_include_directories(es-rust-scraper-key-format-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-scraper-key-format-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-scraper-key-format-parity-tests COMMAND es-rust-scraper-key-format-parity-tests)
+
+    add_executable(es-rust-scraper-flow-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/scraper_flow_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldScraperFlow.cpp)
+    target_include_directories(es-rust-scraper-flow-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-scraper-flow-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-scraper-flow-parity-tests COMMAND es-rust-scraper-flow-parity-tests)
+
+    add_executable(es-rust-scraper-rules-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/scraper_rules_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldScraperKind.cpp)
+    target_include_directories(es-rust-scraper-rules-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-scraper-rules-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-scraper-rules-parity-tests COMMAND es-rust-scraper-rules-parity-tests)
 
     add_executable(es-rust-games-db-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/games_db_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/Genres.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/GamesDB.cpp
-        ${CMAKE_SOURCE_DIR}/es-app/src/scrapers/GamesDBData.cpp)
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldGamesDBRules.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/scrapers/GamesDBData.cpp
+        ${ES_STRINGUTIL})
     target_include_directories(es-rust-games-db-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
-        ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src ${RAPIDJSON_INCLUDE_DIRS})
-    target_link_libraries(es-rust-games-db-parity-tests PRIVATE es-rust)
+        ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external ${RAPIDJSON_INCLUDE_DIRS})
+    target_link_libraries(es-rust-games-db-parity-tests PRIVATE es-rust pugixml)
     add_test(NAME es-rust-games-db-parity-tests COMMAND es-rust-games-db-parity-tests)
 
     add_executable(es-rust-hfs-db-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/hfs_db_parity_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/HfsDB.cpp
-        ${CMAKE_SOURCE_DIR}/es-app/src/scrapers/HfsDBData.cpp)
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldHfsDBRules.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/scrapers/HfsDBData.cpp
+        ${ES_STRINGUTIL})
     target_include_directories(es-rust-hfs-db-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
         ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src ${RAPIDJSON_INCLUDE_DIRS})
     target_link_libraries(es-rust-hfs-db-parity-tests PRIVATE es-rust)
@@ -457,16 +489,21 @@ if(ES_TESTS)
     add_executable(es-rust-arcade-db-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/arcade_db_parity_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/ArcadeDB.cpp
-        ${CMAKE_SOURCE_DIR}/es-app/src/scrapers/ArcadeDBData.cpp)
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/Genres.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldArcadeDBRules.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/scrapers/ArcadeDBData.cpp
+        ${ES_STRINGUTIL})
     target_include_directories(es-rust-arcade-db-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
-        ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src ${RAPIDJSON_INCLUDE_DIRS})
-    target_link_libraries(es-rust-arcade-db-parity-tests PRIVATE es-rust)
+        ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external ${RAPIDJSON_INCLUDE_DIRS})
+    target_link_libraries(es-rust-arcade-db-parity-tests PRIVATE es-rust pugixml)
     add_test(NAME es-rust-arcade-db-parity-tests COMMAND es-rust-arcade-db-parity-tests)
 
     add_executable(es-rust-igdb-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/igdb_parity_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/IGDB.cpp
-        ${CMAKE_SOURCE_DIR}/es-app/src/scrapers/IGDBData.cpp)
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldIgdbRules.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/scrapers/IGDBData.cpp
+        ${ES_STRINGUTIL})
     target_include_directories(es-rust-igdb-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
         ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src ${RAPIDJSON_INCLUDE_DIRS})
     target_link_libraries(es-rust-igdb-parity-tests PRIVATE es-rust)
@@ -835,6 +872,7 @@ if(ES_TESTS)
     add_executable(es-rust-screen-scraper-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/screen_scraper_parity_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/Genres.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldScreenScraperRules.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/ScreenScraper.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlDocument.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlNode.cpp

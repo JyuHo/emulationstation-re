@@ -399,6 +399,16 @@ std::string finishedPath(const std::string& path, const std::string& contentType
 	return Utils::FileSystem::changeExtension(path, trueExtension);
 }
 
+// es-app/src/scrapers/ScraperResolveHandle.cpp at tag v4.0.0 (991edc886), MDResolveHandle::start:
+// const int width = place.isResized ? Settings::getInstance()->getInt("ScraperResizeWidth") : 0;
+// const int height = place.isResized ? Settings::getInstance()->getInt("ScraperResizeHeight") : 0;
+// place.isResized is the resize flag that the old download() below returns.
+std::pair<int, int> resizeSize(MetaDataId id, int width, int height)
+{
+	const bool isResized = download(id).find(" resized") != std::string::npos;
+	return { isResized ? width : 0, isResized ? height : 0 };
+}
+
 std::string download(MetaDataId id)
 {
 		bool resize = true;

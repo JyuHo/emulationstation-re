@@ -266,6 +266,32 @@ namespace
 		}
 	}
 
+	void compareResizeSizes()
+	{
+		const int widths[] = { -2147483647 - 1, -1, 0, 1, 320, 1920, 2147483647 };
+		for (int id = 0; id <= MetaDataIdCount; ++id)
+			for (int width : widths)
+				for (int height : widths)
+				{
+					int mineWidth = 12345;
+					int mineHeight = 67890;
+					es_scraper_resize_size(static_cast<size_t>(id), width, height, &mineWidth, &mineHeight);
+					const std::pair<int, int> old = OldScraper::resizeSize(static_cast<MetaDataId>(id), width, height);
+					const std::string context = std::to_string(id) + " " + std::to_string(width) + "x" + std::to_string(height);
+					check(std::to_string(mineWidth) + "x" + std::to_string(mineHeight), std::to_string(old.first) + "x" + std::to_string(old.second), "resize size " + context);
+				}
+
+		// The FFI maps an unknown id to the default media
+		for (const size_t id : { static_cast<size_t>(MetaDataIdCount + 1000), static_cast<size_t>(-1) })
+		{
+			int mineWidth = 3;
+			int mineHeight = 4;
+			es_scraper_resize_size(id, 640, 480, &mineWidth, &mineHeight);
+			const std::pair<int, int> old = OldScraper::resizeSize(MetaDataId::Image, 640, 480);
+			check(std::to_string(mineWidth) + "x" + std::to_string(mineHeight), std::to_string(old.first) + "x" + std::to_string(old.second), "resize size unknown " + std::to_string(id));
+		}
+	}
+
 	void compareSavePaths()
 	{
 		const std::string root = pick<std::string>({ "", "/", "/roms", "/roms/", "/a//b" });
@@ -423,6 +449,7 @@ int main()
 	const fs::path folder = mkdtemp(pattern.data());
 
 	comparePlaces();
+	compareResizeSizes();
 	for (int i = 0; i < 20000; ++i)
 	{
 		compareRequests();
