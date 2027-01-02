@@ -467,11 +467,6 @@ pub fn core_found(file: &[u8], dirs: &[&[u8]], exists: impl Fn(&[u8]) -> bool) -
         .any(|dir| exists(&[*dir, b"/".as_slice(), file].concat()))
 }
 
-/// Whether an emulator is found outside ES: a program in PATH or a Flatpak that is installed.
-pub fn found_system(binaries_found: &[bool], flatpaks_found: &[bool]) -> bool {
-    binaries_found.iter().any(|found| *found) || flatpaks_found.iter().any(|found| *found)
-}
-
 /// The archive where an emulator is downloaded.
 pub fn emulator_download_path(downloads: &[u8], id: &[u8], url: &[u8]) -> Vec<u8> {
     [downloads, b"/", id, b"-", &file_name_of_url(url)].concat()
@@ -499,19 +494,6 @@ pub fn program_pattern(is_archive: bool, archive_program: &[u8]) -> &[u8] {
 /// The command of an installed emulator: its folder and the relative path of its program.
 pub fn emulator_program_path(target: &[u8], relative: &[u8]) -> Vec<u8> {
     generic(&[target, b"/", relative].concat()).into_owned()
-}
-
-/// The folders where the emulators and cores may be configured.
-pub fn system_roots<'a>(
-    config_dir: &'a [u8],
-    es_path: &'a [u8],
-    config_paths: &[&'a [u8]],
-    data_paths: &[&'a [u8]],
-) -> Vec<Vec<u8>> {
-    let mut roots = vec![config_dir.to_vec(), es_path.to_vec()];
-    roots.extend(config_paths.iter().map(|path| path.to_vec()));
-    roots.extend(data_paths.iter().map(|path| path.to_vec()));
-    roots
 }
 
 /// Whether the installer of the Microsoft Visual C++ libraries succeeded, or they were already there or need a restart.
@@ -798,9 +780,6 @@ mod tests {
         assert_eq!(core_extra_dir(b"/usr/lib/other"), None);
         assert!(core_found(b"snes9x.so", &[b"/a", b"/b"], |p| p == b"/b/snes9x.so"));
         assert!(!core_found(b"snes9x.so", &[b"/a"], |_| false));
-        assert!(found_system(&[false, true], &[]));
-        assert!(found_system(&[], &[true]));
-        assert!(!found_system(&[false], &[false]));
         assert_eq!(
             emulator_download_path(b"/d", b"dolphin", b"https://a/dolphin.AppImage?x"),
             b"/d/dolphin-dolphin.AppImage"
@@ -812,15 +791,6 @@ mod tests {
         assert_eq!(
             emulator_program_path(b"/e/dolphin", b"usr/bin/dolphin"),
             b"/e/dolphin/usr/bin/dolphin"
-        );
-        assert_eq!(
-            system_roots(b"/config", b"/es", &[b"/a"], &[b"/b"]),
-            [
-                b"/config".to_vec(),
-                b"/es".to_vec(),
-                b"/a".to_vec(),
-                b"/b".to_vec()
-            ]
         );
     }
     #[test]

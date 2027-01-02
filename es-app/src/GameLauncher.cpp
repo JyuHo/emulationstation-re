@@ -110,7 +110,7 @@ namespace GameLauncher
 		std::string emulatorConfigs;
 		es_game_subpath(Utils::RustText::view(Paths::getConfigPath()), Utils::RustText::view("emulators"), &emulatorConfigs, Utils::RustText::append);
 		paths.emulatorConfigs = emulatorConfigs;
-		paths.cores = CatalogInstaller::coresPath();
+		paths.cores = Paths::getCoresPath();
 
 		const auto addPaths = [](const std::string& first, const std::string& second, std::vector<std::filesystem::path>& target)
 		{

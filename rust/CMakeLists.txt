@@ -827,7 +827,8 @@ if(ES_TESTS)
         ${CMAKE_SOURCE_DIR}/es-app/src/KeyboardMappingQuery.cpp
         ${CMAKE_SOURCE_DIR}/es-app/src/KeyboardMappingSave.cpp
         ${CMAKE_SOURCE_DIR}/es-app/src/KeyboardMappingViews.cpp
-        ${CMAKE_SOURCE_DIR}/es-app/src/catalog/EmulatorCatalog.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/catalog/CatalogReading.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/catalog/ParseCatalog.cpp
         ${CMAKE_SOURCE_DIR}/es-app/src/updates/Release.cpp
         ${ES_JSON}
         ${ES_STRINGUTIL})
@@ -975,7 +976,7 @@ if(ES_TESTS)
     add_executable(es-rust-system-config-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/system_config_parity_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/CatalogSystemConfig.cpp
-        ${CMAKE_SOURCE_DIR}/es-app/src/catalog/CatalogSystemConfig.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/catalog/CatalogSystemConfig.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlDocument.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlNode.cpp
         ${ES_STRINGUTIL})
