@@ -1,4 +1,4 @@
-// What ES knows of its systems and of its games, given to Rust that makes their names and their versions
+// What ES knows of its systems and of its games, given to Rust that makes their names, their medias and their versions
 // (es-utils/src/library.rs)
 #include "LibraryHost.h"
 
@@ -9,6 +9,8 @@
 #include "MetaDataInternal.h"
 #include "SaveStateRepository.h"
 #include "SystemData.h"
+#include "resources/PdfHandler.h"
+#include "resources/ResourceManager.h"
 #include "utils/RustText.h"
 
 using Utils::RustText::view;
@@ -49,6 +51,11 @@ namespace
 		MameNames::init();
 	}
 
+	bool hasResource(EsText name)
+	{
+		return ResourceManager::getInstance()->fileExists(Utils::RustText::text(name));
+	}
+
 	void detectLanguage(FileData* game)
 	{
 		game->detectLanguageAndRegion(false);
@@ -75,5 +82,5 @@ namespace
 
 EsLibraryHost libraryHost()
 {
-	return { MetaDataDetail::host(), groupOf, isInGroup, showsFileNames, collectionsName, loadArcade, detectLanguage, language, hasStates, hasAchievements };
+	return { MetaDataDetail::host(), groupOf, isInGroup, showsFileNames, collectionsName, loadArcade, IPdfHandler::instance != nullptr, hasResource, detectLanguage, language, hasStates, hasAchievements };
 }

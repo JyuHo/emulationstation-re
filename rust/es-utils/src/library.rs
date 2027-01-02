@@ -28,6 +28,8 @@ pub struct System {
     pub extensions: Vec<Vec<u8>>,
     /// Its games have the names of the roms of MAME.
     pub is_arcade: bool,
+    /// Its games are pictures, songs and books.
+    pub is_image_viewer: bool,
     pub is_collection: bool,
     pub root: Option<Id>,
 }
@@ -52,6 +54,11 @@ pub trait Services: metadata::Host {
     fn arcade_name(&self, rom: &[u8]) -> Vec<u8>;
     /// The rom that this one is a clone of, or nothing
     fn clone_of(&self, rom: &[u8]) -> Vec<u8>;
+
+    /// The medias that are beside a game stand for the missing ones.
+    fn uses_local_medias(&self) -> bool;
+    fn draws_books(&self) -> bool;
+    fn has_resource(&self, name: &[u8]) -> bool;
 
     /// The versions of a game are shown as one game.
     fn groups_versions(&self) -> bool;
@@ -155,6 +162,7 @@ pub(crate) mod tests {
     use super::*;
     use crate::game_tree::{Entry, FOLDER, GAME};
     use std::cell::RefCell;
+    use std::collections::HashSet;
 
     /// A library whose systems and games are easy to make
     #[derive(Default)]
@@ -168,6 +176,10 @@ pub(crate) mod tests {
         pub with_states: Vec<Id>,
         pub with_achievements: Vec<SystemId>,
         pub detected: RefCell<Vec<Id>>,
+        /// The files and the resources that exist
+        pub files: HashSet<Vec<u8>>,
+        pub has_local_medias: bool,
+        pub has_books: bool,
     }
 
     impl metadata::Host for Shown {
@@ -180,8 +192,8 @@ pub(crate) mod tests {
                 None => path.into(),
             }
         }
-        fn exists(&self, _path: &[u8]) -> bool {
-            false
+        fn exists(&self, path: &[u8]) -> bool {
+            self.files.contains(path)
         }
         fn time(&self, _text: &[u8]) -> i64 {
             0
@@ -209,6 +221,15 @@ pub(crate) mod tests {
         }
         fn clone_of(&self, rom: &[u8]) -> Vec<u8> {
             self.clones.get(rom).cloned().unwrap_or_default()
+        }
+        fn uses_local_medias(&self) -> bool {
+            self.has_local_medias
+        }
+        fn draws_books(&self) -> bool {
+            self.has_books
+        }
+        fn has_resource(&self, name: &[u8]) -> bool {
+            self.files.contains(name)
         }
         fn groups_versions(&self) -> bool {
             !self.is_alone

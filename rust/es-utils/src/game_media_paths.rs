@@ -1,634 +1,367 @@
-//! The pictures and videos of a game: the metadata, the files beside the game, the files of the image viewer and
-//! the media of the parent version. The objects, metadata and files stay in C++: the rules ask them through [`Host`].
+//! The pictures and the videos of a game: those of its fields, those that are beside its file, the game itself when it is
+//! a picture, a book or a song, or else those of its parent.
 
-use crate::file_properties::{TYPE_FOLDER, TYPE_GAME};
 use crate::game_medias::{beside, has_other, is_own_picture, pictures, viewed, Shown};
-use crate::metadata::{self, Id, Kind};
-use crate::path::{self, Media};
+use crate::game_tree::{Id, FOLDER, GAME};
+use crate::library::{Games, Services};
+use crate::metadata::{Id as Field, Kind, FIELDS};
+use crate::path;
 
-/// Authors of the documents of ES, for the media that replaces a book or a song.
-const PDF_PICTURE: &[u8] = b":/pdf.jpg";
-const SONG_PICTURE: &[u8] = b":/mp3.jpg";
+/// What ES shows for a book that it cannot draw, and for a song
+const BOOK: &[u8] = b":/pdf.jpg";
+const SONG: &[u8] = b":/mp3.jpg";
 
-/// A guard against a malformed host with a cycle of parents or folders (the old code would recurse until it crashes).
-const MAX_DEPTH: usize = 1024;
+/// A list can give parents that go round in circles.
+const MAX_PARENTS: usize = 1024;
 
-/// What the rules need from `FileData`, `SystemData`, the settings and the disk.
-pub trait Host {
-    type Node: Copy + Eq;
-
-    fn local_art(&self) -> bool;
-    fn metadata(&self, file: Self::Node, id: Id) -> Vec<u8>;
-    fn set_metadata(&self, file: Self::Node, id: Id, value: &[u8]);
-    fn display_name(&self, file: Self::Node) -> Vec<u8>;
-    /// The start path of the environment of the file, or `None` when it has no system/environment.
-    fn start_path(&self, file: Self::Node) -> Option<Vec<u8>>;
-    fn exists(&self, path: &[u8]) -> bool;
-    fn file_type(&self, file: Self::Node) -> u8;
-    fn file_path(&self, file: Self::Node) -> Vec<u8>;
-    fn system_name(&self, file: Self::Node) -> Vec<u8>;
-    fn system(&self, file: Self::Node) -> Option<Self::Node>;
-    fn has_platform_image_viewer(&self, system: Self::Node) -> bool;
-    fn folder_child_count(&self, folder: Self::Node) -> usize;
-    fn folder_first_child(&self, folder: Self::Node) -> Option<Self::Node>;
-    fn source_file(&self, file: Self::Node) -> Option<Self::Node>;
-    fn parent_game(&self, file: Self::Node) -> Option<Self::Node>;
-    fn draws_books(&self) -> bool;
-    fn resource_exists(&self, picture: &[u8]) -> bool;
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
+pub enum Media {
+    Image,
+    Thumbnail,
+    /// The image stands for the thumbnail that is missing.
+    ThumbnailOrImage,
+    Video,
+    Marquee,
 }
 
-fn source_has_image_viewer<H: Host>(host: &H, file: H::Node) -> bool {
-    let Some(source) = host.source_file(file) else {
-        return false;
-    };
-    let Some(system) = host.system(source) else {
-        return false;
-    };
-    host.has_platform_image_viewer(system)
-}
-
-/// What the image viewer shows for a file: itself, or the picture of ES for a book or a song.
-pub fn viewed_file<H: Host>(host: &H, file: &[u8], is_thumbnail: bool) -> Vec<u8> {
-    let shown = viewed(file, host.draws_books());
-    if shown == Shown::Itself || (shown == Shown::Song && is_thumbnail) {
-        return file.to_vec();
-    }
-    let picture = match shown {
-        Shown::Book => PDF_PICTURE,
-        Shown::Song => SONG_PICTURE,
-        Shown::Itself => return file.to_vec(),
-    };
-    if host.resource_exists(picture) {
-        picture.to_vec()
-    } else {
-        file.to_vec()
-    }
-}
-
-/// The file beside the games of the system: `image`, `thumb`, `marquee`, `video`, or nothing for the picture that
-/// only has the name of the game.
-pub fn find_local_art<H: Host>(host: &H, file: H::Node, kind: &[u8]) -> Vec<u8> {
-    if !host.local_art() {
-        return Vec::new();
-    }
-    // The old code computed the display name before reading the environment; keep that order, then guard a null
-    // environment (the old code dereferenced it).
-    let name = host.display_name(file);
-    let Some(folder) = host.start_path(file) else {
-        return Vec::new();
-    };
-    beside(&folder, &name, kind, |path| host.exists(path)).unwrap_or_default()
-}
-
-/// The parent of the media of a game: the parent version of its source, or `None`.
-pub fn media_parent<H: Host>(host: &H, file: H::Node) -> Option<H::Node> {
-    if host.file_type(file) != TYPE_GAME {
-        return None;
-    }
-    let source = host.source_file(file)?;
-    host.parent_game(source)
-}
-
-fn thumbnail_path_at<H: Host>(
-    host: &H,
-    file: H::Node,
-    fallback_with_image: bool,
-    depth: usize,
-) -> Vec<u8> {
-    let mut thumbnail = host.metadata(file, Id::Thumbnail);
-
-    if thumbnail.is_empty() {
-        thumbnail = find_local_art(host, file, b"thumb");
-        if !thumbnail.is_empty() {
-            host.set_metadata(file, Id::Thumbnail, &thumbnail);
+impl<S: Services> Games<'_, S> {
+    /// The path of a media, or nothing
+    pub fn media(&self, game: Id, media: Media) -> Vec<u8> {
+        let mut next = Some(game);
+        for _ in 0..MAX_PARENTS {
+            let Some(game) = next else { break };
+            let found = match media {
+                Media::Image => self.image(game),
+                Media::Thumbnail => self.thumbnail(game, false),
+                Media::ThumbnailOrImage => self.thumbnail(game, true),
+                Media::Video => self.video(game),
+                Media::Marquee => self.field_or_beside(game, Field::Marquee, &[b"marquee"]),
+            };
+            if !found.is_empty() {
+                return found;
+            }
+            next = self.media_parent(game);
         }
-
-        if fallback_with_image {
-            if thumbnail.is_empty() {
-                thumbnail = host.metadata(file, Id::Image);
-            }
-            if thumbnail.is_empty() {
-                thumbnail = find_local_art(host, file, b"image");
-            }
-            if thumbnail.is_empty() {
-                thumbnail = find_local_art(host, file, b"");
-            }
-        }
-
-        if thumbnail.is_empty()
-            && host.file_type(file) == TYPE_GAME
-            && source_has_image_viewer(host, file)
-        {
-            thumbnail = viewed_file(host, &host.file_path(file), true);
-        }
+        Vec::new()
     }
 
-    if thumbnail.is_empty() {
-        if let Some(parent) = media_parent(host, file) {
-            if depth < MAX_DEPTH {
-                return thumbnail_path_at(host, parent, fallback_with_image, depth + 1);
-            }
+    /// The first file with the name of the game and one of these ends, in the folders of the medias of its system
+    fn beside(&self, game: Id, ends: &[&[u8]]) -> Vec<u8> {
+        if !self.services.uses_local_medias() {
             return Vec::new();
         }
-    }
-
-    thumbnail
-}
-
-/// The thumbnail of a file, from its metadata, the files beside it, its image, the image viewer, or its parent.
-pub fn thumbnail_path<H: Host>(host: &H, file: H::Node, fallback_with_image: bool) -> Vec<u8> {
-    thumbnail_path_at(host, file, fallback_with_image, 0)
-}
-
-fn image_path_at<H: Host>(host: &H, file: H::Node, depth: usize) -> Vec<u8> {
-    let mut image = host.metadata(file, Id::Image);
-
-    if image.is_empty() {
-        let path = host.file_path(file);
-        let system_name = host.system_name(file);
-        if is_own_picture(&path, system_name == b"pico8") {
-            return host.file_path(file);
-        }
-
-        image = find_local_art(host, file, b"image");
-        if image.is_empty() {
-            image = find_local_art(host, file, b"");
-        }
-        if !image.is_empty() {
-            host.set_metadata(file, Id::Image, &image);
-        }
-
-        if image.is_empty() && source_has_image_viewer(host, file) {
-            if host.file_type(file) == TYPE_FOLDER && host.folder_child_count(file) > 0 {
-                if let Some(child) = host.folder_first_child(file) {
-                    if depth < MAX_DEPTH {
-                        return image_path_at(host, child, depth + 1);
-                    }
-                    return Vec::new();
-                }
-            }
-            if host.file_type(file) == TYPE_GAME {
-                image = viewed_file(host, &host.file_path(file), false);
-            }
-        }
-    }
-
-    if image.is_empty() {
-        if let Some(parent) = media_parent(host, file) {
-            if depth < MAX_DEPTH {
-                return image_path_at(host, parent, depth + 1);
-            }
+        let system = self.library.system_of(self.library.source(game));
+        let folder = self.library.system(system, |it| it.start_path.clone());
+        let Some(folder) = folder.filter(|folder| !folder.is_empty()) else {
             return Vec::new();
+        };
+        let name = self.display_name(game);
+        let exists = |path: &[u8]| self.services.exists(path);
+        let mut found = ends.iter().map(|end| beside(&folder, &name, end, exists));
+        found.find_map(|path| path).unwrap_or_default()
+    }
+
+    /// The game keeps what is found beside it.
+    fn field_or_beside(&self, game: Id, field: Field, ends: &[&[u8]]) -> Vec<u8> {
+        let given = self.field(game, field);
+        if !given.is_empty() {
+            return given;
+        }
+        let found = self.beside(game, ends);
+        if let Some(fields) = self.library.fields(game).filter(|_| !found.is_empty()) {
+            fields.set(field, &found, self.services.home());
+        }
+        found
+    }
+
+    fn is_viewed(&self, game: Id) -> bool {
+        let system = self.library.system_of(self.library.source(game));
+        self.library.system(system, |it| it.is_image_viewer) == Some(true)
+    }
+
+    /// What the image viewer shows for a file
+    fn viewed(&self, file: Vec<u8>, is_thumbnail: bool) -> Vec<u8> {
+        let picture = match viewed(&file, self.services.draws_books()) {
+            Shown::Book => BOOK,
+            Shown::Song if !is_thumbnail => SONG,
+            _ => return file,
+        };
+        if self.services.has_resource(picture) {
+            picture.to_vec()
+        } else {
+            file
         }
     }
 
-    image
-}
+    /// The media of the first game of a folder
+    fn first_media(&self, folder: Id, media: Media) -> Vec<u8> {
+        let first = self.library.read().tree.children(folder).next();
+        first.map_or(Vec::new(), |game| self.media(game, media))
+    }
 
-/// The image of a file, from its metadata, the files beside it, the image viewer, or its parent.
-pub fn image_path<H: Host>(host: &H, file: H::Node) -> Vec<u8> {
-    image_path_at(host, file, 0)
-}
-
-fn video_path_at<H: Host>(host: &H, file: H::Node, depth: usize) -> Vec<u8> {
-    let mut video = host.metadata(file, Id::Video);
-
-    if video.is_empty() {
-        video = find_local_art(host, file, b"video");
-        if !video.is_empty() {
-            host.set_metadata(file, Id::Video, &video);
+    fn image(&self, game: Id) -> Vec<u8> {
+        let given = self.field(game, Field::Image);
+        if !given.is_empty() {
+            return given;
+        }
+        let path = self.path(game);
+        let system = self.library.system_of(self.library.source(game));
+        let is_pico8 = self.library.system(system, |it| it.name == b"pico8") == Some(true);
+        if is_own_picture(&path, is_pico8) {
+            return path;
+        }
+        let found = self.field_or_beside(game, Field::Image, &[b"image", b""]);
+        if !found.is_empty() || !self.is_viewed(game) {
+            return found;
+        }
+        match self.library.kind(game) {
+            FOLDER => self.first_media(game, Media::Image),
+            GAME => self.viewed(path, false),
+            _ => found,
         }
     }
 
-    if video.is_empty() && source_has_image_viewer(host, file) {
-        if host.file_type(file) == TYPE_FOLDER {
-            if host.folder_child_count(file) > 0 {
-                if let Some(child) = host.folder_first_child(file) {
-                    if depth < MAX_DEPTH {
-                        return video_path_at(host, child, depth + 1);
-                    }
-                    return Vec::new();
-                }
+    fn thumbnail(&self, game: Id, or_image: bool) -> Vec<u8> {
+        let mut found = self.field_or_beside(game, Field::Thumbnail, &[b"thumb"]);
+        if found.is_empty() && or_image {
+            found = self.field(game, Field::Image);
+            if found.is_empty() {
+                found = self.beside(game, &[b"image", b""]);
             }
-        } else if host.file_type(file) == TYPE_GAME {
-            let path = host.file_path(file);
-            if path::media(&path) == Media::Video {
-                return host.file_path(file);
-            }
-            let path = host.file_path(file);
-            if path::media(&path) == Media::Audio {
-                return host.file_path(file);
-            }
+        }
+        if found.is_empty() && self.library.kind(game) == GAME && self.is_viewed(game) {
+            return self.viewed(self.path(game), true);
+        }
+        found
+    }
+
+    fn video(&self, game: Id) -> Vec<u8> {
+        let found = self.field_or_beside(game, Field::Video, &[b"video"]);
+        if !found.is_empty() || !self.is_viewed(game) {
+            return found;
+        }
+        if self.library.kind(game) == FOLDER {
+            return self.first_media(game, Media::Video);
+        }
+        let path = self.path(game);
+        match path::media(&path) {
+            path::Media::Video | path::Media::Audio if self.library.kind(game) == GAME => path,
+            _ => found,
         }
     }
 
-    if video.is_empty() {
-        if let Some(parent) = media_parent(host, file) {
-            if depth < MAX_DEPTH {
-                return video_path_at(host, parent, depth + 1);
-            }
-            return Vec::new();
-        }
+    /// The files that its fields give, without what is beside it. `leaves_out`: the fields to skip
+    fn given_files(&self, game: Id, leaves_out: &[Field]) -> Vec<(Field, Vec<u8>)> {
+        let state = self.library.state(game);
+        let fields = FIELDS.iter().filter(|field| field.kind == Kind::Path);
+        let fields = fields.filter(|field| !leaves_out.contains(&field.id));
+        let given = fields.filter_map(|field| {
+            let path = state.as_ref()?.whole(field.id, self.services);
+            (!path.is_empty()).then_some((field.id, path))
+        });
+        given.collect()
     }
 
-    video
-}
-
-/// The video of a file, from its metadata, the files beside it, the image viewer, or its parent.
-pub fn video_path<H: Host>(host: &H, file: H::Node) -> Vec<u8> {
-    video_path_at(host, file, 0)
-}
-
-fn marquee_path_at<H: Host>(host: &H, file: H::Node, depth: usize) -> Vec<u8> {
-    let mut marquee = host.metadata(file, Id::Marquee);
-
-    if marquee.is_empty() {
-        marquee = find_local_art(host, file, b"marquee");
-        if !marquee.is_empty() {
-            host.set_metadata(file, Id::Marquee, &marquee);
-        }
-    }
-
-    if marquee.is_empty() {
-        if let Some(parent) = media_parent(host, file) {
-            if depth < MAX_DEPTH {
-                return marquee_path_at(host, parent, depth + 1);
-            }
-            return Vec::new();
-        }
-    }
-
-    marquee
-}
-
-/// The marquee of a file, from its metadata, the files beside it, or its parent.
-pub fn marquee_path<H: Host>(host: &H, file: H::Node) -> Vec<u8> {
-    marquee_path_at(host, file, 0)
-}
-
-/// Whether the file has any media: an image, a thumbnail, a video, a manual, a magazine or another file.
-pub fn has_any_media<H: Host>(host: &H, file: H::Node) -> bool {
-    if host.exists(&image_path(host, file))
-        || host.exists(&thumbnail_path(host, file, false))
-        || host.exists(&video_path(host, file))
-    {
-        return true;
-    }
-
-    let mut others: Vec<Vec<u8>> = Vec::new();
-    for field in &metadata::FIELDS {
-        if field.kind != Kind::Path
-            || field.id == Id::ParentGame
-            || field.id == Id::DefaultVersion
-            || field.id == Id::Image
-            || field.id == Id::Thumbnail
-        {
-            continue;
-        }
-
-        let path = host.metadata(file, field.id);
-        if path.is_empty() {
-            continue;
-        }
-
-        if field.id != Id::Manual && field.id != Id::Magazine {
-            others.push(path);
-        } else if host.exists(&path) {
+    /// The game has a picture, a video, or a book that explains it.
+    pub fn has_medias(&self, game: Id) -> bool {
+        let exists = |path: &[u8]| self.services.exists(path);
+        let medias = [Media::Image, Media::Thumbnail, Media::Video];
+        if medias.iter().any(|media| exists(&self.media(game, *media))) {
             return true;
         }
+        let games = [Field::ParentGame, Field::DefaultVersion];
+        let given = self.given_files(
+            game,
+            &[&games[..], &[Field::Image, Field::Thumbnail]].concat(),
+        );
+        let (books, others): (Vec<_>, Vec<_>) = given
+            .into_iter()
+            .partition(|(field, _)| matches!(field, Field::Manual | Field::Magazine));
+        let others: Vec<&[u8]> = others.iter().map(|(_, path)| &path[..]).collect();
+        books.iter().any(|(_, path)| exists(path)) || has_other(&others, exists)
     }
 
-    let paths: Vec<&[u8]> = others.iter().map(Vec::as_slice).collect();
-    has_other(&paths, |path| host.exists(path))
-}
-
-/// The pictures of a file, among its path metadata, in the order of the metadata.
-pub fn file_medias<H: Host>(host: &H, file: H::Node) -> Vec<Vec<u8>> {
-    let mut files: Vec<Vec<u8>> = Vec::new();
-    for field in &metadata::FIELDS {
-        if field.kind == Kind::Path
-            && field.id != Id::Video
-            && field.id != Id::Manual
-            && field.id != Id::Magazine
-        {
-            files.push(host.metadata(file, field.id));
-        }
+    /// The pictures that its fields give
+    pub fn pictures(&self, game: Id) -> Vec<Vec<u8>> {
+        let given = self.given_files(game, &[Field::Video, Field::Manual, Field::Magazine]);
+        let given: Vec<&[u8]> = given.iter().map(|(_, path)| &path[..]).collect();
+        let found = pictures(&given, |path| self.services.exists(path));
+        found.map(<[u8]>::to_vec).collect()
     }
-
-    let paths: Vec<&[u8]> = files.iter().map(Vec::as_slice).collect();
-    pictures(&paths, |path| host.exists(path))
-        .map(<[u8]>::to_vec)
-        .collect()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::cell::RefCell;
-    use std::collections::{HashMap, HashSet};
+    use crate::library::tests::Shown;
+    use crate::library::System;
+    use std::collections::HashSet;
 
-    #[derive(Clone, Default)]
-    struct System {
-        image_viewer: bool,
-        env: Option<Vec<u8>>,
-    }
-
-    #[derive(Clone, Default)]
-    struct File {
-        kind: u8,
-        path: Vec<u8>,
-        system_name: Vec<u8>,
-        display_name: Vec<u8>,
-        metadata: HashMap<u8, Vec<u8>>,
-        source: Option<usize>,
-        system: Option<usize>,
-        parent: Option<usize>,
-        children: Vec<usize>,
-    }
-
-    struct Model {
-        systems: Vec<System>,
-        files: RefCell<Vec<File>>,
-        existing: HashSet<Vec<u8>>,
-        resources: HashSet<Vec<u8>>,
-        local_art: bool,
-        draws_books: bool,
-        calls: RefCell<Vec<String>>,
-    }
-
-    impl Host for Model {
-        type Node = usize;
-
-        fn local_art(&self) -> bool {
-            self.local_art
-        }
-        fn metadata(&self, file: usize, id: Id) -> Vec<u8> {
-            self.files.borrow()[file]
-                .metadata
-                .get(&(id as u8))
-                .cloned()
-                .unwrap_or_default()
-        }
-        fn set_metadata(&self, file: usize, id: Id, value: &[u8]) {
-            self.calls.borrow_mut().push(format!("set:{id:?}"));
-            self.files.borrow_mut()[file]
-                .metadata
-                .insert(id as u8, value.to_vec());
-        }
-        fn display_name(&self, file: usize) -> Vec<u8> {
-            self.files.borrow()[file].display_name.clone()
-        }
-        fn start_path(&self, file: usize) -> Option<Vec<u8>> {
-            let files = self.files.borrow();
-            let system = files[file].system?;
-            self.systems[system].env.clone()
-        }
-        fn exists(&self, path: &[u8]) -> bool {
-            self.existing.contains(path)
-        }
-        fn file_type(&self, file: usize) -> u8 {
-            self.files.borrow()[file].kind
-        }
-        fn file_path(&self, file: usize) -> Vec<u8> {
-            self.files.borrow()[file].path.clone()
-        }
-        fn system_name(&self, file: usize) -> Vec<u8> {
-            self.files.borrow()[file].system_name.clone()
-        }
-        fn system(&self, file: usize) -> Option<usize> {
-            self.files.borrow()[file].system
-        }
-        fn has_platform_image_viewer(&self, system: usize) -> bool {
-            self.systems[system].image_viewer
-        }
-        fn folder_child_count(&self, folder: usize) -> usize {
-            self.files.borrow()[folder].children.len()
-        }
-        fn folder_first_child(&self, folder: usize) -> Option<usize> {
-            self.files.borrow()[folder].children.first().copied()
-        }
-        fn source_file(&self, file: usize) -> Option<usize> {
-            Some(self.files.borrow()[file].source.unwrap_or(file))
-        }
-        fn parent_game(&self, file: usize) -> Option<usize> {
-            self.files.borrow()[file].parent
-        }
-        fn draws_books(&self) -> bool {
-            self.draws_books
-        }
-        fn resource_exists(&self, picture: &[u8]) -> bool {
-            self.calls
-                .borrow_mut()
-                .push(format!("resource:{picture:?}"));
-            self.resources.contains(picture)
+    fn with_files(files: &[&str]) -> Shown {
+        let files: HashSet<Vec<u8>> = files.iter().map(|file| file.as_bytes().into()).collect();
+        Shown {
+            files,
+            has_local_medias: true,
+            ..Shown::default()
         }
     }
 
-    fn model() -> Model {
-        Model {
-            systems: Vec::new(),
-            files: RefCell::new(Vec::new()),
-            existing: HashSet::new(),
-            resources: HashSet::new(),
-            local_art: false,
-            draws_books: false,
-            calls: RefCell::new(Vec::new()),
-        }
+    fn viewer(shown: &Shown) -> (crate::library::SystemId, Id) {
+        shown.add(System {
+            name: b"imageviewer".to_vec(),
+            start_path: b"/r/imageviewer".to_vec(),
+            is_image_viewer: true,
+            ..System::default()
+        })
     }
 
-    fn file(path: &str) -> File {
-        File {
-            kind: TYPE_GAME,
-            path: path.as_bytes().to_vec(),
-            ..File::default()
-        }
+    fn media(shown: &Shown, game: Id, media: Media) -> String {
+        String::from_utf8(shown.games().media(game, media)).unwrap()
     }
 
     #[test]
-    fn image_viewer_pictures() {
-        let mut host = model();
-        assert_eq!(viewed_file(&host, b"a.pdf", false).as_slice(), b"a.pdf");
-        assert_eq!(viewed_file(&host, b"a.pdf", true).as_slice(), b"a.pdf");
-        assert_eq!(host.calls.borrow().len(), 2);
-        assert_eq!(viewed_file(&host, b"a.mp3", false).as_slice(), b"a.mp3");
-        assert_eq!(viewed_file(&host, b"a.mp3", true).as_slice(), b"a.mp3");
-        assert_eq!(viewed_file(&host, b"a.jpg", false).as_slice(), b"a.jpg");
-        assert_eq!(host.calls.borrow().len(), 3);
+    fn a_game_keeps_what_is_beside_it() {
+        let mut shown = with_files(&[
+            "/r/snes/images/a.png",
+            "/r/snes/images/a-image.jpg",
+            "/r/snes/videos/a.mp4",
+            "/r/snes/images/b-marquee.png",
+            "/r/snes/images/b-thumb.png",
+        ]);
+        let snes = shown.system("snes");
+        let (a, b) = (shown.game(snes, "a.zip"), shown.game(snes, "b.zip"));
+        shown.has_local_medias = false;
+        assert_eq!(media(&shown, a, Media::Image), "");
+        shown.has_local_medias = true;
+        assert_eq!(media(&shown, a, Media::Thumbnail), "");
+        let image = "/r/snes/images/a-image.jpg";
+        assert_eq!(media(&shown, a, Media::ThumbnailOrImage), image);
+        assert_eq!(shown.games().field(a, Field::Image), b"");
+        assert_eq!(media(&shown, a, Media::Image), image);
+        assert_eq!(shown.games().field(a, Field::Image), image.as_bytes());
+        assert_eq!(media(&shown, a, Media::Video), "/r/snes/videos/a.mp4");
+        assert_eq!(
+            media(&shown, b, Media::Marquee),
+            "/r/snes/images/b-marquee.png"
+        );
+        let thumbnail = "/r/snes/images/b-thumb.png";
+        assert_eq!(media(&shown, b, Media::ThumbnailOrImage), thumbnail);
+        assert_eq!(media(&shown, b, Media::Image), "");
 
-        host.calls.borrow_mut().clear();
-        assert_eq!(viewed_file(&host, b"a.mp3", true).as_slice(), b"a.mp3");
-        assert!(host.calls.borrow().is_empty());
-        assert_eq!(viewed_file(&host, b"a.jpg", false).as_slice(), b"a.jpg");
-        assert!(host.calls.borrow().is_empty());
-
-        host.resources.insert(b":/pdf.jpg".to_vec());
-        assert_eq!(viewed_file(&host, b"a.pdf", false).as_slice(), b":/pdf.jpg");
-        host.draws_books = true;
-        assert_eq!(viewed_file(&host, b"a.pdf", false).as_slice(), b"a.pdf");
-
-        host.resources.insert(b":/mp3.jpg".to_vec());
-        assert_eq!(viewed_file(&host, b"a.ogg", false).as_slice(), b":/mp3.jpg");
+        let all = shown.system("all");
+        assert_eq!(media(&shown, shown.copy(all, a), Media::Image), image);
+        shown.files.clear();
+        shown.set(b, Field::Image, "/r/given.png");
+        shown.set(b, Field::Thumbnail, "");
+        assert_eq!(media(&shown, b, Media::Image), "/r/given.png");
+        assert_eq!(media(&shown, b, Media::ThumbnailOrImage), "/r/given.png");
+        assert_eq!(media(&shown, b, Media::Thumbnail), "");
     }
 
     #[test]
-    fn fallbacks_of_the_media() {
-        let mut host = model();
-        host.local_art = true;
-        host.systems.push(System {
-            image_viewer: false,
-            env: Some(b"/roms".to_vec()),
-        });
-        let mut game = file("/roms/a.zip");
-        game.display_name = b"A game".to_vec();
-        game.system = Some(0);
-        host.files.borrow_mut().push(game);
-        host.existing.insert(b"/roms/images/A game.png".to_vec());
-
-        let game = 0;
-        assert_eq!(
-            image_path(&host, game).as_slice(),
-            b"/roms/images/A game.png"
-        );
-        assert_eq!(
-            host.metadata(game, Id::Image).as_slice(),
-            b"/roms/images/A game.png"
-        );
-        assert_eq!(
-            thumbnail_path(&host, game, true).as_slice(),
-            b"/roms/images/A game.png"
-        );
-        // Thumbnail fallback to image does not cache it as the thumbnail.
-        assert!(host.metadata(game, Id::Thumbnail).is_empty());
-        assert!(has_any_media(&host, game));
-        assert_eq!(
-            file_medias(&host, game),
-            vec![b"/roms/images/A game.png".to_vec()]
-        );
-
-        host.local_art = false;
-        host.files.borrow_mut()[0].metadata.clear();
-        host.existing.clear();
-        host.existing.insert(b"/roms/a.png".to_vec());
-        assert_eq!(video_path(&host, game).as_slice(), b"");
-
-        host.systems[0].image_viewer = true;
-        host.files.borrow_mut()[0].path = b"/roms/book.pdf".to_vec();
-        host.resources.insert(b":/pdf.jpg".to_vec());
-        assert_eq!(image_path(&host, game).as_slice(), b":/pdf.jpg");
-        assert_eq!(thumbnail_path(&host, game, false).as_slice(), b":/pdf.jpg");
+    fn the_parent_gives_what_is_missing() {
+        let shown = with_files(&[]);
+        let snes = shown.system("snes");
+        let [usa, eur, jap] = ["usa.zip", "eur.zip", "jap.zip"].map(|it| shown.game(snes, it));
+        shown.set(eur, Field::ParentGame, "/r/snes/usa.zip");
+        shown.set(jap, Field::ParentGame, "/r/snes/eur.zip");
+        shown.set(usa, Field::Marquee, "/r/usa.png");
+        assert_eq!(media(&shown, eur, Media::Marquee), "/r/usa.png");
+        shown.set(eur, Field::Marquee, "/r/eur.png");
+        assert_eq!(media(&shown, eur, Media::Marquee), "/r/eur.png");
+        assert_eq!(media(&shown, eur, Media::Video), "");
+        shown.set(usa, Field::ParentGame, "/r/snes/jap.zip");
+        assert_eq!(media(&shown, usa, Media::Video), "");
     }
 
     #[test]
-    fn metadata_video_marquee_and_parent() {
-        let mut host = model();
-        host.local_art = true;
-        host.systems.push(System {
-            image_viewer: false,
-            env: Some(b"/roms".to_vec()),
-        });
-        let mut child = file("/roms/child.zip");
-        child.system = Some(0);
-        child.display_name = b"Child".to_vec();
-        child.parent = Some(1);
-        host.files.borrow_mut().push(child);
-        let mut parent = file("/roms/parent.zip");
-        parent.system = Some(0);
-        parent
-            .metadata
-            .insert(Id::Video as u8, b"/v/parent.mp4".to_vec());
-        parent
-            .metadata
-            .insert(Id::Marquee as u8, b"/m/parent.png".to_vec());
-        parent
-            .metadata
-            .insert(Id::Image as u8, b"/i/parent.png".to_vec());
-        host.files.borrow_mut().push(parent);
+    fn the_image_viewer_shows_its_files() {
+        let mut shown = with_files(&[]);
+        let viewer = viewer(&shown);
+        let path = |name: &str| format!("/r/imageviewer/{name}");
+        let [jpg, pdf, song, film] =
+            ["a.jpg", "b.pdf", "c.ogg", "d.mp4"].map(|it| shown.game(viewer, it));
+        assert_eq!(media(&shown, jpg, Media::Image), path("a.jpg"));
+        assert_eq!(media(&shown, jpg, Media::Thumbnail), path("a.jpg"));
+        assert_eq!(media(&shown, jpg, Media::Video), "");
+        assert_eq!(media(&shown, song, Media::Video), path("c.ogg"));
+        assert_eq!(media(&shown, film, Media::Video), path("d.mp4"));
+        assert_eq!(media(&shown, song, Media::Image), path("c.ogg"));
+        shown.files.extend([BOOK.into(), SONG.into()]);
+        assert_eq!(media(&shown, song, Media::Image), ":/mp3.jpg");
+        assert_eq!(media(&shown, song, Media::Thumbnail), path("c.ogg"));
+        assert_eq!(media(&shown, pdf, Media::Thumbnail), ":/pdf.jpg");
+        shown.has_books = true;
+        assert_eq!(media(&shown, pdf, Media::Image), path("b.pdf"));
 
-        assert_eq!(video_path(&host, 0).as_slice(), b"/v/parent.mp4");
-        assert_eq!(marquee_path(&host, 0).as_slice(), b"/m/parent.png");
-        assert_eq!(image_path(&host, 0).as_slice(), b"/i/parent.png");
+        let folder = |name: &[u8]| shown.entry(viewer.0, Some(viewer.1), FOLDER, name);
+        let (empty, films) = (folder(b"/r/imageviewer/e"), folder(b"/r/imageviewer/f"));
+        shown.entry(viewer.0, Some(films), GAME, b"/r/imageviewer/f/g.avi");
+        assert_eq!(media(&shown, empty, Media::Image), "");
+        assert_eq!(media(&shown, empty, Media::Video), "");
+        assert_eq!(media(&shown, films, Media::Image), path("f/g.avi"));
+        assert_eq!(media(&shown, films, Media::Video), path("f/g.avi"));
+        assert_eq!(media(&shown, films, Media::Thumbnail), "");
 
-        host.files.borrow_mut()[0]
-            .metadata
-            .insert(Id::Marquee as u8, b"/m/child.png".to_vec());
-        assert_eq!(marquee_path(&host, 0).as_slice(), b"/m/child.png");
-        host.files.borrow_mut()[0].metadata.clear();
-        host.existing
-            .insert(b"/roms/images/Child-marquee.jpg".to_vec());
+        // What is given comes first
+        shown.has_local_medias = true;
+        shown
+            .files
+            .insert(b"/r/imageviewer/images/c-image.png".to_vec());
+        shown.set(song, Field::Video, "/r/given.mp4");
         assert_eq!(
-            marquee_path(&host, 0).as_slice(),
-            b"/roms/images/Child-marquee.jpg"
+            media(&shown, song, Media::Image),
+            path("images/c-image.png")
         );
-        assert_eq!(
-            host.metadata(0, Id::Marquee).as_slice(),
-            b"/roms/images/Child-marquee.jpg"
-        );
+        assert_eq!(media(&shown, song, Media::Video), "/r/given.mp4");
+
+        let game = shown.game(shown.system("snes"), "a.mp4");
+        assert_eq!(media(&shown, game, Media::Video), "");
+        assert_eq!(media(&shown, game, Media::Image), "");
     }
 
     #[test]
-    fn other_media_follows_the_metadata_order() {
-        let mut host = model();
-        host.files.borrow_mut().push(file("/roms/a.zip"));
-        host.files.borrow_mut()[0]
-            .metadata
-            .insert(Id::Manual as u8, b"/docs/a.pdf".to_vec());
-        host.files.borrow_mut()[0]
-            .metadata
-            .insert(Id::FanArt as u8, b"/art/a.jpg".to_vec());
-        host.files.borrow_mut()[0]
-            .metadata
-            .insert(Id::Image as u8, b"/art/i.png".to_vec());
-        host.existing.insert(b"/art/i.png".to_vec());
-        assert!(has_any_media(&host, 0));
+    fn a_game_that_is_a_picture() {
+        let shown = with_files(&[]);
+        let game = shown.game(shown.system("pico8"), "a.PNG");
+        assert_eq!(media(&shown, game, Media::Image), "/r/pico8/a.PNG");
+        assert_eq!(media(&shown, game, Media::Thumbnail), "");
+        shown.set(game, Field::Image, "/r/given.png");
+        assert_eq!(media(&shown, game, Media::Image), "/r/given.png");
 
-        host.existing.remove(b"/art/i.png".as_slice());
-        host.existing.insert(b"/art/a.jpg".to_vec());
-        assert!(!has_any_media(&host, 0));
-
-        host.existing.insert(b"/docs/a.pdf".to_vec());
-        assert!(has_any_media(&host, 0));
-
-        host.existing.insert(b"/art/i.png".to_vec());
-        let media = file_medias(&host, 0);
-        assert_eq!(media, vec![b"/art/i.png".to_vec(), b"/art/a.jpg".to_vec()]);
-
-        host.files.borrow_mut()[0]
-            .metadata
-            .insert(Id::Thumbnail as u8, b"/art/a.jpg".to_vec());
-        let media = file_medias(&host, 0);
-        assert_eq!(
-            media,
-            vec![
-                b"/art/i.png".to_vec(),
-                b"/art/a.jpg".to_vec(),
-                b"/art/a.jpg".to_vec()
-            ]
-        );
+        // A cartridge of PICO-8 is one too
+        let file = std::env::temp_dir().join(format!("es-media-{}.p8", std::process::id()));
+        std::fs::write(&file, b"\x89PNG\r\n\x1a\n").unwrap();
+        let path = crate::os::path_bytes(&file).into_owned();
+        let image = |system: &str| {
+            let (system, root) = shown.system(system);
+            let game = shown.entry(system, Some(root), GAME, &path);
+            shown.games().media(game, Media::Image)
+        };
+        let found = ["pico8", "snes"].map(image);
+        std::fs::remove_file(&file).unwrap();
+        assert_eq!(found, [path.clone(), Vec::new()]);
     }
 
     #[test]
-    fn folder_of_the_image_viewer_and_null_environment() {
-        let mut host = model();
-        host.local_art = true;
-        host.systems.push(System {
-            image_viewer: true,
-            env: None,
-        });
-        let mut folder = file("/roms/folder");
-        folder.kind = TYPE_FOLDER;
-        folder.system = Some(0);
-        host.files.borrow_mut().push(folder);
-        let mut child = file("/roms/child.png");
-        child.system = Some(0);
-        host.files.borrow_mut().push(child);
-        host.files.borrow_mut()[0].children.push(1);
-
-        // A null environment is guarded after the display name, as the old dereference is undefined.
-        assert_eq!(image_path(&host, 0).as_slice(), b"/roms/child.png");
-        host.files.borrow_mut()[0].children.clear();
-        host.files.borrow_mut()[1].metadata.clear();
-        host.systems[0].image_viewer = false;
-        assert!(image_path(&host, 0).is_empty());
-        assert!(find_local_art(&host, 0, b"video").is_empty());
+    fn what_a_game_has() {
+        let has = |field, value: &str| {
+            let shown = with_files(&["/r/a.png", "/r/a.pdf", "/r/a.mp4", "/r/snes/a.zip"]);
+            let game = shown.game(shown.system("snes"), "b.zip");
+            shown.set(game, field, value);
+            let pictures = shown.games().pictures(game).len();
+            (shown.games().has_medias(game), pictures)
+        };
+        assert_eq!(has(Field::Image, "/r/a.png"), (true, 1));
+        assert_eq!(has(Field::Image, "/r/gone.png"), (false, 0));
+        assert_eq!(has(Field::Thumbnail, "/r/a.png"), (true, 1));
+        assert_eq!(has(Field::Video, "/r/a.mp4"), (true, 0));
+        assert_eq!(has(Field::Manual, "/r/a.pdf"), (true, 0));
+        assert_eq!(has(Field::Manual, "/r/gone.pdf"), (false, 0));
+        assert_eq!(has(Field::Magazine, "/r/a.png"), (true, 0));
+        assert_eq!(has(Field::FanArt, "/r/a.png"), (false, 1));
+        assert_eq!(has(Field::FanArt, "/r/a.pdf"), (true, 0));
+        assert_eq!(has(Field::ParentGame, "/r/snes/a.zip"), (false, 0));
     }
 }

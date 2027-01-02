@@ -15,7 +15,7 @@ uint32_t SystemData::addToLibrary()
 	for (const std::string& extension : data.mSearchExtensions)
 		extensions.push_back(view(extension));
 	const bool isArcade = data.mPlatformIds.contains(PlatformIds::ARCADE) || data.mPlatformIds.contains(PlatformIds::NEOGEO);
-	const EsNewSystem added{ this, view(mMetadata.name), view(data.mStartPath), { extensions.data(), extensions.size() }, isArcade, mIsCollectionSystem };
+	const EsNewSystem added{ this, view(mMetadata.name), view(data.mStartPath), { extensions.data(), extensions.size() }, isArcade, data.mPlatformIds.contains(PlatformIds::IMAGEVIEWER), mIsCollectionSystem };
 	return es_library_add_system(&added);
 }
 

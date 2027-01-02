@@ -26,6 +26,7 @@ pub struct NewSystem {
     start_path: Text,
     extensions: Texts,
     is_arcade: bool,
+    is_image_viewer: bool,
     is_collection: bool,
 }
 
@@ -43,6 +44,7 @@ pub unsafe extern "C" fn es_library_add_system(system: &NewSystem) -> SystemId {
         start_path: unsafe { system.start_path.get() }.into(),
         extensions: extensions.into_iter().map(Into::into).collect(),
         is_arcade: system.is_arcade,
+        is_image_viewer: system.is_image_viewer,
         is_collection: system.is_collection,
         root: None,
     })
@@ -76,6 +78,8 @@ pub struct Host {
     collections_name: unsafe extern "C" fn(out: *mut c_void, append: Append),
     /// Reads the names of the arcade games, that are only read when they are needed
     load_arcade: unsafe extern "C" fn(),
+    draws_books: bool,
+    has_resource: unsafe extern "C" fn(name: Text) -> bool,
     detect_language: unsafe extern "C" fn(game: Value),
     language: unsafe extern "C" fn(out: *mut c_void, append: Append),
     has_states: unsafe extern "C" fn(game: Value) -> bool,
@@ -158,6 +162,19 @@ impl Services for Host {
     fn clone_of(&self, rom: &[u8]) -> Vec<u8> {
         let parent = self.arcade(|arcade| arcade.clone_of(rom).to_vec());
         parent.unwrap_or_default()
+    }
+
+    fn uses_local_medias(&self) -> bool {
+        settings::is_on(b"LocalArt")
+    }
+
+    fn draws_books(&self) -> bool {
+        self.draws_books
+    }
+
+    fn has_resource(&self, name: &[u8]) -> bool {
+        // SAFETY: the name is valid during the call
+        unsafe { (self.has_resource)(name.into()) }
     }
 
     fn groups_versions(&self) -> bool {
