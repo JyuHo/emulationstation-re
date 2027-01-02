@@ -1451,21 +1451,34 @@ if(ES_TESTS)
         # The scrapers are all compiled again, with made-up keys: without keys ES does not have some of them
         set(SCRAPER_REFERENCE ${SCENARIO_TESTS}/reference/scrapers-v4.0.0)
         file(GLOB SCRAPER_V4_SOURCES CONFIGURE_DEPENDS ${SCRAPER_REFERENCE}/scrapers/*.cpp)
-        add_executable(es-app-scraper-scenario-v4 ${SCENARIO_TESTS}/scraper_scenario.cpp
+        add_executable(es-app-scraper-scenario-v4 ${SCENARIO_TESTS}/scraper_scenario.cpp ${SCENARIO_TESTS}/story_requests.cpp
             ${SCENARIO_TESTS}/scrapers_v4_names.cpp ${SCRAPER_V4_SOURCES}
             $<FILTER:${ES_OBJECTS},EXCLUDE,/src/scrapers/>
             $<FILTER:${ES_OBJECTS},INCLUDE,/src/scrapers/ScraperSearchHandle[.]cpp>)   # V4Rules.h gives another name to the one of v4.0.0
         target_include_directories(es-app-scraper-scenario-v4 BEFORE PRIVATE ${SCRAPER_REFERENCE})
         target_compile_options(es-app-scraper-scenario-v4 PRIVATE -include ${SCRAPER_REFERENCE}/V4Rules.h)
         file(GLOB SCRAPER_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/*.cpp)
-        add_executable(es-app-scraper-scenario ${SCENARIO_TESTS}/scraper_scenario.cpp ${SCRAPER_SOURCES}
+        add_executable(es-app-scraper-scenario ${SCENARIO_TESTS}/scraper_scenario.cpp ${SCENARIO_TESTS}/story_requests.cpp ${SCRAPER_SOURCES}
             $<FILTER:${ES_OBJECTS},EXCLUDE,/src/scrapers/>)
         foreach(scenario es-app-scraper-scenario-v4 es-app-scraper-scenario)
             target_include_directories(${scenario} BEFORE PRIVATE ${SCENARIO_TESTS}/scraper-keys)
             target_link_libraries(${scenario} PRIVATE ${CMAKE_DL_LIBS})
         endforeach()
 
-        foreach(scenario es-app-romm-scenario-v4 es-app-romm-scenario es-app-scraper-scenario-v4 es-app-scraper-scenario)
+        # The catalog of the emulators
+        set(CATALOG_REFERENCE ${SCENARIO_TESTS}/reference/catalog-v4.0.0)
+        file(GLOB CATALOG_V4_SOURCES CONFIGURE_DEPENDS ${CATALOG_REFERENCE}/catalog/*.cpp)
+        add_executable(es-app-catalog-scenario-v4 ${SCENARIO_TESTS}/catalog_scenario.cpp ${SCENARIO_TESTS}/story_requests.cpp
+            ${CATALOG_V4_SOURCES} $<FILTER:${ES_OBJECTS},EXCLUDE,/src/catalog/>)
+        target_include_directories(es-app-catalog-scenario-v4 BEFORE PRIVATE ${CATALOG_REFERENCE})
+        add_executable(es-app-catalog-scenario ${SCENARIO_TESTS}/catalog_scenario.cpp ${SCENARIO_TESTS}/story_requests.cpp
+            ${ES_OBJECTS})
+        foreach(scenario es-app-catalog-scenario-v4 es-app-catalog-scenario)
+            target_link_libraries(${scenario} PRIVATE ${CMAKE_DL_LIBS})
+        endforeach()
+
+        foreach(scenario es-app-romm-scenario-v4 es-app-romm-scenario es-app-scraper-scenario-v4 es-app-scraper-scenario
+                es-app-catalog-scenario-v4 es-app-catalog-scenario)
             target_compile_definitions(${scenario} PRIVATE $<TARGET_PROPERTY:emulationstation,COMPILE_DEFINITIONS>)
             target_include_directories(${scenario} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
                 $<TARGET_PROPERTY:emulationstation,INCLUDE_DIRECTORIES>)
@@ -1476,6 +1489,8 @@ if(ES_TESTS)
             $<TARGET_FILE:es-app-romm-scenario-v4> $<TARGET_FILE:es-app-romm-scenario> "RomM:" 1 4)
         add_test(NAME es-app-scraper-scenario-parity-tests COMMAND es-app-scenario-parity-tests
             $<TARGET_FILE:es-app-scraper-scenario-v4> $<TARGET_FILE:es-app-scraper-scenario> "(ERROR|WARNING|INFO|DEBUG)\\t(?!fireEvent|UNKNOWN GENRE|VolumeControl|HttpReq::onError|RemoveMultiDiskContent)" 1 3)
+        add_test(NAME es-app-catalog-scenario-parity-tests COMMAND es-app-scenario-parity-tests
+            $<TARGET_FILE:es-app-catalog-scenario-v4> $<TARGET_FILE:es-app-catalog-scenario> "(ERROR|WARNING|INFO|DEBUG)\\tCatalog: " 1 12)
     endif()
 
     add_executable(es-core-full-disk-tests

@@ -21,6 +21,7 @@
 #include "scrapers/ScraperKeys.h"
 #include "scrapers/ThreadedScraper.h"
 #include "services/httplib.h"
+#include "story_requests.h"
 #include "utils/FileSystemUtil.h"
 #include "views/ViewController.h"
 
@@ -28,11 +29,9 @@
 #include <atomic>
 #include <chrono>
 #include <csignal>
-#include <cstdarg>
 #include <cstdint>
 #include <cstdlib>
 #include <ctime>
-#include <dlfcn.h>
 #include <filesystem>
 #include <fstream>
 #include <functional>
@@ -63,7 +62,6 @@ namespace
 	std::mt19937_64 generator;
 	uint64_t story = 0;
 	fs::path home;
-	std::string server;
 	std::atomic<time_t> later{ 0 };   // what is added to the clock
 
 	void say(const std::string& text)
@@ -114,86 +112,10 @@ namespace
 			say(step + " shows " + line);
 	}
 
-	// The requests that ES makes, written when it makes them: it can stop one before the server gets it
-	class Requests
+	void describeRequests(const std::string& step)
 	{
-	  public:
-		static constexpr int URL = 10002;
-		static constexpr int HEADERS = 10023;
-		static constexpr int POST_SIZE = 30120;
-		static constexpr int POST_CONTENT = 10165;
-
-		void set(void* handle, int option, void* value)
-		{
-			const std::unique_lock<std::mutex> lock(mMutex);
-			Request& request = mPrepared[handle];
-			if (option == URL)
-				request = { static_cast<const char*>(value), "", "", 0 };   // the handle can have the place of an old one
-			else if (option == POST_SIZE)
-				request.size = reinterpret_cast<size_t>(value);
-			else if (option == POST_CONTENT)
-				request.content.assign(static_cast<const char*>(value), request.size);
-			else if (option == HEADERS)
-			{
-				struct Item   // curl_slist
-				{
-					const char* text;
-					const Item* next;
-				};
-				for (const Item* item = static_cast<const Item*>(value); item != nullptr; item = item->next)
-					request.options += std::string(" [") + item->text + "]";
-			}
-			else if (option < 10000)
-				request.options += " " + std::to_string(option) + "=" + std::to_string(reinterpret_cast<intptr_t>(value));
-			else if (option == 10018 || option == 10102 || option == 10319)
-				request.options += " " + std::to_string(option) + "=" + static_cast<const char*>(value);
-		}
-
-		// Notes the request. https://site/page becomes http://127.0.0.1:port/times/site/page, where "times" is how many
-		// times it was already made: nothing leaves this computer
-		std::string send(void* handle)
-		{
-			const std::unique_lock<std::mutex> lock(mMutex);
-			const Request request = mPrepared[handle];
-			mPrepared.erase(handle);
-			mSent.insert(request.address + request.options + (request.content.empty() ? "" : " " + request.content));
-			const int times = mCounts[request.address + "\n" + request.content]++;
-			const size_t start = request.address.find("://");
-			return server + "/" + std::to_string(times) + "/" + (start == std::string::npos ? "no-site/" + request.address : request.address.substr(start + 3));
-		}
-
-		void describe(const std::string& step)
-		{
-			std::multiset<std::string> sent;   // several games can be looked for at the same time
-			{
-				const std::unique_lock<std::mutex> lock(mMutex);
-				sent.swap(mSent);
-			}
-			for (const std::string& request : sent)
-				say(step + " request " + request);
-		}
-
-	  private:
-		struct Request
-		{
-			std::string address;
-			std::string content;
-			std::string options;
-			size_t size = 0;
-		};
-
-		std::mutex mMutex;
-		std::map<void*, Request> mPrepared;
-		std::multiset<std::string> mSent;
-		std::map<std::string, int> mCounts;
-	};
-
-	Requests requests;
-
-	template <typename Function>
-	Function* curl(const char* name)
-	{
-		return reinterpret_cast<Function*>(dlsym(RTLD_NEXT, name));
+		for (const std::string& request : StoryRequests::all().take())
+			say(step + " request " + request);
 	}
 }   // namespace
 
@@ -216,26 +138,6 @@ extern "C" uint64_t SDL_GetTicks()
 {
 	static const auto start = std::chrono::steady_clock::now();
 	return static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count()) * 20;
-}
-
-// All the requests of ES go through these two
-extern "C" int curl_easy_setopt(void* handle, int option, ...)
-{
-	static auto* const real = curl<int(void*, int, ...)>("curl_easy_setopt");
-	va_list values;
-	va_start(values, option);
-	void* const value = va_arg(values, void*);   // a pointer or a number, they have the same size
-	va_end(values);
-	requests.set(handle, option, value);
-	return real(handle, option, value);
-}
-
-extern "C" int curl_multi_add_handle(void* multi, void* handle)
-{
-	static auto* const setOption = curl<int(void*, int, ...)>("curl_easy_setopt");
-	static auto* const real = curl<int(void*, void*)>("curl_multi_add_handle");
-	setOption(handle, Requests::URL, requests.send(handle).c_str());
-	return real(multi, handle);
 }
 
 // The box at the top of the screen and the messages, without a screen: only their texts
@@ -567,7 +469,7 @@ namespace
 			std::vector<ScraperSearchResult> results = handle->getResults();
 			for (const ScraperSearchResult& result : results)
 				describe(result);
-			requests.describe(step);
+			describeRequests(step);
 			if (!results.empty())
 			{
 				const auto medias = results[below(results.size())].resolveMetaDataAssets(params);
@@ -581,7 +483,7 @@ namespace
 			say(std::string("  refused ") + error.what());
 		}
 		describe(game);
-		requests.describe(step + " medias");
+		describeRequests(step + " medias");
 	}
 
 	void searchEverywhere()
@@ -643,7 +545,7 @@ namespace
 		web.hasOneThread = isWatched;
 		updateWindow();
 		describeShown(step);
-		requests.describe(step);
+		describeRequests(step);
 		for (SystemData* system : systems())
 			for (FileData* game : gamesOf(system))
 				describe(game);
@@ -665,7 +567,7 @@ int main(int argc, char* argv[])
 	home = argv[1];
 	story = std::strtoull(argv[2], nullptr, 10);
 	generator.seed(story);
-	server = std::string("http://127.0.0.1:") + argv[3];
+	StoryRequests::all().server = std::string("http://127.0.0.1:") + argv[3];
 	report.open(home / "report.txt");
 
 	Paths::createUserDirectories();

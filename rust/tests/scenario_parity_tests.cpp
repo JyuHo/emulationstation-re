@@ -1,4 +1,4 @@
-// Plays the stories of romm_scenario.cpp or scraper_scenario.cpp with the code of v4.0.0 and with the one of ES, and
+// Plays the stories of romm_scenario.cpp, scraper_scenario.cpp or catalog_scenario.cpp with the code of v4.0.0 and with the one of ES, and
 // compares the requests that the server got, what ES showed and the files it left. Built with -DES_TESTS=ON, run with
 // ctest.
 

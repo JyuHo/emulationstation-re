@@ -67,7 +67,8 @@ fn search(sites: &Sites, host: &FakeHost, kind: Kind, path: &[u8], is_manual: bo
                 let texts = fields
                     .chain(medias)
                     .map(|(id, text)| format!("{id:?}={}", String::from_utf8_lossy(text)));
-                found.push(texts.collect::<Vec<_>>().join("|"));
+                let keeps = if result.keeps_game { "keeps, " } else { "" };
+                found.push(format!("{keeps}{}", texts.collect::<Vec<_>>().join("|")));
             }
             match search.progress() {
                 Progress::Failed(status, text) => {
@@ -190,6 +191,10 @@ fn names_of_the_games_db() {
     assert_eq!(asks.count(), 5); // the names, the games and their pictures
     let has = |start: &str| report.events.iter().any(|event| event.starts_with(start));
     assert!(has("Error Resource request for "));
+    assert!(!report
+        .events
+        .iter()
+        .any(|event| event.contains("no support")));
     // only the names that are missing are asked again
     let report = search(&sites, &host, Kind::GamesDb, b"/roms/Game.adf", false);
     assert_eq!(report.end, "401 [API KEY REFUSED]");
@@ -218,10 +223,45 @@ fn pictures_of_steam_grid() {
     let sites = Sites::new(&host);
     let report = search(&sites, &host, Kind::SteamGridDb, b"/roms/620.steam", true);
     assert_eq!(report.end, "ended");
-    let expected = "Name=Portal|Image=https://cdn2.steamgriddb.com/a.png";
+    let expected = "keeps, Name=Portal|Image=https://cdn2.steamgriddb.com/a.png";
     assert_eq!(report.found, [expected]);
     let line = "Warning SteamGridDB: no picture for steam/620, status 500";
     assert!(report.events.iter().any(|event| event == line));
     let report = search(&sites, &host, Kind::SteamGridDb, b"/roms/620.steam", true);
-    assert!(report.end.starts_with("401 "), "{}", report.end);
+    assert_eq!(report.end, "401 [INVALID CREDENTIALS]");
+}
+
+#[test]
+fn a_name_that_the_player_typed() {
+    let list = answers(&[(200, "{}"); 8]);
+    let host = FakeHost::new("sites-typed", &[], &list);
+    let sites = Sites::new(&host);
+    let platforms = [Platform::Amiga as u32, Platform::Unknown as u32];
+    let asked = |typed: &str| {
+        let query = Query {
+            is_manual: true,
+            typed: typed.as_bytes(),
+            path: b"/roms/Game.adf",
+            display_name: b"Mine (USA)",
+            name: b"Mine",
+            stored_name: b"Mine",
+            md5: b"",
+            crc: b"",
+            platforms: &platforms,
+            file: &File(&host),
+        };
+        drop(sites.search(Kind::GamesDb, &query).unwrap());
+        host.take_events()
+    };
+    let has = |events: &[String], text: &str| events.iter().any(|event| event.contains(text));
+    let by_file = asked("");
+    assert!(has(&by_file, "name=Mine"), "{by_file:?}");
+    assert!(!has(&by_file, "USA"));
+    assert!(has(&by_file, "no support for platform"));
+    let by_name = asked("Other");
+    assert!(
+        has(&by_name, "name=Other") && !has(&by_name, "Mine"),
+        "{by_name:?}"
+    );
+    assert!(!has(&asked("id:42"), "no support for platform"));
 }
