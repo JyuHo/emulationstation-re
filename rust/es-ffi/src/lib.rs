@@ -184,6 +184,7 @@ mod romm_media_rules;
 mod romm_page;
 mod romm_pages;
 mod romm_record;
+mod romm_save_sync;
 mod romm_saves;
 mod romm_server;
 mod romm_sync;

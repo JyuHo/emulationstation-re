@@ -533,7 +533,7 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/RommPlatformsData.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/RommRecord.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/RommText.cpp
-        ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommJson.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/romm-v4.0.0/romm/RommJson.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/romm-v4.0.0/romm/RommPlatforms.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/romm-v4.0.0/romm/RommSyncData.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/romm-v4.0.0/romm/RommSyncRecord.cpp
@@ -554,7 +554,7 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/romm_lists_parity_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/romm-v4.0.0/romm/RommCollectionsData.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/romm-v4.0.0/romm/RommFirmwareList.cpp
-        ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommJson.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/romm-v4.0.0/romm/RommJson.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemPath.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonDocument.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonValue.cpp
@@ -731,10 +731,10 @@ if(ES_TESTS)
     add_executable(es-rust-romm-client-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/romm_client_parity_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldRommClient.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/romm-v4.0.0/romm/RommJson.cpp
         ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommAuth.cpp
         ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommClient.cpp
         ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommConfig.cpp
-        ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommJson.cpp
         ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommUrl.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/HttpReq.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/Paths.cpp
@@ -757,7 +757,8 @@ if(ES_TESTS)
     # ApiKeys.h, that is generated
     target_include_directories(es-rust-romm-client-parity-tests PRIVATE ${CMAKE_BINARY_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/tests
         ${CMAKE_SOURCE_DIR}/es-app/tests
-        ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src)
+        ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/romm-v4.0.0)   # the last one: only for RommJson.h
     target_link_libraries(es-rust-romm-client-parity-tests PRIVATE es-rust SDL3::SDL3)
     add_test(NAME es-rust-romm-client-parity-tests COMMAND es-rust-romm-client-parity-tests)
 

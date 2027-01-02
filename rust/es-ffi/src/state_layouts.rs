@@ -40,6 +40,33 @@ pub struct Layout {
     is_retroarch: bool,
 }
 
+impl Layout {
+    /// # Safety
+    /// The texts are valid.
+    pub(crate) unsafe fn get(&self) -> StateLayout {
+        // SAFETY: guaranteed by the caller
+        let text = |text: Text| unsafe { text.get() }.to_vec();
+        StateLayout {
+            emulator: text(self.emulator),
+            core: text(self.core),
+            game_key: text(self.game_key),
+            directory: text(self.directory),
+            file: text(self.file),
+            image: text(self.image),
+            autosave_file: text(self.autosave_file),
+            autosave_image: text(self.autosave_image),
+            rom_group: self.rom_group,
+            slot_group: self.slot_group,
+            extra_group: self.extra_group,
+            first_slot: self.first_slot,
+            without_extension: self.without_extension,
+            autosave: self.autosave,
+            incremental: self.incremental,
+            is_retroarch: self.is_retroarch,
+        }
+    }
+}
+
 /// `file` is null if there is no `es_savestates.cfg`.
 ///
 /// # Safety

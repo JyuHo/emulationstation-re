@@ -7,7 +7,6 @@ use crate::numbers::to_integer;
 use crate::os::OsStrExt;
 use crate::path::stays_in_folder;
 use crate::romm::lower_extension;
-use crate::romm_sync::{Policy, Step};
 use crate::state_names::replace_slot;
 use crate::text::{replace, until_zero};
 use std::ffi::OsStr;
@@ -194,7 +193,7 @@ pub fn is_foreign_copy(name: &[u8]) -> bool {
 }
 
 /// The files of a save, with the path they have inside its archive.
-pub fn members(root: &[u8], files: &[&[u8]]) -> Vec<(Vec<u8>, Vec<u8>)> {
+pub fn members(root: &[u8], files: &[Vec<u8>]) -> Vec<(Vec<u8>, Vec<u8>)> {
     files
         .iter()
         .map(|file| {
@@ -208,26 +207,21 @@ pub fn members(root: &[u8], files: &[&[u8]]) -> Vec<(Vec<u8>, Vec<u8>)> {
         .collect()
 }
 
-fn md5_file(path: &[u8]) -> String {
+pub(crate) fn md5_file(path: &[u8]) -> String {
     Md5::of_file(Path::new(OsStr::from_bytes(path)))
         .map(|digest| crate::hex(&digest))
         .unwrap_or_default()
 }
 
 /// RomM's hash of an archive: the md5 of its `name:md5` lines, sorted by name.
-pub fn zip_hash(mut members: Vec<(&[u8], &[u8])>) -> String {
+pub fn zip_hash(mut members: Vec<(Vec<u8>, Vec<u8>)>) -> String {
     members.sort_unstable();
-    let mut lines = Vec::new();
-    for (index, (name, path)) in members.iter().enumerate() {
-        if index > 0 {
-            lines.push(b'\n');
-        }
-        lines.extend_from_slice(name);
-        lines.push(b':');
-        lines.extend_from_slice(md5_file(path).as_bytes());
-    }
+    let lines: Vec<_> = members
+        .iter()
+        .map(|(name, path)| [name, &b":"[..], md5_file(path).as_bytes()].concat())
+        .collect();
     let mut md5 = Md5::new();
-    md5.update(&lines);
+    md5.update(&lines.join(&b'\n'));
     crate::hex(&md5.digest())
 }
 
@@ -236,30 +230,10 @@ pub fn session_complete_body(completed: i32, failed: i32) -> Vec<u8> {
     format!(r#"{{"operations_completed":{completed},"operations_failed":{failed}}}"#).into_bytes()
 }
 
-/// The hash that tells whether a save changed: its files and the hashes of its states.
-pub fn fingerprint(save_hash: &[u8], states: &[(&[u8], &[u8])]) -> String {
-    let mut content = b"save:".to_vec();
-    content.extend_from_slice(save_hash);
-    for (slot, hash) in states {
-        content.push(b'|');
-        content.extend_from_slice(slot);
-        content.push(b':');
-        content.extend_from_slice(hash);
-    }
-    let mut md5 = Md5::new();
-    md5.update(&content);
-    crate::hex(&md5.digest())
-}
-
 /// The slot of the battery save of a game, in the protocol of the server.
 pub const BATTERY_SLOT: &[u8] = b"battery";
 /// The prefix of the slots of its saved states.
 pub const STATE_SLOT: &[u8] = b"state-";
-
-/// The name of the battery slot.
-pub fn battery_slot() -> &'static [u8] {
-    BATTERY_SLOT
-}
 
 /// The slot of a saved state from its number or name (`auto`, `0`, `1`...).
 pub fn state_slot(name: &[u8]) -> Vec<u8> {
@@ -306,27 +280,9 @@ pub fn battery_file_name(
     }
 }
 
-/// The shape of the local save: `SINGLE`, `MULTI` or `FOLDER`, nothing when there is no save.
-pub fn local_shape(file_count: usize, is_folder: bool) -> &'static [u8] {
-    match file_count {
-        0 => b"",
-        1 if !is_folder => b"SINGLE",
-        _ if is_folder => b"FOLDER",
-        _ => b"MULTI",
-    }
-}
-
-/// The shape of a downloaded save, from the name of its file on the server.
-pub fn download_shape(server_name: &[u8], is_folder: bool) -> &'static [u8] {
-    if crate::case::lower(server_name).ends_with(b".zip") {
-        if is_folder {
-            b"FOLDER"
-        } else {
-            b"MULTI"
-        }
-    } else {
-        b"SINGLE"
-    }
+/// Whether a file of the server has the several files of a save.
+pub fn is_archive(server_name: &[u8]) -> bool {
+    crate::case::lower(server_name).ends_with(b".zip")
 }
 
 /// The file of the state in its folder, from the patterns of `es_savestates.cfg`. Nothing when the slot has no name.
@@ -374,120 +330,6 @@ pub fn state_screenshot(
     crate::path::combine(directory, &state_name(pattern, rom_name, slot))
 }
 
-/// What the server did with an upload: 0 done, 1 refused (the server has a newer save), 2 failed.
-pub fn upload_result(ok: bool, status: i32) -> u8 {
-    if ok {
-        0
-    } else if status == 409 {
-        1
-    } else {
-        2
-    }
-}
-
-/// What to do after a refused upload: 0 nothing, 1 record a conflict, 2 download the save of the server.
-/// `save_id` is the save of the server, or 0 when it does not know one.
-pub fn upload_followup(policy: Policy, sent: u8, save_id: i64) -> u8 {
-    if sent != 1 || save_id <= 0 {
-        return 0;
-    }
-    match policy {
-        Policy::Skip => 1,
-        Policy::UseServer => 2,
-        Policy::KeepLocal => 0,
-    }
-}
-
-/// Whether an operation of a save changed the saved states (a state downloaded or removed).
-pub fn states_changed(step: u8, slot: &[u8]) -> bool {
-    step != Step::Upload as u8 && is_state_slot(slot)
-}
-
-/// The kind of summary of a synchronization: 0 saves up to date, 1 synced, 2 conflicts only.
-pub fn summary_kind(completed: i32, failed: i32, conflicts: usize) -> u8 {
-    if completed > 0 || failed > 0 {
-        1
-    } else if conflicts > 0 {
-        2
-    } else {
-        0
-    }
-}
-
-/// Whether a synchronization counts as a success.
-pub fn sync_ok(completed: i32, failed: i32) -> bool {
-    failed == 0 || completed > 0
-}
-
-/// The pending conflict count after a synchronization.
-pub fn pending_conflicts_after(policy: Policy, previous: usize, conflicts: usize) -> usize {
-    if conflicts > 0 {
-        conflicts
-    } else if policy != Policy::Skip {
-        0
-    } else {
-        previous
-    }
-}
-
-/// The index of the configuration of `es_savestates.cfg` to use: the exact core, else the first of the emulator.
-pub fn state_config_index(
-    emulator: &[u8],
-    core: &[u8],
-    configs: &[(&[u8], &[u8])],
-) -> Option<usize> {
-    if let Some(index) = configs
-        .iter()
-        .position(|(other_emulator, other_core)| *other_emulator == emulator && *other_core == core)
-    {
-        return Some(index);
-    }
-    configs
-        .iter()
-        .position(|(other_emulator, _)| *other_emulator == emulator)
-}
-
-/// The number of games that one synchronization negotiation sends (`MAX_ROMS`).
-pub const MAX_ROMS: usize = 500;
-
-/// The end of the chunk of `MAX_ROMS` games that starts at `first`.
-pub fn batch_end(total: usize, first: usize) -> usize {
-    total.min(first.saturating_add(MAX_ROMS))
-}
-
-/// What merging the conflicts of a chunk does: 0 nothing, 1 takes the conflict, 2 adds its count.
-pub const CONFLICT_NOTHING: u8 = 0;
-pub const CONFLICT_REPLACE: u8 = 1;
-pub const CONFLICT_ADD: u8 = 2;
-
-/// Merges the conflicts of a chunk into the count of the previous chunks. The first conflict keeps its details:
-/// the caller copies it when this returns `CONFLICT_REPLACE`; `CONFLICT_ADD` has already updated `current`.
-pub fn merge_conflicts(current: &mut i32, next: i32) -> u8 {
-    if next == 0 {
-        CONFLICT_NOTHING
-    } else if *current == 0 {
-        CONFLICT_REPLACE
-    } else {
-        *current = current.wrapping_add(next);
-        CONFLICT_ADD
-    }
-}
-
-/// Whether a game can be prepared for the synchronization: a local game with a RomM id and a layout.
-pub fn can_prepare_source(is_game: bool, has_source: bool, is_remote: bool, rom_id: i32) -> bool {
-    is_game && has_source && !is_remote && rom_id > 0
-}
-
-/// Whether a layout has a save or states.
-pub fn layout_valid(has_save: bool, has_states: bool) -> bool {
-    has_save || has_states
-}
-
-/// Whether the synchronization of the saves is enabled.
-pub fn sync_enabled(sync_saves: bool, usable: bool) -> bool {
-    sync_saves && usable
-}
-
 /// The bank that RomM uses for the saves of an emulator: the libretro core name, else the emulator.
 pub fn bank_core<'a>(emulator: &'a [u8], core: &'a [u8]) -> &'a [u8] {
     if emulator == b"libretro" && !core.is_empty() {
@@ -495,156 +337,6 @@ pub fn bank_core<'a>(emulator: &'a [u8], core: &'a [u8]) -> &'a [u8] {
     } else {
         emulator
     }
-}
-
-/// Batocera's name for that core, when it differs from the name that RomM uses.
-pub fn bank_alias<'a>(emulator: &'a [u8], core: &'a [u8]) -> &'a [u8] {
-    if emulator == b"libretro" && bank_core(emulator, core) != core {
-        core
-    } else {
-        b""
-    }
-}
-
-/// The emulator that the saves of a job are sent for.
-pub fn emulator_of<'a>(emulator: &'a [u8], bank_core: &'a [u8]) -> &'a [u8] {
-    if bank_core.is_empty() {
-        emulator
-    } else {
-        bank_core
-    }
-}
-
-/// A candidate file of a local save, with what the disk says of it.
-pub struct LocalFile<'a> {
-    pub path: &'a [u8],
-    pub is_folder: bool,
-    pub is_file: bool,
-    pub size: u64,
-}
-
-/// The files of a local save, sorted: a folder save keeps its files without other tools' leftovers; the others keep
-/// their regular non-empty files.
-pub fn local_files(is_folder_save: bool, entries: &[LocalFile]) -> Vec<Vec<u8>> {
-    let mut files: Vec<Vec<u8>> = entries
-        .iter()
-        .filter(|entry| {
-            if is_folder_save {
-                !entry.is_folder && !is_foreign_copy(crate::path::file_name(entry.path))
-            } else {
-                entry.is_file && entry.size > 0
-            }
-        })
-        .map(|entry| entry.path.to_vec())
-        .collect();
-    files.sort_unstable();
-    files
-}
-
-/// RomM's hash of the local save: the md5 of a single file, else the hash of the archive of its files.
-pub fn local_hash(save_dir: &[u8], save_stem: &[u8], is_folder: bool, files: &[&[u8]]) -> String {
-    if files.is_empty() {
-        return String::new();
-    }
-    if files.len() == 1 && !is_folder {
-        return md5_file(files[0]);
-    }
-    let root = if is_folder {
-        crate::path::combine(save_dir, save_stem)
-    } else {
-        save_dir.to_vec()
-    };
-    let members = members(&root, files);
-    let pairs: Vec<(&[u8], &[u8])> = members
-        .iter()
-        .map(|(name, path)| (name.as_slice(), path.as_slice()))
-        .collect();
-    zip_hash(pairs)
-}
-
-/// A file of the folder of the states, as `getDirectoryFiles` gives it.
-pub struct LocalStateEntry<'a> {
-    pub path: &'a [u8],
-    pub hidden: bool,
-    pub directory: bool,
-}
-
-/// What `es_savestates.cfg` says of the states of a layout.
-pub struct StatePatterns<'a> {
-    pub directory: &'a [u8],
-    pub image: &'a [u8],
-    pub auto_image: &'a [u8],
-    pub file: &'a [u8],
-    pub auto: &'a [u8],
-    pub rom_name: &'a [u8],
-}
-
-/// A state kept for the synchronization.
-#[derive(Debug, PartialEq, Eq)]
-pub struct LocalStateFile {
-    pub slot: Vec<u8>,
-    pub path: Vec<u8>,
-    pub screenshot: Vec<u8>,
-    pub hash: String,
-}
-
-/// The states of a game in `entries`, in the order of the folder: files of its rom, with their slot, screenshot
-/// and hash. The callbacks read the name of the rom from a file name, the size of a file and what exists.
-pub fn local_states(
-    patterns: &StatePatterns,
-    entries: &[LocalStateEntry],
-    mut match_slot: impl FnMut(&[u8]) -> Option<(i32, Vec<u8>)>,
-    mut match_auto: impl FnMut(&[u8]) -> Option<Vec<u8>>,
-    file_size: impl Fn(&[u8]) -> u64,
-    exists: impl Fn(&[u8]) -> bool,
-) -> Vec<LocalStateFile> {
-    let mut states = Vec::new();
-    for entry in entries {
-        if entry.hidden || entry.directory {
-            continue;
-        }
-        let file_name = crate::path::file_name(entry.path);
-        if is_foreign_copy(file_name) {
-            continue;
-        }
-        let (slot, rom) = if let Some((slot, rom)) = match_slot(file_name) {
-            (slot.to_string(), rom)
-        } else if let Some(rom) = match_auto(file_name) {
-            ("auto".to_owned(), rom)
-        } else {
-            continue;
-        };
-        if rom != patterns.rom_name || file_size(entry.path) == 0 {
-            continue;
-        }
-        let hash = md5_file(entry.path);
-        let screenshot = state_screenshot(
-            patterns.directory,
-            patterns.image,
-            patterns.auto_image,
-            patterns.file,
-            patterns.auto,
-            patterns.rom_name,
-            slot.as_bytes(),
-        );
-        let screenshot = if exists(&screenshot) {
-            screenshot
-        } else {
-            let png = [entry.path, b".png"].concat();
-            if exists(&png) {
-                png
-            } else {
-                Vec::new()
-            }
-        };
-        states.push(LocalStateFile {
-            slot: slot.into_bytes(),
-            path: entry.path.to_vec(),
-            screenshot,
-            hash,
-        });
-    }
-    states
 }
 
 #[cfg(test)]
@@ -684,13 +376,13 @@ mod tests {
     }
 
     #[test]
-    fn archives_and_fingerprints() {
+    fn archives() {
         assert!(is_foreign_copy(b"Game.sync-conflict-1.srm"));
         assert!(is_foreign_copy(b"Game.tmp"));
         assert!(is_foreign_copy(b"Game.romm-part"));
         assert!(!is_foreign_copy(b"Game.srm"));
 
-        let files: Vec<&[u8]> = vec![b"/save/Game.srm", b"/save/sub/a.bin", b"/other/x"];
+        let files = ["/save/Game.srm", "/save/sub/a.bin", "/other/x"].map(Vec::from);
         let found = members(b"/save", &files);
         assert_eq!(found[0].0, b"Game.srm");
         assert_eq!(found[1].0, b"sub/a.bin");
@@ -703,25 +395,13 @@ mod tests {
         std::fs::write(folder.join("sub/b.txt"), b"world").unwrap();
         let a = folder.join("a.txt");
         let b = folder.join("sub/b.txt");
-        let paths: Vec<Vec<u8>> = vec![
-            b.as_os_str().as_bytes().to_vec(),
-            a.as_os_str().as_bytes().to_vec(),
-        ];
-        let members = vec![
-            (&b"sub/b.txt"[..], &paths[0][..]),
-            (&b"a.txt"[..], &paths[1][..]),
-        ];
-        assert_eq!(zip_hash(members), "2148fa46ea706a663ca94fe7de653b56");
-        assert_eq!(
-            zip_hash(vec![(b"a.txt", &b"/nonexistent"[..])]),
-            md5_of_lines(b"a.txt:")
-        );
+        let member = |name: &[u8], path: &Path| (name.to_vec(), path.as_os_str().as_bytes().into());
+        let files = vec![member(b"sub/b.txt", &b), member(b"a.txt", &a)];
+        assert_eq!(zip_hash(files), "2148fa46ea706a663ca94fe7de653b56");
+        let missing = vec![member(b"a.txt", Path::new("/nonexistent"))];
+        assert_eq!(zip_hash(missing), md5_of_lines(b"a.txt:"));
         std::fs::remove_dir_all(&folder).unwrap();
 
-        assert_eq!(
-            fingerprint(b"abc", &[(b"0", b"hash0"), (b"auto", b"hashA")]),
-            "388cbda0078f506a2803f72ffab70cd9"
-        );
         assert_eq!(
             session_complete_body(3, 1),
             br#"{"operations_completed":3,"operations_failed":1}"#
@@ -735,7 +415,7 @@ mod tests {
     }
 
     #[test]
-    fn slots_and_shapes() {
+    fn slots() {
         assert!(is_battery_slot(b"battery"));
         assert!(is_state_slot(b"state-auto"));
         assert_eq!(state_slot_name(b"state-0"), Some(&b"0"[..]));
@@ -759,18 +439,11 @@ mod tests {
             battery_file_name(b"/saves/a.srm", 2, false, b"Game"),
             b"Game.zip"
         );
-        assert_eq!(local_shape(0, false), b"");
-        assert_eq!(local_shape(1, false), b"SINGLE");
-        assert_eq!(local_shape(1, true), b"FOLDER");
-        assert_eq!(local_shape(2, false), b"MULTI");
-        assert_eq!(local_shape(2, true), b"FOLDER");
-        assert_eq!(download_shape(b"save.ZIP", false), b"MULTI");
-        assert_eq!(download_shape(b"save.zip", true), b"FOLDER");
-        assert_eq!(download_shape(b"save.srm", true), b"SINGLE");
+        assert!(is_archive(b"save.ZIP") && !is_archive(b"save.srm"));
     }
 
     #[test]
-    fn state_paths_and_negotiation() {
+    fn paths_of_the_states() {
         assert_eq!(
             state_file(
                 b"/states",
@@ -816,238 +489,13 @@ mod tests {
             ),
             b"/states/Game.auto.png"
         );
-
-        assert_eq!(upload_result(true, 200), 0);
-        assert_eq!(upload_result(false, 409), 1);
-        assert_eq!(upload_result(false, 500), 2);
-        assert_eq!(upload_followup(Policy::Skip, 1, 5), 1);
-        assert_eq!(upload_followup(Policy::KeepLocal, 1, 5), 0);
-        assert_eq!(upload_followup(Policy::UseServer, 1, 5), 2);
-        assert_eq!(upload_followup(Policy::Skip, 1, 0), 0);
-        assert_eq!(upload_followup(Policy::Skip, 0, 5), 0);
-        assert!(states_changed(Step::Download as u8, b"state-1"));
-        assert!(!states_changed(Step::Upload as u8, b"state-1"));
-        assert!(!states_changed(Step::Download as u8, b"battery"));
-        assert_eq!(summary_kind(0, 0, 0), 0);
-        assert_eq!(summary_kind(1, 0, 0), 1);
-        assert_eq!(summary_kind(0, 1, 2), 1);
-        assert_eq!(summary_kind(0, 0, 2), 2);
-        assert!(sync_ok(1, 1));
-        assert!(!sync_ok(0, 1));
-        assert!(sync_ok(0, 0));
-        assert_eq!(pending_conflicts_after(Policy::Skip, 4, 2), 2);
-        assert_eq!(pending_conflicts_after(Policy::Skip, 4, 0), 4);
-        assert_eq!(pending_conflicts_after(Policy::KeepLocal, 4, 0), 0);
-
-        let configs: [(&[u8], &[u8]); 3] = [
-            (b"libretro", b"genesisplusgx"),
-            (b"libretro", b"snes9x"),
-            (b"melonds", b""),
-        ];
-        assert_eq!(
-            state_config_index(b"libretro", b"snes9x", &configs),
-            Some(1)
-        );
-        assert_eq!(state_config_index(b"libretro", b"other", &configs), Some(0));
-        assert_eq!(state_config_index(b"mame", b"", &configs), None);
     }
 
     #[test]
-    fn batches_banks_and_eligibility() {
-        assert_eq!(MAX_ROMS, 500);
-        assert_eq!(batch_end(0, 0), 0);
-        assert_eq!(batch_end(250, 0), 250);
-        assert_eq!(batch_end(1200, 0), 500);
-        assert_eq!(batch_end(1200, 500), 1000);
-        assert_eq!(batch_end(1200, 1000), 1200);
-
-        let mut count = 0;
-        assert_eq!(merge_conflicts(&mut count, 0), CONFLICT_NOTHING);
-        assert_eq!(count, 0);
-        assert_eq!(merge_conflicts(&mut count, 3), CONFLICT_REPLACE);
-        assert_eq!(count, 0);
-        count = 3;
-        assert_eq!(merge_conflicts(&mut count, 2), CONFLICT_ADD);
-        assert_eq!(count, 5);
-        assert_eq!(merge_conflicts(&mut count, 0), CONFLICT_NOTHING);
-        assert_eq!(count, 5);
-
-        assert!(can_prepare_source(true, true, false, 4));
-        assert!(!can_prepare_source(false, true, false, 4));
-        assert!(!can_prepare_source(true, false, false, 4));
-        assert!(!can_prepare_source(true, true, true, 4));
-        assert!(!can_prepare_source(true, true, false, 0));
-        assert!(layout_valid(true, false));
-        assert!(layout_valid(false, true));
-        assert!(!layout_valid(false, false));
-        assert!(sync_enabled(true, true));
-        assert!(!sync_enabled(false, true));
-        assert!(!sync_enabled(true, false));
-
+    fn banks() {
         assert_eq!(bank_core(b"libretro", b"genesisplusgx"), b"genesis_plus_gx");
         assert_eq!(bank_core(b"libretro", b"snes9x"), b"snes9x");
         assert_eq!(bank_core(b"libretro", b""), b"libretro");
         assert_eq!(bank_core(b"duckstation", b"swanstation"), b"duckstation");
-        assert_eq!(bank_alias(b"libretro", b"genesisplusgx"), b"genesisplusgx");
-        assert_eq!(bank_alias(b"libretro", b"snes9x"), b"");
-        assert_eq!(bank_alias(b"duckstation", b"core"), b"");
-        assert_eq!(
-            emulator_of(b"libretro", b"genesis_plus_gx"),
-            b"genesis_plus_gx"
-        );
-        assert_eq!(emulator_of(b"libretro", b""), b"libretro");
-    }
-
-    #[test]
-    fn local_files_hashes_and_states() {
-        let folder = std::env::temp_dir().join(format!("es-local-save-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&folder);
-        std::fs::create_dir_all(folder.join("save/Game")).unwrap();
-        std::fs::create_dir_all(folder.join("states")).unwrap();
-        std::fs::write(folder.join("save/Game/a.srm"), b"hello").unwrap();
-        std::fs::write(folder.join("save/Game/b.tmp"), b"x").unwrap();
-        std::fs::write(folder.join("save/Game/c.sync-conflict-1"), b"x").unwrap();
-        std::fs::create_dir_all(folder.join("save/Game/sub")).unwrap();
-        std::fs::write(folder.join("states/Game.state1"), b"state").unwrap();
-        std::fs::write(folder.join("states/Game.state1.png"), b"png").unwrap();
-        std::fs::write(folder.join("states/Game.auto"), b"auto").unwrap();
-        std::fs::write(folder.join("states/Game.state2"), b"").unwrap();
-        std::fs::write(folder.join("states/Other.state1"), b"other").unwrap();
-        std::fs::write(folder.join("save/Game/empty.srm"), b"").unwrap();
-        let path = |name: &str| {
-            let joined = folder.join(name).into_os_string().into_encoded_bytes();
-            crate::path::generic(&joined).into_owned()
-        };
-        let a = path("save/Game/a.srm");
-        let sub = path("save/Game/sub");
-        let b = path("save/Game/b.tmp");
-        let entries = [
-            LocalFile {
-                path: &b,
-                is_folder: false,
-                is_file: true,
-                size: 1,
-            },
-            LocalFile {
-                path: &sub,
-                is_folder: true,
-                is_file: false,
-                size: 0,
-            },
-            LocalFile {
-                path: &a,
-                is_folder: false,
-                is_file: true,
-                size: 5,
-            },
-        ];
-        assert_eq!(local_files(true, &entries), [a.clone()]);
-        let missing = path("save/Game/missing.srm");
-        let empty = path("save/Game/empty.srm");
-        let files = [
-            LocalFile {
-                path: &b,
-                is_folder: false,
-                is_file: true,
-                size: 1,
-            },
-            LocalFile {
-                path: &empty,
-                is_folder: false,
-                is_file: true,
-                size: 0,
-            },
-            LocalFile {
-                path: &a,
-                is_folder: false,
-                is_file: true,
-                size: 5,
-            },
-            LocalFile {
-                path: &missing,
-                is_folder: false,
-                is_file: false,
-                size: 0,
-            },
-        ];
-        assert_eq!(local_files(false, &files), [a.clone(), b.clone()]);
-        let save_dir = path("save");
-        assert_eq!(local_hash(&save_dir, b"Game", false, &[]), "");
-        assert_eq!(
-            local_hash(&save_dir, b"Game", false, &[a.as_slice()]),
-            md5_file(&a)
-        );
-        assert_eq!(
-            local_hash(&save_dir, b"Game", true, &[a.as_slice()]),
-            zip_hash(vec![(&b"a.srm"[..], a.as_slice())])
-        );
-
-        let state1 = path("states/Game.state1");
-        let auto = path("states/Game.auto");
-        let state2 = path("states/Game.state2");
-        let other = path("states/Other.state1");
-        let hidden = path("states/.Game.state1");
-        let entries = [
-            LocalStateEntry {
-                path: &state1,
-                hidden: false,
-                directory: false,
-            },
-            LocalStateEntry {
-                path: &hidden,
-                hidden: true,
-                directory: false,
-            },
-            LocalStateEntry {
-                path: &auto,
-                hidden: false,
-                directory: false,
-            },
-            LocalStateEntry {
-                path: &state2,
-                hidden: false,
-                directory: false,
-            },
-            LocalStateEntry {
-                path: &other,
-                hidden: false,
-                directory: false,
-            },
-        ];
-        let patterns = StatePatterns {
-            directory: &path("states"),
-            image: b"",
-            auto_image: b"",
-            file: b"{{romfilename}}.state{{slot}}",
-            auto: b"{{romfilename}}.auto",
-            rom_name: b"Game",
-        };
-        let states = local_states(
-            &patterns,
-            &entries,
-            |name| {
-                if name == b"Game.state1" {
-                    Some((1, b"Game".to_vec()))
-                } else if name == b"Other.state1" {
-                    Some((1, b"Other".to_vec()))
-                } else if name == b"Game.state2" {
-                    Some((2, b"Game".to_vec()))
-                } else {
-                    None
-                }
-            },
-            |name| (name == b"Game.auto").then(|| b"Game".to_vec()),
-            |path| {
-                std::fs::metadata(std::ffi::OsStr::from_bytes(path)).map_or(0, |info| info.len())
-            },
-            |path| std::path::Path::new(std::ffi::OsStr::from_bytes(path)).exists(),
-        );
-        assert_eq!(states.len(), 2);
-        assert_eq!(states[0].slot, b"1");
-        assert_eq!(states[0].screenshot, [state1.as_slice(), b".png"].concat());
-        assert_eq!(states[0].hash, md5_file(&state1));
-        assert_eq!(states[1].slot, b"auto");
-        assert_eq!(states[1].screenshot, b"");
-        std::fs::remove_dir_all(&folder).unwrap();
     }
 }

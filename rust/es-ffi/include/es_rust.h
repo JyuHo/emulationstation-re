@@ -1114,14 +1114,6 @@ extern "C"
 	void es_romm_resource(EsText url, void* out, EsAppend append);   // nothing if it is not on the server
 	EsText es_romm_resource_key(EsText url);   // a part of the address
 	void es_romm_escape(EsText text, void* out, EsAppend append);
-	// The fields of the answers of RomM: a missing field or another type gives the default
-	void es_romm_json_str(const EsJson* json, size_t node, EsText key, void* out, EsAppend append);
-	int64_t es_romm_json_integer(const EsJson* json, size_t node, EsText key, int64_t def);
-	int32_t es_romm_json_small_integer(const EsJson* json, size_t node, EsText key, int32_t def);
-	double es_romm_json_number(const EsJson* json, size_t node, EsText key, double def);
-	bool es_romm_json_boolean(const EsJson* json, size_t node, EsText key, bool def);
-	void es_romm_json_join(const EsJson* json, size_t node, EsText key, EsText separator, void* out, EsAppend append);
-	void es_romm_json_first(const EsJson* json, size_t node, EsText key, void* out, EsAppend append);
 	int64_t es_romm_seconds(EsText date);   // since 1970, or -1
 
 	// Settings of RomM
@@ -1144,9 +1136,6 @@ extern "C"
 	bool es_romm_credentials_read(EsText text, void* out, void (*set)(void* out, const EsRommCredentials* credentials));
 	void es_romm_credentials_write(EsText server, EsText token, EsText tokenExpiresAt, EsText username, EsText deviceId, EsText clientDeviceId, EsText scopes, void* out, EsAppend append);
 
-	// The requests and files of the downloads
-	void es_romm_save_content_request(int64_t save, EsText device, int64_t session, void* out, EsAppend append);
-	void es_romm_save_upload_request(int32_t rom, EsText emulator, EsText slot, EsText hash, EsText device, int64_t session, bool overwrite, void* out, EsAppend append);
 	void es_romm_media_path(EsText url, void* out, EsAppend append);
 	// A game of the server as ES keeps it: Romm::CatalogRecord says more
 	struct EsRommPart
@@ -1766,9 +1755,6 @@ extern "C"
 	void es_romm_save_name(const EsRommSave* save, EsText name, bool inArchive, void* out, EsAppend append);
 	bool es_romm_save_read(EsText path, void* out, EsAppend append);   // false if it cannot be read to its end
 	bool es_romm_save_pack(EsTexts names, EsTexts paths, void* out, EsAppend append);   // false if one cannot be read
-	void es_romm_save_members(EsText root, EsTexts files, void* out, void (*add)(void* out, EsText name, EsText path));
-	void es_romm_save_zip_hash(EsTexts names, EsTexts paths, void* out, EsAppend append);
-	void es_romm_save_fingerprint(EsText saveHash, EsTexts slots, EsTexts hashes, void* out, EsAppend append);
 
 	// The platforms of the systems are the ones of PlatformIds, and the texts are always valid
 	struct EsArcadeSystem
@@ -1947,7 +1933,6 @@ extern "C"
 
 	void es_romm_sessions_read(EsText text, void* out, void (*add)(void* out, const EsRommSession* session));
 	void es_romm_sessions_write(EsRommSessions sessions, bool asRequest, void* out, EsAppend append);
-	void es_romm_save_session_complete(int32_t completed, int32_t failed, void* out, EsAppend append);
 	bool es_romm_session_valid(const EsRommSession* session);
 	void es_romm_sessions_queue_read(EsText file, void* out, void (*add)(void* out, const EsRommSession* session));
 	void es_romm_sessions_queue_append(EsText file, const EsRommSession* session);
@@ -1961,25 +1946,6 @@ extern "C"
 		int64_t skipped;
 	};
 	bool es_romm_sessions_response_counts(EsText body, EsRommSessionCounts* out);
-	// The saves: dates, slots, shapes and what the server says of an upload
-	void es_romm_utc(int64_t t, void* out, EsAppend append);
-	void es_romm_save_battery_slot(void* out, EsAppend append);
-	void es_romm_save_state_slot_id(EsText name, void* out, EsAppend append);
-	bool es_romm_save_is_battery(EsText slot);
-	void es_romm_save_state_slot(EsText slot, void* out, EsAppend append);   // after "state-"
-	bool es_romm_save_can_place(EsText slot, bool hasSave, bool hasStates);
-	void es_romm_save_battery_name(EsText firstFile, size_t fileCount, bool isFolder, EsText stem, void* out, EsAppend append);
-	void es_romm_save_local_shape(size_t fileCount, bool isFolder, void* out, EsAppend append);
-	void es_romm_save_download_shape(EsText serverName, bool isFolder, void* out, EsAppend append);
-	void es_romm_state_file(EsText directory, EsText filePattern, EsText autoPattern, EsText romName, EsText slot, void* out, EsAppend append);
-	void es_romm_state_screenshot(EsText directory, EsText imagePattern, EsText autoImagePattern, EsText filePattern, EsText autoPattern, EsText romName, EsText slot, void* out, EsAppend append);
-	uint8_t es_romm_save_upload_result(bool ok, int32_t status);
-	uint8_t es_romm_save_upload_followup(uint8_t policy, uint8_t sent, int64_t saveId);
-	bool es_romm_save_states_changed(uint8_t step, EsText slot);
-	uint8_t es_romm_save_summary_kind(int32_t completed, int32_t failed, size_t conflicts);
-	bool es_romm_save_sync_ok(int32_t completed, int32_t failed);
-	size_t es_romm_save_pending_conflicts_after(uint8_t policy, size_t previous, size_t conflicts);
-	size_t es_romm_state_config_index(EsText emulator, EsText core, size_t count, EsTexts emulators, EsTexts cores);   // the count if none
 
 	// The synchronization of the saves
 	struct EsRommLocalSave

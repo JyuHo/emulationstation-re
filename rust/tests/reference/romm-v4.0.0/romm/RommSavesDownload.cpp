@@ -115,6 +115,7 @@ namespace Romm
 				return false;
 			}
 
+			Utils::FileSystem::removeFile(part);   // v4.0.0 left the archive there
 			LOG(LogInfo) << "RomM: save downloaded for " << job.path << " (" << slot << ")";
 			return true;
 		}

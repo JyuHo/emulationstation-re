@@ -6,6 +6,7 @@ use crate::http::IN_PROGRESS;
 use crate::romm;
 use crate::romm_client::{address, error, Look, Watch};
 use crate::romm_media_cache::Disk;
+use crate::romm_save_files::Game;
 use crate::text::starts_with;
 use std::fs;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -76,8 +77,14 @@ pub trait Host: Sync {
     fn has_packages(&self) -> bool;
     /// The disk of a folder, if it is known
     fn space(&self, folder: &[u8]) -> Option<Disk>;
-    /// As `2026-12-31 10:00`
+    /// As `2026-12-31 10:00:05`
     fn local_time(&self) -> Vec<u8>;
+    /// Where the emulators put their saves
+    fn saves_folder(&self) -> Vec<u8>;
+    /// Gives the games of this device that are on the server too.
+    fn games_with_saves(&self, give: &mut dyn FnMut(Game));
+    /// Looks again for the saved states, that changed.
+    fn refresh_states(&self);
 
     /// Puts the packages and the add-ons of the PS3 games in the emulator, on Batocera.
     fn ps3_installer(&self) -> &str {
@@ -334,6 +341,8 @@ pub(crate) mod fake {
         pub notices: Mutex<Vec<String>>,
         /// Batocera has one
         pub installer: Option<String>,
+        /// The ones with saves
+        pub games: Vec<Game>,
     }
 
     struct FakeSent(Answer, Mutex<usize>);
@@ -384,6 +393,10 @@ pub(crate) mod fake {
             };
             assert!(save_credentials(&host, &credentials));
             host
+        }
+
+        pub fn text_folder(&self) -> String {
+            self.folder.to_str().unwrap().into()
         }
 
         pub fn path(&self, name: &str) -> Vec<u8> {
@@ -501,7 +514,16 @@ pub(crate) mod fake {
             None
         }
         fn local_time(&self) -> Vec<u8> {
-            b"2026-12-31 10:00".to_vec()
+            b"2026-12-31 10:00:05".to_vec()
+        }
+        fn saves_folder(&self) -> Vec<u8> {
+            self.path("saves")
+        }
+        fn games_with_saves(&self, give: &mut dyn FnMut(Game)) {
+            self.games.iter().cloned().for_each(give);
+        }
+        fn refresh_states(&self) {
+            self.notify(b"states");
         }
         fn now(&self) -> i64 {
             self.clock.load(Ordering::SeqCst)

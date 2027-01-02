@@ -15,6 +15,7 @@
 extern "C"
 {
 	struct EsRommDisk;
+	struct EsRommSaveGame;
 
 	// The rest of ES. Any thread can call it. It must not throw, and is never deleted
 	struct EsRommHost
@@ -32,8 +33,11 @@ extern "C"
 		void (*lowerPriority)();       // of the thread that calls
 		void (*cacheFolder)(void* out, EsAppend append);
 		bool (*space)(EsText folder, EsRommDisk* disk);   // false if it is not known
-		void (*localTime)(void* out, EsAppend append);    // as 2026-12-31 10:00
+		void (*localTime)(void* out, EsAppend append);    // as 2026-12-31 10:00:05
 		void (*biosFolder)(void* out, EsAppend append);
+		void (*savesFolder)(void* out, EsAppend append);
+		void (*gamesWithSaves)(void* out, void (*give)(void* out, const EsRommSaveGame* game));   // the ones that are on the server too
+		void (*refreshStates)();                                                                  // the files of the saved states changed
 		bool hasPackages;                                 // ES can install the ones of the games, as on Batocera
 	};
 

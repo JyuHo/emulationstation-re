@@ -69,6 +69,7 @@ namespace
 	std::string masked(const std::string& text)
 	{
 		static const std::regex date(R"(20[2-9]\d[-/]?[01]\d[-/]?[0-3]\d[-T ]?[0-2]\d:?[0-5]\d(:?[0-5]\dZ?)?)");
+		static const std::regex archive("1980-01-01[T ]00:00(:00Z?)?");   // v4.0.0 gave this date to the files of an archive
 		static const std::regex device(R"([0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12})");
 		static const std::regex seconds(R"(\b1(79|[89]\d)\d{7}\b)");   // since 1970, the ones of the story are before
 		static const std::regex year("^20(2[6-9]|[3-9])");   // those of the story are before
@@ -82,7 +83,7 @@ namespace
 			last = text.cbegin() + it->position() + it->length();
 		}
 		result.append(last, text.cend());
-		return std::regex_replace(std::regex_replace(result, device, "<device>"), seconds, "<now>");
+		return std::regex_replace(std::regex_replace(std::regex_replace(result, archive, "<now>"), device, "<device>"), seconds, "<now>");
 	}
 
 	// What the player saw has no order

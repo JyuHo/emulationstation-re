@@ -8,6 +8,7 @@
 #include "SystemConf.h"
 #include "es_rust.h"
 #include "romm/RommConfig.h"
+#include "romm/RommSaveGames.h"
 #include "romm/RommSaves.h"
 #include "romm/RommWork.h"
 #include "utils/RustText.h"
@@ -68,6 +69,7 @@ namespace
 const EsRommHost* Romm::host()
 {
 	static const EsRommHost host{ log, setting, isOn, folder, deviceName, version, usesFileCache,
-		translate, notify, Romm::RommSaves::syncAllAsync, Romm::lowerThreadPriority, cacheFolder, space, localTime, biosFolder, HAS_PACKAGES };
+		translate, notify, Romm::RommSaves::syncAllAsync, Romm::lowerThreadPriority, cacheFolder, space, localTime, biosFolder,
+		Romm::savesFolder, Romm::gamesWithSaves, Romm::refreshSaveStates, HAS_PACKAGES };
 	return &host;
 }
