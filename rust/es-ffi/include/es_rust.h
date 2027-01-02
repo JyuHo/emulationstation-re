@@ -265,38 +265,6 @@ extern "C"
 	void es_metadata_kept(size_t id, EsText shown, const EsMetadataHost* host, void* out, EsAppend append);   // of a value of the page
 	bool es_metadata_is_changed(size_t id, EsText stored, EsText shown, const EsMetadataHost* host);
 
-	// What ES changes in the lists of games (Gamelist*.cpp). The list is the element <gameList>
-	struct EsGamelistGame
-	{
-		const EsMetadata* fields;
-		EsText path;
-		EsText canonical;   // the same without . nor ..
-		EsText name;   // the one that it has when the list gives none
-		bool isFolder;
-	};
-	struct EsGamelistGames
-	{
-		const EsGamelistGame* items;
-		size_t count;
-	};
-	struct EsGamelistHost
-	{
-		EsMetadataHost fields;
-		void (*canonical)(EsText path, EsText folder, void* out, EsAppend append);   // of a path written in the list
-		void (*log)(EsText line);
-	};
-	bool es_gamelist_add(EsXml* document, uint32_t list, const EsGamelistGame* game, EsText folder, const EsText* wholeFrom, const EsMetadataHost* host);   // false if there is only its usual name to write
-	size_t es_gamelist_update(EsXml* document, uint32_t list, EsGamelistGames games, EsText folder, const EsGamelistHost* host);   // how many games changed the list
-	bool es_gamelist_pack(EsXml* document, uint32_t list, EsTexts files, EsText folder, const EsGamelistHost* host);   // whether the list changed
-	bool es_gamelist_clean(EsXml* document, uint32_t list, EsGamelistGames games, EsText folder, const EsGamelistHost* host, void* out, EsAppend keep);   // the same. Gives the path of each game and media in use
-	bool es_gamelist_is_media(EsText path, EsText folder);   // whether ES removes this file if no game has it
-
-	// Remote medias and recovery files of a gamelist
-	bool es_gamelist_media_is_cached(EsText current, EsText cacheRoot);
-	void es_gamelist_recovery_folder(EsText dataPath, EsText systemName, void* out, EsAppend append);
-	void es_gamelist_recovery_relative(EsText path, EsText root, EsText home, void* out, EsAppend append);
-	void es_gamelist_damaged_path(EsText path, void* out, EsAppend append);
-
 	// The order of the games in the lists (FileSorts). The sort is a FileSorts::SortId
 	struct EsSortedGame
 	{

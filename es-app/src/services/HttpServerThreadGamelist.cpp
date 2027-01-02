@@ -46,7 +46,7 @@ namespace
 		Utils::FileSystem::FileSystemCache::reset();
 
 		Files files = allFiles(system);
-		const auto added = loadGamelistFile(request.body, system, files, SIZE_MAX, false);
+		const auto added = receiveGamelist(system, request.body, files);
 		if (added.empty())
 		{
 			answer.html(204, "");
@@ -106,7 +106,7 @@ namespace
 		}
 
 		Files files = allFiles(system);
-		const auto removed = loadGamelistFile(request.body, system, files, SIZE_MAX, false);
+		const auto removed = receiveGamelist(system, request.body, files);
 		if (removed.empty())
 		{
 			answer.html(204, "");

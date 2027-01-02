@@ -2,7 +2,6 @@
 #ifndef ES_APP_GAME_LIST_H
 #define ES_APP_GAME_LIST_H
 
-#include <cstdint>
 #include <unordered_map>
 #include <vector>
 #include <string>
@@ -28,6 +27,7 @@ bool hasDirtyFile(SystemData* system);
 
 // Null if it has no place in the system: outside of its folder, with an unknown extension, or the BIOS of an arcade machine
 FileData* findOrCreateGame(SystemData* system, const std::string& path, std::unordered_map<std::string, FileData*>& fileMap);
-std::vector<FileData*> loadGamelistFile(const std::string xmlpath, SystemData* system, std::unordered_map<std::string, FileData*>& fileMap, size_t checkSize = SIZE_MAX, bool fromFile = true);
+// Reads a list that another program sends, and gives its games
+std::vector<FileData*> receiveGamelist(SystemData* system, const std::string& list, std::unordered_map<std::string, FileData*>& fileMap);
 
 #endif // ES_APP_GAME_LIST_H

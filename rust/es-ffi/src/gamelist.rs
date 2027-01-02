@@ -1,14 +1,143 @@
-//! What ES changes in the lists of games.
+//! Reads and writes the `gamelist.xml` of the systems for ES, that keeps the games.
 
+use crate::disk::changer;
 use crate::list::List;
 use crate::metadata::Host;
-use crate::text::{append_to_vec, sink, Append, Text, Texts};
+use crate::text::{append_to_vec, Append, Text};
 use es_utils::gamelist::{self, Files, Game};
+use es_utils::gamelist_files::{Lists, System};
+use es_utils::gamelist_load::{self, Found, Games, Source};
+use es_utils::host::Level;
 use es_utils::metadata::{self, Metadata};
 use es_utils::xml_tree::Tree;
 use std::ffi::c_void;
 
-/// `EsGamelistGame` of `es_rust.h`.
+/// The address of a `FileData`. Zero: there is none.
+type Value = usize;
+
+#[repr(C)]
+pub struct Known {
+    value: Value,
+    is_folder: bool,
+}
+
+/// `EsFoundGame`
+#[repr(C)]
+pub struct FoundGame<'a> {
+    document: &'a Tree,
+    node: u32,
+    path: Text,
+    is_folder: bool,
+    is_recovered: bool,
+}
+
+/// `EsGameFiles`: the functions accept the context and any text, that they only use before they return.
+#[repr(C)]
+pub struct GameFiles {
+    context: *mut c_void,
+    root: Value,
+    folder: Text,
+    from: From,
+    max_depth: usize,
+    find: unsafe extern "C" fn(*mut c_void, path: Text) -> Known,
+    add: unsafe extern "C" fn(
+        *mut c_void,
+        folder: Value,
+        path: Text,
+        key: Text,
+        is_folder: bool,
+    ) -> Value,
+    has_extension: unsafe extern "C" fn(*mut c_void, extension: Text) -> bool,
+    exists: unsafe extern "C" fn(*mut c_void, path: Text) -> bool,
+    resolve: unsafe extern "C" fn(*mut c_void, path: Text, out: *mut c_void, append: Append),
+    load: unsafe extern "C" fn(*mut c_void, item: Value, found: &FoundGame),
+    log: unsafe extern "C" fn(*mut c_void, is_error: bool, line: Text),
+}
+
+/// `EsGamelistSource`
+#[allow(dead_code)] // C++ gives them
+#[repr(u8)]
+#[derive(Clone, Copy)]
+pub enum From {
+    List,
+    Disk,
+    Request,
+}
+
+impl GameFiles {
+    fn source(&self) -> Source {
+        match self.from {
+            From::List => Source::List,
+            From::Disk => Source::Disk(self.max_depth),
+            From::Request => Source::Request,
+        }
+    }
+}
+
+impl Games for &GameFiles {
+    type Item = Value;
+
+    fn find(&self, path: &[u8]) -> Option<(Value, bool)> {
+        // SAFETY: the functions accept these values
+        let known = unsafe { (self.find)(self.context, path.into()) };
+        (known.value != 0).then_some((known.value, known.is_folder))
+    }
+
+    fn add(&mut self, folder: Value, path: &[u8], key: &[u8], is_folder: bool) -> Option<Value> {
+        // SAFETY: as above
+        let item = unsafe { (self.add)(self.context, folder, path.into(), key.into(), is_folder) };
+        (item != 0).then_some(item)
+    }
+
+    fn has_extension(&self, extension: &[u8]) -> bool {
+        // SAFETY: as above
+        unsafe { (self.has_extension)(self.context, extension.into()) }
+    }
+
+    fn exists(&self, path: &[u8]) -> bool {
+        // SAFETY: as above
+        unsafe { (self.exists)(self.context, path.into()) }
+    }
+
+    fn resolve(&self, path: &[u8]) -> Vec<u8> {
+        let mut out: Vec<u8> = Vec::new();
+        let to = (&raw mut out).cast();
+        // SAFETY: as above
+        unsafe { (self.resolve)(self.context, path.into(), to, append_to_vec) };
+        out
+    }
+
+    fn load(&mut self, item: Value, found: &Found) {
+        let found = FoundGame {
+            document: found.tree,
+            node: found.node,
+            path: found.path.into(),
+            is_folder: found.is_folder,
+            is_recovered: found.is_recovered,
+        };
+        // SAFETY: as above
+        unsafe { (self.load)(self.context, item, &found) }
+    }
+
+    fn log(&self, is_error: bool, line: &[u8]) {
+        // SAFETY: as above
+        unsafe { (self.log)(self.context, is_error, line.into()) }
+    }
+}
+
+/// Finds a game, or adds it with the folders that lead to it. Zero if it has no place in the system.
+///
+/// # Safety
+/// The texts are valid, and the functions follow what `GameFiles` says.
+#[no_mangle]
+pub unsafe extern "C" fn es_game_place(mut files: &GameFiles, path: Text) -> Value {
+    // SAFETY: guaranteed by the caller
+    let (folder, path) = unsafe { (files.folder.get(), path.get()) };
+    let root = (files.root, folder);
+    gamelist_load::place(&mut files, root, path, false).unwrap_or_default()
+}
+
+/// `EsGamelistGame`
 #[repr(C)]
 pub struct GameData {
     fields: *const Metadata,
@@ -35,12 +164,22 @@ impl GameData {
     }
 }
 
-/// `EsGamelistHost` of `es_rust.h`.
+/// # Safety
+/// The games are valid during `'a`.
+unsafe fn all<'a>(games: &List<GameData>) -> Vec<Game<'a>> {
+    // SAFETY: guaranteed by the caller
+    let games = unsafe { games.get() };
+    // SAFETY: guaranteed by the caller
+    games.iter().map(|game| unsafe { game.get() }).collect()
+}
+
+/// `EsGamelistHost`: what the lists need of ES
 #[repr(C)]
 pub struct GamelistHost {
     fields: Host,
     canonical: unsafe extern "C" fn(path: Text, folder: Text, out: *mut c_void, append: Append),
-    log: unsafe extern "C" fn(line: Text),
+    log: unsafe extern "C" fn(level: Level, line: Text),
+    use_cache: bool,
 }
 
 impl metadata::Host for GamelistHost {
@@ -74,96 +213,142 @@ impl Files for GamelistHost {
         out
     }
 
-    fn log(&self, line: &[u8]) {
+    fn log(&self, level: Level, line: &[u8]) {
         // SAFETY: as above
-        unsafe { (self.log)(line.into()) }
+        unsafe { (self.log)(level, line.into()) }
     }
 }
 
-/// Adds a game at the end of a list. False if there is only its usual name to write.
+/// `EsGamelists`: the lists of a system
+#[repr(C)]
+pub struct Gamelists<'a> {
+    name: Text,
+    folder: Text,
+    root: Text,
+    data: Text,
+    host: &'a GamelistHost,
+}
+
+impl<'a> Gamelists<'a> {
+    /// # Safety
+    /// The texts are valid as long as the result.
+    unsafe fn get(&self) -> Lists<'a, GamelistHost> {
+        // SAFETY: guaranteed by the caller
+        let system = unsafe {
+            System {
+                name: self.name.get(),
+                folder: self.folder.get(),
+                root: self.root.get(),
+                data: self.data.get(),
+            }
+        };
+        Lists {
+            system,
+            host: self.host,
+            disk: changer(self.host.use_cache),
+        }
+    }
+}
+
+/// Reads the games of a system, then the ones that changed since. Gives the size of the list.
+///
+/// # Safety
+/// The texts are valid, and the functions follow what `GameFiles` says.
+#[no_mangle]
+pub unsafe extern "C" fn es_gamelists_read(lists: &Gamelists, mut files: &GameFiles) -> u64 {
+    // SAFETY: guaranteed by the caller
+    let lists = unsafe { lists.get() };
+    lists.read(files.root, files.source(), &mut files)
+}
+
+/// Reads a list that comes from another program.
+///
+/// # Safety
+/// As [`es_gamelists_read`].
+#[no_mangle]
+pub unsafe extern "C" fn es_gamelists_receive(
+    lists: &Gamelists,
+    text: Text,
+    mut files: &GameFiles,
+) {
+    // SAFETY: guaranteed by the caller
+    let (lists, text) = unsafe { (lists.get(), text.get()) };
+    lists.receive(text, files.root, files.source(), &mut files);
+}
+
+/// Writes the games that changed in the list.
+///
+/// # Safety
+/// The games and the texts are valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_gamelists_update(lists: &Gamelists, games: List<GameData>) {
+    // SAFETY: guaranteed by the caller
+    unsafe { lists.get().update(&all(&games)) }
+}
+
+/// Removes from the list what has no file any more.
+///
+/// # Safety
+/// The texts are valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_gamelists_pack(lists: &Gamelists) {
+    // SAFETY: guaranteed by the caller
+    unsafe { lists.get() }.pack();
+}
+
+/// Writes the games that `changed` and the new ones, removes those that are gone, and repairs their medias.
+///
+/// # Safety
+/// The games and the texts are valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_gamelists_clean(
+    lists: &Gamelists,
+    changed: List<GameData>,
+    games: List<GameData>,
+) {
+    // SAFETY: guaranteed by the caller
+    unsafe { lists.get().clean(&all(&changed), &all(&games)) }
+}
+
+/// Writes a list with a single game. False if there is nothing to write, or if it cannot be written.
 ///
 /// # Safety
 /// The game and the texts are valid.
 #[no_mangle]
-pub unsafe extern "C" fn es_gamelist_add(
-    tree: &mut Tree,
-    list: u32,
+pub unsafe extern "C" fn es_gamelists_write_game(
+    lists: &Gamelists,
     game: &GameData,
-    folder: Text,
-    whole_from: Option<&Text>,
-    host: &Host,
+    path: Text,
+    size: u64,
+    is_whole: bool,
 ) -> bool {
     // SAFETY: guaranteed by the caller
-    let (game, folder, whole) = unsafe {
-        let whole = whole_from.map(|folder| folder.get());
-        (game.get(), folder.get(), whole)
-    };
-    gamelist::add(tree, list, &game, folder, whole, host)
+    let (lists, game, path) = unsafe { (lists.get(), game.get(), path.get()) };
+    lists.write_game(&game, path, size, is_whole)
 }
 
-/// Writes the games again in a list, and returns how many of them changed it.
+/// Writes the recovery file of a game.
 ///
 /// # Safety
-/// The games and the text are valid.
+/// The game and the texts are valid.
 #[no_mangle]
-pub unsafe extern "C" fn es_gamelist_update(
-    tree: &mut Tree,
-    list: u32,
-    games: List<GameData>,
-    folder: Text,
-    host: &GamelistHost,
-) -> usize {
+pub unsafe extern "C" fn es_gamelists_keep_game(
+    lists: &Gamelists,
+    game: &GameData,
+    size: u64,
+) -> bool {
     // SAFETY: guaranteed by the caller
-    let (games, folder) = unsafe { (all(&games), folder.get()) };
-    gamelist::update(tree, list, &games, folder, host)
+    unsafe { lists.get().keep_game(&game.get(), size) }
 }
 
-/// Removes from a list what has no file any more. True if it changed.
+/// Removes the recovery file of a game. False if it has none.
 ///
 /// # Safety
 /// The texts are valid.
 #[no_mangle]
-pub unsafe extern "C" fn es_gamelist_pack(
-    tree: &mut Tree,
-    list: u32,
-    files: Texts,
-    folder: Text,
-    host: &GamelistHost,
-) -> bool {
+pub unsafe extern "C" fn es_gamelists_forget_game(lists: &Gamelists, path: Text) -> bool {
     // SAFETY: guaranteed by the caller
-    let (files, folder) = unsafe { (files.get(), folder.get()) };
-    let files = files.into_iter().map(<[u8]>::to_vec).collect();
-    gamelist::pack(tree, list, &files, folder, host)
-}
-
-/// Removes from a list the games that are gone, adds the new ones, and looks for the medias that are gone.
-/// `keep` receives the path of each game and of each media in use. True if the list changed.
-///
-/// # Safety
-/// The games and the text are valid, and `keep` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_gamelist_clean(
-    tree: &mut Tree,
-    list: u32,
-    games: List<GameData>,
-    folder: Text,
-    host: &GamelistHost,
-    out: *mut c_void,
-    keep: Append,
-) -> bool {
-    // SAFETY: guaranteed by the caller
-    let (games, folder, keep) = unsafe { (all(&games), folder.get(), sink(out, keep)) };
-    gamelist::clean(tree, list, &games, folder, host, keep)
-}
-
-/// Whether a file of the folder of a system is where the scrapers put their medias.
-///
-/// # Safety
-/// The texts are valid.
-#[no_mangle]
-pub unsafe extern "C" fn es_gamelist_is_media(path: Text, folder: Text) -> bool {
-    // SAFETY: guaranteed by the caller
-    unsafe { gamelist::is_media(path.get(), folder.get()) }
+    unsafe { lists.get().forget_game(path.get()) }
 }
 
 /// Whether the current path points into the cache of the server.
@@ -174,68 +359,5 @@ pub unsafe extern "C" fn es_gamelist_is_media(path: Text, folder: Text) -> bool 
 pub unsafe extern "C" fn es_gamelist_media_is_cached(current: Text, cache_root: Text) -> bool {
     // SAFETY: guaranteed by the caller
     let (current, cache_root) = unsafe { (current.get(), cache_root.get()) };
-    es_utils::gamelist::media_is_cached(current, cache_root)
-}
-
-/// The folder of the recovery files of a system.
-///
-/// # Safety
-/// The texts are valid, and `append` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_gamelist_recovery_folder(
-    data_path: Text,
-    system_name: Text,
-    out: *mut c_void,
-    append: Append,
-) {
-    // SAFETY: guaranteed by the caller
-    // SAFETY: guaranteed by the caller
-    let (data_path, system_name) = unsafe { (data_path.get(), system_name.get()) };
-    let path = gamelist::recovery_folder(data_path, system_name);
-    // SAFETY: guaranteed by the caller
-    unsafe { sink(out, append)(&path) }
-}
-
-/// The recovery file of a game, relative to the recovery folder of its system.
-///
-/// # Safety
-/// The texts are valid, and `append` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_gamelist_recovery_relative(
-    path: Text,
-    root: Text,
-    home: Text,
-    out: *mut c_void,
-    append: Append,
-) {
-    // SAFETY: guaranteed by the caller
-    let (path, root, home) = unsafe { (path.get(), root.get(), home.get()) };
-    let relative = gamelist::recovery_relative(path, root, home);
-    // SAFETY: guaranteed by the caller
-    unsafe { sink(out, append)(&relative) }
-}
-
-/// The name of the copy that keeps a damaged gamelist.
-///
-/// # Safety
-/// The text is valid, and `append` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_gamelist_damaged_path(path: Text, out: *mut c_void, append: Append) {
-    // SAFETY: guaranteed by the caller
-    let damaged = gamelist::damaged_path(unsafe { path.get() });
-    // SAFETY: guaranteed by the caller
-    unsafe { sink(out, append)(&damaged) }
-}
-
-/// # Safety
-/// The games are valid during `'a`.
-unsafe fn all<'a>(games: &List<GameData>) -> Vec<Game<'a>> {
-    // SAFETY: guaranteed by the caller
-    let games = unsafe { games.get() };
-    let mut all = Vec::with_capacity(games.len());
-    for game in games {
-        // SAFETY: guaranteed by the caller
-        all.push(unsafe { game.get() });
-    }
-    all
+    gamelist::media_is_cached(current, cache_root)
 }

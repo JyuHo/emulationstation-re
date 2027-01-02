@@ -1,54 +1,49 @@
-// Gamelist entry points: where the recovery fragments live, the load of one system (its gamelist
-// and the recovery fragments), and the cleanup of that directory. The XML parsing and writing have
-// their own files, as do the recovery fragments and the maintenance passes.
+// The gamelist of a system: when ES changes it, and with which games. Rust reads it and writes it.
 #include "Gamelist.h"
-#include "GamelistInternal.h"
+#include "GamelistHost.h"
 
 #include "FileData.h"
-#include "FileFilterIndex.h"
-#include "Genres.h"
-#include "Log.h"
-#include "Paths.h"
 #include "Settings.h"
 #include "SystemData.h"
-#include "es_rust.h"
-#include "utils/FileSystemUtil.h"
-#include "utils/RustText.h"
-#include "utils/StringUtil.h"
 
-#include <algorithm>
-#include <map>
-#include <set>
-#include <stack>
-#include <string>
-#include <unordered_map>
 #include <vector>
 
-std::string getGamelistRecoveryPath(SystemData* system)
+namespace
 {
-	std::string path;
-	es_gamelist_recovery_folder(Utils::RustText::view(Paths::getDataPath()), Utils::RustText::view(system->getName()), &path, Utils::RustText::append);
-	return path;
+	bool hasOwnGames(SystemData* system)
+	{
+		return system->isGameSystem() && !system->isCollection();
+	}
+
+	// All the games and the folders, even those that are not shown
+	std::vector<FileData*> allFiles(SystemData* system)
+	{
+		return system->getRootFolder()->getFilesRecursive(GAME | FOLDER, false, nullptr, false);
+	}
+
+	// The games and the folders that changed since they were read or saved
+	std::vector<FileData*> changedFiles(SystemData* system)
+	{
+		std::vector<FileData*> changed;
+		for (FileData* file : allFiles(system))
+			if (file->getSystem() == system && file->getMetadata().wasChanged())
+				changed.push_back(file);
+		return changed;
+	}
+}   // namespace
+
+void updateGamelist(SystemData* system)
+{
+	if (system == nullptr || Settings::IgnoreGamelist() || !hasOwnGames(system) || (!Settings::HiddenSystemsShowGames() && system->isHidden()))
+		return;
+
+	es_gamelists_update(Gamelists(system).get(), GamelistGames(changedFiles(system)).get());
 }
 
-void clearTemporaryGamelistRecovery(SystemData* system)
-{	
-	auto path = getGamelistRecoveryPath(system);
-	Utils::FileSystem::deleteDirectoryFiles(path, true);
-}
-
-void parseGamelist(SystemData* system, std::unordered_map<std::string, FileData*>& fileMap)
+void cleanupGamelist(SystemData* system)
 {
-	std::string xmlpath = system->getGamelistPath(false);
+	if (!hasOwnGames(system) || (!Settings::HiddenSystemsShowGames() && !system->isVisible()))
+		return;
 
-	auto size = Utils::FileSystem::getFileSize(xmlpath);
-	if (size != 0)
-		loadGamelistFile(xmlpath, system, fileMap, SIZE_MAX, true);
-
-	auto files = Utils::FileSystem::getDirContent(getGamelistRecoveryPath(system), true);
-	for (const auto& file : files)
-		loadGamelistFile(file, system, fileMap, size, true);
-
-	if (size != SIZE_MAX)
-		system->setGamelistHash(size);
+	es_gamelists_clean(Gamelists(system).get(), GamelistGames(changedFiles(system)).get(), GamelistGames(allFiles(system)).get());
 }

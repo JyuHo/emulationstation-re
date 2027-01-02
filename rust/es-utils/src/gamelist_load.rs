@@ -23,9 +23,20 @@ pub trait Games {
     fn exists(&self, path: &[u8]) -> bool;
     /// The whole path of what the list has
     fn resolve(&self, path: &[u8]) -> Vec<u8>;
-    /// Reads the fields of a game. `path`: the one of the list
-    fn load(&mut self, item: Self::Item, node: u32, path: &[u8], is_folder: bool);
+    /// Reads the fields of a game.
+    fn load(&mut self, item: Self::Item, found: &Found);
     fn log(&self, is_error: bool, line: &[u8]);
+}
+
+/// A game in a list
+pub struct Found<'a> {
+    pub tree: &'a Tree,
+    pub node: u32,
+    /// The whole path that the list gives
+    pub path: &'a [u8],
+    pub is_folder: bool,
+    /// From a recovery file: it is not yet in the list of the system.
+    pub is_recovered: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -113,15 +124,15 @@ fn is_there(games: &impl Games, path: &[u8]) -> bool {
     games.has_extension(&lower(extension(path, true))) && games.exists(path)
 }
 
-/// Reads the games of a list, and gives them.
+/// Reads the games of a list.
 pub fn load<G: Games>(
     tree: &Tree,
     list: u32,
     root: (G::Item, &[u8]),
     source: Source,
+    is_recovered: bool,
     games: &mut G,
-) -> Vec<G::Item> {
-    let mut loaded = Vec::new();
+) {
     let mut next = tree.first_child(list);
     while next != 0 {
         let node = next;
@@ -160,8 +171,15 @@ pub fn load<G: Games>(
         };
         match item {
             Ok(item) => {
-                games.load(item, node, &path, is_folder);
-                loaded.push(item);
+                let path = &path;
+                let found = Found {
+                    tree,
+                    node,
+                    path,
+                    is_folder,
+                    is_recovered,
+                };
+                games.load(item, &found);
             }
             Err(Refusal::NoPlace) => {
                 let line = [
@@ -174,7 +192,6 @@ pub fn load<G: Games>(
             Err(Refusal::NotAGame) => {}
         }
     }
-    loaded
 }
 
 #[cfg(test)]
@@ -187,6 +204,7 @@ mod tests {
     struct Known {
         items: HashMap<Vec<u8>, (usize, bool)>,
         parents: Vec<usize>,
+        loaded: Vec<usize>,
         log: RefCell<Vec<String>>,
     }
 
@@ -236,7 +254,9 @@ mod tests {
                 .map_or(path.into(), |rest| combine(b"/r", rest))
         }
 
-        fn load(&mut self, _: usize, _: u32, _: &[u8], _: bool) {}
+        fn load(&mut self, item: usize, _: &Found) {
+            self.loaded.push(item);
+        }
 
         fn log(&self, _: bool, line: &[u8]) {
             self.log
@@ -278,8 +298,8 @@ mod tests {
             let mut games = Known::new(&[("/r", true), ("/r/a.zip", false), ("/r/f", true)]);
             let tree = Tree::parse(text.into(), false).0;
             let list = tree.child(0, b"gameList");
-            let loaded = super::load(&tree, list, (0, b"/r"), source, &mut games);
-            (loaded, games.log.into_inner().len())
+            super::load(&tree, list, (0, b"/r"), source, false, &mut games);
+            (games.loaded, games.log.into_inner().len())
         };
         assert_eq!(load(Source::Disk(0)), (vec![1, 2], 5));
         assert_eq!(load(Source::Disk(1)), (vec![1, 2, 4], 4));

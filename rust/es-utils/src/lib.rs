@@ -108,6 +108,7 @@ pub mod game_version_rules;
 pub mod game_versions;
 pub mod game_views;
 pub mod gamelist;
+pub mod gamelist_files;
 pub mod gamelist_load;
 pub mod games_db;
 pub mod games_folder;

@@ -1,16 +1,18 @@
 // Reads the same lists with the Rust code and with the C++ code that it replaced (reference/OldGamelistLoad.h), then
 // compares the files that they made, in which order, and the lines of the log. Built with -DES_TESTS=ON, run with ctest.
 
-#include "es_rust.h"
-#include "es_rust_gamelist_load.h"
+#include "es_rust_gamelist.h"
 #include "reference/OldGamelistLoad.h"
 #include "utils/RustText.h"
 #include "utils/XmlDocument.h"
 
 #include <cstdint>
 #include <cstdio>
+#include <filesystem>
+#include <fstream>
 #include <map>
 #include <random>
+#include <unistd.h>
 
 namespace
 {
@@ -106,9 +108,9 @@ namespace
 		return line;
 	}
 
-	EsGameFiles hostOf(Files& files)
+	EsGameFiles hostOf(Files& files, EsGamelistSource source, size_t maxDepth)
 	{
-		return { &files, fileOf(0), view(files.root),
+		return { &files, fileOf(0), view(files.root), source, maxDepth,
 			[](void* context, EsText path)
 			{
 			    const int item = filesOf(context).find(text(path));
@@ -129,8 +131,8 @@ namespace
 			    const std::string whole = filesOf(context).resolve(text(path));
 			    append(out, view(whole).data, whole.size());
 			},
-			[](void* context, FileData* file, uint32_t /*node*/, EsText path, bool isFolder)
-			{ filesOf(context).load(itemOf(file), text(path), isFolder); },
+			[](void* context, FileData* file, const EsFoundGame* found)
+			{ filesOf(context).load(itemOf(file), text(found->path), found->isFolder); },
 			[](void* context, bool isError, EsText line)
 			{
 			    const std::string kind = kindOf(text(line));
@@ -151,6 +153,12 @@ namespace
 
 int main()
 {
+	const std::string disk = (std::filesystem::temp_directory_path() / ("es-gamelist-load-" + std::to_string(getpid()))).string();
+	std::filesystem::create_directories(disk + "/gamelists/nes");
+	const std::string file = disk + "/gamelists/nes/gamelist.xml";   // where ES looks if the folder of the games has none
+	const std::string root = Files().root;
+	const EsGamelistHost listHost{ {}, nullptr, [](uint8_t, EsText) {}, false };   // to read, only the log is used
+	const EsGamelists lists{ view("nes"), view(root), view(root), view(disk), &listHost };
 	size_t events = 0;
 	int failures = 0;
 	for (int round = 0; round < 20000; ++round)
@@ -180,8 +188,16 @@ int main()
 		const int maxDepth = static_cast<int>(below(4));
 		old_gamelist::loadGamelist(old, entries, trusts, fromFile, maxDepth);
 
-		const EsGameFiles host = hostOf(now);
-		es_gamelist_load(list.document(), list.index(), trusts ? ES_GAMELIST_ALONE : (fromFile ? ES_GAMELIST_DISK : ES_GAMELIST_REQUEST), static_cast<size_t>(maxDepth), &host);
+		const EsGameFiles host = hostOf(now, trusts ? ES_GAMELIST_ALONE : (fromFile ? ES_GAMELIST_DISK : ES_GAMELIST_REQUEST), static_cast<size_t>(maxDepth));
+		document.save(file);
+		if (fromFile)
+			es_gamelists_read(&lists, &host);
+		else
+		{
+			std::ifstream stream(file);
+			const std::string received{ std::istreambuf_iterator<char>(stream), {} };
+			es_gamelists_receive(&lists, view(received), &host);
+		}
 
 		const std::string path = anyPath(old.root);
 		const int placed = old_gamelist::findOrCreateFile(old, path, old_gamelist::GAME);
@@ -196,6 +212,7 @@ int main()
 		}
 	}
 
+	std::filesystem::remove_all(disk);
 	std::printf("%zu events compared\n", events);
 	if (failures == 0 && events > 100000)
 		std::puts("all tests passed");
