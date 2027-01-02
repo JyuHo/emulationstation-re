@@ -10,7 +10,6 @@
 namespace Romm
 {
 	using Utils::RustText::append;
-	using Utils::RustText::view;
 
 	static std::atomic<Window*> sWindow{ nullptr };
 
@@ -51,12 +50,5 @@ namespace Romm
 	Window* RommSync::getWindow()
 	{
 		return sWindow;
-	}
-
-	std::string coverPath(const std::string& coverUrl)
-	{
-		std::string path;
-		es_romm_media_path(view(coverUrl), &path, append);
-		return path;
 	}
 }   // namespace Romm

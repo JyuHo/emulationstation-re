@@ -185,16 +185,13 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommBios.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommConfig.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommUrl.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommClient.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommHost.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommHostLibrary.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommAuth.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommMedia.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommCatalog.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommCatalogConvert.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommWork.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommMediaCache.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommMediaCacheInternal.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSync.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommDownloader.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommCollections.h
@@ -802,23 +799,15 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommBios.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommConfig.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommUrl.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommClient.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommHost.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommHostLibrary.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommAuth.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommMedia.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommCatalog.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommCatalogConvert.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommCatalogPrepare.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommCatalogInject.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommWork.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommMediaCache.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommMediaCacheViewed.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommMediaCacheDemand.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommMediaCacheDemandQueue.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommMediaCacheDemandPlan.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommMediaCacheApply.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommMediaCacheWorker.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSync.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommDownloader.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommCollections.cpp
@@ -1507,9 +1496,9 @@ if(ES_TESTS)
 
     add_executable(es-app-romm-client-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/romm_client_tests.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommClient.cpp
+        ${CMAKE_SOURCE_DIR}/rust/tests/RommTestClient.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommUrl.cpp)
-    target_include_directories(es-app-romm-client-tests PRIVATE
+    target_include_directories(es-app-romm-client-tests PRIVATE ${CMAKE_SOURCE_DIR}/rust/tests
         ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
     target_link_libraries(es-app-romm-client-tests PRIVATE es-rust)
     add_test(NAME es-app-romm-client-tests COMMAND es-app-romm-client-tests)
@@ -1522,7 +1511,7 @@ if(ES_TESTS)
         set(ES_OBJECTS $<FILTER:$<TARGET_OBJECTS:emulationstation>,EXCLUDE,/src/main[.]cpp>)
         # The files that the port did not change are not in the reference, and those that it added are not in v4.0.0
         file(GLOB ROMM_V4_SOURCES CONFIGURE_DEPENDS ${ROMM_REFERENCE}/romm/*.cpp)
-        foreach(name RommMedia RommMediaCache RommUrl)
+        foreach(name RommMedia RommUrl)
             list(APPEND ROMM_V4_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/romm/${name}.cpp)
         endforeach()
 

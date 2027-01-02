@@ -25,9 +25,6 @@ namespace Romm
 		// Where to show the messages, or null
 		static Window* getWindow();
 	};
-
-	// The path of a media on the server. Empty if it is somewhere else: ES never downloads it
-	std::string coverPath(const std::string& coverUrl);
 }   // namespace Romm
 
 #endif   // ES_APP_ROMM_ROMM_SYNC_H

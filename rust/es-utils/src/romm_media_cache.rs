@@ -254,53 +254,6 @@ pub fn plan(
     planner.plan
 }
 
-/// The most games whose media wait on demand: the oldest request leaves the queue.
-pub const DEMAND_LIMIT: usize = 50;
-
-/// The order of the on-demand queue after `path` is requested: `None` is the new request at the front, and `Some`
-/// is the place of an older request to keep after it. The latest selection replaces an older one of the same game,
-/// and the oldest requests leave the queue above `DEMAND_LIMIT`.
-pub fn demand_order(paths: &[&[u8]], path: &[u8]) -> Vec<Option<usize>> {
-    let mut order = Vec::with_capacity(paths.len().saturating_add(1));
-    order.push(None);
-    order.extend(
-        paths
-            .iter()
-            .enumerate()
-            .filter(|(_, queued)| **queued != path)
-            .map(|(place, _)| Some(place)),
-    );
-    order.truncate(DEMAND_LIMIT);
-    order
-}
-
-/// The media types fetched from the library, the ones that matter most first (`image` is the media shown, or None).
-pub fn wanted_types(wanted: &[bool], image: Option<i32>) -> Vec<usize> {
-    let mut types: Vec<usize> = (0..KINDS.len())
-        .filter(|index| wanted.get(*index).copied().unwrap_or(false))
-        .collect();
-    types.sort_by_key(|index| Reverse(tier(i32::try_from(*index).unwrap_or(0), image)));
-    types
-}
-
-/// The types that are missing from the cache, in their order. `directories` and `files` have one text for each of
-/// `types`, at the same place. `exists` receives the path of the cached file.
-pub fn missing_types(
-    types: &[i32],
-    directories: &[&[u8]],
-    files: &[&[u8]],
-    exists: impl Fn(&[u8]) -> bool,
-) -> Vec<i32> {
-    types
-        .iter()
-        .zip(directories.iter().zip(files))
-        .filter(|(_, (directory, file))| {
-            !file.is_empty() && !exists(&[directory, &b"/"[..], file].concat())
-        })
-        .map(|(kind, _)| *kind)
-        .collect()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -398,56 +351,5 @@ mod tests {
         assert_eq!(estimate(VIDEO, &files), 20);
         assert_eq!(estimate(VIDEO, &files[1..]), 10 * MB);
         assert_eq!(estimate(99, &files), 250 * KB);
-    }
-
-    #[test]
-    fn types_wanted_and_missing() {
-        let mut wanted = vec![false; 18];
-        wanted[0] = true; // cover tier 6
-        wanted[4] = true; // bezel tier 3
-        wanted[11] = true; // wheel tier 5
-        wanted[2] = true; // walkthrough tier 2
-        assert_eq!(wanted_types(&wanted, Some(4)), [0, 4, 11, 2]);
-        assert_eq!(wanted_types(&wanted, Some(2)), [0, 2, 11, 4]);
-        assert!(wanted_types(&[false; 18], None).is_empty());
-
-        let dirs = [&b"/cache/covers"[..], b"/cache/manuals", b"/cache/wheels"];
-        let files = [&b"1.png"[..], b"", b"w.png"];
-        let missing = missing_types(&[0, 1, 2], &dirs, &files, |path| {
-            path == b"/cache/covers/1.png"
-        });
-        assert_eq!(missing, [2]);
-
-        // The place of a type in the list is not its number
-        let missing = missing_types(&[11, 5, 0], &dirs, &files, |path| {
-            path == b"/cache/covers/1.png"
-        });
-        assert_eq!(missing, [0]);
-        assert_eq!(DEMAND_LIMIT, 50);
-    }
-
-    #[test]
-    fn demand_orders_the_queue() {
-        assert_eq!(demand_order(&[], b"a"), [None]);
-        assert_eq!(
-            demand_order(&[b"a", b"b", b"c"], b"b"),
-            [None, Some(0), Some(2)]
-        );
-        assert_eq!(
-            demand_order(&[b"a", b"b", b"a", b"c"], b"a"),
-            [None, Some(1), Some(3)]
-        );
-
-        let names: Vec<Vec<u8>> = (0..60).map(|at| at.to_string().into_bytes()).collect();
-        let paths: Vec<&[u8]> = names.iter().map(Vec::as_slice).collect();
-        let order = demand_order(&paths, b"new");
-        assert_eq!(order.len(), DEMAND_LIMIT);
-        assert_eq!(order[0], None);
-        assert_eq!(order[1], Some(0));
-        assert_eq!(order[DEMAND_LIMIT - 1], Some(DEMAND_LIMIT - 2));
-
-        let order = demand_order(&paths, b"59");
-        assert_eq!((order.len(), order[0], order[49]), (50, None, Some(48)));
-        assert!(!order.contains(&Some(59)));
     }
 }

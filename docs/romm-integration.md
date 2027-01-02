@@ -70,7 +70,7 @@ RomM server
     |
     | HTTP API
     v
-RommClient / RommAuth          network, pairing, token
+romm_server.rs / RommAuth      network, pairing, token
     |
     v
 RommSync                       library -> snapshot XML (cache)
@@ -100,21 +100,21 @@ The cache is disposable. Removing it only forces a full synchronization.
 
 ### Modules
 
+The work is done in Rust, in `rust/es-utils/src/romm_*.rs`: [`rust/README.md`](../rust/README.md) says
+what each file does. In `es-app/src/romm`, a few C++ classes give it to the rest of ES-RE:
+
+- `RommHost`: what Rust needs from ES-RE (settings, log, folders, messages).
 - `RommConfig`: settings, credentials and paths.
-- `RommClient`: synchronous JSON/download client over `HttpReq`.
 - `RommAuth`: heartbeat, device pairing and pairing codes.
 - `RommSync`: library, collections and media synchronization.
-- `RommCatalog`: snapshot parsing and injection into `SystemData`.
-- `RommDownloader`: ROM download and multi-file layout (phase 3).
-- `RommMedia` / `RommMediaCache`: media table, cache plan and on-demand fetch.
-- `RommCollections`: collections snapshot and ES custom collections.
+- `RommCatalog`: injection of the library into `SystemData`.
+- `RommDownloader`: ROM download and multi-file layout.
+- `RommMedia` / `RommMediaCache`: media table and on-demand fetch.
+- `RommCollections`: the collections of the server, for their page.
 - `RommPlaySessions`: play session queue and upload to RomM.
-- `RommSaveLayout`: where a game's battery save and save states live, and the
-  packing used for multi-file saves.
-- `RommSaves`: RomM 5.4 save negotiation, upload/download, conflict policy and
-  session completion.
-- `RommBios` / `RommBiosData`: firmware snapshot, BIOS report parsing, matching
-  and download into the ES-RE BIOS folder.
+- `RommSaves` / `RommSaveGames`: save synchronization, and the games and
+  layouts that it works with.
+- `RommBios`: BIOS report and download into the ES-RE BIOS folder.
 - `GuiRommSettings`, `GuiRommPairing`, `GuiRommDownload`, `GuiRommSaves`,
   `GuiRommBios`: UI.
 

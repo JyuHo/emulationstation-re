@@ -23,7 +23,6 @@ extern "C"
 	EsRowLabel es_romm_about_play_time(EsText scopes, bool isRefused);   // scopes: what the server allows
 	EsRowLabel es_romm_about_saves(EsText scopes);
 	size_t es_romm_count_games(EsText library);   // the content of the file of a system
-	void es_romm_cache_use(uint64_t used, uint64_t limit, void* out, EsAppend append);   // UINT64_MAX: no limit
 	void es_romm_short_name(EsText name, size_t longest, void* out, EsAppend append);
 	void es_romm_progress(EsText name, int32_t percent, uint64_t bytes, uint64_t expected, void* out, EsAppend append);   // follows "DOWNLOADING FROM ROMM"
 

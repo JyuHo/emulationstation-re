@@ -180,11 +180,6 @@ int main()
 		          { es_romm_progress(view(name), percent, bytes, total, out, append); }) == oldProgress(name, percent, bytes, total),
 		    "progress " + std::to_string(bytes) + " " + std::to_string(total));
 
-		const bool hasLimit = below(3) != 0;
-		check(made([&](void* out)
-		          { es_romm_cache_use(bytes, hasLimit ? total : ~0ULL, out, append); }) == oldCacheSize(bytes) + (hasLimit ? " / " + oldCacheSize(total) : ""),
-		    "cache " + std::to_string(bytes));
-
 		const std::string library = randomText({ "<rom ", "<roms>", "<rom", " ", "<", "rom ", "/>" }, 30);
 		check(static_cast<int>(es_romm_count_games(view(library))) == oldCount(library), "count " + library);
 	}

@@ -140,22 +140,6 @@ pub fn pending_in_file(path: &[u8]) -> usize {
     read_queue_file(path).len()
 }
 
-/// The end of the batch that starts at `first`: `MAX_BATCH` sessions at most.
-pub fn batch_end(total: usize, first: usize) -> usize {
-    total.min(first.saturating_add(MAX_BATCH))
-}
-
-/// What the status of a request means: 1 no permission, 2 done, 3 retry later.
-pub fn response_status(status: i32) -> u8 {
-    if status == 403 {
-        1
-    } else if (200..=299).contains(&status) {
-        2
-    } else {
-        3
-    }
-}
-
 /// The created and skipped counts of an answer of the server, or None if it is not an object.
 pub fn response_counts(body: &[u8]) -> Option<(i64, i64)> {
     let json = Json::parse(body).ok()?;
@@ -390,13 +374,6 @@ mod tests {
         assert!(!path.exists());
         assert_eq!(pending_in_file(&path_bytes), 0);
 
-        assert_eq!(batch_end(250, 0), 100);
-        assert_eq!(batch_end(250, 100), 200);
-        assert_eq!(batch_end(250, 200), 250);
-        assert_eq!(batch_end(0, 0), 0);
-        assert_eq!(response_status(403), 1);
-        assert_eq!(response_status(200), 2);
-        assert_eq!(response_status(500), 3);
         assert_eq!(
             response_counts(br#"{"created_count":3,"skipped_count":1}"#),
             Some((3, 1))

@@ -2,18 +2,19 @@
 //! show them the next time they are loaded.
 
 use crate::disk::{state, to_path};
+use crate::romm_account::Config;
 use crate::romm_catalog::Record;
 use crate::romm_catalog_state::system_path;
 use crate::romm_collections::read_snapshot_file;
-use crate::romm_config::{fetches_from_library, image_media};
+use crate::romm_config::image_media;
 use crate::romm_download::media_path;
-use crate::romm_library::Run;
-use crate::romm_media_cache::{plan, Cached, Media, Plan};
+use crate::romm_library::{files, Run};
+use crate::romm_media_cache::{limit, plan, Cached, Media, Plan};
 use crate::romm_media_worker::{
     sync_media_failures_stop, sync_media_progress, sync_media_start, SyncStart, FAILURE_LIMIT,
 };
 use crate::romm_medias::MEDIAS;
-use crate::romm_server::{Level, Query};
+use crate::romm_server::{Host, Level, Query};
 use crate::romm_sync_run::{candidates, pinned, stale_medias, Games};
 use crate::romm_viewed;
 use crate::romm_work;
@@ -40,6 +41,22 @@ fn size(file: &[u8]) -> u64 {
     fs::metadata(to_path(file)).map_or(0, |file| file.len())
 }
 
+/// The bytes of the medias that are kept for the server, and how many there can be.
+pub fn cache_use(host: &dyn Host) -> (u64, u64) {
+    let config = Config::load(host);
+    let server = config.cache_folder(host);
+    let folders = MEDIAS
+        .iter()
+        .map(|media| [&server[..], b"/", media.folder.as_bytes()].concat());
+    let used = folders
+        .flat_map(|folder| files(&folder))
+        .map(|file| size(&file))
+        .sum();
+    let cache = host.cache_folder();
+    let _ = host.disk().create_folder(&cache);
+    (used, limit(&config.cache_size, host.space(&cache), used))
+}
+
 /// Removes what has no place any more, and gives what to download: the medias that matter most come first.
 fn choose<'a>(run: &Run, previous: &Games, games: &'a Games) -> (Vec<Job<'a>>, Plan) {
     let disk = run.host.disk();
@@ -57,10 +74,7 @@ fn choose<'a>(run: &Run, previous: &Games, games: &'a Games) -> (Vec<Job<'a>>, P
     };
     romm_viewed::save();
 
-    let keys: Vec<&[u8]> = config.sync_media.iter().map(|key| key.as_bytes()).collect();
-    let wanted = MEDIAS.iter().enumerate();
-    let wanted = wanted.filter(|(_, info)| fetches_from_library(&config.image, info.media, &keys));
-    let wanted: Vec<usize> = wanted.map(|(media, _)| media).collect();
+    let wanted = config.library_medias();
     let (mut jobs, mut medias) = (Vec::new(), Vec::new());
     for game in candidates(games, &config.hidden_systems, is_here) {
         let viewed = romm_viewed::last(game.rom_id);
@@ -83,7 +97,7 @@ fn choose<'a>(run: &Run, previous: &Games, games: &'a Games) -> (Vec<Job<'a>>, P
 
     let files: Vec<(usize, Vec<u8>)> = (0..MEDIAS.len())
         .flat_map(|media| {
-            let files = run.files(&folder(run, media)).into_iter();
+            let files = files(&folder(run, media)).into_iter();
             files.map(move |file| (media, file))
         })
         .collect();

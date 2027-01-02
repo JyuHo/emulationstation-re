@@ -2,55 +2,25 @@
 #ifndef ES_APP_ROMM_ROMM_MEDIA_CACHE_H
 #define ES_APP_ROMM_ROMM_MEDIA_CACHE_H
 
-#include "romm/RommCatalog.h"
-#include "romm/RommMedia.h"
+#include "es_rust_text.h"
 
+#include <cstdint>
 #include <string>
-#include <vector>
 
 class FileData;
 
+// The medias of the games that are not on this device (rust/es-utils/src/romm_demand.rs and romm_media_cache.rs)
 namespace Romm
 {
-struct RommConfig;
+	// A list stopped on a game: its missing medias are downloaded in the background, then shown
+	void onGameShown(FileData* game);
+	void stopOnDemand();   // at the end of ES
 
-// ---------------------------------------------------------------------------------------------
-// Size of the media cache (romm.cachesize: "auto", megabytes, "unlimited")
-// ---------------------------------------------------------------------------------------------
+	// The room that they take, and the most that they can take
+	std::string mediaCacheText();
 
-// Total and free bytes of the file system holding path
-bool diskSpace(const std::string& path, unsigned long long& total, unsigned long long& available);
-
-// Bytes of media in the cache of this server
-unsigned long long mediaCacheUsage(const std::string& baseUrl);
-
-// What the media cache may use now: the setting (AUTOMATIC: 10 % of the partition, at most 10 GB),
-// and whatever the setting, never eating into the free space ROM downloads need (the smaller of
-// 5 GB and 10 % of the partition stays free)
-unsigned long long mediaCacheLimit(const RommConfig& config, unsigned long long usageNow);
-
-// ---------------------------------------------------------------------------------------------
-// Which media stay: one ranking for eviction and for downloads (no churn between syncs)
-//   1. pinned games (RomM favorites, selected collections)
-//   2. media type: the image shown and covers, then marquees / wheels / box fronts, then other
-//      artwork, then large artwork, then manuals and walkthroughs, then videos
-//   3. the most recently viewed game (selected in a list)
-// ---------------------------------------------------------------------------------------------
-
-int mediaTier(Media type, const RommConfig& config);   // higher: kept first
-
-void noteGameViewed(int romId);        // UI thread, cheap
-long long gameLastViewed(int romId);   // 0: never
-void loadViewed(const std::string& baseUrl);
-void saveViewed();
-
-// ---------------------------------------------------------------------------------------------
-// Fetch on demand: a RomM game selected whose media are not cached gets them in the background
-// ---------------------------------------------------------------------------------------------
-
-void configureOnDemand(const RommConfig& config);   // RommCatalog::prepare
-void onGameShown(FileData* game);                   // the game a list settled on (UI thread)
-void stopOnDemand();                                // ES shutdown (also saves the viewed times)
+	// For Romm::host(): a media of this game was downloaded. image: the one that the lists show, or -1
+	void showMedia(EsText game, int32_t media, EsText file, int32_t image) noexcept;
 }   // namespace Romm
 
 #endif

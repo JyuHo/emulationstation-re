@@ -1,7 +1,7 @@
 // The client of RomM with a real server on this computer. Built with -DES_TESTS=ON, run with ctest.
 
+#include "RommTestClient.h"
 #include "es_rust.h"
-#include "romm/RommClient.h"
 #include "romm/RommConfig.h"
 #include "romm/RommHost.h"
 #include "services/httplib.h"

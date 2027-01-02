@@ -1,105 +1,114 @@
-// Refresh of a game after its media were fetched on demand: the cache file is attached to the
-// metadata of the game, and the visible list is asked to redraw the tile or the details.
-#include "es_rust_romm_media_rules.h"
+// Shows a media that was downloaded for a game: in its metadata, then in the lists.
 #include "romm/RommMediaCache.h"
-#include "romm/RommMediaCacheInternal.h"
 
 #include "FileData.h"
 #include "Log.h"
 #include "SystemData.h"
+#include "Window.h"
+#include "es_rust_romm_catalog.h"
+#include "romm/RommMedia.h"
+#include "romm/RommSync.h"
 #include "utils/FileSystemUtil.h"
+#include "utils/RustText.h"
 #include "views/ViewController.h"
 #include "views/gamelist/IGameListView.h"
 
-#include <set>
+#include <memory>
 #include <string>
 
-namespace Romm
+using Utils::RustText::text;
+
+namespace
 {
-	namespace detail
+	FileData* findRemote(const std::string& path)
 	{
-		// UI thread: the media are in the cache, the game shows them (if it is still loaded)
-		void applyFetched(const std::string& path, Media type, const std::string& file, int imageIndex)
+		for (auto system : SystemData::sSystemVector)
 		{
-			for (auto system : SystemData::sSystemVector)
-			{
-				if (!system->isGameSystem() || system->isCollection() || system->getRootFolder() == nullptr)
-					continue;
-
-				FileData* game = system->getRootFolder()->FindByPath(path);
-				if (game == nullptr || !game->isRemote())
-					continue;
-
-				const MediaInfo& m = mediaInfo(type);
-				MetaDataList& md = game->getMetadata();
-
-				// The file did not exist when ES last looked: forget that, or the tile would stay empty
-				Utils::FileSystem::FileSystemCache::reset(file);
-
-				switch (es_romm_media_apply_target((int)type, imageIndex, m.imageOnly,
-				    !md.get(MetaDataId::Image).empty()))
-				{
-				case 1:
-					md.set(MetaDataId::Image, file);   // the image shown
-					break;
-				case 2:
-					md.set(m.metadata, file);
-					break;
-				default:
-					break;
-				}
-
-				md.resetChangedFlag();
-
-				// Redrawn in place: the list on screen and the game's own system list (kept in memory). The
-				// selected entry gets its details redrawn, another entry its tile.
-				bool shown = false;
-				ViewController* vc = ViewController::get();
-				if (vc != nullptr)
-				{
-					std::set<IGameListView*> done;
-					auto refresh = [&](SystemData* listSystem, bool onScreen)
-					{
-						auto view = vc->getGameListView(listSystem, false);
-						if (view == nullptr || !done.insert(view.get()).second)
-							return;
-
-						bool refreshed = false;
-						FileData* cursor = view->getCursor();
-						if (onScreen && cursor != nullptr && cursor->getSourceFileData() == game)
-						{
-							view->refreshDetails(file);   // the grid also redraws the selected tile
-							refreshed = true;
-							shown = true;
-						}
-						else
-						{
-							for (auto entry : view->getFileDataEntries())
-							{
-								if (entry != nullptr && entry->getSourceFileData() == game)
-								{
-									view->refreshEntry(entry, file);
-									refreshed = true;
-									shown = shown || onScreen;
-									break;
-								}
-							}
-						}
-
-						// Views without a media refresh (the basic list) reload their entry
-						if (onScreen && !refreshed)
-							view->onFileChanged(game, FILE_METADATA_CHANGED);
-					};
-
-					if (vc->getState().viewing == ViewController::GAME_LIST)
-						refresh(vc->getState().getSystem(), true);
-
-					refresh(system, false);
-				}
-
-				LOG(LogDebug) << "RomM: " << m.key << " fetched on demand for " << path << (shown ? ", shown" : "");
-				return;
-			}
+			if (!system->isGameSystem() || system->isCollection() || system->getRootFolder() == nullptr)
+				continue;
+			FileData* game = system->getRootFolder()->FindByPath(path);
+			if (game != nullptr && game->isRemote())
+				return game;
 		}
-	}   // namespace detail
-}   // namespace Romm
+		return nullptr;
+	}
+
+	void setMedia(FileData* game, const Romm::MediaInfo& media, const std::string& file, int image)
+	{
+		MetaDataList& metadata = game->getMetadata();
+		const bool hasImage = !metadata.get(MetaDataId::Image).empty();
+		const EsRommTarget target = es_romm_media_apply_target(static_cast<int>(media.type), image, media.imageOnly, hasImage);
+		if (target != ES_ROMM_TARGET_NOTHING)
+			metadata.set(target == ES_ROMM_TARGET_IMAGE ? MetaDataId::Image : media.metadata, file);
+		metadata.resetChangedFlag();
+	}
+
+	bool isAt(FileData* entry, const FileData* game)
+	{
+		return entry != nullptr && entry->getSourceFileData() == game;
+	}
+
+	// The list keeps its place: only the details, or the tile of the game, are drawn again. Returns whether it has the game
+	bool refresh(IGameListView& list, FileData* game, const std::string& file, bool isOnScreen)
+	{
+		if (isOnScreen && isAt(list.getCursor(), game))
+		{
+			list.refreshDetails(file);   // the grid also draws its tile again
+			return true;
+		}
+		for (auto entry : list.getFileDataEntries())
+			if (isAt(entry, game))
+			{
+				list.refreshEntry(entry, file);
+				return true;
+			}
+		// The basic list shows no media
+		if (isOnScreen)
+			list.onFileChanged(game, FILE_METADATA_CHANGED);
+		return false;
+	}
+
+	// In the list on the screen, and in the one of the system of the game, which ES keeps
+	bool refreshLists(FileData* game, const std::string& file)
+	{
+		ViewController* views = ViewController::get();
+		if (views == nullptr)
+			return false;
+
+		std::shared_ptr<IGameListView> shown;
+		if (views->getState().viewing == ViewController::GAME_LIST)
+			shown = views->getGameListView(views->getState().getSystem(), false);
+		const bool isShown = shown != nullptr && refresh(*shown, game, file, true);
+
+		const auto own = views->getGameListView(game->getSystem(), false);
+		if (own != nullptr && own != shown)
+			refresh(*own, game, file, false);
+		return isShown;
+	}
+
+	void apply(const std::string& path, Romm::Media type, const std::string& file, int image)
+	{
+		FileData* game = findRemote(path);
+		if (game == nullptr)
+			return;
+
+		// It did not exist when ES last looked: its tile would stay empty
+		Utils::FileSystem::FileSystemCache::reset(file);
+		const Romm::MediaInfo& media = Romm::mediaInfo(type);
+		setMedia(game, media, file, image);
+		const bool isShown = refreshLists(game, file);
+		LOG(LogDebug) << "RomM: " << media.key << " fetched on demand for " << path << (isShown ? ", shown" : "");
+	}
+}   // namespace
+
+void Romm::showMedia(EsText game, int32_t media, EsText file, int32_t image) noexcept
+{
+	Window* window = RommSync::getWindow();
+	if (window == nullptr)
+	{
+		LOG(LogWarning) << "RomM: no window to show the fetched media";
+		return;
+	}
+	window->postToUiThread([path = text(game), type = static_cast<Media>(media), name = text(file), image]
+	    { apply(path, type, name, image); });
+}

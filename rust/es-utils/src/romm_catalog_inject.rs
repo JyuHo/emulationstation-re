@@ -1,17 +1,16 @@
 //! Injection of the snapshot of a `RomM` server into a system of ES: which games are added, which ones are already on
 //! the device, their metadata, their cached medias and their favorites.
 
+use crate::disk::to_path;
 use crate::metadata::Id;
-use crate::os::OsStrExt;
 use crate::path;
 use crate::romm_catalog;
 use crate::romm_catalog_state::{self as state, RemoteGame};
 use crate::romm_medias::MEDIAS;
-use std::ffi::OsStr;
-use std::path::Path;
+use crate::romm_server::{Host, Level};
 
-/// What the injection does to the games of ES: they are in C++, so it asks through these callbacks.
-pub trait Host {
+/// The games of a system of ES
+pub trait Games {
     /// 0 when there is no entry at this path, 1 when it is not a game, 2 when it is a game.
     fn existing_kind(&self, path: &[u8]) -> u8;
     /// The game at this path, or 0.
@@ -27,20 +26,13 @@ pub trait Host {
     fn convert_genre(&self, game: usize);
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct Result {
-    /// The snapshot could be read
-    pub parsed: bool,
-    pub added: usize,
-}
-
 fn media_path(
     record: &romm_catalog::Record,
     index: usize,
     field: Id,
     stale: bool,
     cache: &[u8],
-    host: &impl Host,
+    host: &impl Games,
     game: usize,
 ) {
     let file = &record.media_file[index];
@@ -61,7 +53,7 @@ fn apply_media(
     record: &romm_catalog::Record,
     stale: bool,
     cache_root: &[u8],
-    host: &impl Host,
+    host: &impl Games,
     game: usize,
 ) {
     let mut cache = cache_root.to_vec();
@@ -71,35 +63,38 @@ fn apply_media(
             media_path(record, index, info.field, stale, &cache, host, game);
         }
     }
-    let image = state::image_media();
+    let image = state::image_media_shown();
     if let Ok(index) = usize::try_from(image) {
         // The image shown is a copy of any media: a box or a marquee goes to its own field and to this one
         media_path(record, index, Id::Image, stale, &cache, host, game);
     }
 }
 
-fn apply_extras(system: &[u8], file_name: &[u8], host: &impl Host, game: usize) {
+fn apply_extras(system: &[u8], file_name: &[u8], host: &impl Games, game: usize) {
     if state::is_favorite(system, file_name) {
         host.set_metadata(game, Id::Favorite as i32, b"true");
         host.reset_changed(game);
     }
 }
 
-/// Injects the snapshot records of `system` in the game list. `start_path` is the folder of the system, `cache_root`
-/// the root of the cache of RomM.
+/// Adds the games of the server to a system, whose folder is `start_path`. `after_gamelist`: its `gamelist.xml` was
+/// read, and it is the only source of its games.
 pub fn inject(
+    ui: &dyn Host,
     system: &[u8],
     start_path: &[u8],
-    snapshot_file: &[u8],
     after_gamelist: bool,
-    cache_root: &[u8],
-    host: &impl Host,
-) -> Result {
-    let Some(records) =
-        romm_catalog::read_snapshot_file(Path::new(OsStr::from_bytes(snapshot_file)))
-    else {
-        return Result::default();
+    host: &impl Games,
+) {
+    if !state::has_games_for(system) {
+        return;
+    }
+    let snapshot = state::snapshot(system);
+    let Some(records) = romm_catalog::read_snapshot_file(to_path(&snapshot)) else {
+        let line = [b"RomM: unable to parse ", &snapshot[..]].concat();
+        return ui.log(Level::Error, &line);
     };
+    let cache_root = &ui.cache_folder()[..];
 
     let mut added = 0;
     for record in &records {
@@ -204,17 +199,17 @@ pub fn inject(
         added += 1;
     }
 
-    Result {
-        parsed: true,
-        added,
-    }
+    let end = format!(" : {added} remote games added");
+    ui.log(Level::Info, &[b"RomM: ", system, end.as_bytes()].concat());
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::romm_account::Config;
     use crate::romm_catalog::{Part, Record};
     use crate::romm_medias::Media;
+    use crate::romm_server::fake::FakeHost;
     use std::cell::{Cell, RefCell};
     use std::collections::{BTreeMap, HashMap};
     use std::fs;
@@ -243,7 +238,7 @@ mod tests {
         }
     }
 
-    impl Host for TestHost {
+    impl Games for TestHost {
         fn existing_kind(&self, path: &[u8]) -> u8 {
             self.existing.get(path).map_or(0, |entry| entry.0)
         }
@@ -286,39 +281,35 @@ mod tests {
         }
     }
 
+    const SNES: state::System = state::System {
+        name: b"snes",
+        full_name: b"Super NES",
+        path: b"/roms/snes",
+        extensions: b".sfc",
+    };
+
+    /// The rest of ES, and what is kept of its server
+    fn ready(name: &str, settings: &[(&'static str, &'static str)]) -> (FakeHost, String) {
+        let ui = FakeHost::paired(&format!("romm-{name}"), settings);
+        let folder = String::from_utf8(Config::load(&ui).cache_folder(&ui)).unwrap();
+        let folder = folder.replace(&format!("{}/", ui.text_folder()), "");
+        (ui, folder)
+    }
+
     #[test]
     fn injects_records_and_keeps_local_games() {
         let _guard = state::test_lock();
-        let root = std::env::temp_dir().join(format!("es-catalog-inject-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&root);
-        let library = root.join("library");
-        let covers = root.join("covers");
-        fs::create_dir_all(&library).unwrap();
-        fs::create_dir_all(&covers).unwrap();
-        fs::write(library.join("snes.xml"), b"<rommLibrary/>").unwrap();
-        fs::write(covers.join("1.png"), b"").unwrap();
-        let collections = root.join("collections.xml");
-        fs::write(
-            &collections,
-            br#"<rommCollections version="1"><collection key="c1" smart="false" favorite="true" name="F"><game system="snes" file="Game.sfc"/></collection></rommCollections>"#,
-        )
-        .unwrap();
-        let base = root.to_string_lossy().into_owned().into_bytes();
-        let mut dirs = vec![Vec::new(); crate::romm_medias::COUNT];
-        dirs[Media::Cover as usize] = covers.to_string_lossy().into_owned().into_bytes();
-        let dir_views: Vec<&[u8]> = dirs.iter().map(Vec::as_slice).collect();
-        state::begin();
-        state::add_system(b"snes", b"Super NES", b"/roms/snes", b".sfc");
-        assert!(state::prepare_library(&state::Library {
-            usable: true,
-            base_url: &base,
-            library_dir: library.to_string_lossy().as_bytes(),
-            collections_snapshot: collections.to_string_lossy().as_bytes(),
-            media_dirs: &dir_views,
-            hidden_systems: &[],
-            image: Media::Cover as i32,
-            sync_favorites: true,
-        }));
+        let (ui, folder) = ready(
+            "inject",
+            &[("romm.image", "cover"), ("romm.favorites", "1")],
+        );
+        ui.write(&format!("{folder}/library/snes.xml"), "<rommLibrary/>");
+        ui.write(&format!("{folder}/{}/1.png", MEDIAS[0].folder), "");
+        ui.write(
+            &format!("{folder}/collections.xml"),
+            r#"<rommCollections version="1"><collection key="c1" smart="false" favorite="true" name="F"><game system="snes" file="Game.sfc"/></collection></rommCollections>"#,
+        );
+        state::prepare(&ui, &[SNES]);
 
         let mut record = Record {
             rom_id: 7,
@@ -354,11 +345,12 @@ mod tests {
             rom_id: 0,
         }];
 
-        let snapshot = root.join("snes-snapshot.xml");
+        let snapshot = state::snapshot(b"snes");
+        let records = [record, local, playlist_disc, bad_name, multi];
         assert!(romm_catalog::write_snapshot(
-            &snapshot,
+            to_path(&snapshot),
             b"snes",
-            &[record, local, playlist_disc, bad_name, multi]
+            &records
         ));
 
         let mut host = TestHost::new();
@@ -372,22 +364,11 @@ mod tests {
             .borrow_mut()
             .insert((50, Id::Name as i32), b"Local game".to_vec());
 
-        let cache_root = root.join("cache");
-        fs::create_dir_all(&cache_root).unwrap();
-        let result = inject(
-            b"snes",
-            b"/roms/snes",
-            snapshot.to_string_lossy().as_bytes(),
-            false,
-            cache_root.to_string_lossy().as_bytes(),
-            &host,
-        );
+        FakeHost::taken(&ui.lines);
+        inject(&ui, b"snes", b"/roms/snes", false, &host);
         assert_eq!(
-            result,
-            Result {
-                parsed: true,
-                added: 2
-            }
+            FakeHost::taken(&ui.lines),
+            ["Info RomM: snes : 2 remote games added"]
         );
         assert_eq!(
             host.metadata.borrow().get(&(101, Id::Name as i32)),
@@ -399,7 +380,7 @@ mod tests {
         );
         assert_eq!(
             host.metadata.borrow().get(&(101, Id::Image as i32)),
-            Some(&format!("{}/1.png", covers.to_string_lossy()).into_bytes())
+            Some(&ui.path(&format!("{folder}/{}/1.png", MEDIAS[0].folder)))
         );
         assert_eq!(
             host.metadata.borrow().get(&(101, Id::CheevosId as i32)),
@@ -421,82 +402,53 @@ mod tests {
             Some(&b"/userdata/images/local.png"[..])
         );
 
-        let missing = inject(
-            b"snes",
-            b"/roms/snes",
-            b"/no/such.xml",
-            false,
-            cache_root.to_string_lossy().as_bytes(),
-            &host,
-        );
-        assert_eq!(missing, Result::default());
-        fs::remove_dir_all(&root).unwrap();
+        fs::remove_file(to_path(&snapshot)).unwrap();
+        inject(&ui, b"snes", b"/roms/snes", false, &host);
+        assert!(ui.lines.lock().unwrap()[0].starts_with("Error RomM: unable to parse "));
+        inject(&ui, b"nes", b"/roms/nes", false, &host);
+        assert_eq!(ui.lines.lock().unwrap().len(), 1);
+        fs::remove_dir_all(&ui.folder).unwrap();
     }
 
-    /// Any media can be the image shown: it fills its own field and the image.
+    /// The image shown fills its own field and the image.
     #[test]
-    fn the_image_shown_can_be_any_media() {
+    fn the_image_shown() {
         let _guard = state::test_lock();
-        let root = std::env::temp_dir().join(format!("es-catalog-image-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&root);
-        let library = root.join("library");
-        fs::create_dir_all(&library).unwrap();
-        fs::write(library.join("snes.xml"), b"<rommLibrary/>").unwrap();
-        let text = |path: &Path| path.to_string_lossy().into_owned().into_bytes();
-        let snapshot = root.join("snes-snapshot.xml");
         let mut record = Record {
             rom_id: 7,
             system: b"snes".to_vec(),
             file_name: b"Game.sfc".to_vec(),
             ..Record::default()
         };
-        let mut dirs = Vec::new();
-        for (index, info) in MEDIAS.iter().enumerate() {
-            let folder = root.join(info.folder);
-            fs::create_dir_all(&folder).unwrap();
-            fs::write(folder.join("1.png"), b"").unwrap();
-            dirs.push(text(&folder));
-            record.media_file[index] = b"1.png".to_vec();
-        }
-        let views: Vec<&[u8]> = dirs.iter().map(Vec::as_slice).collect();
-        assert!(romm_catalog::write_snapshot(&snapshot, b"snes", &[record]));
-
-        for (index, info) in MEDIAS.iter().enumerate() {
-            state::begin();
-            state::add_system(b"snes", b"Super NES", b"/roms/snes", b".sfc");
-            assert!(state::prepare_library(&state::Library {
-                usable: true,
-                base_url: b"http://romm",
-                library_dir: &text(&library),
-                collections_snapshot: b"",
-                media_dirs: &views,
-                hidden_systems: &[],
-                image: i32::try_from(index).unwrap(),
-                sync_favorites: false,
-            }));
-            let host = TestHost::new();
-            inject(
+        record.media_file = std::array::from_fn(|_| b"1.png".to_vec());
+        let images = MEDIAS.iter().enumerate();
+        for (index, info) in images.filter(|(_, info)| info.can_be_image) {
+            let (ui, folder) = ready("image", &[("romm.image", info.key)]);
+            for media in MEDIAS {
+                ui.write(&format!("{folder}/{}/1.png", media.folder), "");
+            }
+            ui.write(&format!("{folder}/library/snes.xml"), "");
+            state::prepare(&ui, &[SNES]);
+            let records = std::slice::from_ref(&record);
+            let snapshot = state::snapshot(b"snes");
+            assert!(romm_catalog::write_snapshot(
+                to_path(&snapshot),
                 b"snes",
-                b"/roms/snes",
-                &text(&snapshot),
-                false,
-                &text(&root),
-                &host,
-            );
+                records
+            ));
+            let host = TestHost::new();
+            inject(&ui, b"snes", b"/roms/snes", false, &host);
 
-            let path = [&dirs[index][..], b"/1.png"].concat();
+            let path = [&state::media_dir(index)[..], b"/1.png"].concat();
             let metadata = host.metadata.borrow();
             let image = metadata.get(&(101, Id::Image as i32));
             assert_eq!(image, Some(&path), "{}", info.key);
             if !info.is_image_only {
                 // the two mixes have the same field: the last one fills it
-                assert!(
-                    metadata.contains_key(&(101, info.field as i32)),
-                    "{}",
-                    info.key
-                );
+                let field = (101, info.field as i32);
+                assert!(metadata.contains_key(&field), "{}", info.key);
             }
+            fs::remove_dir_all(&ui.folder).unwrap();
         }
-        fs::remove_dir_all(&root).unwrap();
     }
 }

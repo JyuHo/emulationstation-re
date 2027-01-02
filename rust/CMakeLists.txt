@@ -733,7 +733,7 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldRommClient.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/romm-v4.0.0/romm/RommJson.cpp
         ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommAuth.cpp
-        ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommClient.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/RommTestClient.cpp
         ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommConfig.cpp
         ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommUrl.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/HttpReq.cpp
@@ -974,14 +974,6 @@ if(ES_TESTS)
         ${CMAKE_SOURCE_DIR}/es-core/src)
     target_link_libraries(es-rust-romm-media-cache-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-romm-media-cache-parity-tests COMMAND es-rust-romm-media-cache-parity-tests)
-
-    add_executable(es-rust-romm-media-rules-parity-tests
-        ${CMAKE_CURRENT_SOURCE_DIR}/tests/romm_media_cache_rules_parity_tests.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldMediaCacheRules.cpp)
-    target_include_directories(es-rust-romm-media-rules-parity-tests PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src)
-    target_link_libraries(es-rust-romm-media-rules-parity-tests PRIVATE es-rust)
-    add_test(NAME es-rust-romm-media-rules-parity-tests COMMAND es-rust-romm-media-rules-parity-tests)
 
     add_executable(es-rust-system-config-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/system_config_parity_tests.cpp

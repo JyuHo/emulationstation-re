@@ -86,6 +86,16 @@ pub trait Host: Sync {
     /// Looks again for the saved states, that changed.
     fn refresh_states(&self);
 
+    /// Where the collections of ES are
+    fn collections_folder(&self) -> Vec<u8>;
+    /// The names of the ones that are shown, separated by commas
+    fn shown_collections(&self) -> Vec<u8>;
+    fn show_collections(&self, names: &[u8]);
+    /// How a collection writes a game
+    fn game_line(&self, path: &[u8]) -> Vec<u8>;
+    /// A media of a game was downloaded: the lists show it. `image`: the media that the player chose for them.
+    fn show_media(&self, game: &[u8], media: usize, file: &[u8], image: Option<usize>);
+
     /// Puts the packages and the add-ons of the PS3 games in the emulator, on Batocera.
     fn ps3_installer(&self) -> &str {
         "/usr/bin/batocera-romm-ps3-install"
@@ -343,6 +353,8 @@ pub(crate) mod fake {
         pub installer: Option<String>,
         /// The ones with saves
         pub games: Vec<Game>,
+        /// The collections that ES shows
+        pub shown: Mutex<Vec<u8>>,
     }
 
     struct FakeSent(Answer, Mutex<usize>);
@@ -526,6 +538,24 @@ pub(crate) mod fake {
         }
         fn refresh_states(&self) {
             self.notify(b"states");
+        }
+        fn collections_folder(&self) -> Vec<u8> {
+            self.path("collections")
+        }
+        fn shown_collections(&self) -> Vec<u8> {
+            self.shown.lock().unwrap().clone()
+        }
+        fn show_collections(&self, names: &[u8]) {
+            *self.shown.lock().unwrap() = names.to_vec();
+            self.notify(b"collections");
+        }
+        fn game_line(&self, path: &[u8]) -> Vec<u8> {
+            [b"game:", path].concat()
+        }
+        fn show_media(&self, game: &[u8], media: usize, file: &[u8], image: Option<usize>) {
+            let text = |text| String::from_utf8_lossy(text).into_owned();
+            let file = text(file).replace(&self.text_folder(), "");
+            self.notify(format!("{} {media} {file} {image:?}", text(game)).as_bytes());
         }
         fn now(&self) -> i64 {
             self.clock.load(Ordering::SeqCst)

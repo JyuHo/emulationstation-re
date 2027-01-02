@@ -38,6 +38,11 @@ extern "C"
 		void (*savesFolder)(void* out, EsAppend append);
 		void (*gamesWithSaves)(void* out, void (*give)(void* out, const EsRommSaveGame* game));   // the ones that are on the server too
 		void (*refreshStates)();                                                                  // the files of the saved states changed
+		void (*collectionsFolder)(void* out, EsAppend append);
+		void (*shownCollections)(void* out, EsAppend append);   // their names, separated by commas
+		void (*showCollections)(EsText names);
+		void (*gameLine)(EsText path, void* out, EsAppend append);   // in the file of a collection
+		void (*showMedia)(EsText game, int32_t media, EsText file, int32_t image);   // it was downloaded. image: the one that the lists show, or -1
 		bool hasPackages;                                 // ES can install the ones of the games, as on Batocera
 	};
 

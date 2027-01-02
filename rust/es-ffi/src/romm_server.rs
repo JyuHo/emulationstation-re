@@ -40,6 +40,11 @@ pub struct RommHost {
     games_with_saves:
         unsafe extern "C" fn(out: *mut c_void, give: unsafe extern "C" fn(*mut c_void, &SaveGame)),
     refresh_states: unsafe extern "C" fn(),
+    collections_folder: unsafe extern "C" fn(out: *mut c_void, Append),
+    shown_collections: unsafe extern "C" fn(out: *mut c_void, Append),
+    show_collections: unsafe extern "C" fn(names: Text),
+    game_line: unsafe extern "C" fn(path: Text, out: *mut c_void, Append),
+    show_media: unsafe extern "C" fn(game: Text, media: i32, file: Text, image: i32),
     has_packages: bool,
 }
 
@@ -183,6 +188,30 @@ impl Host for RommHost {
     fn refresh_states(&self) {
         // SAFETY: it has no argument
         unsafe { (self.refresh_states)() }
+    }
+
+    fn collections_folder(&self) -> Vec<u8> {
+        read(self.collections_folder)
+    }
+
+    fn shown_collections(&self) -> Vec<u8> {
+        read(self.shown_collections)
+    }
+
+    fn show_collections(&self, names: &[u8]) {
+        // SAFETY: see above
+        unsafe { (self.show_collections)(names.into()) }
+    }
+
+    fn game_line(&self, path: &[u8]) -> Vec<u8> {
+        read_with(self.game_line, path)
+    }
+
+    fn show_media(&self, game: &[u8], media: usize, file: &[u8], image: Option<usize>) {
+        let number = |media: usize| i32::try_from(media).unwrap_or(-1);
+        let (media, image) = (number(media), image.map_or(-1, number));
+        // SAFETY: see above
+        unsafe { (self.show_media)(game.into(), media, file.into(), image) }
     }
 
     fn disk(&self) -> Changer<'_> {
