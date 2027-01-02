@@ -14,6 +14,9 @@
 #include <string>
 #include <utility>
 
+// The pages of ES have the class of today, whose destructor is in their files too
+#define ScraperSearchHandle V4SearchHandle
+
 namespace V4Rules
 {
 	struct Source

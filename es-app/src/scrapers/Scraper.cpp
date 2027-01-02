@@ -1,27 +1,7 @@
 #include "scrapers/Scraper.h"
 
-#include "ApiKeys.h"
-#include "FileData.h"
-#include "ArcadeDBJSONScraper.h"
-#include "GamesDBJSONScraper.h"
-#include "ScreenScraper.h"
-#include "Log.h"
 #include "Settings.h"
-#include "SystemData.h"
 #include "utils/RustText.h"
-#include <SDL3/SDL_iostream.h>
-#include <SDL3/SDL_surface.h>
-#include <SDL3_image/SDL_image.h>
-#include <fstream>
-#include "utils/FileSystemUtil.h"
-#include "utils/StringUtil.h"
-#include <thread>
-#include <SDL3/SDL_timer.h>
-#include "HfsDBScraper.h"
-#include "IGDBScraper.h"
-
-#define OVERQUOTA_RETRY_DELAY 15000
-#define OVERQUOTA_RETRY_COUNT 5
 
 // Scrapers are registered once, in display order. Services that need an API key
 // are only compiled in when CMake generated the corresponding define.
@@ -59,13 +39,6 @@ bool Scraper::isValidConfiguredScraper()
 std::unique_ptr<MDResolveHandle> ScraperSearchResult::resolveMetaDataAssets(const ScraperSearchParams& search)
 {
 	return std::unique_ptr<MDResolveHandle>(new MDResolveHandle(*this, search));
-}
-
-std::unique_ptr<ScraperSearchHandle> Scraper::search(const ScraperSearchParams& params)
-{
-	std::unique_ptr<ScraperSearchHandle> handle(new ScraperSearchHandle());
-	generateRequests(params, handle->mRequestQueue, handle->mResults);
-	return handle;
 }
 
 std::vector<std::string> Scraper::getScraperList()

@@ -225,26 +225,6 @@ set(ES_HEADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/Scraper.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperKeyFormat.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperKeys.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBData.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBResult.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBJSONScraper.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBJSONScraperResources.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBJSONContext.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ArcadeDBData.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ArcadeDBJSONScraper.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/HfsDBData.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/HfsDBScraper.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/HfsDBInternal.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/IGDBData.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/IGDBScraper.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamRequest.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamScraper.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamScraperCommon.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamGridDBArtwork.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamGridDBData.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamGridDBScraper.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamStoreData.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScreenScraper.h    
 
     # Views
     ${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/BasicGameListView.h
@@ -858,46 +838,17 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperRegistry.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperHasMedia.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperMediaSupported.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperGameFile.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperSearch.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperSearchHandle.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperHttpRequest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperResolveHandle.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperHost.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperHostTexts.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperResizeImage.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperMediaPath.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperParams.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperKeyFormat.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperKeys.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBData.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBResult.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBJSONScraper.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBJSONScraperResources.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBResourcesInit.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBJSONContext.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBJSONRefusal.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBJSONRequest.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ArcadeDBData.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ArcadeDBJSONScraper.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/HfsDBData.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/HfsDBScraper.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/HfsDBPlatforms.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/HfsDBResult.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperDate.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/HfsDBRequest.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/IGDBData.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/IGDBScraper.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamRequest.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamScraper.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamScraperCommon.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamScraperHost.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamScraperResult.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamGridDBArtwork.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamGridDBData.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamGridDBScraper.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamStoreData.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScreenScraperScraper.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScreenScraperGame.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScreenScraperConfig.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScreenScraperConfigUrls.cpp
 
     # Views
     ${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/BasicGameListView.cpp
@@ -1186,8 +1137,8 @@ if(ES_TESTS)
 
     add_executable(es-app-steam-store-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/steam_store_tests.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamStoreData.cpp)
-    target_include_directories(es-app-steam-store-tests PRIVATE
+        ${CMAKE_SOURCE_DIR}/rust/tests/scrapers/SteamStoreData.cpp)
+    target_include_directories(es-app-steam-store-tests PRIVATE ${CMAKE_SOURCE_DIR}/rust/tests
         ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
     target_link_libraries(es-app-steam-store-tests PRIVATE es-rust)
     target_compile_options(es-app-steam-store-tests PRIVATE -Wall -Wextra)
@@ -1195,8 +1146,8 @@ if(ES_TESTS)
 
     add_executable(es-app-steamgriddb-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/steamgriddb_tests.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamGridDBData.cpp)
-    target_include_directories(es-app-steamgriddb-tests PRIVATE
+        ${CMAKE_SOURCE_DIR}/rust/tests/scrapers/SteamGridDBData.cpp)
+    target_include_directories(es-app-steamgriddb-tests PRIVATE ${CMAKE_SOURCE_DIR}/rust/tests
         ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
     target_link_libraries(es-app-steamgriddb-tests PRIVATE es-rust)
     target_compile_options(es-app-steamgriddb-tests PRIVATE -Wall -Wextra)
@@ -1500,7 +1451,8 @@ if(ES_TESTS)
         file(GLOB SCRAPER_V4_SOURCES CONFIGURE_DEPENDS ${SCRAPER_REFERENCE}/scrapers/*.cpp)
         add_executable(es-app-scraper-scenario-v4 ${SCENARIO_TESTS}/scraper_scenario.cpp
             ${SCENARIO_TESTS}/scrapers_v4_names.cpp ${SCRAPER_V4_SOURCES}
-            $<FILTER:${ES_OBJECTS},EXCLUDE,/src/scrapers/>)
+            $<FILTER:${ES_OBJECTS},EXCLUDE,/src/scrapers/>
+            $<FILTER:${ES_OBJECTS},INCLUDE,/src/scrapers/ScraperSearchHandle[.]cpp>)   # V4Rules.h gives another name to the one of v4.0.0
         target_include_directories(es-app-scraper-scenario-v4 BEFORE PRIVATE ${SCRAPER_REFERENCE})
         target_compile_options(es-app-scraper-scenario-v4 PRIVATE -include ${SCRAPER_REFERENCE}/V4Rules.h)
         file(GLOB SCRAPER_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/*.cpp)

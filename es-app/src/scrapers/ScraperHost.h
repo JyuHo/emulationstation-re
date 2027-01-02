@@ -2,7 +2,7 @@
 #ifndef ES_APP_SCRAPERS_SCRAPER_HOST_H
 #define ES_APP_SCRAPERS_SCRAPER_HOST_H
 
-#include "es_rust_scraper.h"
+struct EsScraperHost;
 
 namespace ScraperHost
 {

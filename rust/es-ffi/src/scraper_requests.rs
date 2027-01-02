@@ -1,10 +1,9 @@
 //! The requests of the scrapers.
 
-use crate::text::{sink, Append, ByValue, Text};
+use crate::text::{Append, ByValue, Text};
 use es_utils::metadata::{from_number, Id};
 use es_utils::scraper_requests::{
-    effective_status, is_resized, media_request, place, save_path, smaller, Asked, Dependencies,
-    Step, Tries,
+    is_resized, media_request, place, save_path, smaller, Asked, Step, Tries,
 };
 use std::ffi::c_void;
 
@@ -121,89 +120,4 @@ pub unsafe extern "C" fn es_scraper_save_path(
         folder_append(folder_out, folder.as_ptr(), folder.len());
         path_append(path_out, path.as_ptr(), path.len());
     }
-}
-
-#[no_mangle]
-pub extern "C" fn es_scraper_dependencies_new() -> *mut Dependencies {
-    Box::into_raw(Box::new(Dependencies::new()))
-}
-
-/// # Safety
-/// The dependencies come from `es_scraper_dependencies_new` and are not used afterwards.
-#[no_mangle]
-pub unsafe extern "C" fn es_scraper_dependencies_free(dependencies: *mut Dependencies) {
-    if !dependencies.is_null() {
-        // SAFETY: guaranteed by the caller
-        drop(unsafe { Box::from_raw(dependencies) });
-    }
-}
-
-/// # Safety
-/// The dependencies and texts are valid.
-#[no_mangle]
-pub unsafe extern "C" fn es_scraper_dependencies_add(
-    dependencies: &mut Dependencies,
-    id: Text,
-    url: Text,
-) {
-    // SAFETY: guaranteed by the caller
-    let (id, url) = unsafe { (id.get(), url.get()) };
-    dependencies.add(id, url);
-}
-
-/// Stores the answer to the current request. True when it is the main answer, which is looked at
-/// before the dependencies that it names.
-///
-/// # Safety
-/// The dependencies and text are valid.
-#[no_mangle]
-pub unsafe extern "C" fn es_scraper_dependencies_store(
-    dependencies: &mut Dependencies,
-    body: Text,
-) -> bool {
-    // SAFETY: guaranteed by the caller
-    dependencies.store(unsafe { body.get() })
-}
-
-/// Takes the next dependency to ask. False when there is none left and the main answer can be processed.
-///
-/// # Safety
-/// The dependencies are valid, and `append` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_scraper_dependencies_next(
-    dependencies: &mut Dependencies,
-    out: *mut c_void,
-    append: Append,
-) -> bool {
-    match dependencies.take_next() {
-        Some(url) => {
-            // SAFETY: guaranteed by the caller
-            unsafe { sink(out, append)(&url) };
-            true
-        }
-        None => false,
-    }
-}
-
-/// Gives the answer that this id gave, or nothing.
-///
-/// # Safety
-/// The dependencies and text are valid, and `append` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_scraper_dependencies_response(
-    dependencies: &Dependencies,
-    id: Text,
-    out: *mut c_void,
-    append: Append,
-) {
-    // SAFETY: guaranteed by the caller
-    let id = unsafe { id.get() };
-    // SAFETY: guaranteed by the caller
-    unsafe { sink(out, append)(dependencies.response(id)) }
-}
-
-/// The status with the not found codes of a site.
-#[no_mangle]
-pub extern "C" fn es_scraper_effective_status(status: i32, is_not_found: bool) -> i32 {
-    effective_status(status, is_not_found)
 }

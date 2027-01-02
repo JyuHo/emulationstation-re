@@ -4,6 +4,7 @@
 // reports progress through an async notification window. ScraperThread owns one worker and the
 // result it produced.
 
+#include <queue>
 #include <thread>
 #include "Scraper.h"
 #include "components/AsyncNotificationComponent.h"

@@ -362,6 +362,9 @@ fn status(request: &HttpRequest, tell: TellFn) -> i32 {
 /// A request of Rust. It stops when it is dropped.
 pub(crate) struct Request(*mut HttpRequest);
 
+// SAFETY: a request belongs to one thread at a time: `Request` is not `Sync`, and what the requests share has a lock
+unsafe impl Send for Request {}
+
 impl Request {
     pub fn open(url: &[u8], options: &Options, tell: TellFn) -> Self {
         Request(open(url, options, tell))

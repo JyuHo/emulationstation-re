@@ -431,8 +431,8 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/SteamStoreMedia.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/SteamStoreSearch.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/SteamTitle.cpp
-        ${CMAKE_SOURCE_DIR}/es-app/src/scrapers/SteamGridDBData.cpp
-        ${CMAKE_SOURCE_DIR}/es-app/src/scrapers/SteamStoreData.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/scrapers/SteamGridDBData.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/scrapers/SteamStoreData.cpp
         ${ES_STRINGUTIL})
     target_include_directories(es-rust-steam-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
         ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external ${RAPIDJSON_INCLUDE_DIRS})
@@ -468,7 +468,7 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/Genres.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/GamesDB.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldGamesDBRules.cpp
-        ${CMAKE_SOURCE_DIR}/es-app/src/scrapers/GamesDBData.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/scrapers/GamesDBData.cpp
         ${ES_STRINGUTIL})
     target_include_directories(es-rust-games-db-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
         ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external ${RAPIDJSON_INCLUDE_DIRS})
@@ -479,7 +479,7 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/hfs_db_parity_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/HfsDB.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldHfsDBRules.cpp
-        ${CMAKE_SOURCE_DIR}/es-app/src/scrapers/HfsDBData.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/scrapers/HfsDBData.cpp
         ${ES_STRINGUTIL})
     target_include_directories(es-rust-hfs-db-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
         ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src ${RAPIDJSON_INCLUDE_DIRS})
@@ -491,7 +491,7 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/ArcadeDB.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/Genres.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldArcadeDBRules.cpp
-        ${CMAKE_SOURCE_DIR}/es-app/src/scrapers/ArcadeDBData.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/scrapers/ArcadeDBData.cpp
         ${ES_STRINGUTIL})
     target_include_directories(es-rust-arcade-db-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
         ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external ${RAPIDJSON_INCLUDE_DIRS})
@@ -502,7 +502,7 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/igdb_parity_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/IGDB.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldIgdbRules.cpp
-        ${CMAKE_SOURCE_DIR}/es-app/src/scrapers/IGDBData.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/scrapers/IGDBData.cpp
         ${ES_STRINGUTIL})
     target_include_directories(es-rust-igdb-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
         ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src ${RAPIDJSON_INCLUDE_DIRS})
@@ -706,7 +706,6 @@ if(ES_TESTS)
     add_executable(es-rust-scraper-requests-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/scraper_requests_parity_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldScraperRequests.cpp
-        ${CMAKE_SOURCE_DIR}/es-app/src/scrapers/ScraperHttpRequest.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/Paths.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/PathsHost.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/PathsSystem.cpp

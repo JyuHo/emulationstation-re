@@ -763,68 +763,6 @@ extern "C"
 	};
 	EsSteamRequestOptions es_steam_request_options();
 
-	// The pictures of SteamGridDB
-	bool es_steam_grid_available(EsText key);
-	bool es_steam_grid_wanted(uint8_t picture, EsText imageSource, EsText thumbSource, EsText logoSrc, bool scrapeFanart);
-	void es_steam_grid_authorization(EsText key, void* out, EsAppend append);
-
-	struct EsSteamGridRequestOptions
-	{
-		bool verifySsl;
-		bool acceptCompressed;
-		bool quietErrors;
-	};
-	EsSteamGridRequestOptions es_steam_grid_request_options(bool isProbe);
-
-	enum class EsSteamGridProbeStep : uint8_t
-	{
-		Wait,
-		Accepted,
-		Ask,
-	};
-	enum class EsSteamGridImageStep : uint8_t
-	{
-		Wait,
-		Found,
-		Missing,
-		Failed,
-	};
-	enum class EsSteamGridLookup : uint8_t
-	{
-		None,
-		Ask,
-		Probe,
-	};
-	EsSteamGridProbeStep es_steam_grid_probe_step(int32_t status);
-	EsSteamGridImageStep es_steam_grid_image_step(int32_t status);
-	void es_steam_grid_game_url(uint32_t appId, void* out, EsAppend append);
-	void es_steam_grid_search_url(EsText title, void* out, EsAppend append);
-	void es_steam_grid_images_url(uint8_t picture, EsText reference, void* out, EsAppend append);
-	void es_steam_grid_app_reference(uint32_t appId, void* out, EsAppend append);
-	// Gives the ids and names of SteamGridDB search results: by search or by app reference
-	void es_steam_grid_games(EsText json, EsText appReference, EsText title, bool isManual, void* out, void (*add)(void* out, EsText reference, EsText name));
-	// Whether a Steam request describes the games from a dependency (a search by name)
-
-	struct EsSteamGridResultMedia
-	{
-		uint8_t id;   // a MetaDataId
-		EsText url;
-		EsText format;
-	};
-	struct EsSteamGridResult
-	{
-		bool hasName;
-		EsText name;
-		EsText keptName;
-		const EsSteamGridResultMedia* medias;
-		size_t mediaCount;
-	};
-	// Fills a result of SteamGridDB from its game and pictures. False when it has no media
-	bool es_steam_grid_result(EsText gameName, EsText currentName, EsText stem, const EsSteamArtwork* artwork, const EsSteamArtworkSettings* settings, void* out, void (*add)(void* out, const EsSteamGridResult* result));
-	void es_steam_grid_wanted_lookups(EsTexts references, const EsSteamArtworkSettings* settings, void* out, void (*add)(void* out, size_t game, uint8_t picture, EsText reference));
-	void es_steam_grid_store_lookups(EsIds ids, const EsSteamArtwork* artworks, size_t count, const EsSteamArtworkSettings* settings, bool preferred, void* out,
-		void (*add)(void* out, size_t game, uint8_t picture, EsSteamGridLookup lookup, EsText reference, EsText url));
-
 	// The scraper of TheGamesDB
 	struct EsGamesDbNames;
 

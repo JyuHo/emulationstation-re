@@ -23,7 +23,7 @@ pub struct Request<'a> {
 }
 
 /// A request that was sent. It is stopped when it is dropped.
-pub trait Sent {
+pub trait Sent: Send {
     /// Moves the request. `http::IN_PROGRESS` until it ends.
     fn status(&self) -> i32;
     fn percent(&self) -> i32;

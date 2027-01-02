@@ -1,7 +1,7 @@
 //! What the scrapers of Steam and of `SteamGridDB` read.
 
 use crate::list::List;
-use crate::text::{sink, Append, Text, Texts};
+use crate::text::{sink, Append, Text};
 use es_utils::genre::Genres;
 use es_utils::steam::{
     app_id, artwork_urls, is_launcher, is_same_title, items_request, items_url, language,
@@ -10,7 +10,7 @@ use es_utils::steam::{
     REQUEST_OPTIONS,
 };
 use es_utils::steam_game::games;
-use es_utils::steam_grid::{self, ImageStep, Kind, Lookup, ProbeStep, WantedSettings};
+use es_utils::steam_grid::{self, Kind};
 use std::ffi::c_void;
 
 /// # Safety
@@ -168,14 +168,6 @@ fn kind(number: u8) -> Kind {
         0 => Kind::Cover,
         1 => Kind::Logo,
         _ => Kind::FanArt,
-    }
-}
-
-fn kind_number(kind: Kind) -> u8 {
-    match kind {
-        Kind::Cover => 0,
-        Kind::Logo => 1,
-        Kind::FanArt => 2,
     }
 }
 
@@ -451,280 +443,6 @@ pub extern "C" fn es_steam_request_options() -> StoreRequestOptions {
     }
 }
 
-/// # Safety
-/// The key is valid.
-#[no_mangle]
-pub unsafe extern "C" fn es_steam_grid_available(key: Text) -> bool {
-    // SAFETY: guaranteed by the caller
-    steam_grid::is_available(unsafe { key.get() })
-}
-
-/// # Safety
-/// The texts are valid.
-#[no_mangle]
-pub unsafe extern "C" fn es_steam_grid_wanted(
-    picture: u8,
-    image_source: Text,
-    thumb_source: Text,
-    logo_source: Text,
-    scrape_fanart: bool,
-) -> bool {
-    // SAFETY: guaranteed by the caller
-    let settings = unsafe {
-        WantedSettings {
-            image_source: image_source.get(),
-            thumb_source: thumb_source.get(),
-            logo_source: logo_source.get(),
-            scrape_fanart,
-        }
-    };
-    steam_grid::is_wanted(kind(picture), &settings)
-}
-
-/// # Safety
-/// The key is valid, and `append` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_steam_grid_authorization(key: Text, out: *mut c_void, append: Append) {
-    // SAFETY: guaranteed by the caller
-    unsafe { sink(out, append)(&steam_grid::authorization(key.get())) }
-}
-
-#[repr(C)]
-pub struct GridRequestOptions {
-    verify_ssl: bool,
-    accept_compressed: bool,
-    quiet_errors: bool,
-}
-
-#[no_mangle]
-pub extern "C" fn es_steam_grid_request_options(is_probe: bool) -> GridRequestOptions {
-    let options = steam_grid::request_options(is_probe);
-    GridRequestOptions {
-        verify_ssl: options.verify_ssl,
-        accept_compressed: options.accept_compressed,
-        quiet_errors: options.quiet_errors,
-    }
-}
-
-#[no_mangle]
-pub extern "C" fn es_steam_grid_probe_step(status: i32) -> ProbeStep {
-    steam_grid::probe_step(status)
-}
-
-#[no_mangle]
-pub extern "C" fn es_steam_grid_image_step(status: i32) -> ImageStep {
-    steam_grid::image_step(status)
-}
-
-/// # Safety
-/// `append` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_steam_grid_game_url(app_id: u32, out: *mut c_void, append: Append) {
-    // SAFETY: guaranteed by the caller
-    unsafe { sink(out, append)(steam_grid::game_url(app_id).as_bytes()) }
-}
-
-/// # Safety
-/// The text is valid, and `append` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_steam_grid_search_url(title: Text, out: *mut c_void, append: Append) {
-    // SAFETY: guaranteed by the caller
-    unsafe { sink(out, append)(&steam_grid::search_url(title.get())) }
-}
-
-/// # Safety
-/// The reference is valid, and `append` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_steam_grid_images_url(
-    picture: u8,
-    reference: Text,
-    out: *mut c_void,
-    append: Append,
-) {
-    // SAFETY: guaranteed by the caller
-    let reference = String::from_utf8_lossy(unsafe { reference.get() });
-    // SAFETY: guaranteed by the caller
-    unsafe { sink(out, append)(&steam_grid::images_url(kind(picture), &reference)) }
-}
-
-/// # Safety
-/// `append` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_steam_grid_app_reference(
-    app_id: u32,
-    out: *mut c_void,
-    append: Append,
-) {
-    // SAFETY: guaranteed by the caller
-    unsafe { sink(out, append)(steam_grid::app_reference(app_id).as_bytes()) }
-}
-
-#[repr(C)]
-pub struct GridResultMedia {
-    id: u8,
-    url: Text,
-    format: Text,
-}
-
-#[repr(C)]
-pub struct GridResult {
-    has_name: bool,
-    name: Text,
-    kept_name: Text,
-    medias: *const GridResultMedia,
-    media_count: usize,
-}
-
-/// Gives the fields and medias of a result of SteamGridDB. False when it has no media.
-///
-/// # Safety
-/// The texts and settings are valid, and `add` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_steam_grid_result(
-    game_name: Text,
-    current_name: Text,
-    stem: Text,
-    artwork: &Artwork,
-    settings: &ArtworkSettings,
-    out: *mut c_void,
-    add: unsafe extern "C" fn(out: *mut c_void, result: &GridResult),
-) -> bool {
-    // SAFETY: guaranteed by the caller
-    let (game_name, current_name, stem) =
-        unsafe { (game_name.get(), current_name.get(), stem.get()) };
-    // SAFETY: guaranteed by the caller
-    let artwork = unsafe {
-        es_utils::steam::Artwork {
-            screenshot: artwork.screenshot.get(),
-            box_art: artwork.box_art.get(),
-            logo: artwork.logo.get(),
-            fanart: artwork.fanart.get(),
-        }
-    };
-    // SAFETY: guaranteed by the caller
-    let settings = unsafe {
-        es_utils::steam::ArtworkSettings {
-            image_source: settings.image_source.get(),
-            box_source: settings.box_source.get(),
-            logo_source: settings.logo_source.get(),
-            scrape_fanart: settings.scrape_fanart,
-        }
-    };
-    let Some(plan) = steam_grid::result_plan(game_name, current_name, stem, &artwork, &settings)
-    else {
-        return false;
-    };
-    let medias: Vec<GridResultMedia> = plan
-        .medias
-        .iter()
-        .map(|(id, url, format)| GridResultMedia {
-            id: *id as u8,
-            url: url[..].into(),
-            format: format[..].into(),
-        })
-        .collect();
-    let result = GridResult {
-        has_name: plan.name.is_some(),
-        name: plan.name.as_deref().unwrap_or_default().into(),
-        kept_name: plan.kept_name.as_deref().unwrap_or_default().into(),
-        medias: medias.as_ptr(),
-        media_count: medias.len(),
-    };
-    // SAFETY: guaranteed by the caller; `add` copies the texts
-    unsafe { add(out, &result) };
-    true
-}
-
-/// Gives the pictures that the settings ask for, for each reference of a game.
-///
-/// # Safety
-/// The texts and settings are valid, and `add` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_steam_grid_wanted_lookups(
-    references: Texts,
-    settings: &ArtworkSettings,
-    out: *mut c_void,
-    add: unsafe extern "C" fn(*mut c_void, usize, u8, Text),
-) {
-    // SAFETY: guaranteed by the caller
-    let references = unsafe { references.get() };
-    // SAFETY: guaranteed by the caller
-    let settings = unsafe {
-        WantedSettings {
-            image_source: settings.image_source.get(),
-            thumb_source: settings.box_source.get(),
-            logo_source: settings.logo_source.get(),
-            scrape_fanart: settings.scrape_fanart,
-        }
-    };
-    for (game, kind, reference) in steam_grid::wanted_lookups(&references, &settings) {
-        // SAFETY: guaranteed by the caller; `add` copies the text
-        unsafe { add(out, game, kind_number(kind), reference.into()) }
-    }
-}
-
-/// Gives the pictures of the games of the Steam store to look for on SteamGridDB.
-///
-/// # Safety
-/// The list, artworks, settings are valid, and `add` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_steam_grid_store_lookups(
-    ids: List<u32>,
-    artworks: *const Artwork,
-    count: usize,
-    settings: &ArtworkSettings,
-    preferred: bool,
-    out: *mut c_void,
-    add: unsafe extern "C" fn(*mut c_void, usize, u8, Lookup, Text, Text),
-) {
-    // SAFETY: guaranteed by the caller
-    let ids = unsafe { ids.get() };
-    let artworks = if count == 0 {
-        &[]
-    } else {
-        // SAFETY: the caller gives `count` entries
-        unsafe { std::slice::from_raw_parts(artworks, count) }
-    };
-    let games: Vec<_> = ids
-        .iter()
-        .zip(artworks)
-        .map(|(id, artwork)| {
-            // SAFETY: guaranteed by the caller
-            let artwork = unsafe {
-                es_utils::steam::Artwork {
-                    screenshot: artwork.screenshot.get(),
-                    box_art: artwork.box_art.get(),
-                    logo: artwork.logo.get(),
-                    fanart: artwork.fanart.get(),
-                }
-            };
-            (*id, artwork)
-        })
-        .collect();
-    // SAFETY: guaranteed by the caller
-    let settings = unsafe {
-        WantedSettings {
-            image_source: settings.image_source.get(),
-            thumb_source: settings.box_source.get(),
-            logo_source: settings.logo_source.get(),
-            scrape_fanart: settings.scrape_fanart,
-        }
-    };
-    for lookup in steam_grid::store_lookups(&games, &settings, preferred) {
-        // SAFETY: guaranteed by the caller; `add` copies the texts
-        unsafe {
-            add(
-                out,
-                lookup.game,
-                kind_number(lookup.kind),
-                lookup.action,
-                lookup.reference[..].into(),
-                lookup.current_url[..].into(),
-            )
-        }
-    }
-}
-
 /// Whether the answer describes the games from a dependency: a search by name.
 ///
 /// # Safety
@@ -733,27 +451,6 @@ pub unsafe extern "C" fn es_steam_grid_store_lookups(
 pub unsafe extern "C" fn es_steam_uses_items_dependency(title: Text) -> bool {
     // SAFETY: guaranteed by the caller
     uses_items_dependency(unsafe { title.get() })
-}
-
-/// Gives the games of a SteamGridDB answer: by search or by app reference.
-///
-/// # Safety
-/// The texts are valid, and `add` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_steam_grid_games(
-    json: Text,
-    app_reference: Text,
-    title: Text,
-    is_manual: bool,
-    out: *mut c_void,
-    add: unsafe extern "C" fn(*mut c_void, reference: Text, name: Text),
-) {
-    // SAFETY: guaranteed by the caller
-    let (json, app_reference, title) = unsafe { (json.get(), app_reference.get(), title.get()) };
-    for game in steam_grid::games(json, app_reference, title, is_manual) {
-        // SAFETY: guaranteed by the caller; `add` copies the texts
-        unsafe { add(out, game.reference[..].into(), game.name[..].into()) }
-    }
 }
 
 /// Whether a system can be scraped by Steam: PC or Moonlight.

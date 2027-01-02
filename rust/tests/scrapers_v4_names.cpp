@@ -9,6 +9,11 @@ const std::set<Scraper::ScraperMediaSource>& Scraper::getSupportedMedias()
 	return this->getSupportedMedias();
 }
 
+bool Scraper::isSupportedPlatform(SystemData* system)
+{
+	return this->isSupportedPlatform(system);
+}
+
 // They were only in the headers: this puts them in the program for the rest of ES
 extern std::string (ScraperSearchParams::* const inHeaders)();
 std::string (ScraperSearchParams::* const inHeaders)() = &ScraperSearchParams::getGameName;
