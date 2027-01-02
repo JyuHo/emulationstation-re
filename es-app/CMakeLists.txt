@@ -198,8 +198,6 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommMediaCacheInternal.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSync.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommDownloader.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommDownloaderInternal.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommFetchPlan.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommCollections.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommCollectionsData.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommPlaySessions.h
@@ -208,7 +206,6 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSaves.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSavesInternal.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommBios.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommBiosData.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiSystemInformation.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/SystemInformationRows.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiBluetoothDevices.h
@@ -828,11 +825,6 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommMediaCacheWorker.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSync.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommDownloader.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommDownloaderState.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommDownloaderBatocera.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommDownloaderGame.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommDownloaderPlace.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommFetchPlan.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommCollections.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommCollectionsData.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommPlaySessions.cpp
@@ -847,7 +839,6 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSavesSync.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSavesBatch.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommBios.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommBiosData.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiSystemInformation.cpp	
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/SystemInformationRows.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiBluetoothDevices.cpp
@@ -1238,7 +1229,7 @@ if(ES_TESTS)
 
     add_executable(es-app-romm-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/romm_tests.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommBiosData.cpp
+        ${CMAKE_SOURCE_DIR}/rust/tests/reference/romm-v4.0.0/romm/RommBiosData.cpp
         ${CMAKE_SOURCE_DIR}/rust/tests/reference/romm-v4.0.0/romm/RommPlatforms.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommUrl.cpp
         ${ES_STRINGUTIL_SOURCES})
@@ -1543,13 +1534,14 @@ if(ES_TESTS)
         set(ES_OBJECTS $<FILTER:$<TARGET_OBJECTS:emulationstation>,EXCLUDE,/src/main[.]cpp>)
         # The files that the port did not change are not in the reference, and those that it added are not in v4.0.0
         file(GLOB ROMM_V4_SOURCES CONFIGURE_DEPENDS ${ROMM_REFERENCE}/romm/*.cpp)
-        foreach(name RommBiosData RommMedia RommMediaCache RommSaveLayoutPlace RommSaveLayoutZip RommUrl)
+        foreach(name RommMedia RommMediaCache RommSaveLayoutPlace RommSaveLayoutZip RommUrl)
             list(APPEND ROMM_V4_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/romm/${name}.cpp)
         endforeach()
 
         add_executable(es-app-romm-scenario-v4 ${ROMM_TESTS}/romm_scenario.cpp ${ROMM_V4_SOURCES}
             $<FILTER:${ES_OBJECTS},EXCLUDE,/src/romm/>)
         target_include_directories(es-app-romm-scenario-v4 BEFORE PRIVATE ${ROMM_REFERENCE})
+        target_compile_definitions(es-app-romm-scenario-v4 PRIVATE ROMM_V4)
         add_executable(es-app-romm-scenario ${ROMM_TESTS}/romm_scenario.cpp ${ES_OBJECTS})
         foreach(scenario es-app-romm-scenario-v4 es-app-romm-scenario)
             target_compile_definitions(${scenario} PRIVATE $<TARGET_PROPERTY:emulationstation,COMPILE_DEFINITIONS>)

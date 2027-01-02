@@ -33,6 +33,7 @@ extern "C"
 		void (*cacheFolder)(void* out, EsAppend append);
 		bool (*space)(EsText folder, EsRommDisk* disk);   // false if it is not known
 		void (*localTime)(void* out, EsAppend append);    // as 2026-12-31 10:00
+		void (*biosFolder)(void* out, EsAppend append);
 		bool hasPackages;                                 // ES can install the ones of the games, as on Batocera
 	};
 

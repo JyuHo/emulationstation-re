@@ -8,6 +8,7 @@ use crate::romm;
 use crate::romm_client as client;
 use crate::romm_client::{Invitation, Token};
 use crate::romm_config::{self as rules, Credentials};
+use crate::romm_medias::Media;
 use crate::romm_page::Answer;
 use crate::romm_server::{Cancel, Client, Host, Level};
 use crate::text::trim;
@@ -61,15 +62,29 @@ impl Config {
         }
     }
 
+    pub fn is_paired(&self) -> bool {
+        let Credentials { token, server, .. } = &self.credentials;
+        rules::is_paired(token, server, &romm::server(&self.url))
+    }
+
     /// Enabled, with a server that this device is paired with.
     pub fn is_usable(&self) -> bool {
-        let server = romm::server(&self.url);
-        let Credentials {
-            token,
-            server: paired,
-            ..
-        } = &self.credentials;
-        self.is_enabled && !server.is_empty() && rules::is_paired(token, paired, &server)
+        self.is_enabled && !romm::server(&self.url).is_empty() && self.is_paired()
+    }
+
+    /// What is kept of the library of the server
+    pub fn cache_folder(&self, host: &dyn Host) -> Vec<u8> {
+        let name = rules::server_cache_name(&romm::server(&self.url));
+        [&host.cache_folder()[..], b"/", &name].concat()
+    }
+
+    /// Whether a media is downloaded with the games.
+    pub fn fetches_with_rom(&self, media: Media) -> bool {
+        let keys = |keys: &[&'static str]| -> Vec<&'static [u8]> {
+            keys.iter().map(|key| key.as_bytes()).collect()
+        };
+        let (sync, with_rom) = (keys(&self.sync_media), keys(&self.with_rom_media));
+        rules::fetches_with_rom(&self.image, media, &sync, &with_rom)
     }
 
     pub fn client<'a>(&self, host: &'a dyn Host) -> Client<'a> {

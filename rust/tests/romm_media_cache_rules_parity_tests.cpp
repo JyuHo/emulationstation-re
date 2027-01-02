@@ -6,7 +6,6 @@
 #include "es_rust_romm_media_rules.h"
 #include "es_rust_romm_work.h"
 #include "reference/OldMediaCacheRules.h"
-#include "romm/RommFetchPlan.h"
 
 #include <algorithm>
 #include <cmath>
@@ -489,24 +488,6 @@ namespace
 			CHECK(missing == OldMediaCacheRules::missingTypes(types, game.directories, game.files, isThere), "round " + std::to_string(round));
 		}
 	}
-
-	// The texts of the plan are read after the call that gave them
-	void testFetchedWithRom()
-	{
-		for (int round = 0; round < 3000; ++round)
-		{
-			const GameMedias game;
-			std::vector<uint8_t> wanted;
-			for (int type = 0; type < TYPES; ++type)
-				wanted.push_back(below(3) == 0 ? 0 : 1);
-			const bool fresh = below(2) == 0;
-
-			std::vector<std::string> fetched;
-			for (const Romm::FetchMedia& item : Romm::fetchPlan(game.directories, game.files, game.urls, wanted, fresh, isThereText))
-				fetched.push_back(std::to_string(item.media) + "|" + item.directory + "|" + item.file + "|" + item.path + "|" + (item.removeFirst ? "1" : "0"));
-			CHECK(fetched == OldMediaCacheRules::fetchedWithRom(game.directories, game.files, game.urls, wanted, fresh, isThere), "round " + std::to_string(round));
-		}
-	}
 }   // namespace
 
 int main()
@@ -518,7 +499,6 @@ int main()
 	testBackgroundWork();
 	testMediaPaths();
 	testMissingTypes();
-	testFetchedWithRom();
 	std::printf(failures == 0 ? "all tests passed\n" : "%d failures\n", failures);
 	return failures == 0 ? 0 : 1;
 }

@@ -578,11 +578,12 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/romm_saves_parity_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/RommBiosData.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/RommSaves.cpp
-        ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommBiosData.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/romm-v4.0.0/romm/RommBiosData.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/ZipFile.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5.cpp
         ${ES_STRINGUTIL})
     target_include_directories(es-rust-romm-saves-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/romm-v4.0.0
         ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src)
     target_link_libraries(es-rust-romm-saves-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-romm-saves-parity-tests COMMAND es-rust-romm-saves-parity-tests)
@@ -975,8 +976,7 @@ if(ES_TESTS)
 
     add_executable(es-rust-romm-media-rules-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/romm_media_cache_rules_parity_tests.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldMediaCacheRules.cpp
-        ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommFetchPlan.cpp)
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldMediaCacheRules.cpp)
     target_include_directories(es-rust-romm-media-rules-parity-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src)
     target_link_libraries(es-rust-romm-media-rules-parity-tests PRIVATE es-rust)

@@ -18,22 +18,11 @@ namespace Romm
 	// metadata saved to the gamelist). refreshViews = false for batches (one reload at the end).
 	void onGameDownloaded(FileData* game, bool refreshViews = true);
 
-	// Before ES deletes a game's files: a PS3 PSN game is uninstalled from RPCS3 (Batocera)
+	// Before ES deletes a game's files: the ones that it does not find go too
 	void onGameDeleting(FileData* game);
 
 	// A RomM game deleted from the device becomes a cloud game again (true). False: not a RomM game.
 	bool onGameDeleted(FileData* game);
-
-	// Media of a game on the device downloaded again: fetched on a worker thread, then placed next to
-	// the rom on the UI thread (by FileData, or by path for the background job: nothing if not loaded).
-	bool downloadGameMedia(const std::string& path, const std::atomic<bool>* cancel, std::string& error);
-	void onGameMediaDownloaded(FileData* game);
-	void onGameMediaDownloadedAt(const std::string& path);
-
-	// Games downloaded from RomM by ES (configs/romm/downloaded.txt), forgotten when deleted. Games
-	// copied to the device by the user, even ones RomM has, are not in it.
-	bool isDownloadedFromRomm(const std::string& path);
-	std::string getDownloadedRecordPath();
 }   // namespace Romm
 
 #endif

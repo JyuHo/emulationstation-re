@@ -49,11 +49,6 @@ pub fn record(file: &Path, path: &[u8], downloaded: bool) -> bool {
     replace(file, &text, Kind::Usual).is_ok()
 }
 
-pub fn has(file: &Path, path: &[u8]) -> bool {
-    let _guard = lock();
-    parse(&read_text(file)).contains(path)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -74,17 +69,12 @@ mod tests {
     fn records_and_keeps_the_file() {
         let folder = std::env::temp_dir().join(format!("es-downloaded-{}", std::process::id()));
         let file = folder.join("downloaded.txt");
-        assert!(!has(&file, b"/roms/a.zip"));
         assert!(record(&file, b"/roms/b.zip", true));
         assert!(record(&file, b"/roms/a.zip", true));
         assert!(!record(&file, b"/roms/a.zip", true));
-        assert!(has(&file, b"/roms/a.zip"));
-        assert!(!has(&file, b"/roms/c.zip"));
         assert_eq!(fs::read(&file).unwrap(), b"/roms/a.zip\n/roms/b.zip\n");
         assert!(record(&file, b"/roms/a.zip", false));
         assert!(!record(&file, b"/roms/a.zip", false));
-        assert!(!has(&file, b"/roms/a.zip"));
-        assert!(has(&file, b"/roms/b.zip"));
         assert_eq!(fs::read(&file).unwrap(), b"/roms/b.zip\n");
         fs::remove_dir_all(&folder).unwrap();
     }
@@ -96,7 +86,6 @@ mod tests {
         let file = folder.join("nested/downloaded.txt");
         assert!(record(&file, b"/roms/only.zip", true));
         assert!(record(&file, b"/roms/only.zip", false));
-        assert!(!has(&file, b"/roms/only.zip"));
         assert_eq!(fs::read(&file).unwrap(), b"");
         fs::remove_dir_all(&folder).unwrap();
     }

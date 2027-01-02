@@ -11,7 +11,6 @@ use crate::romm_bios::{self, server_files};
 use crate::romm_catalog;
 use crate::romm_catalog_state::{defined_systems, system_extensions};
 use crate::romm_collections::{self, Stored};
-use crate::romm_config::server_cache_name;
 use crate::romm_library_games as games;
 use crate::romm_library_medias as medias;
 use crate::romm_platforms::server_platforms;
@@ -144,10 +143,9 @@ fn synchronize(host: &dyn Host, state: &State) {
     let config = Config::load(host);
     let result = if config.is_usable() {
         let client = config.client(host);
-        let name = server_cache_name(&client.server);
         let run = Run {
             host,
-            folder: [&host.cache_folder()[..], b"/", &name].concat(),
+            folder: config.cache_folder(host),
             config,
             client,
             state,
@@ -484,9 +482,8 @@ impl Run<'_> {
 mod tests {
     use super::*;
     use crate::change::Changer;
-    use crate::romm_account::save_credentials;
     use crate::romm_catalog_state::{add_system, begin, test_lock};
-    use crate::romm_config::Credentials;
+    use crate::romm_config::server_cache_name;
     use crate::romm_server::fake::FakeHost;
     use std::fs;
 
@@ -505,19 +502,8 @@ mod tests {
     }
 
     fn paired(name: &str) -> FakeHost {
-        let settings = [
-            ("romm.enabled", "1"),
-            ("romm.url", "http://romm/"),
-            ("romm.sync.cover", "1"),
-            ("romm.syncsaves", "1"),
-        ];
-        let host = FakeHost::new(name, &settings);
-        let credentials = Credentials {
-            server: b"http://romm".to_vec(),
-            token: b"secret".to_vec(),
-            ..Credentials::default()
-        };
-        assert!(save_credentials(&host, &credentials));
+        let settings = [("romm.sync.cover", "1"), ("romm.syncsaves", "1")];
+        let host = FakeHost::paired(name, &settings);
         begin();
         let roms = [&host.folder()[..], b"/roms"].concat();
         add_system(b"snes", b"Super Nintendo", &roms, b".sfc");
@@ -531,12 +517,6 @@ mod tests {
         assert!(host.answers.lock().unwrap().is_empty());
         let status = lock(&state.status).clone();
         String::from_utf8(status).unwrap()
-    }
-
-    fn paths(host: &FakeHost) -> Vec<String> {
-        let requests = FakeHost::taken(&host.requests).into_iter();
-        let path = |line: String| line.split(' ').next().unwrap().replace("http://romm", "");
-        requests.map(path).collect()
     }
 
     #[test]
@@ -567,7 +547,7 @@ mod tests {
         host.answer(200, "image");
         host.answer(200, "image");
         assert_eq!(run(&host), "3 games");
-        let asked = paths(&host);
+        let asked = host.asked();
         assert_eq!(asked[0], "/api/platforms");
         assert_eq!(
             asked[3],
@@ -633,6 +613,36 @@ mod tests {
         fs::remove_dir_all(&host.folder).unwrap();
     }
 
+    /// The server says three times that it cannot tell its medias: it is not asked any more.
+    #[test]
+    fn medias_that_the_server_cannot_tell() {
+        let _lock = test_lock();
+        let host = paired("library-medias");
+        host.answer(200, PLATFORMS);
+        host.answer(404, "");
+        for id in 1..=5 {
+            host.answer(200, &page(&[game(id, &id.to_string())], 5));
+            if id <= 3 {
+                host.answer(500, "busy");
+            }
+        }
+        for status in [404, 404, 404] {
+            host.answer(status, "");
+        }
+        for _ in 1..=5 {
+            host.answer(200, "image");
+        }
+        assert_eq!(run(&host), "5 games");
+        let asked = host.asked().into_iter();
+        let asked = asked.filter(|path| path.starts_with("/api/roms/media"));
+        assert_eq!(asked.count(), 3);
+        let line =
+            "Warning RomM: /api/roms/media failing (busy), media taken as recorded for this sync";
+        let lines = FakeHost::taken(&host.lines);
+        assert_eq!(lines.iter().filter(|found| *found == line).count(), 1);
+        fs::remove_dir_all(&host.folder).unwrap();
+    }
+
     #[test]
     fn what_stops_it() {
         let _lock = test_lock();
@@ -668,7 +678,7 @@ mod tests {
                 host.answer(*status, body);
             }
             assert_eq!(run(&host), status);
-            paths(&host);
+            host.asked();
         }
         assert_eq!(FakeHost::taken(&host.notices), [""; 0]);
 
