@@ -134,6 +134,18 @@ fn follow(mut game: Game, duel: &Duel, side: usize, messages: &Messages, shared:
     score
 }
 
+/// Reads the progress of a `Watch`, even once it has ended
+#[derive(Clone)]
+pub struct Follower(Arc<Shared>);
+
+impl Follower {
+    /// What happened until now
+    pub fn progress(&self) -> Progress {
+        let progress = self.0.progress.lock();
+        progress.unwrap_or_else(PoisonError::into_inner).clone()
+    }
+}
+
 impl Watch {
     /// `RetroArch` does not have to be started yet.
     pub fn start(duel: &Duel, port: u16, side: usize, messages: Messages) -> io::Result<Self> {
@@ -160,10 +172,13 @@ impl Watch {
         Ok(Watch { shared, thread })
     }
 
+    pub fn follower(&self) -> Follower {
+        Follower(Arc::clone(&self.shared))
+    }
+
     /// What happened until now
     pub fn progress(&self) -> Progress {
-        let progress = self.shared.progress.lock();
-        progress.unwrap_or_else(PoisonError::into_inner).clone()
+        self.follower().progress()
     }
 
     /// To call once the emulator is closed

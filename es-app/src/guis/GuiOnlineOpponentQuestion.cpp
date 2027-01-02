@@ -8,7 +8,7 @@
 
 void GuiOnlineOpponent::drawQuestion(OnlineCanvas& canvas)
 {
-	const VersusOpponent& opponent = mSearch->opponent();
+	const VersusOpponent opponent = mSearch->opponent();
 	const std::string name = VersusGames::playerName();
 	canvas.text(name, { 120, 810, 520, 100 }, { 70, OnlineColor::LIGHT, ALIGN_CENTER, true });
 	canvas.text(opponent.name, { 1280, 810, 520, 100 }, { 70, OnlineColor::LIGHT, ALIGN_CENTER, true });

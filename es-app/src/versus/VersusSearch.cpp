@@ -1,107 +1,67 @@
 #include "versus/VersusSearch.h"
 
-#include "LocaleES.h"
-#include "es_rust.h"
-#include "versus/VersusGames.h"
-#include "versus/VersusProgram.h"
-#include "versus/VersusMeeting.h"
-#include "versus/VersusRelays.h"
+#include "FileData.h"
+#include "es_rust_online_play.h"
+#include "utils/RustText.h"
+#include "versus/OnlinePlayHost.h"
+#include "versus/VersusMeetingReader.h"
 
 #include <utility>
 
+using Utils::RustText::text;
+using Utils::RustText::view;
+
+namespace
+{
+	EsVersusSearch* open(const Versus& versus, FileData* game)
+	{
+		const std::string path = game->getPath();
+		return es_versus_open_search(OnlinePlayHost::get(), versus.get(), game, view(path));
+	}
+
+	void setOpponent(void* out, const EsVersusOpponent* opponent) noexcept
+	{
+		*static_cast<VersusOpponent*>(out) = { text(opponent->name), text(opponent->code), text(opponent->relay), text(opponent->avatar), opponent->ping, opponent->isHost };
+	}
+}   // namespace
+
 VersusSearch::VersusSearch(std::shared_ptr<const Versus> versus, FileData* game)
-    : mVersus(std::move(versus)), mGame(game)
+    : mVersus(std::move(versus)), mSearch(open(*mVersus, game), es_versus_close_search)
 {
 }
 
 std::shared_ptr<VersusMatch> VersusSearch::run(const VersusProgress& progress, std::string& error)
 {
-	while (find(progress, error))
-	{
-		progress.tell(_("PLAYER FOUND:") + " " + mOpponent.label());
-		if (accept(progress, error))
-			return progress.pause(2500) ? meet(mGame, progress, error) : nullptr;
-		if (!error.empty())
-			break;
-	}
-	return nullptr;
-}
-
-bool VersusSearch::find(const VersusProgress& progress, std::string& error)
-{
-	if (mRequest.empty())
-	{
-		progress.tell(_("CHECKING YOUR CONNECTION"));
-		if (!measure(error))
-			return false;
-	}
-	progress.tell(_("LOOKING FOR A PLAYER"));
-	if (!progress.isCancelled() && wait(progress, error))
-		return true;
-	leave();
-	return false;
-}
-
-// How far each relay is, and what to ask to the server
-bool VersusSearch::measure(std::string& error)
-{
-	const auto relays = VersusRelays::measure();
-	if (relays.empty())
-	{
-		error = _("Your connection does not reach any relay, or is too slow for a match.");
-		return false;
-	}
-	mRequest = VersusGames::searchRequest(*mVersus, mGame, relays);
-	if (mRequest.empty())
-		error = VersusProgram::notInstalled(*mVersus);
-	return !mRequest.empty();
-}
-
-bool VersusSearch::wait(const VersusProgress& progress, std::string& error)
-{
-	const VersusServer server(progress.isCancelled);
-	mTicket = server.search(mRequest, error);
-	while (mTicket && !progress.isCancelled())
-	{
-		const auto state = server.wait(*mTicket, mOpponent, error);
-		if (state == EsVersusSearchState::Matched)
-			return true;
-		if (state == EsVersusSearchState::Wrong)
-			return false;
-		if (state == EsVersusSearchState::Unknown && progress.pause(2000))   // the server started again
-			mTicket = server.search(mRequest, error);
-	}
-	return false;
+	VersusJoin found;
+	const EsVersusProgress page = progress.forRust();
+	es_versus_run_search(get(), &page, &found, VersusMeetingReader::read);
+	return VersusMeetingReader::take(found, mVersus, error);
 }
 
 bool VersusSearch::accept(const VersusProgress& progress, std::string& error)
 {
-	const VersusServer server(progress.isCancelled);
-	auto state = EsVersusSearchState::Waiting;
-	while (mTicket && state == EsVersusSearchState::Waiting && !progress.isCancelled())
-		state = server.accept(*mTicket, error);
-	if (state == EsVersusSearchState::Ready)
-		return true;
-	leave();
-	return false;
-}
-
-void VersusSearch::leave()
-{
-	if (const auto ticket = std::exchange(mTicket, std::nullopt))
-		VersusServer::leave(*ticket);
+	error.clear();
+	const EsVersusProgress page = progress.forRust();
+	return es_versus_accept_opponent(get(), &page, &error, Utils::RustText::append);
 }
 
 std::shared_ptr<VersusMatch> VersusSearch::meet(FileData* game, const VersusProgress& progress, std::string& error)
 {
-	const auto code = VersusCode::read(mOpponent.code);
-	if (!code)
-		return nullptr;
-	auto match = VersusMeeting::meet(mVersus, game, *code, mOpponent.isHost, progress, error);
-	if (match != nullptr)
-	{
-		match->ticket = mTicket.value_or("");
-		match->ping = mOpponent.ping;
-	}
-	return match;
+	VersusJoin found;
+	const std::string path = game->getPath();
+	const EsVersusProgress page = progress.forRust();
+	es_versus_meet_opponent(get(), game, view(path), &page, &found, VersusMeetingReader::read);
+	return VersusMeetingReader::take(found, mVersus, error);
+}
+
+void VersusSearch::leave()
+{
+	es_versus_leave_search(get());
+}
+
+VersusOpponent VersusSearch::opponent() const
+{
+	VersusOpponent opponent;
+	es_versus_opponent(get(), &opponent, setOpponent);
+	return opponent;
 }

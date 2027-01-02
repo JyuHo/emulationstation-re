@@ -5,13 +5,15 @@
 #include <functional>
 #include <string>
 
+struct EsVersusProgress;
+
 // What the page of a search and its work say to each other
 struct VersusProgress
 {
 	std::function<bool()> isCancelled;              // the player gave up
 	std::function<void(const std::string&)> tell;   // shows what happens
 
-	bool pause(int milliseconds) const;   // false when the player gave up
+	EsVersusProgress forRust() const;   // for the time of the work
 };
 
 #endif   // ES_APP_VERSUS_VERSUS_PROGRESS_H

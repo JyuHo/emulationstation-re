@@ -22,6 +22,9 @@ class Versus
 
 	explicit Versus(EsVersus* versus);
 
+	// One that belongs to Rust, for the time of a call
+	static Versus borrow(const EsVersus* versus);
+
 	const std::string id;
 	const std::string name;
 	const std::string genre;   // fight, race, action, or nothing
@@ -41,9 +44,9 @@ class Versus
 	}
 
   private:
-	Versus(EsVersus* versus, const EsVersusInfo& info);
+	Versus(std::shared_ptr<const EsVersus> versus, const EsVersusInfo& info);
 
-	std::unique_ptr<EsVersus, void (*)(EsVersus*)> mVersus;
+	std::shared_ptr<const EsVersus> mVersus;
 };
 
 // What a player gives to their friend

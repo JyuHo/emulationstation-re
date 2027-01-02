@@ -1,12 +1,22 @@
 #include "versus/VersusProgress.h"
 
-#include <chrono>
-#include <thread>
+#include "es_rust_online_play.h"
+#include "utils/RustText.h"
 
-bool VersusProgress::pause(int milliseconds) const
+namespace
 {
-	const auto end = std::chrono::steady_clock::now() + std::chrono::milliseconds(milliseconds);
-	while (std::chrono::steady_clock::now() < end && !isCancelled())
-		std::this_thread::sleep_for(std::chrono::milliseconds(20));
-	return !isCancelled();
+	bool isCancelled(void* context) noexcept
+	{
+		return static_cast<const VersusProgress*>(context)->isCancelled();
+	}
+
+	void tellPage(void* context, EsText text) noexcept
+	{
+		static_cast<const VersusProgress*>(context)->tell(Utils::RustText::text(text));
+	}
+}   // namespace
+
+EsVersusProgress VersusProgress::forRust() const
+{
+	return { const_cast<VersusProgress*>(this), ::isCancelled, ::tellPage };   // it is only read
 }

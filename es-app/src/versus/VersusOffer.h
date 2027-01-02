@@ -3,12 +3,10 @@
 #define ES_APP_VERSUS_VERSUS_OFFER_H
 
 #include <atomic>
-#include <memory>
+#include <cstdint>
 
-class VersusSearch;
-class Window;
-
-enum class VersusReply
+// What the player answers when an opponent was found in the background. As Reply, in rust/es-utils/src/online_play/wait.rs
+enum class VersusReply : uint8_t
 {
 	None,
 	Yes,
@@ -16,12 +14,5 @@ enum class VersusReply
 	Late   // written by who waits for the answer
 };
 using VersusAnswer = std::atomic<VersusReply>;
-
-// Asks the player if they want to play the opponent who was found in the background. Waits for the answer: not for the thread
-// of the interface. When they accept, the page that opens goes on with the search.
-namespace VersusOffer
-{
-	void ask(Window* window, const std::shared_ptr<VersusSearch>& search, const std::atomic<bool>& isCancelled);
-}
 
 #endif   // ES_APP_VERSUS_VERSUS_OFFER_H

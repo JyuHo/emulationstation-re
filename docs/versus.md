@@ -204,7 +204,7 @@ game ──▶ ES ──WebSocket──▶ server ──WebSocket──▶ ES �
 ```
 
 * **The room.** Its number is a sum of the code (`versus_tunnel.rs`), so the server cannot find the code of a friend from it.
-* **The agreement** (`VersusAgreement`). The host says what the game is, with short sums of the game and of the core, or of Flycast. The
+* **The agreement** (`online_play/agreement.rs`). The host says what the game is, with short sums of the game and of the core, or of Flycast. The
   other ES checks its own files, then says that it is ready, and both games start together.
 * **What both games say.** ES puts what it receives in 30 ms in one message, because the server counts the messages. RetroArch speaks on a
   connection, where nothing can be lost (`versus_stream.rs`); Flycast sends packets, and asks for what is lost.

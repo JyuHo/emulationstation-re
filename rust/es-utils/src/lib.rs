@@ -180,6 +180,7 @@ pub mod notifications;
 pub mod numbers;
 pub mod online;
 pub mod online_pages;
+pub mod online_play;
 pub mod online_versus;
 pub mod option_list;
 pub mod option_menus;
