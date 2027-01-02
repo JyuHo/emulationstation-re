@@ -2,12 +2,8 @@
 #ifndef ES_APP_VERSUS_VERSUS_SERVER_H
 #define ES_APP_VERSUS_VERSUS_SERVER_H
 
-#include "es_rust.h"
-
 #include <cstdint>
-#include <functional>
 #include <memory>
-#include <optional>
 #include <string>
 
 class HttpReq;
@@ -28,36 +24,19 @@ struct VersusOpponent
 	}
 };
 
-// The matchmaking of ES: it puts two players together and never sees the match. Every function
-// waits for the answer, so none is for the thread of the interface. "error" is a text for the player.
-class VersusServer
+// What a page asks to the server of the matches. The searches are in Rust
+namespace VersusServer
 {
-  public:
-	// "isCancelled" is asked all the time
-	explicit VersusServer(std::function<bool()> isCancelled);
-
-	// Gives the ticket of this player
-	std::optional<std::string> search(const std::string& request, std::string& error) const;
-
-	// Up to half a minute: the server answers when it has something to say
-	EsVersusSearchState wait(const std::string& ticket, VersusOpponent& opponent, std::string& error) const;
-
-	// This player wants the match that was found. Waits as well, until the opponent has answered.
-	EsVersusSearchState accept(const std::string& ticket, std::string& error) const;
-
 	// Who waits for each game. Does not wait for the answer, that es_versus_waiting reads
-	static std::unique_ptr<HttpReq> askPlayers();
+	std::unique_ptr<HttpReq> askPlayers();
 
-	static void leave(const std::string& ticket);
+	// These two wait for the answer. "error" is a text for the player.
 
 	// Removes the player who has this key
-	static void forget(const std::string& key, std::string& error);
+	void forget(const std::string& key, std::string& error);
 
 	// Puts the player on another key, with their ranking. Asking again does nothing more
-	static void replace(const std::string& key, const std::string& next, std::string& error);
-
-  private:
-	std::function<bool()> mIsCancelled;
-};
+	void replace(const std::string& key, const std::string& next, std::string& error);
+}   // namespace VersusServer
 
 #endif   // ES_APP_VERSUS_VERSUS_SERVER_H

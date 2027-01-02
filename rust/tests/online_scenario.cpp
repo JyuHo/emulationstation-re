@@ -40,7 +40,6 @@
 #include "versus/VersusReferee.h"
 #include "versus/VersusSearch.h"
 #include "versus/VersusServer.h"
-#include "versus/VersusTunnel.h"
 #include "versus/VersusWait.h"
 #include "views/ViewController.h"
 
@@ -508,7 +507,7 @@ namespace
 		if (match == nullptr)
 			return say("  " + name + ": no match, error '" + error + "'");
 		const auto& room = match->room;
-		say("  " + name + ": " + match->versus->id + " as " + match->nickname + ", password " + match->password + ", ticket " + match->ticket + ", ping " + std::to_string(match->ping) + (match->bridgePort != 0 ? ", port" : "") + (match->bridge != nullptr ? ", bridge" : "") + ", ready " + hex(match->ready) + ", error '" + error + "'");
+		say("  " + name + ": " + match->versus->id + " as " + match->nickname + ", password " + match->password + ", ticket " + match->ticket + ", ping " + std::to_string(match->ping) + (match->bridgePort != 0 ? ", port" : "") + ", error '" + error + "'");
 		if (room)
 			say("  " + name + " goes to " + room->address + (room->port != 0 ? ", port" : "") + ", game " + room->game + ", host '" + room->host + "'");
 	}

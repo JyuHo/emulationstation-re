@@ -3,40 +3,13 @@
 use crate::text::{sink, Append, Text};
 use crate::versus::{path, FilePrints};
 use es_utils::online::Key;
-use es_utils::os::AsRawFd;
+use es_utils::online_play::tunnel::Way;
 use es_utils::versus::Versus;
 use es_utils::versus_room::{Code, Prints};
-use es_utils::versus_stream::Stream;
-use es_utils::versus_tunnel::{room, Hello, Tunnel};
+use es_utils::versus_tunnel::{room, Hello};
 use es_utils::versus_watch::{Messages, Watch};
 use std::ffi::c_void;
-use std::io;
 use std::time::Instant;
-
-/// How the game speaks
-pub enum Way {
-    /// Flycast, with packets
-    Packets(Tunnel),
-    /// `RetroArch`, with a connection
-    Stream(Stream),
-}
-
-impl Way {
-    fn open(is_flycast: bool, is_host: bool) -> io::Result<(Self, u16)> {
-        if is_flycast {
-            let tunnel = Tunnel::open()?;
-            let port = tunnel.socket().local_addr()?.port();
-            return Ok((Way::Packets(tunnel), port));
-        }
-        let stream = if is_host {
-            Stream::host()
-        } else {
-            Stream::guest()
-        }?;
-        let port = stream.port()?;
-        Ok((Way::Stream(stream), port))
-    }
-}
 
 /// The end of the tunnel on this computer. `port` is for the game, which goes there; the `RetroArch` of the host listens
 /// there. Gives null when it cannot.
@@ -67,19 +40,13 @@ pub unsafe extern "C" fn es_versus_close_tunnel(tunnel: *mut Way) {
 /// nothing to wait for.
 #[no_mangle]
 pub extern "C" fn es_versus_tunnel_socket(tunnel: &Way) -> i32 {
-    match tunnel {
-        Way::Packets(tunnel) => tunnel.socket().as_raw_fd(),
-        Way::Stream(stream) => stream.descriptor().unwrap_or(-1),
-    }
+    tunnel.socket().unwrap_or(-1)
 }
 
 /// The other player has left, or the server
 #[no_mangle]
 pub extern "C" fn es_versus_hang_up(tunnel: &mut Way) {
-    // Flycast sees by itself that nothing comes any more
-    if let Way::Stream(stream) = tunnel {
-        stream.hang_up();
-    }
+    tunnel.hang_up();
 }
 
 /// `append` receives the message to send to the other player, if it is time to. Gives how long to wait for the next one, in
@@ -95,11 +62,7 @@ pub unsafe extern "C" fn es_versus_gather(
 ) -> i32 {
     // SAFETY: guaranteed by the caller
     let mut append = unsafe { sink(out, append) };
-    let now = Instant::now();
-    let (message, wait) = match tunnel {
-        Way::Packets(tunnel) => tunnel.gather(now),
-        Way::Stream(stream) => stream.gather(now),
-    };
+    let (message, wait) = tunnel.gather(Instant::now());
     if let Some(message) = message {
         append(&message);
     }
@@ -114,11 +77,7 @@ pub unsafe extern "C" fn es_versus_gather(
 #[no_mangle]
 pub unsafe extern "C" fn es_versus_receive(tunnel: &mut Way, message: Text) {
     // SAFETY: guaranteed by the caller
-    let message = unsafe { message.get() };
-    match tunnel {
-        Way::Packets(tunnel) => tunnel.receive(message),
-        Way::Stream(stream) => stream.receive(message, Instant::now()),
-    }
+    tunnel.receive(unsafe { message.get() });
 }
 
 /// The room of a code on the server, or nothing when it is not a code

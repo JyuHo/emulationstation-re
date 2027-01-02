@@ -176,7 +176,7 @@ pub enum State {
     Unknown,
 }
 
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Opponent {
     pub name: Vec<u8>,
     pub code: Code,

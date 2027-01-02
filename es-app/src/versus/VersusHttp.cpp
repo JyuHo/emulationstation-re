@@ -1,11 +1,13 @@
 #include "versus/VersusHttp.h"
 
 #include "HttpReq.h"
-#include "Log.h"
+#include "es_rust_online_play.h"
+#include "utils/RustText.h"
+#include "versus/OnlinePlayHost.h"
+#include "versus/VersusProgress.h"
 #include "versus/VersusServerAddress.h"
 
-#include <chrono>
-#include <thread>
+using Utils::RustText::view;
 
 namespace
 {
@@ -19,31 +21,17 @@ namespace
 		options.userAgent = "EmulationStation-RE";
 		return options;
 	}
-
-	long number(HttpReq::Status status)
-	{
-		return status == HttpReq::REQ_403_BADLOGIN ? 403 : (status == HttpReq::REQ_429_TOOMANYREQUESTS ? 429 : 0);
-	}
 }   // namespace
 
 std::string VersusHttp::ask(const std::string& path, const std::string& body, const std::function<bool()>& isCancelled, std::string& error)
 {
-	constexpr auto patience = std::chrono::seconds(40);   // the server waits up to twenty before it answers
-
-	const auto sent = post(path, body);
-	HttpReq& request = *sent;
-	const auto end = std::chrono::steady_clock::now() + patience;
-	while (request.status() == HttpReq::REQ_IN_PROGRESS && std::chrono::steady_clock::now() < end && !isCancelled())
-		std::this_thread::sleep_for(std::chrono::milliseconds(20));
-
-	if (request.status() == HttpReq::REQ_SUCCESS)
-		return request.getContent();
-	if (!isCancelled())
-	{
-		error = VersusServerAddress::explain(number(request.status()));
-		LOG(LogWarning) << "Versus: " << path << ": " << static_cast<int>(request.status()) << " " << request.getErrorMsg();
-	}
-	return "";
+	std::string answer, reason;
+	const VersusProgress progress{ isCancelled, [](const std::string&) {} };
+	const EsVersusProgress page = progress.forRust();
+	es_versus_ask(OnlinePlayHost::get(), view(path), view(body), &page, &answer, &reason, Utils::RustText::append);
+	if (!reason.empty())
+		error = reason;
+	return answer;
 }
 
 std::unique_ptr<HttpReq> VersusHttp::post(const std::string& path, const std::string& body)

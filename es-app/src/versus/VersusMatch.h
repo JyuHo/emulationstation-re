@@ -22,7 +22,7 @@ struct VersusRoom
 	static std::optional<VersusRoom> findNear(const VersusCode& code);   // on the local network, takes one second
 };
 
-class VersusTunnel;
+struct EsVersusMatch;
 
 // What a launch needs for a match
 struct VersusMatch
@@ -39,8 +39,7 @@ struct VersusMatch
 	uint16_t bridgePort = 0;
 
 	// When the match goes through the server. Flycast goes to the same port, and the RetroArch of the host listens there
-	std::shared_ptr<VersusTunnel> tunnel;
-	std::string ready;   // what tells the host to start
+	std::shared_ptr<EsVersusMatch> tunnel;
 
 	bool openBridge();   // to the room; false when it cannot
 

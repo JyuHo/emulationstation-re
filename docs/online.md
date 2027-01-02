@@ -29,7 +29,7 @@ the player from the server, then from the computer.
 **VERSUS**, then the button Y: the best players of each game, and the place of the player. The rules are on [the web page](https://online.emulationstation-re.org/#rules).
 
 While a match runs, ES tells the server what it sees in the memory of the game: a match that starts, a round that is won, a result
-(`es-app/src/versus/VersusNews`). After the game, a message says what changed.
+(`rust/es-utils/src/online_play/news.rs`). After the game, a message says what changed.
 
 What it does not see: a changed ES can lie, but then the two players disagree and nothing counts. Two people who agree on a
 result can cheat: this is why the same opponent counts less and less, and why a new player counts for little. A player who cuts only the connection to the relay looks

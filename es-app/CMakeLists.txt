@@ -123,18 +123,16 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineRanking.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineKey.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineVersus.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/OnlinePlayHost.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/Versus.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusMatch.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusMeeting.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusMeetingReader.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusAgreement.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusSocket.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusTunnel.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusTunnelGame.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusJoin.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusJoinHost.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusReferee.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusServerAddress.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusMailbox.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusProgram.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusNews.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusPlayers.h
@@ -143,7 +141,6 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusProgress.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusQuickMatch.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusRanking.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusRelays.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusSearch.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusServer.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusWait.h
@@ -151,7 +148,6 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusFiles.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusAppText.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusGames.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusGamesFiles.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusGamesHost.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusHttp.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusPlay.h
@@ -686,35 +682,30 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineVersusActions.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineVersusRanking.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineVersusDraw.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/OnlinePlayHost.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/Versus.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusCartridges.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusFiles.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusFilesText.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusGames.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusGamesFiles.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusGamesHost.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusGamesLoad.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusGamesFind.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusHttp.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusMeeting.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusMeetingReader.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusAgreement.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusSocket.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusTunnel.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusTunnelGame.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusJoin.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusJoinHost.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusReferee.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusServerAddress.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusMailbox.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusProgram.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusNews.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusPlayers.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusOffer.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusPresence.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusProgress.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusQuickMatch.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusRanking.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusRelays.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusSearch.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusServer.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusWait.cpp

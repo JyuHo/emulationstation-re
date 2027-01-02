@@ -8,7 +8,7 @@ use es_utils::versus_bridge::Bridge;
 use es_utils::versus_files::Problem;
 use es_utils::versus_lan;
 use es_utils::versus_room::{host_name, Code, Prints, Room};
-use es_utils::versus_search::{self, Player, Relay, State};
+use es_utils::versus_search::{self, Opponent, Player, Relay, State};
 use es_utils::versus_watch::{Messages, Score, Watch};
 use std::ffi::{c_void, OsStr};
 use std::path::{Path, PathBuf};
@@ -482,7 +482,7 @@ pub struct VersusOpponent {
     is_host: bool,
 }
 
-type SetOpponent = unsafe extern "C" fn(out: *mut c_void, opponent: &VersusOpponent);
+pub type SetOpponent = unsafe extern "C" fn(out: *mut c_void, opponent: &VersusOpponent);
 
 #[repr(u8)]
 pub enum VersusSearchState {
@@ -511,22 +511,29 @@ pub unsafe extern "C" fn es_versus_search_state(
         Some(State::Refused) => VersusSearchState::Refused,
         Some(State::Unknown) => VersusSearchState::Unknown,
         Some(State::Matched(opponent)) => {
-            let code = opponent.code.text();
-            let opponent = VersusOpponent {
-                name: opponent.name[..].into(),
-                code: code[..].into(),
-                relay: opponent.relay[..].into(),
-                avatar: opponent.avatar[..].into(),
-                ping: opponent.ping,
-                color: opponent.color,
-                is_host: opponent.is_host,
-            };
             // SAFETY: guaranteed by the caller
-            unsafe { set(out, &opponent) };
+            unsafe { give_opponent(&opponent, out, set) };
             VersusSearchState::Matched
         }
         None => VersusSearchState::Wrong,
     }
+}
+
+/// # Safety
+/// `set` accepts `out`.
+pub unsafe fn give_opponent(opponent: &Opponent, out: *mut c_void, set: SetOpponent) {
+    let code = opponent.code.text();
+    let opponent = VersusOpponent {
+        name: opponent.name[..].into(),
+        code: code[..].into(),
+        relay: opponent.relay[..].into(),
+        avatar: opponent.avatar[..].into(),
+        ping: opponent.ping,
+        color: opponent.color,
+        is_host: opponent.is_host,
+    };
+    // SAFETY: guaranteed by the caller
+    unsafe { set(out, &opponent) }
 }
 
 pub fn path(name: &[u8]) -> &Path {

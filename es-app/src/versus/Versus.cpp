@@ -3,6 +3,8 @@
 
 #include "utils/RustText.h"
 
+#include <utility>
+
 using namespace Utils;
 
 namespace
@@ -22,13 +24,18 @@ namespace
 }   // namespace
 
 Versus::Versus(EsVersus* versus)
-    : Versus(versus, es_versus_info(versus))
+    : Versus(std::shared_ptr<const EsVersus>(versus, es_versus_close), es_versus_info(versus))
 {
 }
 
-Versus::Versus(EsVersus* versus, const EsVersusInfo& info)
+Versus Versus::borrow(const EsVersus* versus)
+{
+	return { std::shared_ptr<const EsVersus>(std::shared_ptr<void>(), versus), es_versus_info(versus) };
+}
+
+Versus::Versus(std::shared_ptr<const EsVersus> versus, const EsVersusInfo& info)
     : id(RustText::text(info.id)), name(RustText::text(info.name)), genre(RustText::text(info.genre)), system(RustText::text(info.system)),
-      core(RustText::text(info.core)), cartridge(RustText::text(info.cartridge)), isCoop(info.isCoop), isFlycast(info.isFlycast), mVersus(versus, es_versus_close)
+      core(RustText::text(info.core)), cartridge(RustText::text(info.cartridge)), isCoop(info.isCoop), isFlycast(info.isFlycast), mVersus(std::move(versus))
 {
 }
 
